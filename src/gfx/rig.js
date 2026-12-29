@@ -401,6 +401,9 @@ function rigKit(mb, o, by, gi) {
 }
 
 // ===================== THE HORSE (and its kin) =====================
+// where a leg or a neck grows out of the body its skin takes the light the way the body does, so that no seam shows: the normals from index i0 on lean to the body's own, by how far f(x, y, z) says
+function rigBlend(mb, i0, f, nrm) { const P = mb.p, N = mb.n; for (let i = i0; i < P.length; i += 3) { const w = f(P[i], P[i + 1], P[i + 2]); if (w <= 0) continue; const b = nrm(P[i], P[i + 1], P[i + 2]), l = Math.hypot(b[0], b[1], b[2]) || 1; let a = N[i] + (b[0] / l - N[i]) * w, c = N[i + 1] + (b[1] / l - N[i + 1]) * w, d = N[i + 2] + (b[2] / l - N[i + 2]) * w; const m = Math.hypot(a, c, d) || 1; N[i] = a / m; N[i + 1] = c / m; N[i + 2] = d / m; } }
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // o: { hc, mane, k (size), tack: 0 none / 1 plain / 2 rich, cloth, trim, pack, gen, kind: 'horse' | 'donkey' | 'ox' | 'camel' }
 function rigHorse(mb, o) {
   const T = RG.T, M = RG.M, hc = o.hc || [.36, .24, .15], hd = shade(hc, .7), mane = o.mane || shade(hc, .35), hoof = [.12, .1, .09], trim = o.trim || K_.felt, dk = o.kind || 'horse';
@@ -412,9 +415,10 @@ function rigHorse(mb, o) {
   const legs = [[-1, 1, 0], [1, -1, .35], [1, 1, Math.PI], [-1, -1, Math.PI + .35]]; // side, front(1)/hind(-1), phase: diagonal pairs move together
   for (const [s, f, ph] of legs) {
     const front = f > 0, J = front ? [s * .52 * rb, by - .55, 2.0] : [s * .56 * rb, by - .2, -2.1], K = front ? [s * .48 * rb, 3.05 * L, 2.1] : [s * .52 * rb, 3.3 * L, -2.7], Fk = front ? [s * .48 * rb, .95 * L, 2.05] : [s * .52 * rb, 1.0 * L, -2.4];
-    mb.bone(T.hleg, J, null, ph).m(M.coat);
-    if (front) { mb.loft([{ c: [J[0] * .62, J[1] + (don ? 1.15 : 1.75), J[2] - .25], ru: .07 * lg, rv: .16 * lg }, { c: [J[0] * .82, J[1] + (don ? .9 : 1.2), J[2] - .16], ru: .27 * lg, rv: .42 * lg }, { c: [J[0] * .96, J[1] + .6, J[2] - .06], ru: .4 * lg, rv: .56 * lg }, { c: J, ru: .44 * lg, rv: .58 * lg }, { c: [K[0], K[1] + 1.2, K[2]], ru: .32 * lg, rv: .4 * lg }, { c: [K[0], K[1] + .25, K[2]], ru: .23 * lg, rv: .27 * lg }], hc, { n: 8, ref: [0, 0, 1] }); }
-    else { mb.loft([{ c: [J[0] * .55, J[1] + (don ? 1.15 : 1.75), J[2] + .3], ru: .08 * lg, rv: .24 * lg }, { c: [J[0] * .85, J[1] + (don ? .85 : 1.15), J[2] + .28], ru: .34 * lg, rv: .64 * lg }, { c: [J[0], J[1] + .6, J[2] + .16], ru: .47 * lg, rv: .82 * lg }, { c: [J[0], J[1], J[2]], ru: .52 * lg, rv: .88 * lg }, { c: [K[0], K[1] + 1.3, K[2] + .22], ru: .36 * lg, rv: .52 * lg }, { c: [K[0], K[1] + .3, K[2]], ru: .22 * lg, rv: .3 * lg }], hc, { n: 8, ref: [0, 0, 1] }); }
+    mb.bone(T.hleg, J, null, ph).m(M.coat); const i0 = mb.p.length;
+    if (front) { mb.loft([{ c: [J[0] * .62, J[1] + (don ? 1.15 : 1.75), J[2] - .25], ru: .07 * lg, rv: .16 * lg }, { c: [J[0] * .82, J[1] + (don ? .9 : 1.2), J[2] - .16], ru: .27 * lg, rv: .42 * lg }, { c: [J[0] * .96, J[1] + .6, J[2] - .06], ru: .4 * lg, rv: .56 * lg }, { c: J, ru: .44 * lg, rv: .58 * lg }, { c: [K[0], K[1] + 1.2, K[2]], ru: .32 * lg, rv: .4 * lg }, { c: [K[0], K[1] + .25, K[2]], ru: .23 * lg, rv: .27 * lg }], hc, { n: 12, ref: [0, 0, 1] }); }
+    else { mb.loft([{ c: [J[0] * .55, J[1] + (don ? 1.15 : 1.75), J[2] + .3], ru: .08 * lg, rv: .24 * lg }, { c: [J[0] * .85, J[1] + (don ? .85 : 1.15), J[2] + .28], ru: .34 * lg, rv: .64 * lg }, { c: [J[0], J[1] + .6, J[2] + .16], ru: .47 * lg, rv: .82 * lg }, { c: [J[0], J[1], J[2]], ru: .52 * lg, rv: .88 * lg }, { c: [K[0], K[1] + 1.3, K[2] + .22], ru: .36 * lg, rv: .52 * lg }, { c: [K[0], K[1] + .3, K[2]], ru: .22 * lg, rv: .3 * lg }], hc, { n: 12, ref: [0, 0, 1] }); }
+    rigBlend(mb, i0, (x, y) => x * s > 0 ? sstep(J[1] - .5, J[1] + .75, y) : 0, (x, y, z) => [x / (rb * rb), (y - by - .1) / (rb * rb * 1.2), z > 2 ? (z - 2) * .5 : z < -2 ? (z + 2) * .4 : 0]);
     mb.bone(T.hshin, J, K, ph); mb.ell(K[0], K[1] + .02, K[2], .235 * lg, .4 * lg, .275 * lg, shade(hc, .9), 8, 5);
     mb.loft([{ c: [K[0], K[1] - .2, K[2]], ru: .205 * lg, rv: .25 * lg }, { c: [(K[0] + Fk[0]) / 2, (K[1] + Fk[1]) / 2, (K[2] + Fk[2]) / 2], ru: .165 * lg, rv: .21 * lg }, { c: [Fk[0], Fk[1] + .5, Fk[2]], ru: .16 * lg, rv: .19 * lg }, { c: Fk, ru: .2 * lg, rv: .22 * lg }], o.sock && (s * f > 0) ? [.9, .88, .84] : hd, { n: 7, ref: [0, 0, 1] });
     mb.loft([{ c: Fk, ru: .19 * lg, rv: .2 * lg }, { c: [Fk[0], .45 * L, Fk[2] + .16], ru: .2 * lg, rv: .22 * lg }, { c: [Fk[0], .4 * L, Fk[2] + .2], ru: .22 * lg, rv: .25 * lg }], o.sock && (s * f > 0) ? [.9, .88, .84] : hd, { n: 7, ref: [0, 0, 1] });
@@ -422,9 +426,10 @@ function rigHorse(mb, o) {
   }
   // ---- neck and head
   const NB = [0, by + .8, 2.5], hy = don ? -.6 : ox ? -2.0 : 0, hz = ox ? .9 : don ? .2 : 0, hs = don ? 1.05 : 1.2;
-  mb.bone(T.neck, NB).m(M.coat);
+  mb.bone(T.neck, NB).m(M.coat); const n0 = mb.p.length;
   const poll = [0, by + 3.85 + hy, 3.55 + hz];
   mb.loft([{ c: [0, by + .1, 1.75], ru: .62 * rb, rv: .9 * rb }, { c: [0, by + .55, 2.32], ru: .64 * rb, rv: .98 * rb }, { c: [0, by + 1.45 + hy * .3, 2.85 + hz * .3], ru: .5 * rb, rv: .84 * rb }, { c: [0, by + 2.5 + hy * .7, 3.25 + hz * .7], ru: .4 * rb, rv: .68 * rb }, { c: [0, by + 3.4 + hy, 3.45 + hz], ru: .34 * rb, rv: .56 * rb }, { c: poll, ru: .3 * hs, rv: .4 * hs }, { c: [0, poll[1] + .14, poll[2] + .1], ru: .24 * hs, rv: .26 * hs }, { c: [0, poll[1] + .2, poll[2] + .16], ru: .1, rv: .1 }], hc, { n: 14, ref: [1, 0, 0] });
+  rigBlend(mb, n0, (x, y) => 1 - sstep(by + .5, by + 1.7, y), (x, y, z) => [x / (rb * rb), (y - by - .3) / (rb * rb * 1.2), Math.max(0, z - 2) * .6]);
   const mz = [0, by + 2.25 + hy, 5.2 + hz];
   // the head is one modelled piece: brow, cheek, the lean bone of the nose, flaring nostrils; eye, bridle and markings are painted by HORSE_FS
   { const G = (d, r) => Math.exp(-d * d / (r * r)), wd = ox ? 1.28 : 1, P = [[-.16, .16, .2, 0], [-.04, .28, .38, 0], [.14, .35, .48, -.03], [.36, .39, .56, -.06], [.56, .4, .59, -.08], [.78, .385, .57, -.09], [1.0, .33, .49, -.06], [1.22, .28, .41, -.03], [1.46, .25, .35, -.01], [1.7, .24, .315, -.01], [1.92, .265, .325, -.02], [2.1, .275, .31, -.03], [2.25, .23, .25, -.045], [2.35, .12, .14, -.055]];
@@ -584,7 +589,7 @@ function rigCamel(mb, o) {
   mb.m(M.fur); mb.loft([[.9, 1.2, 2.1, -.25], [1.5, 1.12, 1.75, -.25], [2.05, .92, 1.3, -.22], [2.5, .68, .92, -.18], [2.85, .4, .54, -.14], [3.02, .12, .16, -.12]].map(r => ({ c: [0, by + r[0], r[3]], ru: r[1], rv: r[2], u: [1, 0, 0], v: [0, 0, 1], f: th => 1 + .03 * Math.cos(th * 5 + r[0] * 3) })), shade(tan, .9), { n: 16 });
   for (const [s, f, ph] of [[-1, 1, 0], [-1, -1, .5], [1, 1, Math.PI], [1, -1, Math.PI + .5]]) {
     const front = f > 0, J = front ? [s * .7, by - .7, 2.3] : [s * .75, by - .4, -2.4], K = front ? [s * .66, 4.3, 2.4] : [s * .7, 4.6, -2.9], A = front ? [s * .66, .9, 2.35] : [s * .7, .95, -2.6];
-    mb.bone(T.hleg, J, null, ph).m(M.coat); mb.loft([{ c: [J[0] * .5, J[1] + 2.1, J[2] + (front ? -.3 : .4)], ru: .12, rv: .25 }, { c: [J[0] * .85, J[1] + 1.35, J[2] + (front ? -.15 : .3)], ru: .5, rv: front ? .72 : 1.0 }, { c: [J[0] * .98, J[1] + .6, J[2] + (front ? -.05 : .12)], ru: .7, rv: front ? .95 : 1.28 }, { c: [J[0], J[1] - .1, J[2]], ru: .72, rv: front ? .98 : 1.25 }, { c: [K[0], K[1] + 1.4, K[2] + (front ? 0 : .2)], ru: .58, rv: .76 }, { c: [K[0], K[1] + .3, K[2]], ru: .42, rv: .48 }], tan, { n: 12, ref: [0, 0, 1] });
+    mb.bone(T.hleg, J, null, ph).m(M.coat); const i0 = mb.p.length; mb.loft([{ c: [J[0] * .5, J[1] + 2.1, J[2] + (front ? -.3 : .4)], ru: .12, rv: .25 }, { c: [J[0] * .85, J[1] + 1.35, J[2] + (front ? -.15 : .3)], ru: .5, rv: front ? .72 : 1.0 }, { c: [J[0] * .98, J[1] + .6, J[2] + (front ? -.05 : .12)], ru: .7, rv: front ? .95 : 1.28 }, { c: [J[0], J[1] - .1, J[2]], ru: .72, rv: front ? .98 : 1.25 }, { c: [K[0], K[1] + 1.4, K[2] + (front ? 0 : .2)], ru: .58, rv: .76 }, { c: [K[0], K[1] + .3, K[2]], ru: .42, rv: .48 }], tan, { n: 12, ref: [0, 0, 1] }); rigBlend(mb, i0, (x, y) => x * s > 0 ? sstep(J[1] - .5, J[1] + 1.0, y) : 0, (x, y, z) => [x / 2, (y - by) / 3, z > 2 ? (z - 2) * .4 : z < -2 ? (z + 2) * .35 : 0]);
     mb.bone(T.hshin, J, K, ph); mb.ell(K[0], K[1], K[2], .44, .56, .5, shade(tan, .88), 10, 6); mb.loft([{ c: [K[0], K[1] - .2, K[2]], ru: .37, rv: .42 }, { c: [K[0] * .5 + A[0] * .5, (K[1] + A[1]) / 2, (K[2] + A[2]) / 2], ru: .28, rv: .33 }, { c: [A[0], A[1] + .5, A[2]], ru: .28, rv: .33 }, { c: A, ru: .33, rv: .37 }, { c: [A[0], .45, A[2] + .08], ru: .33, rv: .4 }], shade(tan, .88), { n: 10, ref: [0, 0, 1] });
     mb.m(M.plain); mb.loft([{ c: [A[0], .56, A[2] + .07], ru: .34, rv: .4, u: [1, 0, 0], v: [0, 0, 1] }, { c: [A[0], 0, A[2] + .22], ru: .44, rv: .54, u: [1, 0, 0], v: [0, 0, 1] }], [.34, .27, .2], { n: 8 });
   }
