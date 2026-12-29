@@ -139,7 +139,7 @@ function cityGeometry(p) {
     house(mb, st, x, y, z, w, dd, h, r); take(x, z, Math.max(w, dd) * .56); placed++;
   }
   if (st === 'aul') { mb.cyl(0, 0, 0, R * .5, 2.4, 8, K_.earth, R * .28); }
-  if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0);
+  if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
   // what the town covers goes into the registry: buildings, and the wall with its gate left open
   const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (R + 1.6) * OS * (st === 'yurt' ? 1 : Math.cos(3.1416 / (fort >= 3 ? 10 : 8)))] : [P.x, P.y + (R + .4) * OS];
   // harbour

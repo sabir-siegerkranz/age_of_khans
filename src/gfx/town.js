@@ -52,7 +52,14 @@ function mosque(mb, x, y, z, lvl, st) {
   if (lvl >= 3) { mb.box(x - 5.2 * s, y, z, 3.4, 2, 3.8, wall, w2); mb.dome(x - 5.2 * s, y + 2, z, 1.3, 12, dome, .9); for (let i = -1; i <= 1; i++) mb.box(x - 5.2 * s + i * 1.0, y + .2, z + 1.92, .5, 1.2, .05, K_.dark); }
 }
 // walls with a batter, round towers crowned with merlons, and a gate between two of them
-function walls(mb, st, R, fort, r, ox, oz, oy) {
+// where the roads come to a town's wall: the angles (seen from its middle) at which a gate must stand; the south gate, before the market, is always there
+function townGates(p, Rw) {
+  const P = W.P[p], out = [1.5708], lim = Rw + 3;
+  for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri); if (L.length < 2) continue; const A = L[0], B = L[L.length - 1]; if (Math.min(Math.hypot(A[0] - P.x, A[1] - P.y), Math.hypot(B[0] - P.x, B[1] - P.y)) > lim && !L.some((q, i) => i % 6 === 0 && Math.abs(q[0] - P.x) < lim && Math.abs(q[1] - P.y) < lim)) continue;
+    for (let i = 1; i < L.length; i++) { const d0 = Math.hypot(L[i - 1][0] - P.x, L[i - 1][1] - P.y) - Rw, d1 = Math.hypot(L[i][0] - P.x, L[i][1] - P.y) - Rw; if (d0 * d1 > 0 || d0 === d1) continue; const t = d0 / (d0 - d1), a = Math.atan2(L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t - P.y, L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t - P.x); if (!out.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) < .5)) out.push(a); } }
+  return out;
+}
+function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
   if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; mb.box(ox + Math.cos(a) * R, oy, oz + Math.sin(a) * R, .5, 1.9 + (i % 2) * .3, .5, K_.wood); } return; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.cyl(x, oy, z, 1.25, 6.5 + fort, 4, K_.stoneD, .85); mb.pyr(x, oy + 6.5 + fort, z, 2, 2, 1.1, K_.stone); for (let k = 0; k < 3; k++) mb.box(x, oy + 2 + k * 1.7, z + 1.0 - k * .06, .25, .5, .06, K_.dark); } if (fort < 2) return; }
   const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
@@ -60,13 +67,13 @@ function walls(mb, st, R, fort, r, ox, oz, oy) {
   for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
   for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)
-    mb.at(ox + mx, oy, oz + mz, ang); const gate = !rus && Math.abs(mx) < R * .3 && mz > 0;
+    mb.at(ox + mx, oy, oz + mz, ang); const gs = []; if (!rus) for (const g of (gates || [1.5708])) { const dx = Math.cos(g), dz = Math.sin(g), ex = b[0] - a[0], ez = b[1] - a[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(a[0] * dz - a[1] * dx) / den; if (u < 0 || u >= 1 || (a[0] + ex * u) * dx + (a[1] + ez * u) * dz <= 0) continue; const room = Math.max(0, L / 2 - 3.4); gs.push(clamp((u - .5) * L, -room, room)); }
     if (rus) mb.box(0, 0, 0, L, h, th, col, cd);
     else { // a curtain that leans back from a wider foot, with a walk and a parapet on top
       const t0 = th * .72, t1 = th * .5; for (const q of [-1, 1]) mb.quad([-L / 2, 0, q * t0], [L / 2, 0, q * t0], [L / 2, h, q * t1], [-L / 2, h, q * t1], q > 0 ? col : cd); mb.box(0, h - .02, 0, L, .04, t1 * 2, cd);
       mb.box(0, h, t1 - .085, L, .34, .2, col, cd); const m = Math.max(2, Math.floor(L / 1.1)); for (let k = 0; k < m; k++) mb.box(-L / 2 + (k + .5) * L / m, h + .34, t1 - .085, L / m * .52, .4, .2, col, cl);
       for (let k = 1; k < Math.floor(L / 3); k++) mb.box(-L / 2 + k * 3, h * .45, t0 * .86 + .02, .12, h * .22, .05, K_.dark); }
-    if (gate) { const gh = h + 1.9, gw = 3.4; mb.box(0, 0, 0, gw, gh, th + 1.0, cl, cd); mb.box(0, gh, 0, gw + .3, .2, th + 1.2, cd); for (let k = 0; k < 4; k++) mb.box(-gw / 2 + .45 + k * (gw - .9) / 3, gh + .2, th / 2 + .35, .5, .45, .25, col);
+    for (const gs0 of gs) { mb.at(ox + mx + (b[0] - a[0]) / L * gs0, oy, oz + mz + (b[1] - a[1]) / L * gs0, ang); const gh = h + 1.9 + gs.indexOf(gs0) * .013, gw = 3.4; mb.box(0, 0, 0, gw, gh, th + 1.0, cl, cd); mb.box(0, gh, 0, gw + .3, .2, th + 1.2, cd); for (let k = 0; k < 4; k++) mb.box(-gw / 2 + .45 + k * (gw - .9) / 3, gh + .2, th / 2 + .35, .5, .45, .25, col);
       const zf = th / 2 + .51, aw = 1.7, ah = h * 1.15 + .5, N = 6; mb.box(0, 0, zf, aw, ah * .6, .04, K_.dark); for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, w0 = aw / 2 * Math.cos(u0 * 1.5708), w1 = aw / 2 * Math.cos(u1 * 1.5708), y0 = ah * (.6 + .4 * Math.sin(u0 * 1.5708)), y1 = ah * (.6 + .4 * Math.sin(u1 * 1.5708)); mb.quad([-w0, y0, zf + .02], [w0, y0, zf + .02], [w1, y1, zf + .02], [-w1, y1, zf + .02], K_.dark); }
       for (const q of [-1, 1]) { mb.box(q * aw * .24, 0, zf + .03, aw * .44, ah * .58, .03, K_.wood); for (let k = 0; k < 3; k++) mb.box(q * aw * .24, .25 + k * ah * .18, zf + .05, aw * .4, .05, .02, K_.dark); mb.cyl(q * (gw / 2 + .2), 0, th / 2 + .2, .75, gh + .9, 10, col, .62); mb.cyl(q * (gw / 2 + .2), gh + .9, th / 2 + .2, .78, .12, 10, cd, .78); for (let k = 0; k < 6; k++) mb.box(q * (gw / 2 + .2) + Math.cos(k * 1.047) * .62, gh + 1.02, th / 2 + .2 + Math.sin(k * 1.047) * .62, .26, .34, .26, col); } }
     mb.at(0, 0, 0);
