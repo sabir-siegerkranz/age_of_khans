@@ -1,7 +1,7 @@
 // Shared plumbing for the tools: starts its own Chrome (separate profile, never the user's), talks to it over the DevTools Protocol.
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
-const ROOT = path.resolve(__dirname, '..'), PORT = +(process.env.KH_PORT || 9333);
-const PROFILE = process.env.KH_PROFILE || path.join(require('os').tmpdir(), 'kh-chrome-profile');
+const ROOT = path.resolve(__dirname, '..'), PORT = +(process.env.KH_PORT || 9400 + process.pid % 3000); // every run has a Chrome of its own: two runs on one port would steer the same page
+const PROFILE = process.env.KH_PROFILE || path.join(require('os').tmpdir(), 'kh-chrome-' + PORT);
 const CHROME = process.env.KH_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function open(opts) {
@@ -17,8 +17,8 @@ async function open(opts) {
   const mouse = (type, x, y, o) => cdp('Input.dispatchMouseEvent', Object.assign({ type, x, y, button: 'none', buttons: 0, pointerType: 'mouse' }, o || {}));
   const click = async (x, y, button) => { button = button || 'left'; const b = button === 'right' ? 2 : 1; await mouse('mouseMoved', x, y); await mouse('mousePressed', x, y, { button, buttons: b, clickCount: 1 }); await sleep(40); await mouse('mouseReleased', x, y, { button, buttons: 0, clickCount: 1 }); await sleep(120); };
   await cdp('Page.enable'); await cdp('Runtime.enable');
-  const load = async file => { await cdp('Page.navigate', { url: 'file://' + (file || path.join(ROOT, process.env.KH_FILE || 'Khanates.dev.html')) }); for (let i = 0; i < 80; i++) { await sleep(250); try { if (await ev('document.readyState') === 'complete' && await ev('typeof A') === 'object') break; } catch (e) { } } await sleep(400); };
-  const close = async () => { try { await cdp('Browser.close'); } catch (e) { } await sleep(300); try { proc.kill(); } catch (e) { } };
+  const load = async file => { await cdp('Page.navigate', { url: 'file://' + (file || path.resolve(ROOT, process.env.KH_FILE || 'Khanates.dev.html')) }); for (let i = 0; i < 80; i++) { await sleep(250); try { if (await ev('document.readyState') === 'complete' && await ev('typeof A') === 'object') break; } catch (e) { } } await sleep(400); };
+  const close = async () => { try { await cdp('Browser.close'); } catch (e) { } await sleep(300); try { proc.kill(); } catch (e) { } if (!process.env.KH_PROFILE) try { fs.rmSync(PROFILE, { recursive: true, force: true, maxRetries: 3 }); } catch (e) { } };
   // start a game straight away (the menu itself is covered by ui-test.js)
   const start = async fac => { await ev(`localStorage.clear(); pickF=${JSON.stringify(fac || 'shr')}; A.start(); closeModal(); 0`); await sleep(1500); };
   return { cdp, ev, shot, mouse, click, load, close, start, errs, sleep, W, H };
