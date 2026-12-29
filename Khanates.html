@@ -3037,8 +3037,11 @@ function buildHeights() {
     for (let k = 0; k < n; k++) { if (land[k] || E[k] >= 12) continue; const dm = Math.max(0, E[k] * HS - 2), shelf = -(.16 + dm * .13 + dm * dm * .018); if (H[k] < shelf) H[k] = shelf; }
     // the water's edge itself is smoothed across the squares of the map, so that it runs as a curve and not in steps
     for (let it = 0; it < 4; it++) { const T4 = H.slice(); for (let j = 1; j < hh - 1; j++) for (let i = 1; i < hw - 1; i++) { const k = j * hw + i; if (land[k] ? (D[k] > 2.6 || T4[k] > 1.1) : E[k] > 2.6) continue; let t = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) t += clamp(T4[k + b * hw + a], -1.2, 1.2); H[k] = t / 9; } } }
-  // at the very end the water is tied to the land as it finally lies: a river never stands above the ground of its own channel
-  for (const bed of OCC.beds || []) for (const q of bed) { if (q[2] < -.3) continue; const fx = clamp(q[0] / HS, 0, hw - 1.001), fy = clamp(q[1] / HS, 0, hh - 1.001), i2 = fx | 0, j2 = fy | 0, k = j2 * hw + i2, g0 = Math.min(H[k], H[k + 1], H[k + hw], H[k + hw + 1]); if (q[2] > g0) q[2] = Math.max(.1, g0); }
+  // at the very end the rivers are cut once more into the land as it finally lies: the water stands below both its banks, in a channel, and never as a sheet on level ground or above it
+  { const gat = (x, y) => { const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * hw + i; return H[k] * (1 - u) * (1 - v) + H[k + 1] * u * (1 - v) + H[k + hw] * (1 - u) * v + H[k + hw + 1] * u * v; };
+    (OCC.beds || []).forEach((bed, ri) => { const n2 = bed.length; if (n2 < 4) return; const wh = riverW(ri), lv = bed.map((q, i) => { if (q[2] < -.3) return q[2]; const a = bed[Math.max(0, i - 1)], b = bed[Math.min(n2 - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, o = wh + 2.6; return Math.min(q[2], gat(q[0] + nx * o, q[1] + ny * o) - .75, gat(q[0] - nx * o, q[1] - ny * o) - .75); });
+      for (let i = 1; i < n2; i++) { const d = Math.hypot(bed[i][0] - bed[i - 1][0], bed[i][1] - bed[i - 1][1]); lv[i] = Math.min(lv[i], lv[i - 1] + d * .16); } for (let i = n2 - 2; i >= 0; i--) { const d = Math.hypot(bed[i][0] - bed[i + 1][0], bed[i][1] - bed[i + 1][1]); lv[i] = Math.min(lv[i], lv[i + 1] + d * .16); }
+      for (let i = 0; i < n2; i++) { const q = bed[i]; if (q[2] < -.3) continue; q[2] = Math.max(.08, lv[i]); const ci = Math.round(q[0] / HS), cj = Math.round(q[1] / HS); for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const x = ci + di, y = cj + dj; if (x < 0 || y < 0 || x >= hw || y >= hh) continue; const k = y * hw + x; if (!land[k] || townCore[k]) continue; const d = Math.hypot(x * HS - q[0], y * HS - q[1]), lim = d <= wh + .35 ? q[2] - .12 : q[2] - .12 + (d - wh - .35) * .55; if (d < (roadD(x * HS, y * HS) < 3.4 ? wh + .2 : wh + 2.6) && H[k] > lim) H[k] = Math.max(.05, lim); } } }); }
 }
 function hAt(x, y) {
   const fx = clamp(x / HS, 0, HT.hw - 1.001), fy = clamp(y / HS, 0, HT.hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, H = HT.H, k = j * HT.hw + i;
@@ -3395,7 +3398,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       if (green > 0.005) { vec3 md = gSurf(tG_meadow, vWp.xz, wdx.xz, wdy.xz, far, uGM[0]); det = mix(det, md, green); }
       g = g0 * (0.9 + 0.2 * gr2) * (0.88 + 0.24 * gr3) * mix(vec3(1.0), det, 0.82 - 0.25 * far);
       if (green > 0.005 && far < 0.995) g = mix(g, textureGrad(tG_meadow, vWp.xz * 0.19, wdx.xz * 0.19, wdy.xz * 0.19).rgb * 1.2, green * 0.16 * (1.0 - far));
-      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.22) * 1.05; g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
+      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.16) * 1.05; g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); // meadow, not lime g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
       float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
       if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
     }
@@ -3507,7 +3510,7 @@ function landOrder() { const c = GFX.cam.position, L = TR.chunks; for (const m o
 // ===================== SETTLEMENTS =====================
 const CT = { mesh: {}, key: {}, flag: {}, camp: {}, R: [], H: [], smoke: [], gate: [] };
 const K_ = {
-  mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.68, .3, .2], tileD: [.56, .25, .18],
+  mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.6, .33, .24], tileD: [.5, .28, .21],
   wood: [.42, .3, .2], woodL: [.58, .44, .3], thatch: [.66, .56, .32], teal: [.16, .56, .62], blue: [.2, .38, .7], gold: [.88, .7, .24], felt: [.84, .8, .72], feltD: [.66, .62, .55], green: [.24, .46, .3], slate: [.36, .38, .43],
   brick: [.7, .44, .33], dark: [.14, .11, .09], earth: [.48, .44, .3], sand: [.78, .7, .52], red: [.7, .16, .14], yellow: [.9, .78, .42], lead: [.5, .53, .57], water: [.2, .45, .6], cloth1: [.75, .2, .18], cloth2: [.2, .36, .62], cloth3: [.85, .72, .3], bronze: [.5, .4, .18],
 };
@@ -3619,8 +3622,7 @@ function boat(mb, x, y, z, ang) { mb.at(x, y, z, ang); mb.box(0, 0, 0, 1.2, .5, 
 function wallRing(st, R, fort) {
   const out = []; if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; out.push([Math.cos(a) * R, Math.sin(a) * R, .5]); } return out; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6; out.push([Math.cos(a) * R * .9, Math.sin(a) * R * .9, 1.4]); } if (fort < 2) return out; }
-  const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, th = rus ? 2.2 : .8 + fort * .12, pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, th = rus ? 2.2 : .8 + fort * .12;
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), gate = !rus && Math.abs(mx) < R * .3 && mz > 0, m = Math.max(2, Math.ceil(L / (th * 1.1))); for (let k = 0; k <= m; k++) { const u = k / m; out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, k === 0 ? th * 1.25 : th * .62]); } }
   return out;
 }
@@ -3649,6 +3651,9 @@ function cityGeometry(p) {
   // houses
   // houses stand in rings round the middle of the town, each ring facing a lane: back to back, shoulder to shoulder, the lanes left open where a street runs out to a gate
   const want = [0, 9, 16, 26, 36][tier]; let placed = 0; const gA = fort ? townGates(p, (R + 1.6) * OS) : [1.5708], Rin = st === 'rus' && fort ? R * .6 : fort ? R * .88 : R * 1.05;
+  const cy = (x, y, z, k) => { mb.cyl(x, y, z, .09 * k, .4 * k, 5, K_.wood); mb.cyl(x, y + .3 * k, z, .2 * k, .7 * k, 7, [.13, .26, .16], .36 * k); mb.cyl(x, y + 1.0 * k, z, .36 * k, 1.0 * k, 7, [.15, .3, .18], .27 * k); mb.cone(x, y + 2.0 * k, z, .27 * k, 1.3 * k, 7, [.17, .33, .2]); }, inn = (st === 'rus' && fort ? .58 : .86) * R, g0 = r() * 6.28;
+    let gs = st === 'yurt' || st === 'aul' ? 0 : tier >= 3 ? 2 : tier >= 2 ? 1 : 0; for (let t = 0; t < 90 && gs > 0; t++) { const a = g0 + t * 2.4, d = inn * (.3 + .62 * r()), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, 2.1) || !dryAt(x, z, 1.7) || gA.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) * d < 2.6)) continue; const y = yAt(x, z); gs--; take(x, z, 2.1); mb.at(x, y, z, Math.atan2(-Math.cos(a), -Math.sin(a)));
+      mb.box(0, 0, 0, 3.0, .1, 3.0, K_.sand); for (const u of [-1, 1]) for (const v of [-1, 1]) { mb.box(u * .78, .1, v * .78, 1.1, .117 + (u + 2 * v) * .006, 1.1, [.26, .4, .18]); for (let k = 0; k < 4; k++) mb.box(u * .78 + ((k % 2) - .5) * .6, .2, v * .78 + ((k >> 1) - .5) * .6, .2, .16, .2, [[.7, .16, .2], [.85, .7, .3], [.75, .72, .85], [.6, .2, .4]][k]); cy(u * 1.28, .1, v * 1.28, .62); } mb.box(0, .1, 0, .86, .16, .86, K_.stone); mb.box(0, .26, 0, .66, .02, .66, K_.water); mb.at(0, 0, 0); }
   if (st === 'yurt') { for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, 1.5) || !dryAt(x, z, 1.4)) continue; house(mb, st, x, yAt(x, z), z, 2.1 + r() * .5, 2.1 + r() * .5, 1.8 + r() * .5, r); take(x, z, 1.3); placed++; } }
   else { for (let ring = 0, rad = 3.4; rad < Rin && placed < want; ring++) {
     const dep = 1.5 + r() * .5, out = ring % 2 === 0, a0 = r() * 6.283; let a = 0;
@@ -3662,10 +3667,13 @@ function cityGeometry(p) {
   }
   // what the rings could not hold stands where there is room, turned to the middle of the town
   for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; mb.at(x, y + (placed % 11) * .006, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
+  // green within the walls: gardens laid out in four beds round a basin, and cypresses wherever a corner is free (evergreens, so they are right in every season)
+  if (st !== 'yurt') {
+    let cn = [0, 4, 7, 10, 14][tier]; for (let t = 0; t < 160 && cn > 0; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * inn, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, .42) || !dryAt(x, z, .4) || gA.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) * d < 1.3)) continue; cn--; take(x, z, .4); cy(x, yAt(x, z) + (st === 'aul' ? Math.max(0, 1 - d / R) * 3.0 : 0) - .05, z, .75 + r() * .45); } }
   if (st === 'aul') { mb.cyl(0, 0, 0, R * .5, 2.4, 8, K_.earth, R * .28); }
-  CT.ashlar = P.key === 'Derbent' || P.key === 'Baku'; if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
+  CT.wallSeed = p + 1; (CT.wp || (CT.wp = {}))[p] = fort && st !== 'yurt' && !(st === 'aul' && fort < 2) ? wallPts(st, R + 1.6, fort) : null; CT.ashlar = P.key === 'Derbent' || P.key === 'Baku'; if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
   // what the town covers goes into the registry: buildings, and the wall with its gate left open
-  const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (R + 1.6) * OS * (st === 'yurt' ? 1 : Math.cos(3.1416 / (fort >= 3 ? 10 : 8)))] : [P.x, P.y + (R + .4) * OS];
+  const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (st === 'yurt' ? R + 1.6 : wallAt(wallPts(st, R + 1.6, fort), 1.5708)) * OS] : [P.x, P.y + (R + .4) * OS];
   // harbour
   if (P.coast) {
     let best = null; for (let i = 0; i < 24 && !best; i++) for (let d = R + 3; d < R + 80; d += 3) { const a = i / 24 * 6.283, x = Math.cos(a) * d, z = Math.sin(a) * d; if (hAt(P.x + x * OS, P.y + z * OS) < -.5) { best = [a, d]; break; } }
@@ -3690,13 +3698,34 @@ function initCities(scene) {
   const sc = mkCanvas(64, 128), x = sc.getContext('2d'); for (let i = 0; i < 9; i++) { const y = 118 - i * 13, rad = 7 + i * 2.6, g = x.createRadialGradient(32 + Math.sin(i * 1.3) * 5, y, 1, 32 + Math.sin(i * 1.3) * 5, y, rad); g.addColorStop(0, `rgba(30,26,24,${.7 - i * .055})`); g.addColorStop(1, 'rgba(30,26,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); }
   const fg = x.createRadialGradient(32, 122, 1, 32, 122, 9); fg.addColorStop(0, 'rgba(255,170,60,.95)'); fg.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = fg; x.fillRect(0, 100, 64, 28);
   const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; CT.smokeMat = paleMat(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: true }));
-  const tm = new MB(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .3, x2 = Math.cos(a) * 1, z2 = Math.sin(a) * 1; tm.cone(x2 * (5 + (i % 3) * 1.6), 0, z2 * (5 + (i % 3) * 1.6), 1.15, 1.7, 6, i % 4 === 0 ? K_.cloth1 : K_.white); } CT.campGeo = tm.geo();
+
 }
 const FLAGU = { uT: { value: 0 } };
 function flagMatOf(f) { // cloth that moves in the wind: the fly end swings widest
   if (CT.flagMat[f]) return CT.flagMat[f]; const m = CT.flagMat[f] = new THREE.MeshLambertMaterial({ map: flagTexture(f), side: THREE.DoubleSide, alphaTest: .4 });
   m.onBeforeCompile = sh => { sh.uniforms.uT = FLAGU.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); { float fw = clamp(abs(position.x) / 9.0, 0.0, 1.0); float ph = uT * 3.4 - position.x * 0.8; transformed.z += (sin(ph + position.y * 0.35) * 0.55 + sin(ph * 1.9 + 1.0) * 0.16) * fw; transformed.y += sin(ph * 0.8 + 0.6) * 0.14 * fw; transformed.x -= (1.0 - cos(ph)) * 0.1 * fw; }'); };
   return m;
+}
+// a town under siege: the besiegers' tents in a half-ring beyond cannon shot, a saps' zigzag, gun batteries behind wicker gabions, pickets and cooking fires — each thing set on its own fair piece of ground
+function siegeGeo(p) {
+  const P = W.P[p], hc = hAt(P.x, P.y), r = srand(p * 7 + 3), mb = new MB(), R0 = wallMax(p) + 1.4, fires = [], done = [];
+  const spot = (a, d, rad) => { for (let k = 0; k < 9; k++) { const aa = a + (k % 2 ? 1 : -1) * ((k + 1) >> 1) * .16, x = P.x + Math.cos(aa) * (d + (k > 4 ? 2 : 0)), y = P.y + Math.sin(aa) * (d + (k > 4 ? 2 : 0)); if (!siteOK(x, y, rad, { slope: .5, river: .4, road: .5, dry: .5, mask: OK_.bld | OK_.yard | OK_.wall | OK_.field }) || treeHit(x, y, rad) || done.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + rad)) continue; done.push([x, y, rad]); return [x, y, aa]; } return null; };
+  const at = (q, turn) => mb.at(q[0] - P.x, hAt(q[0], q[1]) - hc, q[1] - P.y, turn, OS * .86);
+  const base = .5 + r() * 2.2; // the side they have come from: toward the viewer, so that the camp is seen
+  // batteries: two or three guns side by side, trained on the wall
+  for (let b = 0; b < 2; b++) { const q = spot(base + (b ? .62 : -.55), R0 + 2.0, 1.9); if (!q) continue; at(q, Math.atan2(-Math.cos(q[2]), -Math.sin(q[2]))); mb.box(0, 0, 2.4, 7.4, .35, 1.4, K_.earth);
+    for (let i = -3; i <= 3; i++) { mb.cyl(i * 1.05, .3, 2.5, .5, 1.15, 9, i % 2 ? [.56, .44, .28] : [.5, .39, .24], .54, K_.earth); for (const h of [.6, 1.0]) mb.cyl(i * 1.05, .3 + h * .8, 2.5, .56, .06, 9, [.42, .32, .2], .56); }
+    for (const x of [-1.6, 1.6]) { cannonModel(mb, x, 0, .4, .62); mb.box(x + 1.0, 0, -1.2, .5, .4, .5, K_.woodL); for (let k = 0; k < 4; k++) mb.ball(x - 1.0 + (k % 2) * .24, .13 + (k >> 1) * .1, -1.2 + (k >> 1) * .2, .13, .13, .13, [.16, .16, .17], 5); } }
+  // the camp: round and ridged tents by turns, the commander's great tent with its standard in the middle
+  for (let i = 0; i < 15; i++) { const col = (i % 5) - 2, row = (i / 5) | 0, q = i === 7 ? spot(base, R0 + 8.6, 2.1) : spot(base + col * .19 + (row % 2) * .06, R0 + 6.2 + row * 2.7, 1.25); if (!q) continue; at(q, Math.atan2(-Math.cos(q[2]), -Math.sin(q[2])) + (r() - .5) * .5); const big = i === 7, k = big ? 1.6 : 1, c = big ? K_.cloth1 : [K_.white, K_.felt, [.82, .74, .58]][i % 3];
+    if (big || i % 3 !== 1) { mb.cyl(0, 0, 0, 1.35 * k, .95 * k, 12, c, 1.42 * k); mb.cone(0, .95 * k, 0, 1.56 * k, 1.5 * k, 12, shade(c, .93)); mb.cyl(0, .9 * k, 0, 1.5 * k, .14 * k, 12, big ? K_.gold : K_.cloth1, 1.56 * k); mb.box(0, 0, 1.36 * k, .62 * k, .9 * k, .08, K_.dark); mb.cone(0, 2.4 * k, 0, .07, .5, 5, K_.gold); for (let g = 0; g < 6; g++) { const a = g * 1.047 + .5; mb.bar([Math.cos(a) * 1.5 * k, .95 * k, Math.sin(a) * 1.5 * k], [Math.cos(a) * 2.1 * k, 0, Math.sin(a) * 2.1 * k], .025, K_.wood); } }
+    else { const w = 1.15, l = 1.6, h = 1.7; for (const sd of [-1, 1]) mb.quad([sd * w, 0, -l], [sd * w, 0, l], [0, h, l], [0, h, -l], sd > 0 ? c : shade(c, .9)); for (const z of [-l, l]) { mb.tri([-w, 0, z], [w, 0, z], [0, h, z], shade(c, .82)); } mb.box(0, 0, l + .02, .4, .9, .04, K_.dark); mb.box(0, h - .04, 0, .06, .08, l * 2 + .5, K_.wood); }
+    if (big) { mb.box(2.6, 0, .6, .1, 5.2, .1, K_.wood); mb.quad([2.65, 4.1, .6], [4.3, 4.3, .75], [4.3, 5.1, .75], [2.65, 5.1, .6], K_.cloth1); mb.quad([2.65, 5.1, .59], [4.3, 5.1, .74], [4.3, 4.3, .74], [2.65, 4.1, .59], K_.cloth1); } }
+  // fires with a kettle, stacked muskets
+  for (let i = 0; i < 4; i++) { const q = spot(base + (i - 1.5) * .26, R0 + 4.9 + (i % 2) * 5.6, .8); if (!q) continue; at(q, r() * 6.28); for (let k = 0; k < 3; k++) { const a = k * 2.09; mb.bar([Math.cos(a) * .7, 0, Math.sin(a) * .7], [0, 1.4, 0], .05, K_.wood); mb.bar([Math.cos(a) * .5, .1, Math.sin(a) * .5], [-Math.cos(a) * .3, .16, -Math.sin(a) * .3], .13, [.24, .17, .12]); } mb.ball(0, .7, 0, .3, .24, .3, [.12, .11, .11], 7); mb.ball(0, .24, 0, .26, .2, .26, [1, .5, .14], 6); for (let m = 0; m < 5; m++) { const a = m * 1.257; mb.bar([1.8 + Math.cos(a) * .4, 0, Math.sin(a) * .4], [1.8 - Math.cos(a) * .08, 1.75, -Math.sin(a) * .08], .045, K_.wood); } fires.push([q[0] - P.x, hAt(q[0], q[1]) - hc, q[1] - P.y]); }
+  // the zigzag trench creeping toward the wall
+  { const q0 = spot(base + .1, R0 + 3.2, .5); if (q0) { const a0 = q0[2]; for (let k = 0; k < 5; k++) { const d = R0 + 4.2 - k * .8, a = a0 + (k % 2 ? .05 : -.05), a2 = a0 + (k % 2 ? -.05 : .05), A = [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d], B = [P.x + Math.cos(a2) * (d - .8), P.y + Math.sin(a2) * (d - .8)], L = Math.hypot(B[0] - A[0], B[1] - A[1]) / OS / .86, mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; mb.at(mx - P.x, hAt(mx, my) - hc, my - P.y, -Math.atan2(B[1] - A[1], B[0] - A[0]), OS * .86); mb.box(0, 0, .38, L, .42 + k * .004, .5, K_.earth, shade(K_.earth, 1.1)); mb.box(0, 0, -.1, L, .05 + k * .004, .44, [.22, .17, .12]); } } }
+  mb.at(0, 0, 0); const g = mb.geo(); g.userData.fires = fires; return g;
 }
 // rebuild whatever changed (called after ownership / building changes)
 function refreshCities() {
@@ -3711,7 +3740,7 @@ function refreshCities() {
     if (fg.userData.o !== s.o) { fg.userData.o = s.o; fg.userData.fl.material = flagMatOf(s.o); }
     // siege camp
     let camp = CT.camp[p];
-    if (s.siege) { if (!camp) { camp = CT.camp[p] = new THREE.Mesh(CT.campGeo, GFX.pmat); const k2 = (CT.R[p] + 3.5) / 6; camp.scale.set(k2, .55, k2); camp.position.set(P.x, hc, P.y); camp.castShadow = true; CT.scene.add(camp); const sm = new THREE.Sprite(CT.smokeMat); sm.scale.set(5 / k2, 20, 1); sm.position.set(0, 12, 0); camp.add(sm); } camp.visible = true; }
+    if (s.siege) { if (!camp) { camp = CT.camp[p] = new THREE.Mesh(siegeGeo(p), GFX.pmat); camp.position.set(P.x, hc, P.y); camp.castShadow = true; camp.receiveShadow = true; CT.scene.add(camp); for (const q of camp.geometry.userData.fires) { const sm = new THREE.Sprite(CT.smokeMat); sm.scale.set(1.6, 5, 1); sm.position.set(q[0], q[1] + 2.6, q[2]); camp.add(sm); } } camp.visible = true; }
     else if (camp) camp.visible = false;
   }
   // smoke over wasted villages
@@ -3826,7 +3855,7 @@ function treeMaterial(kind, hi) {
       .replace('#include <project_vertex>', '#include <project_vertex>\n ' + cull);
     sh.fragmentShader = 'uniform float uAut, uSnow, uSpr; varying float vLeaf, vNy, vSeed; varying vec3 vLp;\n float tH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n float tN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(tH(i), tH(i + vec3(1, 0, 0)), f.x), mix(tH(i + vec3(0, 1, 0)), tH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(tH(i + vec3(0, 0, 1)), tH(i + vec3(1, 0, 1)), f.x), mix(tH(i + vec3(0, 1, 1)), tH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n { vec3 lc = diffuseColor.rgb; float dn = tN(vLp * 5.5 + vSeed * 31.), dn2 = tN(vLp * 13. + vSeed * 17.);\n' +
-        (dec ? '  float turn = step(.14, fract(vSeed * 3.17)) * uAut * vLeaf; vec3 au = mix(vec3(.62, .36, .04), vec3(.42, .09, .03), smoothstep(.35, .9, fract(vSeed * 7.31) + (dn - .5) * .5)); lc = mix(lc, au * (.55 + dot(lc, vec3(2.2))), turn);\n  float blo = uSpr * vLeaf * step(fract(vSeed * 5.13), ' + (kind === 'broad' ? '.34' : '0.') + ') * smoothstep(.42, .56, tN(vLp * 8. + vSeed * 7.) * .6 + dn2 * .4); lc = mix(lc, mix(vec3(.86, .5, .56), vec3(.88, .8, .78), step(.5, fract(vSeed * 11.7))) * (.7 + dn * .5), blo);\n  float bare = uSnow * vLeaf; if (bare > .5 && dn2 * .6 + dn * .4 < .5) discard; lc = mix(lc, vec3(.13, .1, .085) * (.7 + dn), bare);\n' : '') +
+        (dec ? '  float turn = step(.14, fract(vSeed * 3.17)) * uAut * vLeaf; vec3 au = mix(vec3(.62, .36, .04), vec3(.42, .09, .03), smoothstep(.35, .9, fract(vSeed * 7.31) + (dn - .5) * .5)); lc = mix(lc, au * (.55 + dot(lc, vec3(2.2))), turn);\n  float blo = uSpr * vLeaf * step(fract(vSeed * 5.13), ' + (kind === 'broad' ? '.17' : '0.') + ') * smoothstep(.42, .56, tN(vLp * 8. + vSeed * 7.) * .6 + dn2 * .4); lc = mix(lc, mix(vec3(.86, .5, .56), vec3(.88, .8, .78), step(.5, fract(vSeed * 11.7))) * (.7 + dn * .5), blo);\n  float bare = uSnow * vLeaf; if (bare > .5 && dn2 * .6 + dn * .4 < .5) discard; lc = mix(lc, vec3(.13, .1, .085) * (.7 + dn), bare);\n' : '') +
         '  if (vLeaf < .5) { float bk = tN(vec3(vLp.x * 16., vLp.y * 2.2, vLp.z * 16.) + vSeed * 5.), bk2 = tN(vec3(vLp.x * 5., vLp.y * 9., vLp.z * 5.)); lc *= .62 + .62 * bk + .22 * bk2; } else { float lf = tN(vLp * 26. + vSeed * 9.); lc *= .86 + .3 * lf; lc += vec3(.05, .07, .01) * smoothstep(.72, .95, lf) * (1. - uSnow); }\n  lc *= 1. + (dn * .65 + dn2 * .35 - .5) * .62 * vLeaf; lc = mix(lc, vec3(.8, .84, .9), uSnow * smoothstep(' + (dec ? '.2, .7' : '.5, .85') + ', vNy + (dn - .5) * .5) * (vLeaf * ' + (dec ? '.55' : '.7') + ' + .1)); diffuseColor.rgb = lc; }');
   };
   m.customProgramCacheKey = () => 'tree' + kind + (hi ? 1 : 0);
@@ -3905,7 +3934,7 @@ function villProps(mb, v, r, put, Y) { // Y: the yard the layout found for it {x
 function buildProps(scene) {
   const dens = QUAL[GFX.q].trees, GX = 6, GZ = 7, cells = {}, Wd = MAP.W, Hd = MAP.H, g = W.grid;
   let sd = 20261; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const reach = W.P.map(P => townReach(P) + (styleOf(P) === 'rus' ? 3.6 : 0)); OCC.tg = new Map();
+  const reach = W.P.map(P => townReach(P) + (styleOf(P) === 'rus' ? 3.6 : 1.1)); OCC.tg = new Map();
   const put = (type, x, z, s, own) => { if (x < 2 || z < 2 || x > Wd - 2 || z > Hd - 2) return; const y = hAt(x, z); if (y < .5) return; if (riverD(x, z) < .3 || roadD(x, z) < 1.2) return; const pv = g[(z | 0) * Wd + (x | 0)]; if (pv < W.P.length && onMarket(W.P[pv], x, z)) return; for (const T of W.P) if (Math.abs(T.x - x) < 20 && Math.abs(T.y - z) < 20 && Math.hypot(T.x - x, T.y - z) < reach[T.id]) return; if (occHit(x, z, type === 'bush' ? .35 : .6, own ? OK_.bld | OK_.wall : OK_.bld | OK_.wall | OK_.yard)) return; treeAdd(x, z, type === 'bush' ? .34 * s : .2 * s); const k = type + '|' + Math.min(GX - 1, (x / Wd * GX) | 0) + '|' + Math.min(GZ - 1, (z / Hd * GZ) | 0); (cells[k] || (cells[k] = [])).push(x, y - .06, z, s * OS, rr() * 6.28, .82 + rr() * .36); };
   const slopeAt = (x, z) => Math.abs(hAt(x + 2, z) - hAt(x - 2, z)) + Math.abs(hAt(x, z + 2) - hAt(x, z - 2));
   // villages: static props (merged by map quarter) + instanced houses that can be burnt and rebuilt
@@ -4105,6 +4134,8 @@ const _UPV = new THREE.Vector3(0, 1, 0), _tc = new THREE.Color();
 const AR_PACE = .8; // on the march the men go at a run, the horses at a canter
 // the speed at which a column covers the map: as fast as its men can run at the size they are drawn
 function armyPace() { return clamp(4 * 5.15 * .96 * Math.sin(RIG_SW(AR_PACE)) * (AR.k || .5) * .8 * 2.7, 6, 40); }
+// how many trees stand where the ranks would: an army draws up in the open
+function treesAt(x, y, an) { let n = 0; for (let d = 0; d <= 9; d += 3) for (let s = -6; s <= 6; s += 3) if (treeHit(x + Math.sin(an) * d + Math.cos(an) * s, y + Math.cos(an) * d - Math.sin(an) * s, 1.4)) n++; return n; }
 function updateArmies(now) {
   if (!G) return; const seen = {}, k = clamp(V.dist / 190, .18, 3.2), stack = {}, yaw = V.yaw, lvNow = k < .24 ? 3 : k < .38 ? 2 : k < .62 ? 1 : 0; if (AR.lv == null || Math.abs(k - (AR.lvK || 0)) > .03 || lvNow < AR.lv) { if (lvNow !== AR.lv) AR.lvK = k; AR.lv = lvNow; } const lv = AR.lv; AR.pos = {}; AR.k = k;
   const place = (id, a, x, y, hd, moving) => {
@@ -4125,8 +4156,8 @@ function updateArmies(now) {
     const a = G.armies[id], an = anims[id]; let x = a.x, y = a.y, hd = null, mv = false;
     if (an) { const p = animPos(an, now); x = p[0]; y = p[1]; hd = p[3]; mv = true; if (p[2]) delete anims[id]; }
     else if (a.city != null) { // drawn up outside the walls, on dry and fairly level ground
-      const R = (CT.R[a.city] || 4) + 3 + 8 * k, i = stack[a.city] = (stack[a.city] || 0) + 1, R0 = (CT.R[a.city] || 4) + 8, a0 = .95 + (i - 1) * .8 * (i % 2 ? 1 : -1); let best = a0, bs = -1e9;
-      const ck = AR.spot[a.city + '|' + i]; if (ck != null) best = ck; else { for (let t = 0; t < 8; t++) { const an = a0 + (t % 2 ? -1 : 1) * Math.ceil(t / 2) * .7, px = W.P[a.city].x + Math.sin(an) * R0, py = W.P[a.city].y + Math.cos(an) * R0, h0 = hAt(px, py), h1 = hAt(px - Math.sin(an + .5) * 5, py - Math.cos(an + .5) * 5), sc = (h0 > .8 ? 0 : -100) + (h1 > .8 ? 0 : -60) - Math.abs(h0 - h1) * 4 - t * 1.5 - (occHit(px, py, 2.6, OK_.bld | OK_.wall | OK_.yard) ? 200 : 0) - (onMarket(W.P[a.city], px, py) ? 300 : 0) - (riverD(px, py) < 1.5 ? 60 : 0); if (sc > bs) { bs = sc; best = an; } } AR.spot[a.city + '|' + i] = best; }
+      const R = wallMax(a.city) + 2.2 + 8 * k, i = stack[a.city] = (stack[a.city] || 0) + 1, R0 = wallMax(a.city) + 7, a0 = .95 + (i - 1) * .8 * (i % 2 ? 1 : -1); let best = a0, bs = -1e9;
+      const ck = AR.spot[a.city + '|' + i]; if (ck != null) best = ck; else { for (let t = 0; t < 14; t++) { const an = a0 + (t % 2 ? -1 : 1) * Math.ceil(t / 2) * .42, px = W.P[a.city].x + Math.sin(an) * R0, py = W.P[a.city].y + Math.cos(an) * R0, h0 = hAt(px, py), h1 = hAt(px - Math.sin(an + .5) * 5, py - Math.cos(an + .5) * 5), sc = (h0 > .8 ? 0 : -100) + (h1 > .8 ? 0 : -60) - Math.abs(h0 - h1) * 4 - t * 1.5 - (occHit(px, py, 2.6, OK_.bld | OK_.wall | OK_.yard) ? 200 : 0) - (onMarket(W.P[a.city], px, py) ? 300 : 0) - (riverD(px, py) < 1.5 ? 60 : 0) - treesAt(px, py, an) * 14; if (sc > bs) { bs = sc; best = an; } } AR.spot[a.city + '|' + i] = best; }
       x = W.P[a.city].x + Math.sin(best) * R; y = W.P[a.city].y + Math.cos(best) * R; if (lv > 0) hd = best + Math.PI; } // drawn up before the town, facing it: the ranks stand away from the wall behind their leader
     else { const key = 'f' + Math.round(x) + '|' + Math.round(y); let sp = AR.spot[key]; if (sp === undefined) { const mk = OK_.bld | OK_.wall | OK_.yard; sp = AR.spot[key] = occHit(x, y, 2.4, mk) ? siteNear(x, y, 2.4, 10, { mask: mk, river: .2, dry: .6 }) : null; } if (sp) { x = sp[0]; y = sp[1]; } } // an army halts beside a village, not on its roofs
     place(id, a, x, y, hd, mv);
@@ -4260,7 +4291,7 @@ const VNAMES = {}; for (const part of VNAMES_TXT.replace(/\n/g, '|').split('|'))
 // ---------- the living land: caravans, riders, carts, dervishes, shepherds, eagles, boats ----------
 const LF = { list: [], geo: null, rp: {}, last: 0 };
 // do two roads run together anywhere in open country (outside the towns)? Parties are never set on roads that share ground, so that none walks through another
-function roadsMeet(a, b) { if (a === b) return true; const k = a < b ? a * 4096 + b : b * 4096 + a, c = LF.meet || (LF.meet = new Map()); if (c.has(k)) return c.get(k); const A = roadPts(a), B = roadPts(b); let hit = false; if (!(A.x0 > B.x1 + 3 || B.x0 > A.x1 + 3 || A.y0 > B.y1 + 3 || B.y0 > A.y1 + 3)) { const open = p => { const pv = provAt(p[0], p[1]); return pv < 0 || Math.hypot(p[0] - W.P[pv].x, p[1] - W.P[pv].y) > (CT.R[pv] || 4) + 2; }; for (let i = 0; i < A.pts.length && !hit; i += 2) { const p = A.pts[i]; if (p[0] < B.x0 - 3 || p[0] > B.x1 + 3 || p[1] < B.y0 - 3 || p[1] > B.y1 + 3) continue; for (let j = 0; j < B.pts.length; j += 2) { const q = B.pts[j]; if (Math.abs(p[0] - q[0]) < 3 && Math.abs(p[1] - q[1]) < 3 && Math.hypot(p[0] - q[0], p[1] - q[1]) < 3) { hit = true; break; } } } } c.set(k, hit); return hit; }
+function roadsMeet(a, b) { if (a === b) return true; const k = a < b ? a * 4096 + b : b * 4096 + a, c = LF.meet || (LF.meet = new Map()); if (c.has(k)) return c.get(k); const A = roadPts(a), B = roadPts(b); let hit = false; if (!(A.x0 > B.x1 + 3 || B.x0 > A.x1 + 3 || A.y0 > B.y1 + 3 || B.y0 > A.y1 + 3)) { const open = p => { const pv = provAt(p[0], p[1]); return pv < 0 || Math.hypot(p[0] - W.P[pv].x, p[1] - W.P[pv].y) > wallMax(pv) + 1.4; }; for (let i = 0; i < A.pts.length && !hit; i += 2) { const p = A.pts[i]; if (p[0] < B.x0 - 3 || p[0] > B.x1 + 3 || p[1] < B.y0 - 3 || p[1] > B.y1 + 3) continue; for (let j = 0; j < B.pts.length; j += 2) { const q = B.pts[j]; if (Math.abs(p[0] - q[0]) < 3 && Math.abs(p[1] - q[1]) < 3 && Math.hypot(p[0] - q[0], p[1] - q[1]) < 3) { hit = true; break; } } } } c.set(k, hit); return hit; }
 function roadPts(i) { if (LF.rp[i]) return LF.rp[i]; const pts = roadLine(i), cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1])); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } return LF.rp[i] = { pts, cum, len: cum[cum.length - 1], i, x0, x1, y0, y1 }; }
 
 function houseDetail(mb, st, x, y, z, w, d, h) { // doors, windows, beams: what makes a box a house
@@ -4954,12 +4985,22 @@ function townGates(p, Rw) {
     for (let i = 1; i < L.length; i++) { const d0 = Math.hypot(L[i - 1][0] - P.x, L[i - 1][1] - P.y) - Rw, d1 = Math.hypot(L[i][0] - P.x, L[i][1] - P.y) - Rw; if (d0 * d1 > 0 || d0 === d1) continue; const t = d0 / (d0 - d1), a = Math.atan2(L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t - P.y, L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t - P.x); if (!out.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) < .5)) out.push(a); } }
   return out;
 }
+// the line of a town's wall: no two alike — the number of its sides, their unequal length, the way it bulges toward the road or the river. It never comes nearer than R, so whatever was built inside stays inside
+function wallPts(st, R, fort) {
+  const rus = st === 'rus', sd = CT.wallSeed || 0, h = (a, b) => nhash(sd * 31 + a, sd * 17 + b), n = rus ? 10 : (fort >= 3 ? 10 : 8) + (((h(1, 2) * 4) | 0) - 1), pts = [], ax = h(3, 4) * 3.1416, el = rus ? 0 : .03 + .09 * h(5, 6);
+  for (let i = 0; i < n; i++) { const jit = rus ? 0 : (h(i + 9, 7) - .5) * .32 / n * 6.283, a = i / n * 6.283 + (rus ? 0 : 3.1416 / n) + jit, inner = rus ? 1 : 1 / Math.cos(3.1416 / n) * .985, rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R * Math.max(1, (inner * .97 + el * (1 + Math.cos(2 * (a - ax))) * .8 + .055 * h(i, 21))); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  return pts;
+}
+// how far a town reaches from its middle, in map units: toward a point, and at its widest
+function wallReach(p, x, y) { const w = CT.wp && CT.wp[p]; return w ? wallAt(w, Math.atan2(y - W.P[p].y, x - W.P[p].x)) * OS : (CT.R[p] || 4); }
+function wallMax(p) { const w = CT.wp && CT.wp[p]; return w ? Math.max(...w.map(q => Math.hypot(q[0], q[1]))) * OS : (CT.R[p] || 4); }
+// where the ray from the middle of the town at the bearing a meets the wall
+function wallAt(pts, a) { const dx = Math.cos(a), dz = Math.sin(a); for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length], ex = B[0] - A[0], ez = B[1] - A[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(A[0] * dz - A[1] * dx) / den, x = A[0] + ex * u, z = A[1] + ez * u; if (u >= 0 && u <= 1 && x * dx + z * dz > 0) return Math.hypot(x, z); } return Math.hypot(pts[0][0], pts[0][1]); }
 function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
   if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; mb.box(ox + Math.cos(a) * R, oy, oz + Math.sin(a) * R, .5, 1.9 + (i % 2) * .3, .5, K_.wood); } return; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.cyl(x, oy, z, 1.25, 6.5 + fort, 4, K_.stoneD, .85); mb.pyr(x, oy + 6.5 + fort, z, 2, 2, 1.1, K_.stone); for (let k = 0; k < 3; k++) mb.box(x, oy + 2 + k * 1.7, z + 1.0 - k * .06, .25, .5, .06, K_.dark); } if (fort < 2) return; }
-  const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
-  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.72, .64, .48] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07), pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
+  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.72, .64, .48] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
   for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)
     mb.at(ox + mx, oy, oz + mz, ang); const gs = []; for (const g of (gates || [1.5708])) { const dx = Math.cos(g), dz = Math.sin(g), ex = b[0] - a[0], ez = b[1] - a[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(a[0] * dz - a[1] * dx) / den; if (u < 0 || u >= 1 || (a[0] + ex * u) * dx + (a[1] + ez * u) * dz <= 0) continue; const room = Math.max(0, L / 2 - 3.4); gs.push(clamp((u - .5) * L, -room, room)); }
@@ -5000,14 +5041,14 @@ function townMaterial(m) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 q = vWp; float up = abs(vWn.y), big = twN(q * 1.3), mid = twN(q * 4.5), fine = twN(q * 15.0), g = 1.0; vec3 c = diffuseColor.rgb;
         float lum = dot(c, vec3(0.3, 0.59, 0.11)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-        float redish = step(0.07, c.r - c.g * 1.45) * step(0.12, c.r);               // fired brick and roof tile
+        float redish = step(0.055, c.r - c.g * 1.45) * step(0.12, c.r);               // fired brick and roof tile
         float dark = step(lum, 0.03);                                               // doors and windows: leave them be
         if (up < 0.55) { g = 0.87 + big * 0.16 + mid * 0.08 + fine * 0.05;            // a wall: blotched plaster, a little grain
           float row = fract(q.y * 2.6), brick = fract(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5);
           float joint = max(smoothstep(0.86, 0.96, row), smoothstep(0.9, 0.98, brick)); g -= joint * (0.05 + redish * 0.12 + step(sat, 0.08) * step(0.12, lum) * 0.07);   // courses: plain on brick and ashlar, faint on mud
           g -= smoothstep(0.55, 0.9, twN(vec3(q.x * 3.0, q.y * 0.35, q.z * 3.0))) * 0.07;                                                                         // rain streaks
         } else { g = 0.9 + big * 0.12 + fine * 0.07;                                  // a roof or a yard
-          if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.84 + 0.26 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0; }   // pantiles in rows
+          if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.8 + 0.2 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0 + (twH(floor(vec3((q.x + q.z) * 2.4 + q.y * 2.0, q.y * 3.0, q.x - q.z))) - 0.5) * 0.14; }   // pantiles in rows
           else g -= smoothstep(0.6, 0.9, mid) * 0.06; }
         if (min(c.b - c.r * 1.25, c.b - 0.1) > 0.05 && dark < 0.5) { // glazed tile: a lattice of eight-pointed stars drawn in pale gold on the blue
           vec2 hn = normalize(vWn.xz + vec2(1e-4)); vec2 tu = (up < 0.35 ? vec2(q.x * -hn.y + q.z * hn.x, q.y) : up < 0.93 ? vec2(atan(vWn.z, vWn.x) * 1.9, q.y) : q.xz) * 2.3;
@@ -5015,7 +5056,7 @@ function townMaterial(m) {
           float star = min(abs(f.x - f.y), abs(f.x + f.y - 0.5)), line = max(smoothstep(0.04, 0.012, star), smoothstep(0.03, 0.008, min(f.x, f.y)) * 0.55);
           vec3 base = mix(c, c * vec3(0.5, 0.8, 1.2) + vec3(0.0, 0.025, 0.035), step(0.25, f.x + f.y) * 0.5); base = mix(base, c * vec3(1.5, 1.35, 0.9), step(f.x + f.y, 0.1) * 0.6);
           c = mix(c, mix(base, vec3(0.8, 0.72, 0.46), line * 0.85), fade); g = mix(g, 1.0, 0.6); }
-        twLamp = vec3(0.0); { float pane = step(lum, 0.075) * step(up, 0.5) * (1.0 - redish); vec3 cell = floor(q * 0.9 + 0.13); float lit = step(0.42, twH(cell)), fl = 0.86 + 0.14 * twH(cell + 3.0); twLamp = vec3(1.9, 0.72, 0.13) * pane * lit * fl * uNight; } // lamps behind the windows
+        twLamp = vec3(0.0); { float pane = step(lum, 0.075) * step(up, 0.5) * (1.0 - redish) * (1.0 - step(c.r * 1.2, c.g) * step(c.b * 1.08, c.g)); vec3 cell = floor(q * 0.9 + 0.13); float lit = step(0.42, twH(cell)), fl = 0.86 + 0.14 * twH(cell + 3.0); twLamp = vec3(1.9, 0.72, 0.13) * pane * lit * fl * uNight; } // lamps behind the windows
         diffuseColor.rgb = mix(c * g, c, dark);
         diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += twLamp;');
@@ -5099,7 +5140,7 @@ function lifeSpawn() {
   if (q >= .56 && nOther >= 42) { if (nRoad >= 30) return; } else if (q < .56 && nRoad >= 30) return;
   if (q < .56 || nOther >= 42) { // travellers on a road: one party to a road, so that none walks through another
     const cand = [], R2 = R * .7, busy = [...new Set(LF.list.filter(e => e.rp).map(e => e.rp.i))]; for (let i = 0; i < W.roads.length; i++) { const r = W.roads[i]; if (busy.some(b => roadsMeet(b, i))) continue; const q = roadPts(i).pts; for (let k = 0; k < q.length; k += 4) if (Math.hypot(q[k][0] - tx, q[k][1] - tz) < R2) { cand.push([i, k]); break; } } if (!cand.length) return;
-    const cd = pickOf(cand), rp = roadPts(cd[0]); if (rp.len < 20) return; const inTown = p => { const pv = provAt(p[0], p[1]); return pv >= 0 && Math.hypot(p[0] - W.P[pv].x, p[1] - W.P[pv].y) < (CT.R[pv] || 4) + 3; }, eA = inTown(rp.pts[0]), eB = inTown(rp.pts[rp.pts.length - 1]); if (!eA && !eB) return; const dir = eA && eB ? (rnd() < .5 ? 1 : -1) : eB ? 1 : -1, s0 = clamp(rp.cum[cd[1]] + rnd() * R2 * .8, 1, rp.len - 1), t = rnd();
+    const cd = pickOf(cand), rp = roadPts(cd[0]); if (rp.len < 20) return; const inTown = p => { const pv = provAt(p[0], p[1]); return pv >= 0 && Math.hypot(p[0] - W.P[pv].x, p[1] - W.P[pv].y) < wallMax(pv) + 2.4; }, eA = inTown(rp.pts[0]), eB = inTown(rp.pts[rp.pts.length - 1]); if (!eA && !eB) return; const dir = eA && eB ? (rnd() < .5 ? 1 : -1) : eB ? 1 : -1, s0 = clamp(rp.cum[cd[1]] + rnd() * R2 * .8, 1, rp.len - 1), t = rnd();
     const W1 = { walk: 1 }, go = (sp, list) => lifeParty(rp, s0, dir, sp, list);
     if (t < .3) { // trade caravan: leader, a string of camels, a drover walking beside them, sometimes an armed escort
       const n = 4 + ((rnd() * 4) | 0), L = []; if (rnd() < .5) L.push(['guard', 0, null, W1]); L.push(['driver', 0, .5]);
@@ -5174,7 +5215,7 @@ function lifeUpdate(now) {
     e.px = x; e.py = y; if (hd != null && (e.rp || e.K.hl > e.K.hw * 1.5)) { e.fx = Math.sin(hd); e.fy = Math.cos(hd); if (e.K.hl > e.K.hw * 1.5) e.half = (e.K.hl - e.K.hw) * m.scale.x * .85; }
     h = e.fly ? gAt(x, y) + e.alt : e.sail ? Math.sin(now / 700 + i) * .05 : hAt(x, y); const brd = e.rp ? bridgeAt(x, y) : 0; if (brd) h = brd;
     if (!e.fly && !e.sail && h < .3) { lifeDrop(i); continue; }
-    if (e.rp) { const pv = provAt(x, y), P = pv >= 0 ? W.P[pv] : null; m.visible = !(P && Math.hypot(x - P.x, y - P.y) < (CT.R[pv] || 4) + .72 + e.K.hl * m.scale.x + .9); } // travellers pass out of sight inside the walls
+    if (e.rp) { const pv = provAt(x, y), P = pv >= 0 ? W.P[pv] : null; m.visible = !(P && Math.hypot(x - P.x, y - P.y) < wallReach(pv, x, y) + .35 + e.K.hl * m.scale.x + .9); } // travellers pass out of sight inside the walls
     if (e.ghost) continue; if (!e.fly && !e.sail && e.bs) m.scale.setScalar(e.bs * zf);
     if (e.rig) { e.mvk += ((moving ? 1 : 0) - e.mvk) * Math.min(1, dt * 7); if (e.lx != null) { const ds = Math.hypot(x - e.lx, y - e.ly); if (ds < 3) e.ph += ds / (e.stride * m.scale.x) * 6.2832; } e.lx = x; e.ly = y; e.rig.userData.gait.set(e.ph, e.graze ? .25 + .2 * e.mvk : e.mvk, now / 1000 + i * 3.7, e.work && !moving ? 2 : e.pace); if (moving && e.rp && e.dusty && V.dist < 200 && now - (e.dT || 0) > 520) { e.dT = now; dustPuff(x, h, y, m.scale.x * 9, now); } m.position.set(x, h, y); if (e.graze && e.kind === 'flock') { const d = e.prNow * .7, sx = (hAt(x + d, y) - hAt(x - d, y)) / (2 * d), sz = (hAt(x, y + d) - hAt(x, y - d)) / (2 * d); m.rotation.set(Math.atan(sz), 0, -Math.atan(sx)); e.ph += dt * 1.2; continue; } m.rotation.y = hd; if (e.four && !brd) { const d = e.K.hl * m.scale.x * .7, w = Math.max(.25, e.K.hw * m.scale.x * .7), sn = Math.sin(hd), cs = Math.cos(hd); const hb = Math.max(0, hAt(x - sn * d, y - cs * d)), hf = Math.max(0, hAt(x + sn * d, y + cs * d)); m.rotation.x = Math.atan((hb - hf) / (2 * d)); m.position.y = (h + (hb + hf) / 2) / 2; m.rotation.z = Math.atan((Math.max(0, hAt(x + cs * w, y - sn * w)) - Math.max(0, hAt(x - cs * w, y + sn * w))) / (2 * w)); } else { m.rotation.x = 0; m.rotation.z = 0; } if (e.graze) e.ph += dt * 1.2; continue; } // four-legged things and carts lie along the slope they stand on
     if (moving) e.ph += e.sp * dt * e.gait * (e.walk ? 1.6 : 1);
@@ -5245,7 +5286,7 @@ function auditStatic() {
 }
 // ---- the scene itself: broken geometry, things that are never culled
 // a map laid over the land must not be flipped (its north is its first row); and no mesh may have a broken bound
-function auditScene() { const out = []; { const A = PR.treeAll || []; for (let o = 0; o < A.length; o += 8) for (const T of W.P) { const dx = A[o] - T.x, dz = A[o + 2] - T.y; if (Math.abs(dx) < 16 && Math.abs(dz) < 16 && Math.hypot(dx, dz) < (CT.R[T.id] || 0) + .8) { out.push({ t: 'tree-inside-town', x: A[o], y: A[o + 2], s: T.name, v: 1 }); break; } } } { let run = 0; (OCC.beds || []).forEach((bed, ri) => { for (const q of bed) { if (q[2] < -.3) continue; const g1 = hAt(q[0], q[1]), over = q[2] + .3 - g1; if (over > .75 && g1 > .15) { if (run++ % 12 === 0) out.push({ t: 'river-above-its-channel', x: q[0], y: q[1], s: 'river ' + ri, v: over }); } } }); } for (const [nm, t] of [['ground colour', TR.uni.tGround.value], ['borders', TR.uni.tPol.value], ['reach', TR.uni.tReach.value], ['sea depth', TR.waterU.tD.value]]) if (t && t.flipY) out.push({ t: 'map-laid-mirrored', x: 0, y: 0, s: nm, v: 1 }); GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
+function auditScene() { const out = []; { const A = PR.treeAll || []; for (let o = 0; o < A.length; o += 8) for (const T of W.P) { const dx = A[o] - T.x, dz = A[o + 2] - T.y; if (Math.abs(dx) < 16 && Math.abs(dz) < 16 && Math.hypot(dx, dz) < wallReach(T.id, A[o], A[o + 2]) + .5) { out.push({ t: 'tree-inside-town', x: A[o], y: A[o + 2], s: T.name, v: 1 }); break; } } } { let run = 0; (OCC.beds || []).forEach((bed, ri) => { for (const q of bed) { if (q[2] < -.3) continue; const g1 = hAt(q[0], q[1]), over = q[2] + .3 - g1; if (over > .75 && g1 > .15) { if (run++ % 12 === 0) out.push({ t: 'river-above-its-channel', x: q[0], y: q[1], s: 'river ' + ri, v: over }); } } }); } for (const [nm, t] of [['ground colour', TR.uni.tGround.value], ['borders', TR.uni.tPol.value], ['reach', TR.uni.tReach.value], ['sea depth', TR.waterU.tD.value]]) if (t && t.flipY) out.push({ t: 'map-laid-mirrored', x: 0, y: 0, s: nm, v: 1 }); GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
 function auditAll() { return auditStatic().concat(auditScene(), auditArmies(), auditLife()); }
 // ---- T8: is every composite figure put together rightly? Read from the models themselves, by the bone each vertex hangs from.
 function auditRigGeo(name, g, bs) {
@@ -5299,6 +5340,7 @@ function auditMesh(name, g) {
 function auditMeshes() {
   const out = []; LF.geo = LF.geo || lifeGeos(); for (const k in LF.geo) for (const v of auditMesh('life:' + k, LF.geo[k].geo)) out.push(v);
   for (const ro of ['lead_gen', 'lead_inf', 'bear', 'inf', 'cav', 'gun', 'drum', 'zurna']) for (const v of auditMesh('army:' + ro, armyFig(G.player, ro, 0))) out.push(v);
+  for (let p = 5; p < W.P.length; p += 60) for (const v of auditMesh('siege:' + W.P[p].name, siegeGeo(p))) out.push(v);
   const seen = {}; for (let p = 0; p < W.P.length; p++) { const st = styleOf(W.P[p]) + '|' + (G.prov[p].pop >= 9 ? 'big' : 'small'); if ((seen[st] && !SIGHTS[W.P[p].key] && p % 6) || !CT.mesh[p]) continue; seen[st] = 1; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry)) out.push(v); }
   { const done = new Set(); for (const k in PR.inst) { const g = PR.inst[k].userData.g ? PR.inst[k].userData.g[0] : PR.inst[k].geometry; if (done.has(g)) continue; done.add(g); for (const v of auditMesh('house:' + k.split('@')[0], g)) out.push(v); } }
   return out;
@@ -5346,8 +5388,8 @@ const DAY_KEYS = [
   [.72, .3, .95, [1, .52, .36], .6, .82, [.62, .62, 1], [1.02, .94, 1.02], [.85, .6, .7], .8],
   [.765, .3, 1.02, [.7, .4, .5], .04, .72, [.5, .56, .95], [.93, .94, 1.1], [.5, .5, .75], 1],
   [.775, .62, -.6, [.5, .62, 1], .04, .7, [.46, .54, .95], [.92, .94, 1.12], [.45, .5, .75], 1],
-  [.83, .66, -.45, [.45, .62, 1], .42, .66, [.32, .46, 1], [.88, .95, 1.16], [.36, .44, .7], 1],
-  [.92, .66, -.2, [.45, .62, 1], .38, .66, [.32, .46, 1], [.88, .95, 1.16], [.36, .44, .7], 1],
+  [.83, .66, -.45, [.45, .62, 1], .5, .82, [.32, .46, 1], [.88, .95, 1.16], [.36, .44, .7], 1],
+  [.92, .66, -.2, [.45, .62, 1], .46, .82, [.32, .46, 1], [.88, .95, 1.16], [.36, .44, .7], 1],
   [.955, .6, -.1, [.6, .6, .85], .04, .74, [.6, .62, .92], [.95, .95, 1.08], [.6, .56, .66], .7],
   [.962, .3, -.95, [1, .6, .45], .05, .76, [.66, .66, .92], [.98, .95, 1.05], [.75, .62, .62], .6],
   [1, .4, -.75, [1, .82, .6], .82, .95, [.86, .9, 1], [1.05, .99, .93], [.8, .72, .66], .1]];
