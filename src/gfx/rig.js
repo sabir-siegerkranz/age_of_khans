@@ -217,7 +217,7 @@ function rigHat(mb, y, o) { // y = crown height (top of the skull)
 }
 function rigArm(mb, s, S, E, Hn, col, o) { // shoulder, elbow, hand; o.swing → walks; else fixed to the torso
   const T = RG.T, M = RG.M, c2 = shade(col, .86), sk = FIG.skin;
-  if (o.swing) mb.bone(o.hm ? T.hammer : o.bt ? T.beat : T.uarm, S, null, o.ph); mb.m(RG.cl || M.cloth); mb.ell(S[0] - s * .06, S[1] + .02, S[2], .4, .3, .36, col, 8, 4); mb.limb(S, E, .345, .27, shade(col, .94), 8);
+  if (o.swing) mb.bone(o.hm ? T.hammer : o.bt ? T.beat : T.uarm, S, null, o.ph); mb.m(RG.cl || M.cloth); mb.ell(S[0] - s * .1, S[1] - .1, S[2], .42, .34, .4, col, 10, 7); mb.limb(S, E, .345, .27, shade(col, .94), 8);
   if (o.swing && !o.hm && !o.bt) mb.bone(T.farm, S, E, o.ph); mb.limb(E, Hn, .28, .22, c2, 8);
   const d = [Hn[0] - E[0], Hn[1] - E[1], Hn[2] - E[2]], l = Math.hypot(d[0], d[1], d[2]) || 1, t = [d[0] / l, d[1] / l, d[2] / l], q = k => [Hn[0] + t[0] * k, Hn[1] + t[1] * k, Hn[2] + t[2] * k];
   mb.limb(q(-.3), q(-.05), .26, .26, o.cuff || shade(col, 1.15), 8); mb.m(M.skin); if (RG.q < .75) { mb.limb(q(.05), q(.36), .17, .15, sk, 6); mb.ell(q(.2)[0] - s * .1, q(.2)[1], q(.2)[2] + .12, .06, .12, .06, sk, 4, 3); }
@@ -252,7 +252,7 @@ function rigMan(mb, o) {
   if (o.coat && ride && !sit) { mb.bone(T.body, null).m(CL); for (const s of [-1, 1]) mb.loft([{ c: [s * .55, 5.9 + by, -.1], ru: .5, rv: .62 }, { c: [s * 1.0, 4.6 + by, .1], ru: .34, rv: .8 }, { c: [s * 1.22, 3.3 + by, .15], ru: .1, rv: .78 }], col, { n: 8, ref: [0, 0, 1] }); }
   // ---- trunk
   mb.bone(fix, W).m(CL);
-  mb.loft([{ c: [0, 4.95 + by, 0], ru: .5, rv: .42 }, { c: [0, 5.25 + by, 0], ru: .84 * gi, rv: .6 * gi }, { c: [0, 6.0 + by, .02], ru: .78 * gi, rv: .56 * gi }, { c: [0, 6.9 + by, .06], ru: .92 * Math.max(1, gi * .96), rv: .64 * gi }, { c: [0, 7.6 + by, .03], ru: 1.04, rv: .64 }, { c: [0, 8.1 + by, 0], ru: 1.0, rv: .55 }, { c: [0, 8.38 + by, 0], ru: .5, rv: .4 }, { c: [0, 8.5 + by, 0], ru: .3, rv: .3 }], col, { n: 14 });
+  mb.loft([{ c: [0, 4.95 + by, 0], ru: .5, rv: .42 }, { c: [0, 5.25 + by, 0], ru: .84 * gi, rv: .6 * gi }, { c: [0, 6.0 + by, .02], ru: .78 * gi, rv: .56 * gi }, { c: [0, 6.9 + by, .06], ru: .92 * Math.max(1, gi * .96), rv: .64 * gi }, { c: [0, 7.6 + by, .03], ru: 1.04, rv: .64 }, { c: [0, 8.0 + by, 0], ru: 1.03, rv: .57 }, { c: [0, 8.2 + by, 0], ru: .9, rv: .5 }, { c: [0, 8.36 + by, 0], ru: .64, rv: .43 }, { c: [0, 8.5 + by, 0], ru: .38, rv: .34 }], col, { n: 14 });
   if (gi > 1.1) mb.ell(0, 6.3 + by, .22, .8 * gi, .8, .62 * gi, col, 10, 4);
   mb.m(M.cloth); mb.loft([{ c: [0, 8.2 + by, 0], ru: .46, rv: .42 }, { c: [0, 8.62 + by, 0], ru: .36, rv: .34 }], o.trim || c3, { n: 10, open: 1 });
   // belt or sash
@@ -459,7 +459,7 @@ function rigWoman(mb, o) {
   // the dress: its hem sweeps the ground and swings
   mb.bone(T.skirt, [0, 6.0, 0], null, 0, [5.8, 1.3]).m(o.pat ? M[o.pat] : M.cloth); const rs = []; for (let i = 0; i <= 6; i++) { const t = i / 6; rs.push({ c: [0, 6.0 - 5.85 * t, 0], ru: (.8 + .62 * t) * gi, rv: .6 + .68 * t, u: [1, 0, 0], v: [0, 0, 1], f: th => 1 + .06 * t * Math.cos(th * 8) }); } mb.loft(rs, col, { n: 16, open: 1 }); const r = rs[6]; mb.loft([{ c: [0, .5, 0], ru: r.ru * 1.01, rv: r.rv * 1.01, u: r.u, v: r.v, f: r.f }, { c: [0, .15, 0], ru: r.ru * 1.02, rv: r.rv * 1.02, u: r.u, v: r.v, f: r.f }], o.hem || RCOL.brass, { n: 16, open: 1 });
   mb.bone(T.torso, W).m(M.cloth);
-  mb.loft([{ c: [0, 5.3, 0], ru: .82 * gi, rv: .62 * gi }, { c: [0, 6.0, 0], ru: .68 * gi, rv: .52 * gi }, { c: [0, 7.0, .1], ru: .86, rv: .66 }, { c: [0, 7.7, .03], ru: .92, rv: .56 }, { c: [0, 8.15, 0], ru: .86, rv: .46 }, { c: [0, 8.42, 0], ru: .34, rv: .3 }], c2, { n: 12 });
+  mb.loft([{ c: [0, 5.3, 0], ru: .82 * gi, rv: .62 * gi }, { c: [0, 6.0, 0], ru: .68 * gi, rv: .52 * gi }, { c: [0, 7.0, .1], ru: .86, rv: .66 }, { c: [0, 7.7, .03], ru: .92, rv: .56 }, { c: [0, 8.0, 0], ru: .93, rv: .5 }, { c: [0, 8.2, 0], ru: .78, rv: .44 }, { c: [0, 8.36, 0], ru: .52, rv: .37 }, { c: [0, 8.48, 0], ru: .3, rv: .3 }], c2, { n: 12 });
   mb.loft([{ c: [0, 5.85, 0], ru: .7 * gi, rv: .54 * gi }, { c: [0, 6.2, 0], ru: .69 * gi, rv: .53 * gi }], o.sash || RCOL.brass, { n: 12, open: 1 });
   const jug = o.carry === 'jug', tray = o.carry === 'tray', child = o.carry === 'child', SL = [-1.0, 8.0, 0], SR = [1.0, 8.0, 0];
   if (jug) { rigArm(mb, 1, SR, [1.5, 8.7, .2], [1.15, 9.6, .35], c2, {}); rigArm(mb, -1, SL, [-1.2, 6.6, -.1], [-1.25, 5.3, .2], c2, { swing: 1, ph: Math.PI }); }
