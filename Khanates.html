@@ -2944,7 +2944,7 @@ function buildHeights() {
   const hw = HT.hw = Math.floor(MAP.W / HS) + 1, hh = HT.hh = Math.floor(MAP.H / HS) + 1, n = hw * hh, H = new Float32Array(n), land = new Uint8Array(n), T = new Float32Array(n);
   const B = { m: 23, h: 11, f: 5.5, p: 2.6, s: 2.2, d: 3.2 };
   for (let j = 0, k = 0; j < hh; j++) for (let i = 0; i < hw; i++, k++) {
-    const x = Math.min(MAP.W - 1, i * HS), y = Math.min(MAP.H - 1, j * HS), id = W.grid[y * MAP.W + x];
+    const x0 = i * HS, y0 = j * HS, x = clamp(Math.round(x0 + (fbm(x0 / 27, y0 / 27, 3) - .5) * 26), 0, MAP.W - 1), y = clamp(Math.round(y0 + (fbm(x0 / 27 + 50, y0 / 27 + 9, 3) - .5) * 26), 0, MAP.H - 1), id = W.grid[y * MAP.W + x]; // read a little askew, so that shores run in capes and bays and not along the survey's straight lines
     if (id === SEA || id === BSEA) H[k] = -4; else if (id === LAKE) H[k] = -3.4; else { land[k] = 1; H[k] = id === WASTE ? 3 : Math.max(3.4, B[W.P[id].ter]); }
   }
   // box blur (3 passes) so that districts of different terrain melt into each other
@@ -3124,9 +3124,17 @@ function geoFar(g, minArea) {
 const OK_ = { bld: 1, wall: 2, yard: 4, still: 8, tree: 16, field: 32, town: 64 };
 const OCC = { cs: 4, map: new Map(), wet: null, road: null, n: 0 };
 // the river's drawn course: the same curve for the bed, the water and the registry
-function riverLine(R) {
+function riverRaw(R) {
   const raw = []; R.forEach((p, i) => { const x = LX(p[0]), y = LY(p[1]); if (!i) raw.push([x, y]); else { const q = R[i - 1], ax = raw[raw.length - 1][0], ay = raw[raw.length - 1][1], cx = LX(q[0]), cy = LY(q[1]), ex = i === R.length - 1 ? x : (cx + x) / 2, ey = i === R.length - 1 ? y : (cy + y) / 2; for (let t = 1; t <= 8; t++) { const u = t / 8; raw.push([(1 - u) * (1 - u) * ax + 2 * u * (1 - u) * cx + u * u * ex, (1 - u) * (1 - u) * ay + 2 * u * (1 - u) * cy + u * u * ey]); } } });
   return raw;
+}
+// the rivers as they really run: the surveyed line drawn out into bends, gentle in the narrow valleys and wide on the plain; a tributary still ends in the river it feeds
+function riverLine(R) {
+  if (!OCC.rv) { OCC.rv = new Map(); const step = 2.5, raws = RIVERS.map(Q => { const r = riverRaw(Q), o = [r[0].slice()]; let acc = 0; for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let t = step - acc; while (t <= L) { o.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L]); t += step; } acc = (acc + L) % step; } o.push(r[r.length - 1].slice()); return o; });
+    const bent = raws.map((r, ri) => { const n = r.length; return r.map((p, i) => { const a = r[Math.max(0, i - 2)], b = r[Math.min(n - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, s = i * step, big = riverW(ri) > 1, T = clamp(Math.min(i, n - 1 - i) * step / 26, 0, 1), A = (big ? 5.4 : 3.6) * (.45 + 1.1 * vnoise(s / 70 + ri * 9, ri * 3.3)) * T, m = (Math.sin(s / (big ? 11.5 : 8.5) + 2.4 * vnoise(s / 44, ri * 5.1) + ri) * .7 + (vnoise(s / 9 + ri * 4, 7.7) - .5) * .9) * A; return [p[0] - (b[1] - a[1]) / l * m, p[1] + (b[0] - a[0]) / l * m]; }); });
+    raws.forEach((r, ri) => { for (const end of [0, 1]) { const e = end ? r[r.length - 1] : r[0]; let best = 5, to = null; raws.forEach((q, qi) => { if (qi === ri) return; q.forEach((p, k) => { const d = Math.hypot(p[0] - e[0], p[1] - e[1]); if (d < best) { best = d; to = bent[qi][k]; } }); }); if (!to) continue; const L = bent[ri], n = L.length, dx = to[0] - e[0], dy = to[1] - e[1]; for (let k = 0; k < Math.min(12, n); k++) { const t = 1 - k / 12, w = t * t * (3 - 2 * t), P = L[end ? n - 1 - k : k]; P[0] += dx * w; P[1] += dy * w; } } });
+    RIVERS.forEach((Q, i) => OCC.rv.set(Q, bent[i])); }
+  return OCC.rv.get(R);
 }
 const riverW = ri => ri < 2 || ri === 3 ? 1.15 : .75; // half-width of the water
 // distance fields (in tenths of a unit, capped) to the nearest river bank and the nearest road edge
@@ -3229,13 +3237,17 @@ function groundCanvas() {
   RIVERS.forEach((R, ri) => {
     const wd = ri < 2 || ri === 3 ? 2.6 : 1.7;
     for (const pass of [0, 1, 2]) {
-      x.beginPath(); R.forEach((p, i) => { const px = LX(p[0]), py = LY(p[1]); if (!i) x.moveTo(px, py); else { const q = R[i - 1]; x.quadraticCurveTo(LX(q[0]), LY(q[1]), (LX(q[0]) + px) / 2, (LY(q[1]) + py) / 2); if (i === R.length - 1) x.lineTo(px, py); } });
+      x.beginPath(); riverLine(R).forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
       x.strokeStyle = ['rgba(120,110,70,.55)', '#2f6a86', '#5a9ab2'][pass]; x.lineWidth = [wd + 1.6, wd, wd * .45][pass]; x.stroke();
     }
   });
   // trodden ground under towns and villages
-  for (const P of W.P) { const r = townReach(P) + 4; const gr = x.createRadialGradient(P.x, P.y, r * .3, P.x, P.y, r); gr.addColorStop(0, 'rgba(178,154,112,.96)'); gr.addColorStop(.68, 'rgba(176,152,108,.94)'); gr.addColorStop(1, 'rgba(176,152,108,0)'); x.fillStyle = gr; x.beginPath(); x.arc(P.x, P.y, r, 0, 7); x.fill(); }
-  for (const v of W.vill) { const gr = x.createRadialGradient(v.x, v.y, 1, v.x, v.y, 5); gr.addColorStop(0, 'rgba(170,148,104,.6)'); gr.addColorStop(1, 'rgba(170,148,104,0)'); x.fillStyle = gr; x.beginPath(); x.arc(v.x, v.y, 5, 0, 7); x.fill(); }
+  // not a disc: a ragged patch, worn widest where the town works, with tongues running out along its roads
+  const soft = (px, py, r, col, al) => { const gr = x.createRadialGradient(px, py, r * .15, px, py, r); gr.addColorStop(0, 'rgba(' + col + ',' + al + ')'); gr.addColorStop(.5, 'rgba(' + col + ',' + (al * .72).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
+  const worn = (px, py, r, col, al, sd2) => { soft(px, py, r * .95, col, al); for (let k = 0; k < 13; k++) { const a = k * 2.4 + sd2, n1 = nhash(sd2 * 7 + k | 0, k * 3), n2 = nhash(k * 11, sd2 * 5 + k | 0), d = r * (.45 + .62 * n1), q = r * (.2 + .4 * n2); soft(px + Math.cos(a) * d, py + Math.sin(a) * d, q, col, al * (.45 + .4 * n1)); } };
+  for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri); for (let i = 0; i < L.length; i += 3) { const n = nhash(ri * 13, i); if (n < .75) soft(L[i][0], L[i][1], 1.6 + n * 2.6, '172,150,106', .34); } }
+  for (const P of W.P) worn(P.x, P.y, townReach(P) * .98, '176,152,110', .9, P.id * 1.7);
+  W.vill.forEach((v, i) => worn(v.x, v.y, 4.4, '170,148,104', .55, i * 2.3));
   return c;
 }
 
