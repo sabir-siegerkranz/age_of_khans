@@ -142,6 +142,8 @@ function townMaterial(m) {
         if (up < 0.55) { g = 0.87 + big * 0.16 + mid * 0.08 + fine * 0.05;            // a wall: blotched plaster, a little grain
           float row = fract(q.y * 2.6), brick = fract(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5);
           float joint = max(smoothstep(0.86, 0.96, row), smoothstep(0.9, 0.98, brick)); g -= joint * (0.05 + redish * 0.12 + step(sat, 0.08) * step(0.12, lum) * 0.07);   // courses: plain on brick and ashlar, faint on mud
+          { float bh = twH(vec3(floor(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5), floor(q.y * 2.6), 1.0)), stone = step(sat, 0.08) * step(0.12, lum), green = step(c.r * 1.1, c.g); g += (bh - 0.5) * (0.03 + stone * 0.16 + redish * 0.12); // no two stones or bricks of one shade
+            float peel = (1.0 - stone) * (1.0 - redish) * (1.0 - green) * step(0.1, lum) * step(c.b, c.r) * smoothstep(0.58, 0.66, twN(q * 0.75 + 9.0) * 0.72 + mid * 0.28); c = mix(c, c * vec3(0.84, 0.66, 0.5) * (0.88 + 0.28 * bh), peel); g -= peel * joint * 0.22; } // plaster fallen away from the mud brick beneath
           g -= smoothstep(0.55, 0.9, twN(vec3(q.x * 3.0, q.y * 0.35, q.z * 3.0))) * 0.07;                                                                         // rain streaks
         } else { g = 0.9 + big * 0.12 + fine * 0.07;                                  // a roof or a yard
           if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.8 + 0.2 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0 + (twH(floor(vec3((q.x + q.z) * 2.4 + q.y * 2.0, q.y * 3.0, q.x - q.z))) - 0.5) * 0.14; }   // pantiles in rows
