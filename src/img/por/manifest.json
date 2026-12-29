@@ -28,5 +28,25 @@
 "expr": "firm",
 "ruler": "shk",
 "name": "Haji Chalabi Khan"
+},
+{
+"id": "r_shr",
+"people": "az",
+"face": 1,
+"age": 43,
+"role": "ruler",
+"expr": "sly",
+"ruler": "shr",
+"name": "Haji Muhammad Ali Khan"
+},
+{
+"id": "r_qub",
+"people": "az",
+"face": 4,
+"age": 52,
+"role": "ruler",
+"expr": "proud",
+"ruler": "qub",
+"name": "Huseyn Ali Khan"
 }
 ]
