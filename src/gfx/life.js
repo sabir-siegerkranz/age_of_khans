@@ -21,11 +21,11 @@ function lifeGeos() {
   return g;
 }
 // ---- how much room each creature takes: measured from its own model
-const LIFE_ZF = 1.25, LIFE_ZN = .7, LIFE_V = 2.3, LIFE_CAD = [1.2, 2.0, 2.7], LIFE_TURN = 3.0; // …; speed per unit of sp at normal size; fastest natural leg cycles a second at walk, trot and run; fastest turn (rad/s)
+const LIFE_ZF = 1.25, LIFE_ZN = .36, LIFE_V = 2.3, LIFE_CAD = [1.2, 2.0, 2.7], LIFE_TURN = 3.0; // …; speed per unit of sp at normal size; fastest natural leg cycles a second at walk, trot and run; fastest turn (rad/s)
 const lifePace = sp => sp > 3 ? 1 : sp > 1.6 ? .5 : 0;
 // the range of speeds at which this creature's legs move naturally (world units a second at normal size)
 function lifeVmax(K, sp, bs) { if (!K.rig) return 1e9; const pace = lifePace(sp), small = K.geo.userData.st && K.geo.userData.st.leg && K.geo.userData.st.leg < 3.2; return rigStride(K.geo, pace) * bs * LIFE_CAD[pace === 1 ? 2 : pace ? 1 : 0] * (small ? 1.9 : 1); } // people are drawn larger from afar and nearer their true size close by; everything in a scene changes together
-function lifeK(kind) { const K = LF.geo[kind]; if (K && K.hw == null) { K.geo.computeBoundingBox(); const b = K.geo.boundingBox; K.hw = Math.max(-b.min.x, b.max.x); K.hl = Math.max(-b.min.z, b.max.z); K.top = b.max.y; K.bs = OS * (K.sc || 1.4) * (K.rig ? 1.4 : 1.15); } return K; }
+function lifeK(kind) { const K = LF.geo[kind]; if (K && K.hw == null) { K.geo.computeBoundingBox(); const b = K.geo.boundingBox; K.hw = Math.max(-b.min.x, b.max.x); K.hl = Math.max(-b.min.z, b.max.z); K.top = b.max.y; K.bs = LS * (K.sc || 1.4) * (K.rig ? 1.4 : 1.15); } return K; }
 const lifeMan = K => K.rig && K.hl < 2.6 && K.top > 7 && K.top < 13; // one person on foot
 const lifePR = kind => { const K = lifeK(kind); return (lifeMan(K) ? Math.min(K.hw, 1.75) : K.rig && !K.graze ? Math.max(K.hw, K.hl * .8) : Math.min(K.hw, K.hl * 1.5)) * K.bs * (K.rig ? .95 : .92); }; // personal radius at normal size
 function walkOK(x, y, pr, me, mask) {
@@ -40,7 +40,7 @@ function crowded(x, y, pr, me) { for (const o of LF.list) { if (o === me || o.fl
 function lifeAdd(kind, o) {
   const K = lifeK(kind), m = new THREE.Group(), b = K.rig ? rigMesh(K.geo) : new THREE.Mesh(K.geo, GFX.pmat); b.castShadow = true; m.add(b);
   const parts = K.parts.map(L => { const p = new THREE.Mesh(L.geo, GFX.pmat); p.position.set(L.x, L.y, L.z); p.castShadow = true; p.userData = L; m.add(p); return p; });
-  const bs = OS * (o.sc || K.sc || 1.4) * (K.rig ? 1.4 : 1.15); m.scale.setScalar(bs); if (K.rig && !K.graze) { const big = /camel|rider|guard|bey|nomad|mule|donkey|ox|cart/.test(kind), sh = blobShadow(big ? 2.6 : kind === 'dog' || kind.startsWith('sheep') ? 1.6 : 1.9, big ? 5.2 : 1.9); if (sh) m.add(sh); } GFX.scene.add(m);
+  const bs = LS * (o.sc || K.sc || 1.4) * (K.rig ? 1.4 : 1.15); m.scale.setScalar(bs); if (K.rig && !K.graze) { const big = /camel|rider|guard|bey|nomad|mule|donkey|ox|cart/.test(kind), sh = blobShadow(big ? 2.6 : kind === 'dog' || kind.startsWith('sheep') ? 1.6 : 1.9, big ? 5.2 : 1.9); if (sh) m.add(sh); } GFX.scene.add(m);
   const wide = o.rp ? Math.min(K.hw, K.hl) * K.bs * .9 : lifePR(kind), e = Object.assign({ m, kind, parts, bs, K, pr: wide * bs / K.bs, prNow: wide * bs / K.bs * LIFE_ZF, dusty: /camel|rider|guard|bey|nomad|mule|donkey|cart|ox/.test(kind), rig: K.rig ? b : null, mvk: 0, graze: K.graze, ph: (LF.phn = (LF.phn || 0) + 1) * 2.4, gait: K.gait || 4, pace: lifePace(o.sp || 0), stride: K.rig ? rigStride(K.geo, lifePace(o.sp || 0)) : 0, vmax: lifeVmax(K, o.sp || 0, bs), vmin: K.rig && lifeMan(K) ? rigStride(K.geo, 0) * bs * .5 : 0, sway: K.sway, nod: K.nod }, o);
   if (e.still) { e.px = e.x; e.py = e.y; e.occ = occAdd(e.x, e.y, (e.sr || e.pr * LIFE_ZF), OK_.still, e); }
   if (e.px == null && e.x != null) { e.px = e.x; e.py = e.y; } m.rotation.order = 'YXZ'; e.four = !!K.rig && !lifeMan(K) && kind !== 'flock';
@@ -115,7 +115,7 @@ function lifeUpdate(now) {
   if (!GFX.anim || !G) { if (LF.list.length) { for (let i = LF.list.length - 1; i >= 0; i--) lifeDrop(i); } if (LF.smk) for (const sp of LF.smk) sp.visible = false; return; }
   smokeUpdate(now);
   if (!LF.geo) LF.geo = lifeGeos();
-  const dt = Math.max(0, Math.min(.1, (now - LF.last) / 1000 || 0)); LF.last = now; const R = V.dist * 1.5 + 110, close = V.dist < 330, zf = clamp(V.dist / 66, LIFE_ZN, LIFE_ZF); // people are drawn a little larger from afar, like the armies
+  const dt = Math.max(0, Math.min(.1, (now - LF.last) / 1000 || 0)); LF.last = now; const R = V.dist * 1.5 + 110, close = V.dist < 330, zf = clamp(V.dist / 85, LIFE_ZN, LIFE_ZF); // people are drawn a little larger from afar, like the armies
   if (G.cvEv && G.cvEv.length) { const ev = G.cvEv.shift(), cp = F(G.player).cap; if (close && cp >= 0 && Math.hypot(W.P[cp].x - V.tx, W.P[cp].y - V.tz) < R) playerCaravan(ev); }
   if (close && LF.list.length < 72 && Math.random() < .3) lifeSpawn();
   for (let i = LF.list.length - 1; i >= 0; i--) {

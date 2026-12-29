@@ -46,7 +46,7 @@ const AR_PACE = .8; // on the march the men go at a run, the horses at a canter
 // the speed at which a column covers the map: as fast as its men can run at the size they are drawn
 function armyPace() { return clamp(4 * 5.15 * .96 * Math.sin(RIG_SW(AR_PACE)) * (AR.k || .5) * .8 * 2.7, 6, 40); }
 function updateArmies(now) {
-  if (!G) return; const seen = {}, k = clamp(V.dist / 190, .34, 3.2), stack = {}, yaw = V.yaw; AR.pos = {}; AR.k = k;
+  if (!G) return; const seen = {}, k = clamp(V.dist / 190, .15, 3.2), stack = {}, yaw = V.yaw; AR.pos = {}; AR.k = k;
   const place = (id, a, x, y, hd, moving) => {
     let cav = 0, art = 0; const n = a.units.length; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; }
     const g = armyGroup(id, a), gy = gAt(x, y), U = g.userData;
