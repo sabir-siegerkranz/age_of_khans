@@ -1,7 +1,7 @@
 // T3. Drives the real page with real mouse, wheel and key events, in real time: menu → orders → every window → seasons → save → reload → continue.
 //   node tools/ui-test.js [outdir]
 const fs = require('fs'), path = require('path'), { open } = require('./cdp');
-const OUT = process.argv[2] || '/private/tmp/claude-501/kh-ui'; fs.mkdirSync(OUT, { recursive: true });
+const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-ui'); fs.mkdirSync(OUT, { recursive: true });
 (async () => {
   const B = await open(), cdp = B.cdp, sleep = B.sleep, mouse = B.mouse, click = B.click; await B.load();
   const ev = async expr => { try { return await B.ev(expr); } catch (e) { return 'EXC ' + e.message; } };

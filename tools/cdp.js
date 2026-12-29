@@ -1,7 +1,7 @@
 // Shared plumbing for the tools: starts its own Chrome (separate profile, never the user's), talks to it over the DevTools Protocol.
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), PORT = +(process.env.KH_PORT || 9333);
-const PROFILE = process.env.KH_PROFILE || '/private/tmp/claude-501/kh-chrome-profile';
+const PROFILE = process.env.KH_PROFILE || path.join(require('os').tmpdir(), 'kh-chrome-profile');
 const CHROME = process.env.KH_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function open(opts) {

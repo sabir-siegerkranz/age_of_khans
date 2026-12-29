@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), { open, ROOT } = require('./cdp');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
 (async () => {
-  const out = arg('out', '/private/tmp/claude-501/kh-inspect'), fac = arg('fac', 'shr'), maxStops = +arg('stops', 200), only = arg('only', null), shots = !arg('noshots', false), seed = +arg('seed', 1);
+  const out = arg('out', require('path').join(require('os').tmpdir(), 'kh-inspect')), fac = arg('fac', 'shr'), maxStops = +arg('stops', 200), only = arg('only', null), shots = !arg('noshots', false), seed = +arg('seed', 1);
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
   const B = await open(); await B.load(); await B.start(fac);
   const res = { static: [], life: [], stops: [], errs: [] }, key = v => v.t + '|' + v.s + '|' + Math.round(v.x / 2) + '|' + Math.round(v.y / 2);
