@@ -317,7 +317,10 @@ function attackPreview(a, tgt, tb) {
   const r = my / Math.max(1, need), odds = r > 2 ? 'overwhelming' : r > 1.35 ? 'favourable' : r > .95 ? 'even' : r > .65 ? 'poor' : 'hopeless';
   modal(`<h2>${head}</h2>${body}<p>Our strength <b>${r0(my)}</b> against roughly <b>${r0(need)}</b> — the odds look <b class="${r > 1.35 ? 'good' : r > .95 ? '' : 'bad'}">${odds}</b>.</p><p class="dim">If the army cannot reach them this season it will march on when the season ends and attack on arrival, unless you give it other orders.</p>`, [['Attack', () => doMarch(a, tgt)], ['Cancel', null]]);
 }
-function artImg(key, seed, pic) { try { if (pic && typeof PICS !== 'undefined' && PICS[pic]) return `<figure class="evpic"><img src="${PICS[pic]}" alt=""><figcaption>${esc(PIC_CAP[pic] || '')}</figcaption></figure>`; return `<img class="evart" src="${evArt(key, seed % 7)}" alt="">`; } catch (e) { return ''; } }
+function artImg(key, seed, pic) { // an old master where we have one, otherwise a scene painted from the living land
+  if (pic && typeof PICS !== 'undefined' && PICS[pic]) return `<figure class="evpic"><img src="${PICS[pic]}" alt=""><figcaption>${esc(PIC_CAP[pic] || '')}</figcaption></figure>`;
+  const k0 = 'S' + key + ((seed || 0) % 3) + G.season + G.player; if (CP.cache[k0]) return `<div class="evscene" style="background-image:url(${CP.cache[k0]})"></div>`;
+  const id = 'sc' + (artImg.n = (artImg.n || 0) + 1); setTimeout(() => { const e = $(id); if (!e || !started) return; const u = paintScene(key, seed || 0); if (u) { e.style.backgroundImage = `url(${u})`; e.classList.add('in'); } else e.remove(); }, 40); return `<div class="evscene" id="${id}"></div>`; }
 A.flav = (id, i, n) => { closeModal(); flavorChoose(id, i, n); mapDirty = true; after(); };
 function after() { refresh(); pump(); }
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 3200); }
@@ -343,13 +346,14 @@ function pump() {
 }
 function sideHtml(S, won) {
   const agg = {}; S.b.forEach((u, i) => { const k = u.t + (u.gar ? '*' : ''); const a = agg[k] || (agg[k] = { t: u.t, gar: u.gar, n: 0, b: 0, a: 0 }); a.n++; a.b += u.men; a.a += S.a[i]; });
-  return `<div class="side ${won ? 'won' : 'lost'}"><h3>${fl(S.f)}</h3><div>${S.gen ? `${esc(S.gen)} <span class="dim">(Command ${S.cmd})</span>${S.died ? ' <b class="bad">— slain</b>' : ''}` : '<span class="dim">no general</span>'}</div>
+  const gc = S.gen && Object.values(G.chars).find(c => c.n === S.gen); return `<div class="side ${won ? 'won' : 'lost'}">${gc ? `<img class="sgen ${S.died ? 'dead' : ''}" src="${portrait(gc)}" alt="">` : ''}<h3>${fl(S.f)}</h3><div>${S.gen ? `${esc(S.gen)} <span class="dim">(Command ${S.cmd})</span>${S.died ? ' <b class="bad">— slain</b>' : ''}` : '<span class="dim">no general</span>'}</div>
   <div class="big">${S.m0} → ${S.m0 - S.lost} men</div><table>${Object.values(agg).map(a => `<tr><td>${a.n}× ${UNITS[a.t].n}${a.gar ? ' <span class="dim">(garrison)</span>' : ''}</td><td>${a.b}</td><td>→ ${a.a}</td></tr>`).join('')}</table></div>`;
 }
 function showReport(R) {
   const me = G.player, iw = (R.win === 'A' ? R.A.f : R.D.f) === me;
-  modal(`<h2 class="${iw ? 'good' : 'bad'}">${iw ? 'Victory' : 'Defeat'} — ${R.assault ? 'Assault on' : 'Battle of'} ${W.P[R.p].name}</h2><p class="dim">${R.date} · ${TER_NAME[W.P[R.p].ter]}${R.assault ? ' · walls ×' + R.wall.toFixed(2) : ''} · ${R.rounds} clashes</p>
+  modal(`${R.assault ? `<div class="evscene" id="brp"></div>` : artImg('war', R.p)}<h2 class="${iw ? 'good' : 'bad'}">${iw ? 'Victory' : 'Defeat'}: ${R.assault ? 'the assault on' : 'the battle of'} ${W.P[R.p].name}</h2><p class="dim">${R.date} · ${TER_NAME[W.P[R.p].ter]}${R.assault ? ' · walls ×' + R.wall.toFixed(2) : ''} · ${R.rounds} clashes</p>
   <div class="sides">${sideHtml(R.A, R.win === 'A')}${sideHtml(R.D, R.win === 'D')}</div>`, [['Continue', null]], { wide: 1 });
+  if (R.assault) setTimeout(() => { const e = $('brp'), x = e && (CP.cache[facetKey(R.p)] || paintCity(R.p)); if (x) { e.style.backgroundImage = `url(${x})`; e.classList.add('in'); } }, 40);
 }
 function showPend(p) {
   const me = G.player;
@@ -495,11 +499,12 @@ A.works = (b, mode) => {
 };
 A.caravans = () => {
   const me = G.player, fs = F(me), cv = G.cv || [], bz = estV('bazaar');
-  const rows = CARAVAN.map((C, i) => { const why = caravanWhy(i), g = caravanGain(i), o = G.prov[pid(C[1])].o; return `<tr class="${why ? 'dim' : ''}"><td><b>${C[0]}</b><br><span class="dim small">${C[6]}</span></td><td>${C[2]}</td><td>+${Math.round(g[0] * 100)}–${Math.round(g[1] * 100)}%</td><td>${Math.round(caravanRisk(i, 0) * 100)}% / ${Math.round(caravanRisk(i, 1) * 100)}%</td><td>${why ? `<span class="bad small">${why}</span>` : [100, 300, 600, 1200].map(a => `<button ${fs.gold < a ? 'disabled' : ''} onclick="A.cvGo(${i},${a},0)" title="Without guards">${a}</button><button ${fs.gold < a * 1.1 ? 'disabled' : ''} onclick="A.cvGo(${i},${a},1)" title="With hired guards: +10% cost, the risk more than halves">+⚔</button>`).join(' ')}</td></tr>`; }).join('');
-  modal(`${artImg('caravan', 1)}<h2>Caravans</h2><p class="dim">Your merchants fit out a caravan with your gold; it comes home after the given seasons with a profit — unless raiders find it. Bazaar favour (${r0(bz)}) raises the profit, lowers the risk and opens the long roads. ${cv.length}/${caravanMax()} caravans are out; a Bazaar in the capital and Caravanserais in the towns allow more.</p>
-  <table class="led cvt"><tr><th>Road</th><th>Seasons</th><th>Profit</th><th>Risk plain / guarded</th><th>Send goods worth</th></tr>${rows}</table>
-  ${cv.length ? `<h3>On the road</h3>${cv.map(c => `<div class="bld"><span>${CARAVAN[c.d][0]} · ${c.g} gold${c.guard ? ' · guarded' : ''}</span><span class="dim">home in ${c.t} season${c.t > 1 ? 's' : ''}</span></div>`).join('')}` : ''}`, [['Back to the finances', () => A.realm('fin')], ['Close', null]], { wide: 1, kind: 'cv', cls: 'firman' });
+  const amt = CVA.a, cost = r0(amt * (CVA.g ? 1.1 : 1)), rows = CARAVAN.map((C, i) => { const why = caravanWhy(i), g = caravanGain(i), risk = caravanRisk(i, CVA.g); return `<tr class="${why ? 'dim' : ''}"><td><b>${azText(C[0])}</b><br><span class="dim small">${C[6]}</span></td><td>${C[2]} seasons</td><td>${why ? '' : `<b class="good">+${r0(amt * g[0])} to +${r0(amt * g[1])}</b>`}</td><td>${why ? '' : `<b class="${risk > .15 ? 'bad' : ''}">${r0(risk * 100)}%</b>`}</td><td>${why ? `<span class="bad small">${why}</span>` : `<button class="pri" ${fs.gold < cost ? 'disabled' : ''} onclick="A.cvGo(${i},${amt},${CVA.g})">Send</button>`}</td></tr>`; }).join('');
+  modal(`${artImg('caravan', 1)}<h2>Caravans</h2><div class="row cvr"><span>Goods worth</span><span class="pkd">${[100, 300, 600, 1200].map(v => `<button class="${amt === v ? 'on' : ''}" ${fs.gold < v ? 'disabled' : ''} onclick="CVA.a=${v};A.caravans()">${v}</button>`).join('')}</span><label><input type="checkbox" ${CVA.g ? 'checked' : ''} onchange="CVA.g=this.checked?1:0;A.caravans()"> hire guards (+10% cost, less than half the risk)</label><span class="sp"></span><span>${cv.length} of ${caravanMax()} on the road</span></div>
+  <table class="led cvt"><tr><th>Road</th><th>There and back</th><th>Profit in gold</th><th>Risk</th><th></th></tr>${rows}</table>
+  ${cv.length ? `<h3>On the road</h3>${cv.map(c => `<div class="bld"><span>${azText(CARAVAN[c.d][0])}, ${c.g} gold${c.guard ? ', guarded' : ''}</span><span class="dim">home in ${c.t} season${c.t > 1 ? 's' : ''}</span></div>`).join('')}` : ''}<p class="dim">The merchants' favour (${r0(bz)}) raises the profit, lowers the risk and opens the long roads. Bazaars and caravanserais allow more caravans.</p>`, [['Back to the finances', () => A.realm('fin')], ['Close', null]], { wide: 1, kind: 'cv' });
 };
+const CVA = { a: 100, g: 0 };
 A.cvGo = (i, a, g) => { if (caravanSend(i, a, g)) toast(`A caravan sets out for ${CARAVAN[i][0]}.`); refresh(); A.caravans(); };
 A.wkTicked = () => [...document.querySelectorAll('input.wk:checked')].map(e => [+e.dataset.p, +e.dataset.c]);
 A.wkAll = on => { for (const e of document.querySelectorAll('input.wk')) if (!e.disabled) e.checked = !!on; A.wkSum(); };
