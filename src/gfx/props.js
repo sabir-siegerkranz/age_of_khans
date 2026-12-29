@@ -128,15 +128,15 @@ function propsSeason(s) {
 
 // the rivers: a surface of moving water lying level in each valley; the land itself makes the shore where it rises out of it
 function buildRivers(scene) {
-  const pos = [], uv = [], idx = []; let nv = 0;
+  const pos = [], uv = [], idx = [], tb = []; let nv = 0;
   (OCC.beds || []).forEach((bed, ri) => { if (bed.length < 3) return; const wh = riverW(ri) + 1.5; let len = 0, first = true;
     for (let i = 0; i < bed.length; i++) { const p = bed[i], a = bed[Math.max(0, i - 1)], b = bed[Math.min(bed.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) len += Math.hypot(p[0] - bed[i - 1][0], p[1] - bed[i - 1][1]);
-      if (p[2] < -.3) { first = true; continue; } const y = Math.max(.02, p[2] + .3); pos.push(p[0] - dz * wh, y, p[1] + dx * wh, p[0] + dz * wh, y, p[1] - dx * wh); uv.push(-1, len, 1, len); if (!first) idx.push(nv - 2, nv, nv - 1, nv - 1, nv, nv + 1); first = false; nv += 2; } });
-  if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+      if (p[2] < -.3) { first = true; continue; } const y = Math.max(.02, p[2] + .3); pos.push(p[0] - dz * wh, y, p[1] + dx * wh, p[0] + dz * wh, y, p[1] - dx * wh); { const f0 = bed[Math.max(0, i - 3)], f1 = bed[Math.min(bed.length - 1, i + 3)], fall = Math.abs(f0[2] - f1[2]) / (Math.hypot(f0[0] - f1[0], f0[1] - f1[1]) || 1); let q = clamp((fall - .035) * 9, 0, 1); for (const B of OCC.bridges || []) { const d = Math.hypot(B[0] - p[0], B[1] - p[1]); if (d < 4) q = Math.max(q, .75 * (1 - d / 4)); } tb.push(q, q); } uv.push(-1, len, 1, len); if (!first) idx.push(nv - 2, nv, nv - 1, nv - 1, nv, nv + 1); first = false; nv += 2; } });
+  if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aTb', new THREE.Float32BufferAttribute(tb, 1)); g.setIndex(idx);
   const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    vertexShader: 'varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-    fragmentShader: `uniform float uTime; uniform vec3 uSunDir, uTint; varying vec2 vUv; varying vec3 vWp;
+    vertexShader: 'attribute float aTb; varying float vTb; varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vTb = aTb; vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+    fragmentShader: `uniform float uTime; uniform vec3 uSunDir, uTint; varying float vTb; varying vec2 vUv; varying vec3 vWp; // vTb: how broken the water is, where the bed falls and round the piers of a bridge
 #include <common>
 #include <fog_pars_fragment>
 float rh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -147,10 +147,16 @@ void main() {
   float h0 = wav(p * 2.2), hx = wav(p * 2.2 + vec2(0.18, 0.0)), hy = wav(p * 2.2 + vec2(0.0, 0.18));
   vec3 n = normalize(vec3((h0 - hx) * 1.6, 1.0, (h0 - hy) * 1.6)), v = normalize(cameraPosition - vWp);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0), spec = pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 60.0);
-  vec3 col = mix(vec3(0.035, 0.16, 0.2), vec3(0.11, 0.3, 0.3), smoothstep(0.25, 0.95, e)) * uTint; // deep mid-stream, shallows over the gravel
-  col = mix(col, vec3(0.55, 0.68, 0.78) * uTint, fres * 0.55) + vec3(1.0, 0.95, 0.8) * spec * 0.9;
-  col += smoothstep(0.66, 0.9, wav(vec2(vUv.x * 3.0, vUv.y * 1.4 - t * 1.6))) * 0.1 * (0.4 + e); // ripples catching the light
-  gl_FragColor = vec4(col, 0.9 - 0.3 * smoothstep(0.55, 1.0, e));
+  float bed = rn(vWp.xz * 3.1) * 0.6 + rn(vWp.xz * 7.3) * 0.4, sh = smoothstep(0.18, 0.62, e + (bed - 0.5) * 0.12); // from the dark of the channel to the gravel under a hand of water
+  vec3 deep = vec3(0.02, 0.12, 0.17), mid = vec3(0.05, 0.25, 0.27), grav = vec3(0.3, 0.27, 0.19) * (0.7 + 0.6 * bed);
+  vec3 col = mix(mix(deep, mid, smoothstep(0.0, 0.5, sh)), mix(mid, grav, 0.6), smoothstep(0.5, 1.0, sh)) * uTint;
+  col = mix(col, vec3(0.5, 0.64, 0.76) * uTint, fres * 0.6 + 0.06) + vec3(1.0, 0.95, 0.8) * spec * 1.1;
+  col = mix(col, vec3(0.1, 0.13, 0.07) * uTint, 0.35 * smoothstep(0.38, 0.66, e) * (1.0 - fres)); // the bank mirrored along the edge
+  col += smoothstep(0.62, 0.9, wav(vec2(vUv.x * 3.0, vUv.y * 1.4 - t * 1.6))) * 0.1 * (0.4 + e) * uTint;
+  float wh = wav(vec2(vUv.x * 4.2, vUv.y * 1.1 - t * 2.6)), foam = smoothstep(0.78 - 0.42 * vTb, 0.95 - 0.3 * vTb, wh) * (0.12 + vTb);
+  float lace = smoothstep(0.52, 0.6, e + (wav(vec2(vUv.y * 1.7 - t * 0.3, vUv.x * 2.0)) - 0.5) * 0.1) * (1.0 - smoothstep(0.62, 0.74, e)) * smoothstep(0.45, 0.7, wav(vec2(vUv.y * 2.3 - t * 0.5, 3.0)));
+  col = mix(col, vec3(0.86, 0.92, 0.94) * (0.25 + 0.75 * uTint), clamp(foam * 0.8 + lace * 0.1, 0.0, 0.85));
+  gl_FragColor = vec4(col, mix(0.93, 0.5, smoothstep(0.45, 0.95, e)) + foam * 0.2);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
