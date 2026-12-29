@@ -114,14 +114,11 @@ function smokeUpdate(now) { // thin smoke over the hearths of nearby towns
   if (now - LF.smkT > 900) { LF.smkT = now; const R = V.dist * 1.4 + 60; LF.smkList = V.dist < 260 ? W.P.filter(P => Math.hypot(P.x - V.tx, P.y - V.tz) < R).sort((a, b) => Math.hypot(a.x - V.tx, a.y - V.tz) - Math.hypot(b.x - V.tx, b.y - V.tz)).slice(0, 7) : []; }
   for (let i = 0; i < LF.smk.length; i++) { const sp = LF.smk[i], P = LF.smkList[i >> 1]; if (!P || G.prov[P.id].siege) { sp.visible = false; continue; } const ph = ((now / 5200) + i * .37) % 1, R = (CT.R[P.id] || 4) * .5, a = i * 2.3 + P.id; sp.visible = true; sp.position.set(P.x + Math.cos(a) * R + ph * 1.6, hAt(P.x, P.y) + 1 + ph * 5.5, P.y + Math.sin(a) * R); const sc = .9 + ph * 2.4; sp.scale.set(sc, sc, 1); sp.material.opacity = (1 - ph) * .42 * Math.min(1, ph * 6); }
 }
-function houseExtras(mb, st, x, y, z, w, d, h) { // courtyards, wind-catchers, awnings: no two houses quite alike
-  const q = nhash((x * 31 + 7) | 0, (z * 17 + 3) | 0), q2 = nhash((x * 13 + 1) | 0, (z * 29 + 11) | 0);
+function houseExtras(mb, st, x, y, z, w, d, h, qa, qb) { // courtyards, wind-catchers, awnings: no two houses quite alike
+  const q = qa != null ? qa : nhash((x * 31 + 7) | 0, (z * 17 + 3) | 0), q2 = qb != null ? qb : nhash((x * 13 + 1) | 0, (z * 29 + 11) | 0);
   if (st === 'pers') {
     if (q < .28) { const bx = x + w * .22, bz = z - d * .2; mb.box(bx, y + h, bz, .5, h * .95, .5, shade(K_.mud3, .98)); for (let i = -1; i <= 1; i += 2) mb.box(bx + i * .26, y + h * 1.45, bz, .03, h * .4, .3, K_.dark); mb.box(bx, y + h * 1.95, bz, .6, .08, .6, K_.mud2); }
     if (q2 < .4) { mb.box(x, y, z + d / 2 + 1.05, w * 1.25, .55, .12, K_.mud2); mb.box(x - w * .62, y, z + d / 2 + .55, .12, .55, 1.1, K_.mud2); mb.box(x + w * .62, y, z + d / 2 + .55, .12, .55, 1.1, K_.mud2); if (q2 < .2) mb.cyl(x + w * .3, y, z + d / 2 + .55, .22, .32, 7, [.5, .42, .34], .18, K_.dark); }
-    else if (q2 < .6) { const c = [K_.cloth1, K_.cloth2, K_.cloth3, K_.white][(q * 40 | 0) % 4]; mb.quad([x - w * .45, y + h * .8, z + d / 2], [x + w * .45, y + h * .8, z + d / 2], [x + w * .45, y + h * .6, z + d / 2 + .8], [x - w * .45, y + h * .6, z + d / 2 + .8], c); mb.box(x - w * .42, y, z + d / 2 + .78, .06, h * .6, .06, K_.wood); mb.box(x + w * .42, y, z + d / 2 + .78, .06, h * .6, .06, K_.wood); }
-    if (q > .7) mb.box(x - w * .15, y + h + .16, z + d * .1, w * .45, .04, d * .35, [[.6, .16, .16], [.2, .3, .55], [.75, .6, .25]][(q2 * 30 | 0) % 3]);
-  } else if (st === 'aul') { if (q < .4) mb.cone(x + w * .2, y + h + .12, z, .42, .6, 6, [.8, .68, .32]); if (q2 < .4) { mb.bar([x - w / 2 - .12, y, z + .2], [x - w / 2 - .05, y + h + .2, z + .2], .05, K_.wood); mb.bar([x - w / 2 - .12, y, z - .2], [x - w / 2 - .05, y + h + .2, z - .2], .05, K_.wood); } }
-  else if (st === 'geo' || st === 'ott') { if (q < .45) { mb.box(x, y + h * .52, z + d / 2 + .3, w * .95, .08, .55, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .22, y + h * .56, z + d / 2 + .55, .05, h * .3, .05, K_.woodL); mb.box(x, y + h * .86, z + d / 2 + .55, w * .95, .05, .06, K_.woodL); } }
+  } else if (st === 'aul') { if (q < .4) mb.cone(x + w * .2, y + h + .12, z, .42, .6, 6, [.8, .68, .32]); }
   else if (st === 'rus') { if (q < .5) { mb.box(x, y, z + d / 2 + .9, w * 1.3, .5, .06, K_.woodL); mb.box(x - w * .65, y, z + d / 2 + .45, .06, .5, .9, K_.woodL); } }
 }
