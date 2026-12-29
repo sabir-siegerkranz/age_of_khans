@@ -120,7 +120,7 @@ function wallRing(st, R, fort) {
 }
 function cityGeometry(p) {
   const P = W.P[p], s = G.prov[p], st = styleOf(P), b = s.b, fort = b.fort || 0, tier = s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1, cap = s.o !== 'ind' && F(s.o).cap === p, r = srand(p + 11), mb = new MB();
-  const sights = (typeof SIGHTS !== 'undefined' && SIGHTS[P.key]) || [], hc = hAt(P.x, P.y), yAt = (x, z) => Math.max(0, (hAt(P.x + x * OS, P.y + z * OS) - hc) / OS), used = [];
+  const sights = sightsNow(P.key), hc = hAt(P.x, P.y), yAt = (x, z) => Math.max(0, (hAt(P.x + x * OS, P.y + z * OS) - hc) / OS), used = [];
   const wx = x => P.x + x * OS, wz = z => P.y + z * OS, dryAt = (x, z, rad) => hAt(wx(x), wz(z)) > .7 && riverD(wx(x), wz(z)) > rad * OS + .25;
   const free = (x, z, rad) => { for (const u of used) if (Math.hypot(u[0] - x, u[1] - z) < u[2] + rad) return false; return true; }, take = (x, z, rad) => used.push([x, z, rad]);
   const Rmax = townRoom(P); let top = 6, R = Math.min(Rmax, [0, 7, 9.5, 12, 14.5][tier] + (cap ? 1.5 : 0) + sights.length * 2.2);
@@ -182,7 +182,7 @@ function cityGeometry(p) {
   if (P.res === 'salt') for (let i = 0; i < 4; i++) { const a = 4 + i * .5, x = Math.cos(a) * (R + 6), z = Math.sin(a) * (R + 6); mb.cone(x, yAt(x, z), z, 1, 1, 6, K_.white); }
   CT.R[p] = R * OS; CT.H[p] = top * OS; return mb.geo();
 }
-function cityKey(p) { const s = G.prov[p], b = s.b; return (s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1) + '|' + (s.o !== 'ind' && F(s.o).cap === p ? 1 : 0) + '|' + Object.keys(b).sort().map(k => k + b[k]).join(','); }
+function cityKey(p) { const s = G.prov[p], b = s.b; return (s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1) + '|' + (s.o !== 'ind' && F(s.o).cap === p ? 1 : 0) + '|' + Object.keys(b).sort().map(k => k + b[k]).join(',') + '|' + sightsNow(W.P[p].key).length; }
 function initCities(scene) {
   CT.scene = scene; CT.flagGeo = new THREE.PlaneGeometry(5.6, 3.7, 6, 1); CT.flagGeo.translate(2.8, 0, 0);
   const pos = CT.flagGeo.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 1.1) * .32); CT.flagGeo.computeVertexNormals();
