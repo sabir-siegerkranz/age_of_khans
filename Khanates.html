@@ -4037,7 +4037,11 @@ function buildRibbons(scene, rr) {
   const smooth = pts => { let p = pts; for (let it = 0; it < 2; it++) { const q = [p[0]]; for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q.push(p[p.length - 1]); p = q; } return p; };
   const quads = [new MB(), new MB(), new MB(), new MB()], qi = (x, z) => (x > MAP.W / 2 ? 1 : 0) + (z > MAP.H / 2 ? 2 : 0);
   const C1 = [.74, .64, .46], C2 = [.7, .6, .43];
-  for (let ri = 0; ri < W.roads.length; ri++) { const pts = resamp(roadLine(ri), 1.6); const mbq = quads[qi(pts[0][0], pts[0][1])]; strip(mbq, pts, .62, .12, [.56, .47, .32], [.56, .47, .32]); strip(mbq, pts, .4, .17, [.78, .68, .5], [.78, .68, .5]); }
+  // a road is one ribbon two cells wide; its ruts, its worn middle and its ragged verge are drawn by the shader (roadMaterial). aX: across (-1..1), along, a number of its own
+  const rq = [new MB(), new MB(), new MB(), new MB()]; for (const m of rq) m.x = []; const RW = .98;
+  for (let ri = 0; ri < W.roads.length; ri++) { const pts = resamp(roadLine(ri), 1.2), mb = rq[qi(pts[0][0], pts[0][1])]; let pv = null, along = nhash(ri, 5) * 40; for (let i = 0; i < pts.length; i++) { const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) along += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+      const row = [-1, -.5, 0, .5, 1].map(u => { const x = p[0] - dz * RW * u, z = p[1] + dx * RW * u; return [x, gAt(x, z) + .13 - .05 * Math.abs(u), z, u, along]; }); if (pv) for (let k = 0; k < 4; k++) for (const q of [pv[k], pv[k + 1], row[k], pv[k + 1], row[k + 1], row[k]]) { mb.p.push(q[0], q[1], q[2]); mb.n.push(0, 1, 0); mb.c.push(1, 1, 1); mb.x.push(q[3], q[4], ri % 7); } pv = row; } }
+  PR.roads = cutMeshes(scene, rq, roadMaterial(), 400, 0);
   // a stone bridge wherever a road crosses a river: the deck a little above the water, a parapet on each side
   OCC.bridges = []; { const bm = new MB(), stone = [.62, .58, .5], dk = [.5, .46, .4];
     for (let ri = 0; ri < W.roads.length; ri++) { const pts = resamp(roadLine(ri), .5); let st = -1; for (let i = 0; i <= pts.length; i++) { const wet = i < pts.length && riverD(pts[i][0], pts[i][1]) < 1.9; if (wet && st < 0) st = i; else if (!wet && st >= 0) { const a = pts[Math.max(0, st - 2)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); st = -1; if (L < 1.5 || L > 16) continue; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, y0 = (gAt(a[0], a[1]) + gAt(b[0], b[1])) / 2 + .03, ang = -Math.atan2(b[1] - a[1], b[0] - a[0]), W2 = 1.1; if (OCC.bridges.some(q => Math.hypot(q[0] - mx, q[1] - mz) < 2.5)) continue;
@@ -4051,7 +4055,7 @@ function buildRibbons(scene, rr) {
   const field = (cx, cz, r0, r1, n) => {
     for (let k = 0; k < n; k++) {
       const an = rr() * 6.283, d = r0 + rr() * (r1 - r0), x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d; if (x < 3 || z < 3 || x > MAP.W - 3 || z > MAP.H - 3) continue; const h0 = hAt(x, z); if (h0 < .7 || h0 > 26) continue;
-      const w = 1.1 + rr() * 1.6, l = .8 + rr() * 1.2, a = rr() * 3.14, ca = Math.cos(a), sa = Math.sin(a), c = FCOL[(rr() * FCOL.length) | 0], cor = [[-w, -l], [w, -l], [w, l], [-w, l]].map(q => { const px = x + q[0] * ca - q[1] * sa, pz = z + q[0] * sa + q[1] * ca; return [px, hAt(px, pz) + .1, pz]; });
+      const w = 1.1 + rr() * 1.6, l = .8 + rr() * 1.2, a = an + (rr() - .5) * .34, ca = Math.cos(a), sa = Math.sin(a), c = FCOL[(rr() * FCOL.length) | 0], cor = [[-w, -l], [w, -l], [w, l], [-w, l]].map(q => { const px = x + q[0] * ca - q[1] * sa, pz = z + q[0] * sa + q[1] * ca; return [px, hAt(px, pz) + .1, pz]; });
       if (Math.max(...cor.map(q => q[1])) - Math.min(...cor.map(q => q[1])) > .9) continue; const fr = Math.hypot(w, l); if (W.P.some(T => Math.abs(T.x - x) < 24 && Math.abs(T.y - z) < 24 && Math.hypot(T.x - x, T.y - z) < townReach(T) + .6 + fr)) continue; if (cor.some(q => q[1] < .8 || riverD(q[0], q[2]) < .3 || roadD(q[0], q[2]) < .25) || riverD(x, z) < fr * .6 || roadD(x, z) < fr * .5 || occHit(x, z, fr * .8, OK_.bld | OK_.yard | OK_.wall | OK_.field)) continue; const pv = W.grid[(z | 0) * MAP.W + (x | 0)]; if (pv < W.P.length && (Math.hypot(x - W.P[pv].x, z - W.P[pv].y) < townReach(W.P[pv]) + fr || onMarket(W.P[pv], x, z))) continue; occAdd(x, z, fr * .8, OK_.field, 'f');
       const mb = fb[qi(x, z)], crop = (rr() * 4) | 0, tone = .82 + rr() * .36, G3 = 3, gp = [];
       for (let j = 0; j <= G3; j++) for (let i = 0; i <= G3; i++) { const u = (i / G3 * 2 - 1) * w, v = (j / G3 * 2 - 1) * l, px = x + u * ca - v * sa, pz = z + u * sa + v * ca; gp.push([px, hAt(px, pz) + .07, pz, u, v]); }
@@ -4114,14 +4118,32 @@ void main() {
 }` }));
   m.renderOrder = 2; m.matrixAutoUpdate = false; scene.add(m);
 }
+// a beaten earth road: two ruts, a paler worn crown with grass holding on in the middle, stones and dust along a ragged verge; snow in winter with the ruts showing through
+function roadMaterial() {
+  const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vRw = position.xz;');
+    sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+  { float n1 = fN(vRw * .9), n2 = fN(vRw * 3.1 + 7.), n3 = fN(vRw * 11.), fw = fwidth(vFx.x), fine = clamp(1.4 - fw * 5., 0., 1.);
+    float u = vFx.x + (fN(vec2(vFx.y * .35, vFx.z * 9.)) - .5) * .22, a = abs(u), worn = smoothstep(.98, .5, a + (n1 - .5) * .42 + (n2 - .5) * .26 * (.4 + .6 * fine));
+    vec3 c = mix(vec3(.36, .25, .125), vec3(.57, .43, .235), smoothstep(.72, .2, a)) * (.84 + .2 * n1 + .14 * n2);
+    float rut = smoothstep(.1, .03, abs(a - .27 - .02 * sin(vFx.y * .8))); c *= 1. - .3 * rut * fine * (.6 + .5 * n2); c *= 1. + .16 * fine * smoothstep(.07, .02, abs(a - .38)); // the wheel tracks and the earth thrown up beside them
+    vec3 grass = uSeas < .5 ? vec3(.13, .22, .045) : uSeas < 1.5 ? vec3(.24, .22, .07) : vec3(.27, .2, .08); c = mix(c, grass * (.7 + .6 * n3), fine * .75 * smoothstep(.12, .03, a) * smoothstep(.5, .68, n2 * .6 + n1 * .5)); c = mix(c, grass * (.8 + .4 * n3), .55 * smoothstep(.62, .95, a + (n2 - .5) * .3));
+    float st = smoothstep(.8, .86, fN(vRw * 7.3 + 31.)) * smoothstep(.35, .7, a) * fine; c = mix(c, vec3(.42, .38, .32) * (.7 + .5 * n3), st); // stones cleared to the side
+    if (uSeas > 2.5) c = mix(vec3(.62, .65, .71) * (.92 + .12 * n1), c * .75, clamp(.18 + .62 * rut + .25 * smoothstep(.45, .1, a) * n2, 0., 1.));
+    diffuseColor.rgb = c; diffuseColor.a = worn * .97; }`);
+  };
+  return m;
+}
 // tilled land: rows of a crop on soil, a ridge round the edge, and the year going round — shoots, ripe grain, stubble and plough, snow
 function fieldMaterial() {
-  const U = PR.fieldU = { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color;');
     sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
-  { float crop = floor(vFx.z + .5), tone = vFc.r, edge = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y));
+  { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float edge = min(edge0, .34 - length(rb)) + (fN(vFx.xy * 1.7 + vFc.gb * 9.) - .62) * .3 + (fN(vFx.xy * 6.) - .5) * .09;
     float rw = vFx.y * (crop < 1.5 ? 17. : 11.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
     vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz), c;
     vec3 grain = uSeas < .5 ? vec3(.2, .42, .1) : uSeas < 1.5 ? vec3(.72, .52, .14) : vec3(.56, .46, .24);
@@ -4131,7 +4153,7 @@ function fieldMaterial() {
     c = mix(soil * (.75 + .35 * row), plant * (.82 + .3 * nz) * (.86 + .2 * row), clamp(cover * (crop > 2.5 ? 1. : (.45 + .75 * row)), 0., 1.));
     c = mix(c, soil * .62, smoothstep(.2, .07, edge));
     if (uSeas > 2.5) c = mix(vec3(.6, .63, .69) * (.9 + .16 * nz), soil * .8, (1. - row) * .22 * fade + .04);
-    diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .09, edge) * .96; }`);
+    diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .13, edge) * smoothstep(0., .05, edge0) * .96; }`);
   };
   return m;
 }
@@ -4553,20 +4575,20 @@ void coatFS(inout vec3 c, vec3 h, float code) {
     c = mix(c, u, inside); c = mix(c, vec3(0.62, 0.42, 0.12), fr * smoothstep(0.034 + w, 0.024, abs(ax - vw - 0.025)) * step(0.1, y)); c = mix(c, vec3(0.62, 0.42, 0.12), 0.8 * fr * smoothstep(0.012 + w, 0.006, abs(ax - vw - 0.095)) * step(0.1, y)); }
   else { c = mix(c, vec3(0.5, 0.03, 0.03), fr * smoothstep(0.02 + w, 0.012, abs(x - 0.05))); c *= 1.0 - 0.25 * fr * smoothstep(0.05, 0.0, x - 0.06) * step(0.06, x); }
 }`;
-// The head of a horse, an ass or an ox. h: x to the side, y down the nose from the poll (the lips at 2.3), z out through the forehead; code: kind + 4 * blaze + 8 * bridle + 16 * gilt
+// The head of a horse, an ass or an ox. h: x to the side, y down the nose from the poll (the lips at 2.3), z out through the forehead; code: kind (0 horse, 1 ass, 2 ox, 3 camel) + 4 * blaze + 8 * bridle + 16 * gilt
 const HORSE_FS = `
 void horseFS(inout vec3 c, vec3 h, float code) {
   code = floor(code + 0.5); float kind = mod(code, 4.0), blz = mod(floor(code / 4.0), 2.0), tack = mod(floor(code / 8.0), 2.0), gilt = floor(code / 16.0), ax = abs(h.x), s = h.y, v = h.z, w = max(fwidth(h.y), 0.004), side = smoothstep(0.1, 0.2, ax), n = rgNoise(h * 9.0);
   vec3 base = c; float lum = dot(c, vec3(0.3, 0.59, 0.11));
   c *= 1.0 - 0.25 * smoothstep(0.3, 0.0, length(vec2((s - 0.95) * 0.7, v + 0.02))) * side; // the hollow behind the bone of the nose
   if (blz > 0.5) c = mix(c, vec3(0.78, 0.75, 0.7), smoothstep(0.1 + w, 0.1 - w, h.x * sign(h.x) - 0.03 * sin(s * 5.0) - 0.04 * (n - 0.5)) * smoothstep(0.02, 0.14, v) * smoothstep(0.2, 0.3, s) * smoothstep(2.15, 2.0, s));
-  vec3 mzc = kind > 0.5 && kind < 1.5 ? vec3(0.62, 0.58, 0.52) : mix(c * 0.45, vec3(0.1, 0.075, 0.07), 0.5); c = mix(c, mzc, smoothstep(1.7, 2.1, s + (n - 0.5) * 0.2) * (lum > 0.4 ? 0.75 : 0.85)); // the soft dark muzzle; an ass's is pale
+  vec3 mzc = kind > 2.5 ? c * 0.8 : kind > 0.5 && kind < 1.5 ? vec3(0.62, 0.58, 0.52) : mix(c * 0.45, vec3(0.1, 0.075, 0.07), 0.5); c = mix(c, mzc, smoothstep(1.7, 2.1, s + (n - 0.5) * 0.2) * (lum > 0.4 ? 0.75 : 0.85)); // the soft dark muzzle; an ass's is pale
   c = mix(c, vec3(0.012), side * smoothstep(0.1, 0.07, length(vec2((s - 2.08) * 0.85 - (v - 0.1) * 0.5, (v - 0.1) * 1.5)))); // the nostril
   c *= 1.0 - 0.6 * smoothstep(0.02 + w, 0.0, abs(v + 0.13 + 0.05 * (2.3 - s))) * smoothstep(1.78, 1.9, s); // the line of the lips
   { vec2 e = vec2(s - 0.56, v - 0.17); e = vec2(e.x * 0.92 + e.y * 0.4, e.y * 0.92 - e.x * 0.4); float d = length(e * vec2(1.0, 1.55)); // the eye: large, dark, wet
     if (kind > 0.5 && kind < 1.5) c = mix(c, vec3(0.6, 0.56, 0.5), side * smoothstep(0.24, 0.16, d)); c *= 1.0 - 0.45 * side * smoothstep(0.2, 0.12, d); vec3 ey = mix(vec3(0.05, 0.024, 0.012), vec3(0.006), smoothstep(0.075, 0.045, length(e * vec2(0.9, 1.5)))); ey += 0.75 * smoothstep(0.022 + w, 0.008, length(e - vec2(-0.03, 0.026))) + 0.1 * smoothstep(0.03, -0.04, e.y); c = mix(c, ey, side * smoothstep(0.118 + w, 0.112 - w, d));
     c = mix(c, vec3(0.015), 0.85 * side * smoothstep(0.018 + w, 0.004, abs(d - 0.122)) * smoothstep(-0.03, 0.03, e.y)); c *= 1.0 - 0.3 * side * smoothstep(0.014 + w, 0.0, abs(d - 0.175)) * step(0.0, e.y); }
-  if (tack > 0.5) { vec3 lt = vec3(0.13, 0.06, 0.03), md = gilt > 0.5 ? vec3(0.66, 0.45, 0.12) : vec3(0.5, 0.5, 0.52); float nb = abs(s - 1.42) - 0.055, bb = max(abs(s - 0.2 - 0.12 * ax) - 0.05, 0.02 - v), ck = max(max(abs(v + 0.06 + 0.02 * s) - 0.045, 0.2 - s), s - 1.86); ck = max(ck, 0.12 - ax); float d = min(min(nb, bb), ck);
+  if (tack > 0.5) { vec3 lt = kind > 2.5 ? vec3(0.42, 0.04, 0.03) : vec3(0.13, 0.06, 0.03), md = gilt > 0.5 ? vec3(0.66, 0.45, 0.12) : vec3(0.5, 0.5, 0.52); float nb = abs(s - 1.42) - 0.055, bb = max(abs(s - 0.2 - 0.12 * ax) - 0.05, 0.02 - v), ck = max(max(abs(v + 0.06 + 0.02 * s) - 0.045, 0.2 - s), s - 1.86); ck = max(ck, 0.12 - ax); float d = min(min(nb, bb), ck);
     c *= 1.0 - 0.35 * smoothstep(0.05, 0.0, d) * step(0.0, d); c = mix(c, lt * (0.8 + 0.4 * n), smoothstep(w, -w, d)); c = mix(c, lt * 2.4, 0.5 * smoothstep(0.01 + w, 0.0, abs(d + 0.013))); // straps with their stitching
     float st = min(length(vec2(s - 1.42, v + 0.09)), length(vec2(s - 0.25, v - 0.03))) + step(ax, 0.12); c = mix(c, md, smoothstep(0.05 + w, 0.045 - w, st)); c = mix(c, md, side * smoothstep(0.022 + w, 0.014, abs(length(vec2(s - 1.9, v + 0.1)) - 0.075))); // bosses, and the ring of the bit
     c = mix(c, gilt > 0.5 ? md : vec3(0.4, 0.05, 0.04), smoothstep(0.075 + w, 0.07 - w, length(vec2(h.x, s - 0.33))) * step(0.1, v)); }
@@ -4582,7 +4604,7 @@ function rigMaterial() {
   m.onBeforeCompile = sh => {
     sh.uniforms.uGait = { value: new THREE.Vector4(0, 0, 0, 0) }; sh.uniforms.tFab = { value: RG.fab || null }; sh.uniforms.uTex = { value: RG.fab ? 1 : 0 }; m.userData.sh = sh;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHd;\n' + RIG_VS)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 rgP = vec3(position); rigAll(rgP, objectNormal); vM = aM; vOP = position; vON = normal; vHd = vec3(0.0); if (aM.x > 9.5) { vec3 hd = (position - aP2) / aB.w; float hc = cos(aB.z), hs = sin(aB.z); vHd = vec3(hd.x * hc - hd.z * hs, hd.y - (aM.x < 10.5 ? 0.17 : 0.0), hd.x * hs + hd.z * hc); if (aM.x > 11.5) vHd = vec3(vHd.x, dot(vHd.yz, vec2(-0.696, 0.718)), dot(vHd.yz, vec2(0.718, 0.696))); }')
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 rgP = vec3(position); rigAll(rgP, objectNormal); vM = aM; vOP = position; vON = normal; vHd = vec3(0.0); if (aM.x > 9.5) { vec3 hd = (position - aP2) / aB.w; float hc = cos(aB.z), hs = sin(aB.z); vHd = vec3(hd.x * hc - hd.z * hs, hd.y - (aM.x < 10.5 ? 0.17 : 0.0), hd.x * hs + hd.z * hc); if (aM.x > 11.5) { vec2 hx = mod(aM.y + 0.1, 4.0) > 2.9 ? vec2(-0.27, 0.963) : vec2(-0.696, 0.718); vHd = vec3(vHd.x, dot(vHd.yz, hx), dot(vHd.yz, vec2(hx.y, -hx.x))); } }')
       .replace('#include <begin_vertex>', 'vec3 transformed = rgP;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + RIG_FS + FACE_FS + COAT_FS + HORSE_FS)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -4866,7 +4888,7 @@ function rigHorse(mb, o) {
     mb.loft([{ c: [0, by + .1, .28], ru: 1.07 * rb, rv: 1.17 * rb }, { c: [0, by + .1, .5], ru: 1.07 * rb, rv: 1.17 * rb }], shade(LEATHER, .8), { n: 14, ref: [0, 1, 0], open: 1 });
     for (const s of [-1, 1]) { const R = [[1.06, .3, 1.2], [1.0, .3, 2.2], [.74, .3, 2.78], [.4, .3, 3.1], [0, .3, 3.24]].map(r => [s * r[0] * rb, by + r[1], r[2]]); for (let i = 0; i < 4; i++) mb.limb(R[i], R[i + 1], .065, .065, LEATHER, 5); } mb.limb([0, by + 1.1 * rb, -1.7], [0, by + .9, -2.9], .04, .04, LEATHER, 3);
     if (o.roll !== 0) { mb.m(M.fur); mb.limb([-.95, by + 1.12 * rb + .28, -1.55], [.95, by + 1.12 * rb + .28, -1.55], .3, .3, [.24, .21, .19], 8, [0, 1, 0]); mb.m(M.leather); for (const s of [-.55, .55]) mb.limb([s, by + 1.12 * rb + .28, -1.57], [s + .06, by + 1.12 * rb + .28, -1.57], .33, .33, LEATHER, 7, [0, 1, 0]); for (const s of [-1, 1]) { mb.loft([{ c: [s * 1.22 * rb, by + .6, -1.35], ru: .12, rv: .42, u: [1, 0, 0], v: [0, 0, 1] }, { c: [s * 1.26 * rb, by - .1, -1.35], ru: .16, rv: .46, u: [1, 0, 0], v: [0, 0, 1] }, { c: [s * 1.2 * rb, by - .6, -1.35], ru: .1, rv: .36, u: [1, 0, 0], v: [0, 0, 1] }], LEATHER, { n: 8 }); } }
-    for (const q of [-1, 1]) { const R = [[q * .33, poll[1] - 1.4, poll[2] + 1.27], [q * .62 * rb, by + 2.2, 3.35], [q * .66 * rb, by + 2.15, 2.6], [q < 0 ? -.7 : .1, by + 1.1 * rb + 1.1, 1.75], [q < 0 ? -.72 : -.6, by + 1.1 * rb + .92, 1.25]]; for (let i = 0; i < 4; i++) mb.limb(R[i], R[i + 1], .03, .03, LEATHER, 4); } // the reins go round the neck to the left hand
+    for (const q of [-1, 1]) { const R = [[q * .33, poll[1] - 1.4, poll[2] + 1.27], [q * .72 * rb, by + 2.32, 4.0], [q * .82 * rb, by + 2.2, 3.2], [q * .74 * rb, by + 2.2, 2.4], [q < 0 ? -.7 : .1, by + 1.1 * rb + 1.1, 1.75], [q < 0 ? -.72 : -.6, by + 1.1 * rb + .92, 1.25]]; for (let i = 0; i < 5; i++) mb.limb(R[i], R[i + 1], .035, .035, LEATHER, 4); } // the reins go round the neck to the left hand
   }
   if (o.pack) rigPack(mb, o.pack, by + 1.12 * rb, rb);
   if (o.tack) mb.anchor('seat', [0, by + 1.1 * rb + .12, -.25], { hz: 1.5, what: o.kind || 'horse' });
@@ -4995,21 +5017,21 @@ function rigCamel(mb, o) {
   const T = RG.T, M = RG.M, tan = o.hc || [.74, .6, .4], dk = shade(tan, .8), by = 8.6;
   mb.bone(T.body, null).m(M.coat);
   mb.loft([{ c: [0, by + .3, -3.3], ru: .35, rv: .5 }, { c: [0, by + .2, -2.8], ru: 1.15, rv: 1.4 }, { c: [0, by + .05, -1.6], ru: 1.4, rv: 1.7 }, { c: [0, by, -.2], ru: 1.45, rv: 1.75 }, { c: [0, by + .1, 1.2], ru: 1.4, rv: 1.7 }, { c: [0, by + .3, 2.4], ru: 1.1, rv: 1.45 }, { c: [0, by + .5, 3.1], ru: .5, rv: .8 }], tan, { n: 14, ref: [0, 1, 0] });
-  mb.m(M.fur); mb.loft([{ c: [0, by + 1.2, -1.7], ru: .7, rv: .4 }, { c: [0, by + 2.3, -.7], ru: .95, rv: .9 }, { c: [0, by + 2.9, -.2], ru: .75, rv: .85 }, { c: [0, by + 2.3, .5], ru: .9, rv: .8 }, { c: [0, by + 1.2, 1.4], ru: .6, rv: .4 }], shade(tan, .92), { n: 10, ref: [0, 1, 0] });
+  mb.m(M.fur); mb.loft([[.9, 1.2, 2.1, -.25], [1.5, 1.12, 1.75, -.25], [2.05, .92, 1.3, -.22], [2.5, .68, .92, -.18], [2.85, .4, .54, -.14], [3.02, .12, .16, -.12]].map(r => ({ c: [0, by + r[0], r[3]], ru: r[1], rv: r[2], u: [1, 0, 0], v: [0, 0, 1], f: th => 1 + .03 * Math.cos(th * 5 + r[0] * 3) })), shade(tan, .9), { n: 16 });
   for (const [s, f, ph] of [[-1, 1, 0], [-1, -1, .5], [1, 1, Math.PI], [1, -1, Math.PI + .5]]) {
     const front = f > 0, J = front ? [s * .7, by - .7, 2.3] : [s * .75, by - .4, -2.4], K = front ? [s * .66, 4.3, 2.4] : [s * .7, 4.6, -2.9], A = front ? [s * .66, .9, 2.35] : [s * .7, .95, -2.6];
-    mb.bone(T.hleg, J, null, ph).m(M.coat); mb.loft([{ c: [J[0], J[1] + 1.1, J[2]], ru: .7, rv: front ? .95 : 1.25 }, { c: J, ru: .8, rv: front ? 1.0 : 1.35 }, { c: [K[0], K[1] + 1.4, K[2] + (front ? 0 : .2)], ru: .58, rv: .76 }, { c: [K[0], K[1] + .3, K[2]], ru: .44, rv: .52 }], tan, { n: 8, ref: [0, 0, 1] });
-    mb.bone(T.hshin, J, K, ph); mb.ell(K[0], K[1], K[2], .5, .56, .54, dk, 7, 4); mb.loft([{ c: [K[0], K[1] - .2, K[2]], ru: .4, rv: .46 }, { c: [A[0], A[1] + 1.2, A[2]], ru: .33, rv: .37 }, { c: A, ru: .36, rv: .4 }], dk, { n: 7, ref: [0, 0, 1] });
-    mb.m(M.plain); mb.loft([{ c: [A[0], .7, A[2] + .05], ru: .28, rv: .32, u: [1, 0, 0], v: [0, 0, 1] }, { c: [A[0], 0, A[2] + .22], ru: .44, rv: .54, u: [1, 0, 0], v: [0, 0, 1] }], [.34, .27, .2], { n: 8 });
+    mb.bone(T.hleg, J, null, ph).m(M.coat); mb.loft([{ c: [J[0] * .5, J[1] + 2.1, J[2] + (front ? -.3 : .4)], ru: .12, rv: .25 }, { c: [J[0] * .85, J[1] + 1.35, J[2] + (front ? -.15 : .3)], ru: .5, rv: front ? .72 : 1.0 }, { c: [J[0] * .98, J[1] + .6, J[2] + (front ? -.05 : .12)], ru: .7, rv: front ? .95 : 1.28 }, { c: [J[0], J[1] - .1, J[2]], ru: .72, rv: front ? .98 : 1.25 }, { c: [K[0], K[1] + 1.4, K[2] + (front ? 0 : .2)], ru: .58, rv: .76 }, { c: [K[0], K[1] + .3, K[2]], ru: .42, rv: .48 }], tan, { n: 12, ref: [0, 0, 1] });
+    mb.bone(T.hshin, J, K, ph); mb.ell(K[0], K[1], K[2], .44, .56, .5, shade(tan, .88), 10, 6); mb.loft([{ c: [K[0], K[1] - .2, K[2]], ru: .37, rv: .42 }, { c: [K[0] * .5 + A[0] * .5, (K[1] + A[1]) / 2, (K[2] + A[2]) / 2], ru: .28, rv: .33 }, { c: [A[0], A[1] + .5, A[2]], ru: .28, rv: .33 }, { c: A, ru: .33, rv: .37 }, { c: [A[0], .45, A[2] + .08], ru: .33, rv: .4 }], shade(tan, .88), { n: 10, ref: [0, 0, 1] });
+    mb.m(M.plain); mb.loft([{ c: [A[0], .56, A[2] + .07], ru: .34, rv: .4, u: [1, 0, 0], v: [0, 0, 1] }, { c: [A[0], 0, A[2] + .22], ru: .44, rv: .54, u: [1, 0, 0], v: [0, 0, 1] }], [.34, .27, .2], { n: 8 });
   }
   mb.bone(T.neck, [0, by + .2, 2.9]).m(M.coat);
-  const pts = [[by - .2, 2.9, .9, 1.15], [by - .5, 3.9, .7, .9], [by + .6, 4.7, .56, .7], [by + 2.4, 5.0, .46, .56], [by + 4.0, 5.1, .4, .48], [by + 4.9, 5.4, .36, .42]];
-  mb.loft(pts.map(p => ({ c: [0, p[0], p[1]], ru: p[2], rv: p[3] })), tan, { n: 10, ref: [1, 0, 0] });
+  const pts = [[by + .1, 1.9, .95, 1.3], [by - .15, 2.9, .92, 1.2], [by - .5, 3.9, .7, .9], [by + .6, 4.7, .56, .7], [by + 2.4, 5.0, .46, .56], [by + 4.0, 5.1, .4, .48], [by + 4.9, 5.4, .36, .42]];
+  mb.loft(pts.map(p => ({ c: [0, p[0], p[1]], ru: p[2], rv: p[3] })), tan, { n: 14, ref: [1, 0, 0] });
   const hy = by + 5.0;
-  mb.loft([{ c: [0, hy + .1, 5.1], ru: .3, rv: .34 }, { c: [0, hy + .15, 5.6], ru: .44, rv: .48 }, { c: [0, hy, 6.2], ru: .38, rv: .42 }, { c: [0, hy - .3, 6.9], ru: .27, rv: .3 }, { c: [0, hy - .45, 7.2], ru: .2, rv: .2 }], tan, { n: 10, ref: [1, 0, 0] });
-  mb.ell(0, hy - .42, 7.2, .24, .2, .2, dk, 7, 3); for (const s of [-1, 1]) { mb.ell(s * .4, hy + .2, 6.0, .08, .1, .1, K_.dark, 5, 3); mb.ell(s * .38, hy + .5, 5.5, .08, .16, .08, dk, 5, 3); }
+  { const pl = [0, hy + .2, 5.1], G = (d, r) => Math.exp(-d * d / (r * r)); mb.bone(T.neck, [0, by + .2, 2.9], pl, 3 + (o.pack != null ? 8 + 16 : 8)).m(M.hface); mb.loft([[-.2, .2, .2, 0], [-.04, .32, .38, 0], [.25, .4, .47, .01], [.5, .42, .48, 0], [.75, .39, .46, -.01], [1.0, .33, .4, -.03], [1.3, .28, .34, -.05], [1.6, .26, .31, -.06], [1.9, .285, .315, -.07], [2.12, .28, .285, -.09], [2.26, .2, .2, -.11], [2.33, .09, .1, -.12]].map(q => { const [t, ru, rv, off] = q; return { c: [0, pl[1] - .27 * t + .963 * off, pl[2] + .963 * t + .27 * off], ru, rv, u: [1, 0, 0], v: [0, .963, .27], f: th => { const n = Math.sin(th); return 1 + .12 * G(t - .5, .16) * G(n - .42, .28) - .08 * G(t - 1.15, .35) * G(n - .2, .35) + .1 * G(t - 2.05, .14) * G(n - .35, .3); } }; }), tan, { n: 20 }); mb.bone(T.neck, [0, by + .2, 2.9]).m(M.coat); }
+  for (const s of [-1, 1]) mb.loft([{ c: [s * .3, hy + .42, 5.25], ru: .11, rv: .08 }, { c: [s * .42, hy + .66, 5.18], ru: .1, rv: .06 }, { c: [s * .46, hy + .84, 5.14], ru: .02, rv: .02 }], dk, { n: 6, ref: [0, 0, 1] });
   mb.m(M.fur); mb.loft([{ c: [0, by - .6, 3.6], ru: .3, rv: .5 }, { c: [0, by - 1.0, 4.2], ru: .26, rv: .7 }, { c: [0, by + .2, 4.9], ru: .2, rv: .4 }], shade(tan, .86), { n: 6, ref: [1, 0, 0] }); mb.ell(0, hy + .6, 5.55, .3, .22, .34, shade(tan, .86), 6, 3);
-  mb.m(M.leather); mb.loft([{ c: [0, hy - .2, 6.6], ru: .33, rv: .36 }, { c: [0, hy - .24, 6.7], ru: .32, rv: .35 }], K_.red, { n: 7, ref: [1, 0, 0], open: 1 }); mb.m(M.metal); mb.ell(0, by + 2.0, 5.45, .2, .26, .2, RCOL.brass, 6, 3);
+  mb.m(M.metal); mb.ell(0, by + 2.0, 5.45, .2, .26, .2, RCOL.brass, 6, 3);
   mb.bone(T.tail, [0, by + .4, -3.25]).m(M.fur); mb.limb([0, by + .4, -3.25], [0, by - 2.0, -3.7], .12, .06, dk, 5); mb.ell(0, by - 2.3, -3.72, .14, .4, .14, dk, 5, 3);
   mb.bone(T.body, null);
   if (o.pack != null) { // a pack saddle over the hump, the load slung on both sides
@@ -5464,7 +5486,9 @@ function auditStatic() {
 }
 // ---- the scene itself: broken geometry, things that are never culled
 // a map laid over the land must not be flipped (its north is its first row); and no mesh may have a broken bound
-function auditScene() { const out = []; { const gl = GFX.r.getContext(); for (const pr of GFX.r.info.programs || []) if (pr.program && !gl.getProgramParameter(pr.program, gl.LINK_STATUS)) out.push({ t: 'shader-does-not-build', x: 0, y: 0, s: String(pr.name) + ' ' + String(pr.cacheKey || '').slice(0, 40), v: 1 }); } if (GFX.sun.castShadow && !(TR.shade || []).some(m => m.castShadow && m.visible && m.material.visible)) out.push({ t: 'mountains-cast-no-shadow', x: 0, y: 0, s: 'land', v: 1 }); { const A = PR.treeAll || []; for (let o = 0; o < A.length; o += 8) for (const T of W.P) { const dx = A[o] - T.x, dz = A[o + 2] - T.y; if (Math.abs(dx) < 16 && Math.abs(dz) < 16 && Math.hypot(dx, dz) < wallReach(T.id, A[o], A[o + 2]) + .5) { out.push({ t: 'tree-inside-town', x: A[o], y: A[o + 2], s: T.name, v: 1 }); break; } } } { let run = 0; (OCC.beds || []).forEach((bed, ri) => { for (const q of bed) { if (q[2] < -.3) continue; const g1 = hAt(q[0], q[1]), over = q[2] + .3 - g1; if (over > .75 && g1 > .15) { if (run++ % 12 === 0) out.push({ t: 'river-above-its-channel', x: q[0], y: q[1], s: 'river ' + ri, v: over }); } } }); } for (const [nm, t] of [['ground colour', TR.uni.tGround.value], ['borders', TR.uni.tPol.value], ['reach', TR.uni.tReach.value], ['sea depth', TR.waterU.tD.value]]) if (t && t.flipY) out.push({ t: 'map-laid-mirrored', x: 0, y: 0, s: nm, v: 1 }); GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
+// roads and fields are one-sided sheets on the ground: a face that looks down is never drawn, so the whole road silently disappears
+function auditSheets() { const out = []; for (const [name, L] of [['road', PR.roads], ['field', PR.fields]]) { if (!L || !L.length) { out.push({ t: 'sheet-missing', x: 0, y: 0, s: name, v: 1 }); continue; } let n = 0, bad = 0, at = null; for (const m of L) { if (m.material.side === THREE.DoubleSide) continue; const P = m.geometry.attributes.position; for (let i = 0; i + 2 < P.count; i += 3) { const ux = P.getX(i + 1) - P.getX(i), uz = P.getZ(i + 1) - P.getZ(i), vx = P.getX(i + 2) - P.getX(i), vz = P.getZ(i + 2) - P.getZ(i), up = uz * vx - ux * vz; n++; if (up < -.002) { bad++; at = at || [P.getX(i), P.getZ(i)]; } } } if (bad > n * .01) out.push({ t: 'sheet-faces-down', x: at[0], y: at[1], s: name, v: +(bad / n).toFixed(2) }); } return out; }
+function auditScene() { const out = auditSheets(); { const gl = GFX.r.getContext(); for (const pr of GFX.r.info.programs || []) if (pr.program && !gl.getProgramParameter(pr.program, gl.LINK_STATUS)) out.push({ t: 'shader-does-not-build', x: 0, y: 0, s: String(pr.name) + ' ' + String(pr.cacheKey || '').slice(0, 40), v: 1 }); } if (GFX.sun.castShadow && !(TR.shade || []).some(m => m.castShadow && m.visible && m.material.visible)) out.push({ t: 'mountains-cast-no-shadow', x: 0, y: 0, s: 'land', v: 1 }); { const A = PR.treeAll || []; for (let o = 0; o < A.length; o += 8) for (const T of W.P) { const dx = A[o] - T.x, dz = A[o + 2] - T.y; if (Math.abs(dx) < 16 && Math.abs(dz) < 16 && Math.hypot(dx, dz) < wallReach(T.id, A[o], A[o + 2]) + .5) { out.push({ t: 'tree-inside-town', x: A[o], y: A[o + 2], s: T.name, v: 1 }); break; } } } { let run = 0; (OCC.beds || []).forEach((bed, ri) => { for (const q of bed) { if (q[2] < -.3) continue; const g1 = hAt(q[0], q[1]), over = q[2] + .3 - g1; if (over > .75 && g1 > .15) { if (run++ % 12 === 0) out.push({ t: 'river-above-its-channel', x: q[0], y: q[1], s: 'river ' + ri, v: over }); } } }); } for (const [nm, t] of [['ground colour', TR.uni.tGround.value], ['borders', TR.uni.tPol.value], ['reach', TR.uni.tReach.value], ['sea depth', TR.waterU.tD.value]]) if (t && t.flipY) out.push({ t: 'map-laid-mirrored', x: 0, y: 0, s: nm, v: 1 }); GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
 function auditAll() { return auditStatic().concat(auditScene(), auditArmies(), auditLife()); }
 // ---- T8: is every composite figure put together rightly? Read from the models themselves, by the bone each vertex hangs from.
 function auditRigGeo(name, g, bs) {
