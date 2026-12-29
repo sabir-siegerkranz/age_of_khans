@@ -119,7 +119,13 @@ void main(){
   #include <fog_fragment>
 }` });
   const water = TR.water = new THREE.Mesh(wg, wm); water.position.set(MAP.W / 2, 0, MAP.H / 2); water.renderOrder = 1; water.receiveShadow = true; scene.add(water);
-  // the land beyond the edge of the map
+  // the country goes on beyond the edge of the map: the last heights are carried outward into hills that sink in the haze, and a coast goes on as a coast
+  { const off = [18, 45, 90, 170, 320, 640, 1400], ax = (L, st) => { const o = off.slice().reverse().map(v => -v); for (let v = 0; v < L; v += st) o.push(v); o.push(L); for (const v of off) o.push(L + v); return o; }, WX = (hw - 1) * HS, WY = (hh - 1) * HS, xs = ax(WX, 12), ys = ax(WY, 12), pos = [], idx = [], nx = xs.length;
+    const hOut = (x, y) => { const cx = clamp(x, 0, WX), cy = clamp(y, 0, WY), d = Math.hypot(x - cx, y - cy); if (d < .01) return Math.max(-3, H[Math.round(cy / HS) * hw + Math.round(cx / HS)]); const wv = (fbm(x / 70 + 3, y / 70 + 8, 3) - .5) * Math.min(160, d * 1.5), sx = clamp(cx + (x !== cx ? 0 : wv), 0, WX), sy = clamp(cy + (y !== cy ? 0 : wv), 0, WY), e = H[Math.round(sy / HS) * hw + Math.round(sx / HS)]; if (e < .2) return -5; const t = Math.min(1, d / 130), tt = t * t * (3 - 2 * t); return e * (1 - tt) + tt * (2.5 + fbm(x / 110, y / 110, 4) * 34 - 7); };
+    for (const y of ys) for (const x of xs) pos.push(x, hOut(x, y) - .02, y);
+    for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < nx - 1; i++) { if (xs[i] >= 0 && xs[i + 1] <= WX && ys[j] >= 0 && ys[j + 1] <= WY) continue; const q = j * nx + i; idx.push(q, q + nx, q + 1, q + 1, q + nx, q + nx + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); const m = TR.beyond = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = -900; scene.add(m); }
+  // and under it all, the deep
   const eg = new THREE.PlaneGeometry(MAP.W + 6000, MAP.H + 6000); eg.rotateX(-Math.PI / 2); const em = new THREE.Mesh(eg, new THREE.MeshLambertMaterial({ color: 0x1a2a33 })); em.position.set(MAP.W / 2, -11, MAP.H / 2); scene.add(em);
 }
 const POL_R = 16; // how deep the coloured wash runs inside a frontier (map units)
