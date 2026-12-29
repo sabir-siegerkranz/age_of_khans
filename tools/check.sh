@@ -10,6 +10,7 @@ T="${TMPDIR:-/tmp}"; T="${T%/}"
 # what is tested and released is a copy of this build, so that work on the next one can go on meanwhile (the simulation is run from the sources as they stand at the start)
 KH_FILE="$T/kh-candidate.html"; export KH_FILE; cp Khanates.dev.html "$KH_FILE" || exit 1
 if [ "$1" != quick ]; then echo "== T4 frame time on a 2880x1800 screen (measured first, on a cool machine: a fanless laptop slows by half after ten minutes of tests) =="; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || { echo "  (another program may be using the graphics card: one more try after a rest)"; sleep 15; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || fail=1; }; fi
+if [ "$1" != quick ]; then echo "== T4 opening time and memory =="; node tools/load.js > $T/kh-load.log 2>&1 || { sleep 10; node tools/load.js > $T/kh-load.log 2>&1 || fail=1; }; tail -1 $T/kh-load.log; fi
 # the simulation and the two inspector tours do not depend on one another nor on the clock: they run side by side, each tour in a Chrome of its own
 sim() { node test.js ai 5 > $T/kh-ai.log 2>&1; node test.js flav > $T/kh-flav.log 2>&1; }
 tour() { node tools/inspect.js --noshots --seed $1 --out "$T/kh-inspect-$1" > $T/kh-inspect-$1.log 2>&1; }
