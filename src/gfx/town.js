@@ -111,6 +111,12 @@ function townMaterial(m) {
         } else { g = 0.9 + big * 0.12 + fine * 0.07;                                  // a roof or a yard
           if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.84 + 0.26 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0; }   // pantiles in rows
           else g -= smoothstep(0.6, 0.9, mid) * 0.06; }
+        if (min(c.b - c.r * 1.25, c.b - 0.1) > 0.05 && dark < 0.5) { // glazed tile: a lattice of eight-pointed stars drawn in pale gold on the blue
+          vec2 hn = normalize(vWn.xz + vec2(1e-4)); vec2 tu = (up < 0.35 ? vec2(q.x * -hn.y + q.z * hn.x, q.y) : up < 0.93 ? vec2(atan(vWn.z, vWn.x) * 1.9, q.y) : q.xz) * 2.3;
+          float fade = clamp(1.5 - max(fwidth(tu.x), fwidth(tu.y)) * 7.0, 0.0, 1.0); vec2 f = abs(fract(tu) - 0.5);
+          float star = min(abs(f.x - f.y), abs(f.x + f.y - 0.5)), line = max(smoothstep(0.04, 0.012, star), smoothstep(0.03, 0.008, min(f.x, f.y)) * 0.55);
+          vec3 base = mix(c, c * vec3(0.5, 0.8, 1.2) + vec3(0.0, 0.025, 0.035), step(0.25, f.x + f.y) * 0.5); base = mix(base, c * vec3(1.5, 1.35, 0.9), step(f.x + f.y, 0.1) * 0.6);
+          c = mix(c, mix(base, vec3(0.8, 0.72, 0.46), line * 0.85), fade); g = mix(g, 1.0, 0.6); }
         diffuseColor.rgb = mix(c * g, c, dark);
         diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`);
   };
