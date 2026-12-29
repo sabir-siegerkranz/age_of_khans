@@ -1188,5 +1188,285 @@
 "expr": "proud",
 "ruler": null,
 "name": null
+},
+{
+"id": "p_dg_14",
+"people": "dg",
+"face": 4,
+"age": 35,
+"role": "general",
+"expr": "tired",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_01",
+"people": "nc",
+"face": 1,
+"age": 35,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_02",
+"people": "nc",
+"face": 2,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_03",
+"people": "nc",
+"face": 3,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_04",
+"people": "nc",
+"face": 4,
+"age": 70,
+"role": "scribe",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_05",
+"people": "nc",
+"face": 5,
+"age": 35,
+"role": "mullah",
+"expr": "tired",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_06",
+"people": "nc",
+"face": 1,
+"age": 70,
+"role": "merchant",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_07",
+"people": "nc",
+"face": 2,
+"age": 20,
+"role": "agent",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_08",
+"people": "nc",
+"face": 3,
+"age": 35,
+"role": "poet",
+"expr": "sly",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_09",
+"people": "nc",
+"face": 4,
+"age": 50,
+"role": "chief",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_10",
+"people": "nc",
+"face": 5,
+"age": 70,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_11",
+"people": "nc",
+"face": 1,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_nc_12",
+"people": "nc",
+"face": 2,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_01",
+"people": "st",
+"face": 1,
+"age": 35,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_02",
+"people": "st",
+"face": 2,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_03",
+"people": "st",
+"face": 3,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_04",
+"people": "st",
+"face": 4,
+"age": 70,
+"role": "chief",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_05",
+"people": "st",
+"face": 5,
+"age": 35,
+"role": "mullah",
+"expr": "tired",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_06",
+"people": "st",
+"face": 1,
+"age": 70,
+"role": "agent",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_07",
+"people": "st",
+"face": 2,
+"age": 20,
+"role": "agent",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_08",
+"people": "st",
+"face": 3,
+"age": 35,
+"role": "general",
+"expr": "sly",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_09",
+"people": "st",
+"face": 4,
+"age": 50,
+"role": "chief",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_st_10",
+"people": "st",
+"face": 5,
+"age": 70,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ku_01",
+"people": "ku",
+"face": 1,
+"age": 35,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ku_02",
+"people": "ku",
+"face": 2,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ku_03",
+"people": "ku",
+"face": 3,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ku_04",
+"people": "ku",
+"face": 4,
+"age": 70,
+"role": "scribe",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ku_05",
+"people": "ku",
+"face": 1,
+"age": 35,
+"role": "mullah",
+"expr": "tired",
+"ruler": null,
+"name": null
 }
 ]

@@ -72,6 +72,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const K = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const F = id => G.fac[id];
 const fname = id => (G && G.fac[id] && G.fac[id].rname) || FACTIONS[id][0]; // a realm that took a new rank carries a new name
+const LANDN = { ava: 'the Avars', che: 'the Chechens', nog: 'the Nogais', kal: 'the Kalmyks', qaj: 'the Qacars', znd: 'the Zands', afs: 'the Əfşars', rus: 'the Caucasus Line', ott: 'the Eastern Marches', azd: 'the Afghans' };
+const landName = id => LANDN[id] || fname(id).replace(/^(United Kingdom|Kingdom|Grand Principality|Principality|Shamkhalate|Emirate|Beylik|Confederation|Princely House) of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Great Horde|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom)$/g, ''); // the land without the word for its rank
 const alive = id => !!(G.fac[id] && G.fac[id].alive);
 const isAI = id => id !== G.player;
 const yt = (y, s) => (y - 1748) * 4 + (s || 0);
@@ -129,7 +131,7 @@ function succession(f, old) {
   const nh = charsOf(f).filter(c => c.fam && c.id !== h.id).sort((a, b) => a.born - b.born)[0]; if (nh) fs.heir = nh.id;
   if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);
   for (const c of charsOf(f)) if (!c.fam) c.loy = clamp(c.loy - (crisis ? 20 : 8) + cst(h, 'cun'), 0, 100);
-  const msg = `${old ? old.n + ' is dead. ' : ''}${h.n} is the new ${titleOf(f)} of ${fname(f)}${crisis ? ' — the succession is disputed!' : ''}.`;
+  const msg = `${old ? old.n + ' is dead. ' : ''}${h.n} is the new ${titleOf(f)} of ${landName(f)}${crisis ? ' — the succession is disputed!' : ''}.`;
   if (f === G.player) { reigns().push({ c: h.id, n: h.n, y: G.year }); G.pend.push({ k: 'news', t: 'A New Ruler', x: msg }); } else log(msg);
 }
 
