@@ -77,8 +77,9 @@ function recolor() {
     d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
   }
   miniCv.getContext('2d').putImageData(miniImg, 0, 0);
-  const acc = {}; for (let p = 0; p < NP; p++) { const o = ow[p].o; if (o === 'ind') continue; const P = W.P[p], a = acc[o] || (acc[o] = { x: 0, y: 0, w: 0, n: 0 }); a.x += P.x * P.cells; a.y += P.y * P.cells; a.w += P.cells; a.n++; }
-  V.labels = []; for (const f in acc) { const a = acc[f]; if (a.n >= 3) V.labels.push({ f, x: a.x / a.w, y: a.y / a.w, s: clamp(Math.sqrt(a.w) / 9, 9, 30) }); }
+  // a realm's name lies on its largest unbroken stretch of land
+  V.labels = []; const seen = new Uint8Array(NP), big = {}; for (let p = 0; p < NP; p++) { const o = ow[p].o; if (seen[p] || o === 'ind') continue; const q = [p]; seen[p] = 1; const a = { x: 0, y: 0, w: 0, n: 0 }; while (q.length) { const c = q.pop(), P = W.P[c]; a.x += P.x * P.cells; a.y += P.y * P.cells; a.w += P.cells; a.n++; for (const n of P.adj) if (!seen[n] && ow[n].o === o) { seen[n] = 1; q.push(n); } } if (!big[o] || a.w > big[o].w) big[o] = a; }
+  for (const f in big) { const a = big[f]; if (a.n >= 3) V.labels.push({ f, x: a.x / a.w, y: a.y / a.w, s: clamp(Math.sqrt(a.w) / 9, 9, 30) }); } V.labels.sort((a, b) => b.s - a.s);
   refreshCities();
 }
 function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; gfxResize(w, h, dpr); ov.width = w * dpr; ov.height = h * dpr; reqDraw(); }
@@ -119,10 +120,11 @@ function drawOverlay() {
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
   if (MN.scr === 'main') return; // the main menu shows the land alone
   // realm names when looking from afar
+  const laid = []; if (MN.scr === 'pick') V.labels.sort((a, b) => (b.f === pickF) - (a.f === pickF) || b.s - a.s);
   if (V.dist > 380) for (const L of V.labels) {
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
     const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', '').toUpperCase(), fs = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.25, 11, 44);
-    cx.font = `600 ${fs}px Georgia`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
+    cx.font = `600 ${fs}px Georgia`; { const w2 = cx.measureText(nm).width / 2, b = [q[0] - w2, q[1] - fs * .55, q[0] + w2, q[1] + fs * .55]; if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; laid.push(b); } cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
   }
   // the road the selected army would take
   const ar = V.army && G.armies[V.army];
@@ -141,6 +143,7 @@ function drawOverlay() {
     const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
+    if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
     if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const big = cap && V.dist < 500;
     plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : null, lw: p === V.sel ? 2 : 1 });

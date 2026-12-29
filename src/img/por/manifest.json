@@ -48,5 +48,45 @@
 "expr": "proud",
 "ruler": "qub",
 "name": "Huseyn Ali Khan"
+},
+{
+"id": "r_bak",
+"people": "az",
+"face": 2,
+"age": 21,
+"role": "ruler",
+"expr": "merry",
+"ruler": "bak",
+"name": "Mirza Muhammad Khan"
+},
+{
+"id": "r_der",
+"people": "az",
+"face": 6,
+"age": 38,
+"role": "ruler",
+"expr": "firm",
+"ruler": "der",
+"name": "Muhammad Huseyn Khan"
+},
+{
+"id": "r_jav",
+"people": "az",
+"face": 3,
+"age": 36,
+"role": "ruler",
+"expr": "firm",
+"ruler": "jav",
+"name": "Tala Hasan Khan"
+},
+{
+"id": "r_tal",
+"people": "az",
+"face": 1,
+"age": 40,
+"role": "ruler",
+"expr": "sly",
+"ruler": "tal",
+"name": "Jamaladdin \"Qara\" Khan"
 }
 ]

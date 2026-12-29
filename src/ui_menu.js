@@ -11,7 +11,7 @@ function menuWorld() { // the country as it stood in 1748, seen but not yet play
 }
 function frameOf(f) { // where to stand to see the whole of a realm, with the side columns kept clear
   const ps = housesLands(f); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const P of ps) { x0 = Math.min(x0, P.x); x1 = Math.max(x1, P.x); y0 = Math.min(y0, P.y); y1 = Math.max(y1, P.y); }
-  return { x: (x0 + x1) / 2, z: (y0 + y1) / 2 + 8, d: clamp(Math.max((x1 - x0) * 2.5, (y1 - y0) * 2.4) + 95, 170, 1150), yaw: 0 };
+  const d = clamp(Math.max((x1 - x0) * 2.5, (y1 - y0) * 2.4) + 95, 170, 1150), z = (y0 + y1) / 2 + 8; return { x: (x0 + x1) / 2, z: Math.min(Math.max(z, d * .42), z + d * .13), d, yaw: 0 }; // the far edge of the map stays out of sight where it can
 }
 function menuFly(t, slow) { MN.from = { x: V.tx, z: V.tz, d: V.dist, yaw: V.yaw }; MN.to = t; MN.t0 = performance.now(); MN.dur = slow ? 1 : 1500; menuLoop(); }
 function menuLoop() { if (!MN.raf) MN.raf = requestAnimationFrame(menuTick); }
@@ -35,6 +35,38 @@ function mainHtml() {
   const auto = saveInfo('auto'), any = [1, 2, 3].some(i => saveInfo(i)), it = (n, a, d) => `<button onclick="${a}"><b>${n}</b>${d ? `<span>${d}</span>` : ''}</button>`;
   return `<div class="mm"><div class="mmt"><h1>Khanates</h1><p>After Nadir, 1748–1829</p></div><nav>${auto ? it('Continue', 'A.cont()', esc(auto)) : ''}${it('New game', "showMenu('pick')", 'Choose a realm and begin in the spring of 1748')}${it('Load game', 'A.loadMenu()', any || auto ? 'Saved games and files' : 'From a file')}${it('Settings', 'A.settings()', '')}${it('How to play', 'A.help()', '')}</nav></div>`;
 }
+const STORY = { // the thirty realms without a written campaign: where they stand in the spring of 1748
+  bak: 'A walled town on a bare cape, rich in neft and salt and poor in soldiers. Everyone who wants the Caspian wants Baku, and the strongest of them live an easy ride away.',
+  der: 'Whoever holds the wall between the mountain and the sea can bar the road of nations. The townsmen know it too, and choose their masters with care.',
+  jav: 'A small khanate where the Kura meets the Araz: fish, pasture, and the road over the Mughan steppe on which Nadir was crowned. Its neighbours are larger, and hungry.',
+  nax: 'The Kengerli guard the middle Araz, between Erivan, Karabakh and Tabriz. Good horsemen, a famous old town, and no neighbour who can be left unwatched.',
+  ili: 'A sultanate in the high valleys above Sheki, living by its passes. Whoever crosses the Caucasus here pays, or fights men who know every stone.',
+  jar: 'No khan at all: villages that rule themselves, vote for war, and have beaten the armies of shahs. Can free men remain free when kingdoms grow around them?',
+  tab: 'The old capital of Azerbaijan, with a great bazaar and proud quarters. It is worth more than any other city in the north, and is harder to hold.',
+  khy: 'The Dunbuli emirs keep the road from Tabriz to the Ottoman border. They build and trade, and they need friends on both sides of it.',
+  mak: 'A castle under an overhanging cliff at the edge of two empires. Almost nobody can take it. The question is what to do with the rest of the world.',
+  qdg: 'Forested mountains north of Tabriz, with copper under them. Small and stubborn, between Karabakh over the river and the great city to the south.',
+  ard: 'The city of the Safavids, now in the hands of the Shahsevan. Pilgrims still come to the shrine, and the name of the place still weighs more than its army.',
+  sar: 'The Shaqaqi tribe on the road between Tabriz and Ardabil. Many sons, little land, and the habit of solving that in the saddle.',
+  mar: 'Orchards under Mount Sahand and the ruins of a famous observatory. A quiet khanate, in a century that has no patience with quiet.',
+  zan: 'The gate between Azerbaijan and the Persian plateau. Every claimant to Nadir\'s crown marches through here, and each expects to be fed.',
+  gil: 'Silk, rice and rain between the mountains and the Caspian. The merchants of three empires come to Rasht; the claimants to the throne come for the merchants\' gold.',
+  ime: 'A kingdom behind mountains, torn by its own great houses and by the slave trade that feeds the coast. A king who could master the first might end the second.',
+  min: 'The Dadiani hold the lowland of Colchis, half in the Ottoman shadow, never quite obedient to anyone.',
+  abk: 'A green coast between the sea and the snow, where the Shervashidze princes balance the Porte against the clans of the valleys.',
+  sha: 'The shamkhal is the oldest title in Daghestan, and the Kumyk plain its best land. Shah and Tsar have both written to Tarki. Both expect an answer.',
+  ava: 'The nutsals of Khunzakh rule the high plateau, and half of Georgia pays them not to come. Strong men, thin soil: the plains look very green from here.',
+  gaz: 'The Laks of Kumukh gave Nadir some of his worst years. The old lion Surkhay is gone, but the swords and the silversmiths remain.',
+  kai: 'The Utsmi rules by a written code older than his house, over hills that watch the coast road. The armourers of Kubachi live next door.',
+  kab: 'Princes, uorks and the best horses of the North Caucasus. The Russian line of forts creeps closer every year, and the princes cannot agree what to do about it.',
+  che: 'Towers, forests and free villages that own no prince. When they stand together no one passes. They seldom stand together.',
+  cir: 'A land of many princes from the Kuban to the sea, courteous, warlike and divided. The Khan of Crimea claims it, and so will others.',
+  nog: 'What remains of a great horde still moves with its herds between the Kuma and the Kuban. Ploughs and forts are closing the grass from every side.',
+  kal: 'Buddhists on the Volga, far from the pastures of their fathers. The Tsaritsa\'s officials grow bolder, and the old men speak of the road back to the Ili.',
+  adl: 'The Valis of Ardalan have governed the Kurdish hills for four centuries by knowing when to bow. Between the Ottomans and three Persian claimants, it is time to know it again.',
+  znd: 'Karim Khan leads a modest tribe and a small host, and will not call himself shah. Of all who fight over Nadir\'s inheritance, he alone seems to want peace afterwards.',
+  afs: 'You hold what is left of Nadir\'s empire: a title, some treasure, and governors who no longer answer letters. It was all yours a year ago.',
+};
 const DIFF = [['Gentle', 'Richer revenues, calmer towns, 300 gold to begin with.'], ['Historical', 'As it was.'], ['Harsh', 'Leaner revenues, restless towns, bolder neighbours.']];
 const NAT_TXT = { tax: v => pct(v) + ' taxes', res: v => pct(v) + ' from villages', trade: v => pct(v) + ' trade', port: v => pct(v) + ' from harbours', growth: v => pct(v) + ' growth of the people', upkeep: v => pct(v) + ' army upkeep', build: v => pct(v) + ' cost of buildings', fort: v => pct(v) + ' cost of walls', inf: v => pct(v) + ' cost of foot', cav: v => pct(v) + ' cost of horse', art: v => pct(v) + ' cost of guns', merc: v => pct(v) + ' cost of hired swords', order: v => num(v) + ' order everywhere', know: v => num(v) + ' knowledge a season', pres: v => num(v) + ' prestige a year', dip: v => num(v) + ' in every negotiation', loy: v => num(v) + ' loyalty at court', cap: v => num(v) + ' provinces the divan can govern', rec: v => num(v) + ' recruit' + (Math.abs(v) > 1 ? 's' : '') + ' a season in the capital', mp: v => num(v) + ' to every march', cvn: v => num(v) + ' caravan', gold: v => num(v) + ' gold at the start', winter: () => 'winter does not slow our armies', faith: v => 'other faiths resent us ' + Math.round(v * 100) + '% less', loot: v => pct(v) + ' plunder from villages' };
 const pct = v => (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%', num = v => (v > 0 ? '+' : '−') + Math.abs(v);
@@ -47,7 +79,7 @@ function pickHtml() {
   <div class="pkname"><img src="${flagURL(f)}" alt=""><h1>${esc(FACTIONS[f][0])}</h1></div>
   <aside class="pkr"><div class="pkruler"><img src="${portrait({ id: 'menu_' + f, n: R[0], f, role: 'ruler', tr: trs, _age: 1748 - R[1] })}" alt=""><div><h2>${esc(R[0])}</h2><p>${FACTIONS[f][5]}, ${1748 - R[1]} years old</p><div class="pkst">${[['Command', R[2]], ['Stewardship', R[3]], ['Cunning', R[4]]].map(x => `<span>${x[0]}<b>${x[1]}</b></span>`).join('')}</div></div></div>
   <div class="pktr">${trs.map(t => `<span class="tag" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + TRAITS[t].d)}">${TRAITS[t].n}</span>`).join('')}</div>
-  <div class="pktxt">${C ? `<h3>${esc(C.title)}</h3><p>${esc(C.txt)}</p>` : '<p>A free campaign. The chronicle still holds deeds particular to this house, but no one has written how the story should go.</p>'}${typeof natHtml === 'function' ? natHtml(f) : ''}<p class="dim">${ps.length} provinces around ${W.P[pid(FACTIONS[f][4])].name}, ${r0(ps.reduce((t, P) => t + P.pop0, 0))} thousand people. ${REL_NAME[FACTIONS[f][2]]} faith. ${done ? `${done} of ${qn.length} deeds done in earlier games.` : `${qn.length} deeds to be done.`}</p></div>
+  <div class="pktxt">${C ? `<h3>${esc(C.title)}</h3><p>${esc(C.txt)}</p>` : `<p>${esc(azText(STORY[f] || ''))}</p>`}${typeof natHtml === 'function' ? natHtml(f) : ''}<p class="dim">${ps.length} provinces around ${W.P[pid(FACTIONS[f][4])].name}, ${r0(ps.reduce((t, P) => t + P.pop0, 0))} thousand people. ${REL_NAME[FACTIONS[f][2]]} faith. ${done ? `${done} of ${qn.length} deeds done in earlier games.` : `${qn.length} deeds to be done.`}</p></div>
   <div class="pkgo"><div class="pkd">${DIFF.map((d, i) => `<button class="${pickD === i ? 'on' : ''}" onclick="A.diff(${i})" data-tip="${esc('<b>' + d[0] + '</b><br>' + d[1])}">${d[0]}</button>`).join('')}</div><button class="begin" onclick="A.start()">Begin, spring 1748</button></div></aside></div>`;
 }
 A.pickTab = t => { MN.tab = t; showMenu('pick'); };
@@ -63,7 +95,7 @@ A.living = () => { GFX.anim = !GFX.anim; try { localStorage.setItem('kh_anim', G
 function enter(fresh) {
   MN.scr = null; MN.world = null; $('menu').style.display = 'none'; $('game').classList.remove('inmenu'); $('game').style.display = 'block'; started = true; V.sel = null; V.army = null; V.vill = null; V.hov = -1; V.mode = 'pol'; V.polSig = null; V.reachKey = null; mapDirty = true; resize();
   V.dist = 105; V.yaw = 0; gfxSeason(G.season); const me = G.player; center(F(me).cap >= 0 ? F(me).cap : provsOf(me)[0]); refresh();
-  if (fresh) { const C = CAMPAIGNS.find(c => c.f === me); modal(`${artImg('court', 3)}<h2>${C ? esc(C.title) : esc(fname(me))}</h2><p class="dim">Spring 1748</p><p>${C ? esc(C.txt) : 'Nadir Shah has been dead a year. His empire has dissolved into khanates, kingdoms and free communities, each watching its neighbours. You are one of them.'}</p><p>Choose something to study under <b>Knowledge</b>, give your towns something to build under <b>Realm</b>, and open the <b>Chronicle</b> to see the deeds your house may be remembered for.</p>`, [['Begin', null], ['How to play', () => A.help()]], { cls: 'firman', wide: 1 }); }
+  if (fresh) { const C = CAMPAIGNS.find(c => c.f === me); modal(`${artImg('court', 3)}<h2>${C ? esc(C.title) : esc(fname(me))}</h2><p class="dim">Spring 1748</p><p>${C ? esc(C.txt) : esc(azText(STORY[me] || ''))}</p><p>Choose something to study under <b>Knowledge</b>, give your towns something to build under <b>Realm</b>, and open the <b>Chronicle</b> to see the deeds your house may be remembered for.</p>`, [['Begin', null], ['How to play', () => A.help()]], { cls: 'firman', wide: 1 }); }
   else pump();
 }
 let flagsT = 0;
