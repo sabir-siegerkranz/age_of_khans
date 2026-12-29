@@ -8,7 +8,7 @@ function buildHeights() {
   const hw = HT.hw = Math.floor(MAP.W / HS) + 1, hh = HT.hh = Math.floor(MAP.H / HS) + 1, n = hw * hh, H = new Float32Array(n), land = new Uint8Array(n), T = new Float32Array(n);
   const B = { m: 23, h: 11, f: 5.5, p: 2.6, s: 2.2, d: 3.2 };
   for (let j = 0, k = 0; j < hh; j++) for (let i = 0; i < hw; i++, k++) {
-    const x = Math.min(MAP.W - 1, i * HS), y = Math.min(MAP.H - 1, j * HS), id = W.grid[y * MAP.W + x];
+    const x0 = i * HS, y0 = j * HS, x = clamp(Math.round(x0 + (fbm(x0 / 27, y0 / 27, 3) - .5) * 26), 0, MAP.W - 1), y = clamp(Math.round(y0 + (fbm(x0 / 27 + 50, y0 / 27 + 9, 3) - .5) * 26), 0, MAP.H - 1), id = W.grid[y * MAP.W + x]; // read a little askew, so that shores run in capes and bays and not along the survey's straight lines
     if (id === SEA || id === BSEA) H[k] = -4; else if (id === LAKE) H[k] = -3.4; else { land[k] = 1; H[k] = id === WASTE ? 3 : Math.max(3.4, B[W.P[id].ter]); }
   }
   // box blur (3 passes) so that districts of different terrain melt into each other
