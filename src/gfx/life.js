@@ -21,7 +21,7 @@ function lifeGeos() {
   return g;
 }
 // ---- how much room each creature takes: measured from its own model
-const LIFE_ZF = 1.25, LIFE_ZN = .36, LIFE_V = 2.3, LIFE_CAD = [1.2, 2.0, 2.7], LIFE_TURN = 3.0; // …; speed per unit of sp at normal size; fastest natural leg cycles a second at walk, trot and run; fastest turn (rad/s)
+const LIFE_ZF = 1.25, LIFE_ZN = .47, LIFE_V = 2.3, LIFE_CAD = [1.2, 2.0, 2.7], LIFE_TURN = 3.0; // …; speed per unit of sp at normal size; fastest natural leg cycles a second at walk, trot and run; fastest turn (rad/s)
 const lifePace = sp => sp > 3 ? 1 : sp > 1.6 ? .5 : 0;
 // the range of speeds at which this creature's legs move naturally (world units a second at normal size)
 function lifeVmax(K, sp, bs) { if (!K.rig) return 1e9; const pace = lifePace(sp), small = K.geo.userData.st && K.geo.userData.st.leg && K.geo.userData.st.leg < 3.2; return rigStride(K.geo, pace) * bs * LIFE_CAD[pace === 1 ? 2 : pace ? 1 : 0] * (small ? 1.9 : 1); } // people are drawn larger from afar and nearer their true size close by; everything in a scene changes together

@@ -383,10 +383,10 @@ function dressOf(cul, col, gen, v) {
 }
 const HORSE_COATS = [[.36, .24, .15], [.2, .15, .12], [.5, .33, .18], [.3, .2, .14], [.62, .58, .52], [.44, .26, .14]];
 // one figure of an army, cached: role = lead_gen | lead_cav | lead_inf | bear | bear_cav | inf | cav | gun
-function armyFig(f, role, v) {
-  const key = 'fig|' + f + '|' + role + '|' + v; if (AR.geo[key]) return AR.geo[key];
+function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole formation is drawn
+  const key = 'fig|' + f + '|' + role + '|' + v + (lo ? '|lo' : ''); if (AR.geo[key]) return AR.geo[key];
   const mb = new MB(), col = hex(FACTIONS[f][1]).map(x => x / 255), cul = FACTIONS[f][3], seed = (f.charCodeAt(0) * 31 + f.charCodeAt(1) * 7 + v * 13 + role.length * 5) | 0;
-  const lead = role.startsWith('lead') || role.startsWith('bear'); RG.q = lead ? 1 : .62; figSet(seed, role === 'lead_gen' ? { girth: 1.06, beard: 2, old: 0 } : null);
+  const lead = role.startsWith('lead') || role.startsWith('bear'); RG.q = lead ? 1 : lo ? .45 : .62; figSet(seed, role === 'lead_gen' ? { girth: 1.06, beard: 2, old: 0 } : null);
   const D = dressOf(cul, col, role === 'lead_gen' ? 1 : 0, v), horse = (rich) => rigHorse(mb, { hc: rich ? [.9, .88, .84] : HORSE_COATS[(seed + v) % HORSE_COATS.length], mane: rich ? [.8, .78, .74] : null, tack: rich ? 2 : 1, gen: rich, cloth: rich ? [.7, .16, .14] : col, trim: rich ? RCOL.brass : shade(col, .6), sock: (seed + v) % 3 === 0, blaze: (seed + v) % 2 === 0 });
   if (role === 'lead_gen') { const h = horse(1); rigMan(mb, Object.assign(D, { pose: 'ride', arm: 'sabre', seat: h.seat, cloak: cul === 'ru' ? null : shade(col, .55), burka: cul === 'dg' || cul === 'nc' })); }
   else if (role === 'lead_cav') { const h = horse(0); rigMan(mb, Object.assign(D, { pose: 'ride', arm: 'sabre', seat: h.seat })); }
@@ -403,11 +403,13 @@ function armyFig(f, role, v) {
   RG.q = 1; const g = mb.geo(); g.userData.tris = mb.p.length / 9; return AR.geo[key] = g;
 }
 // where everybody stands: leader in front, the standard at his side, ranks behind
-function armyLayout(a) {
+// how many figures stand for an army: a handful seen from afar, a whole formation seen from near (lv 0..3)
+function armyLayout(a, lv) { lv = lv || 0;
   let inf = 0, cav = 0, art = 0; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; else inf++; }
   const n = a.units.length, mounted = cav * 2 > n, light = GFX.q === 0, cap = light ? .5 : 1;
-  const ni = Math.min(light ? 6 : 12, Math.round(Math.max(inf ? 2 : 0, inf * .8) * cap)), nc = Math.min(light ? 3 : 6, Math.round(Math.max(cav ? 1 : 0, cav * .6) * cap)), ng = art ? 1 : 0;
-  return { lead: a.gen ? 'lead_gen' : mounted ? 'lead_cav' : 'lead_inf', bear: mounted ? 'bear_cav' : 'bear', ni, nc, ng, key: (a.gen ? 'g' : mounted ? 'c' : 'i') + ni + '.' + nc + '.' + ng };
+  const ni = Math.min((light ? [6, 12, 24, 40] : [12, 30, 72, 140])[lv], Math.round(Math.max(inf ? 2 : 0, inf * [.8, 2.2, 5, 9][lv]) * cap)), nc = Math.min((light ? [3, 6, 10, 16] : [6, 14, 30, 48])[lv], Math.round(Math.max(cav ? 1 : 0, cav * [.6, 1.5, 3, 5][lv]) * cap)), ng = art ? Math.min(art, [1, 1, 2, 4][lv]) : 0;
+  const cols = lv === 0 ? 4 : clamp(Math.ceil(Math.sqrt(ni * 2.2)), 4, 18), wing = lv === 0 ? 1 : lv === 1 ? 2 : 3, half = ni ? (Math.min(cols, ni) - 1) / 2 * 3.3 + 2 : 0, hw = half + (nc ? 4.5 + (wing - 1) * 3.8 + 2 : 2), rows = Math.ceil(ni / cols);
+  return { lead: a.gen ? 'lead_gen' : mounted ? 'lead_cav' : 'lead_inf', bear: mounted ? 'bear_cav' : 'bear', ni, nc, ng, cols, wing, half, hw, rows, lv, key: (a.gen ? 'g' : mounted ? 'c' : 'i') + ni + '.' + nc + '.' + ng + '.' + lv };
 }
 
 // ===================== WOMEN, CAMELS, SMALL BEASTS, AND THE PEOPLE OF THE ROADS =====================
