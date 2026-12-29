@@ -85,7 +85,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
   if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; mb.box(ox + Math.cos(a) * R, oy, oz + Math.sin(a) * R, .5, 1.9 + (i % 2) * .3, .5, K_.wood); } return; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.cyl(x, oy, z, 1.25, 6.5 + fort, 4, K_.stoneD, .85); mb.pyr(x, oy + 6.5 + fort, z, 2, 2, 1.1, K_.stone); for (let k = 0; k < 3; k++) mb.box(x, oy + 2 + k * 1.7, z + 1.0 - k * .06, .25, .5, .06, K_.dark); } if (fort < 2) return; }
   const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
-  const col = rus ? K_.earth : st === 'pers' ? (fort >= 3 ? K_.brick : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07), pts = [];
+  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.72, .64, .48] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07), pts = [];
   for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
   for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)

@@ -29,8 +29,8 @@ function house(mb, st, x, y, z, w, d, h, r) {
     if (v < .28) { mb.box(x - w * .2, y + h + .09, z - d * .12, w * .5, h * .55, d * .55, c, c2); mb.box(x - w * .2, y + h + .09 + h * .55, z - d * .12, w * .5 + .14, .07, d * .55 + .14, shade(c, .78)); mb.box(x - w * .2, y + h + .09 + h * .16, z - d * .12 + d * .275 + .015, w * .2, h * .26, .05, tr); mb.box(x - w * .2, y + h + .13 + h * .16, z - d * .12 + d * .275 + .03, w * .14, h * .2, .05, glass); }
     else if (v < .4) mb.dome(x, y + h + .09, z - d * .05, Math.min(w, d) * .34, 8, shade(c, 1.05), .8, 3);
     if (v >= .4 && v < .72) { // the eyvan: a shaded porch on wooden posts
-      mb.box(x, y, fz + .46, w * .92, .12, .84, K_.mud2); for (let i = -1; i <= 1; i++) { mb.box(x + i * w * .41, y + .12, fz + .8, .09, h * .7, .09, K_.wood); mb.box(x + i * w * .41, y + .12 + h * .64, fz + .8, .2, .06, .14, K_.woodL); }
-      mb.box(x, y + h * .78, fz + .47, w * 1.0, .07, .98, K_.woodL); mb.box(x, y + h * .78 + .07, fz + .47, w * 1.04, .05, 1.04, shade(c, .8)); if (q2 < .5) mb.box(x + w * .2, y + .12, fz + .5, w * .4, .03, .5, [K_.cloth1, K_.cloth2, K_.green][(q * 3) | 0]);
+      const ph = .1 + q2 * .05; mb.box(x, y, fz + .3, w * .92, ph, .54, K_.mud2); for (let i = -1; i <= 1; i++) { mb.box(x + i * w * .41, y + ph, fz + .5, .09, h * .7, .09, K_.wood); mb.box(x + i * w * .41, y + ph + h * .64, fz + .5, .2, .06, .14, K_.woodL); }
+      mb.box(x, y + h * .78, fz + .32, w * 1.0, .07, .66, K_.woodL); mb.box(x, y + h * .78 + .07, fz + .32, w * 1.04, .05, .7, shade(c, .8)); if (q2 < .5) mb.box(x + w * .2, y + ph, fz + .32, w * .4, .03, .34, [K_.cloth1, K_.cloth2, K_.green][(q * 3) | 0]);
     }
     door(x - w * .05, w * .2, h * .54, tr, shade(K_.wood, .9)); win(x - w * .33, y + h * .42, w * .13, h * .25, tr, 1); win(x + w * .3, y + h * .42, w * .13, h * .25, tr, 1); side(y + h * .45, h * .22, tr);
     if (q2 > .72) { mb.box(x + w * .12, y + h + .09, z + d * .05, w * .42, .03, d * .5, K_.cloth1); mb.box(x + w * .12, y + h + .12, z + d * .05, w * .3, .012, d * .36, K_.cloth3); }
@@ -40,7 +40,7 @@ function house(mb, st, x, y, z, w, d, h, r) {
     const c = [K_.stone, K_.stoneD, K_.mud2][(q * 3) | 0], c2 = shade(c, .82);
     mb.box(x, y, z, w, h, d, c, c2); mb.box(x, y + h, z, w + .22, .1, d + .22, shade(K_.earth, .9)); mb.box(x + w * .3, y + h + .1, z - d * .22, .2, .3, .2, K_.stoneD, dk);
     mb.box(x, y + h * .5, fz + .3, w * .96, .06, .56, K_.wood); mb.box(x, y + h * .5 + .2, fz + .56, w * .96, .04, .04, K_.woodL); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .235, y, fz + .56, .07, h * .96, .07, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .118, y + h * .5 + .06, fz + .56, .03, .15, .03, K_.woodL);
-    mb.box(x, y + h * .96, fz + .32, w * 1.02, .05, .66, K_.wood);
+    mb.box(x, y + h * .93, fz + .32, w * 1.02, .04, .66, K_.wood);
     door(x - w * .2, w * .17, h * .42, K_.wood, shade(K_.wood, .8)); mb.box(x - w * .2, y + h * .56, fz + .02, w * .15, h * .32, .05, dk); win(x + w * .2, y + h * .62, w * .12, h * .2, K_.woodL); mb.box(x + w * .28, y + h * .12, fz + .02, w * .1, h * .14, .05, dk); side(y + h * .58, h * .18, K_.woodL);
   }
   else if (st === 'geo') { // a stone ground floor, a wooden balcony, a tiled roof
@@ -108,7 +108,7 @@ function barracks(mb, x, y, z, lvl, st) {
   if (lvl >= 3) { for (const dx of [-1.3, 1.3]) cannonModel(mb, x + dx, y, z - 2.6, .5); mb.cyl(x + 4.4, y, z, 1.1, 2.6, 8, w); mb.cone(x + 4.4, y + 2.6, z, 1.25, 1.2, 8, K_.slate); }
 }
 function cannonModel(mb, x, y, z, s) { mb.box(x - .7 * s, y, z, .3 * s, 1.9 * s, 1.9 * s, K_.wood); mb.box(x + .7 * s, y, z, .3 * s, 1.9 * s, 1.9 * s, K_.wood); mb.bar([x, y + 1.1 * s, z - 1.4 * s], [x, y + 1.7 * s, z + 2.4 * s], .7 * s, K_.bronze); mb.bar([x, y + 1 * s, z - .6 * s], [x, y + .15 * s, z - 3.4 * s], .45 * s, K_.wood); }
-function boat(mb, x, y, z, ang) { mb.at(x, y, z, ang); mb.box(0, 0, 0, 1.2, .5, 3.6, K_.wood, K_.woodL); mb.box(0, .5, .3, .14, 3.2, .14, K_.wood); mb.tri([.07, 1, .3], [.07, 3.6, .3], [.07, 1, 2.1], K_.white); mb.at(0, 0, 0); }
+function boat(mb, x, y, z, ang) { mb.at(x, y, z, ang); mb.box(0, 0, 0, 1.2, .5, 3.6, K_.wood, K_.woodL); mb.box(0, .5, .3, .14, 3.2, .14, K_.wood); mb.tri([.02, 1, .38], [.02, 3.6, .38], [.02, 1, 2.1], K_.white); mb.at(0, 0, 0); }
 // ---------- a whole town ----------
 // the wall as a chain of circles (local units), the gateway on the south side left free
 function wallRing(st, R, fort) {
@@ -131,7 +131,7 @@ function cityGeometry(p) {
   const slot = (ang, d, rad) => { rad = rad || 3.4; for (let grow = 0; grow < 5; grow++) { const lim = (st === 'rus' ? R * .66 : R + 1) - rad * .8; let best = null, bs = 1e9, wetB = null, ws = 1e9; for (let ri = 0; ri < 9; ri++) for (let k = 0; k < 28; k++) { const a = ang + ((k + 1) >> 1) * .2244 * (k % 2 ? 1 : -1), dd = d * R + ((ri + 1) >> 1) * 1.6 * (ri % 2 ? -1 : 1); if (dd < 0 || dd > lim) continue; const x = Math.cos(a) * dd, z = Math.sin(a) * dd, sc = ((k + 1) >> 1) * .5 + ((ri + 1) >> 1) * .9; if (!free(x, z, rad) || hAt(wx(x), wz(z)) < .7) continue; if (sc < bs && dryAt(x, z, rad * .8)) { bs = sc; best = [x, z]; } else if (sc < ws) { ws = sc; wetB = [x, z]; } } if (best) return best; if ((grow === 4 || R >= Rmax + (st === 'rus' ? 6.5 : 2.2)) && wetB) return wetB; R = Math.min(Rmax + (st === 'rus' ? 6.5 : 2.2), R + 1.1); } return [Math.cos(ang) * R * d, Math.sin(ang) * R * d]; };
   if (fl || tier >= 2) { const l = Math.max(1, fl), [x, z] = dryAt(0, 0, 3.6 + l) ? [0, 0] : slot(0, .25, 3.6 + l), y = yAt(x, z); if (fk === 'mo') mosque(mb, x, y, z, l, st); else if (fk === 'ch') church(mb, x, y, z, l, P.rel, st); else khurul(mb, x, y, z, l); take(x, z, 3.6 + l); top = 8 + l * 1.6; }
   let seaAng = null; if (P.coast) for (let d = R; d < R + 90 && seaAng == null; d += 3) for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283; if (hAt(P.x + Math.cos(a) * d * OS, P.y + Math.sin(a) * d * OS) < -.4) { seaAng = a; break; } }
-  sights.forEach((k, i) => { const [x, z] = k === 'maiden' && seaAng != null ? slot(seaAng, .74, 4.6) : slot((seaAng != null ? seaAng + 2.2 : 3.95) + i * 1.5, k === 'rock' || k === 'naryn' ? .7 : .6, /rock|naryn|kremlin/.test(k) ? 6.5 : 4.6); sight(mb, k, x, yAt(x, z), z, P); take(x, z, /rock|naryn|kremlin/.test(k) ? 6.5 : 4.6); top = Math.max(top, 10); });
+  sights.forEach((k, i) => { const [x, z] = k === 'maiden' && seaAng != null ? slot(seaAng, .74, 4.6) : slot((seaAng != null ? seaAng + 2.2 : 3.95) + i * 1.5, k === 'rock' || k === 'naryn' ? .7 : .6, /rock|naryn|kremlin|khanpal/.test(k) ? 6.5 : 4.6); sight(mb, k, x, yAt(x, z), z, P); take(x, z, /rock|naryn|kremlin|khanpal/.test(k) ? 6.5 : 4.6); top = Math.max(top, 10); });
   if (b.court) { const [x, z] = slot(-2.2, .58, 4.6 + b.court * .5); palace(mb, x, yAt(x, z), z, b.court, st); take(x, z, 4.6 + b.court * .5); }
   if (b.market) { const [x, z] = slot(1.2, .52, 3.6 + b.market); bazaar(mb, x, yAt(x, z), z, b.market, st, r); take(x, z, 3.6 + b.market); }
   if (b.barracks) { const [x, z] = slot(-.55, .6, 3.8 + b.barracks * .4); barracks(mb, x, yAt(x, z), z, b.barracks, st); take(x, z, 3.8 + b.barracks * .4); }
@@ -151,14 +151,14 @@ function cityGeometry(p) {
       const w = 1.7 + r() * 1.1, da = (w + .12 + (r() < .18 ? .9 : 0)) / rad, am = a0 + a + da / 2, x = Math.cos(am) * rad, z = Math.sin(am) * rad; a += da;
       if (gA.some(g => Math.abs(Math.atan2(Math.sin(g - am), Math.cos(g - am))) * rad < 1.9 + w * .5) || !free(x, z, Math.max(w, dep) * .6) || !dryAt(x, z, Math.max(w, dep) * .6)) continue;
       let y = yAt(x, z); const h = 1.25 + r() * 1.0; if (st === 'aul') y += Math.max(0, 1 - rad / R) * 3.4; // an aul climbs its own hill
-      const fx = (out ? 1 : -1) * Math.cos(am), fzz = (out ? 1 : -1) * Math.sin(am); mb.at(x, y, z, Math.atan2(fx, fzz), 1); house(mb, st, 0, 0, 0, w, dep, h, r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++;
+      const fx = (out ? 1 : -1) * Math.cos(am), fzz = (out ? 1 : -1) * Math.sin(am); mb.at(x, y + (placed % 11) * .006, z, Math.atan2(fx, fzz), 1); house(mb, st, 0, 0, 0, w, dep, h, r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++;
     }
     rad += out ? dep + 1.3 : dep + .45; // a lane before the fronts, a narrow gap between the backs
   }
   // what the rings could not hold stands where there is room, turned to the middle of the town
-  for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; mb.at(x, y, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
+  for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; mb.at(x, y + (placed % 11) * .006, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
   if (st === 'aul') { mb.cyl(0, 0, 0, R * .5, 2.4, 8, K_.earth, R * .28); }
-  if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
+  CT.ashlar = P.key === 'Derbent' || P.key === 'Baku'; if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
   // what the town covers goes into the registry: buildings, and the wall with its gate left open
   const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (R + 1.6) * OS * (st === 'yurt' ? 1 : Math.cos(3.1416 / (fort >= 3 ? 10 : 8)))] : [P.x, P.y + (R + .4) * OS];
   // harbour
