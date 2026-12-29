@@ -114,7 +114,7 @@ HEIRS = [
 ]
 
 # hand corrections after the review of the sheets (two neighbours must not look alike)
-POOL_FIX = {'p_ir_11': dict(hat=dict(c='7a2b2e', top='161210')), 'p_ir_13': dict(hat=dict(c='b89a5a', top='5a1a1e'))}
+POOL_FIX = {'p_ge_06': dict(hat=dict(_replace=True, k='none')), 'p_ir_11': dict(hat=dict(c='7a2b2e', top='161210')), 'p_ir_13': dict(hat=dict(c='b89a5a', top='5a1a1e'))}
 POOL_N = {'az': 26, 'ir': 13, 'ge': 14, 'dg': 14, 'nc': 12, 'st': 10, 'ku': 8, 'ru': 9, 'ot': 7}
 ROLES = ['general', 'courtier', 'heir', 'scribe', 'mullah', 'merchant', 'agent', 'poet', 'chief', 'general', 'courtier', 'heir', 'chief']
 AGES = [35, 50, 20, 70, 50, 35, 70, 20]
