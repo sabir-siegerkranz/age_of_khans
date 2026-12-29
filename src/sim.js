@@ -443,7 +443,7 @@ function declareWar(a, b, o) {
     if (F(a).over === b) F(a).over = null; if (F(b).over === a) F(b).over = null;
     addRel(a, b, -40); F(a).lastWar = F(b).lastWar = G.turn;
     log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
-    if (b === G.player) G.pend.push({ k: 'news', t: 'War!', x: `${fname(a)} has declared war on us.` });
+    if (b === G.player) { const w = G.pend.find(x => x.k === 'news' && x.t === 'War!'); if (w) w.x += ` ${fname(a)} marches with them.`; else G.pend.push({ k: 'news', t: 'War!', x: `${fname(a)} has declared war on us.` }); }
     else if (a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} declares war on ${fname(b)}.`, c: 'war' });
     if (!o.noCall) {
       const ob = F(b).over; if (ob && ob !== a && alive(ob)) declareWar(a, ob, { noCall: 1, script: o.script, sq: o.sq });
