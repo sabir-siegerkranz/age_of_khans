@@ -44,10 +44,10 @@ TRIO = {
               hat=dict(k='kulah', c='7a2b2e', top='161210', t=5, jiqqa=dict(z=.95)), dress=dict(k='kaftan', coat='4a1a24', robe='8a6a30', brocade=('96702c', '60201e', '1e4854'), trim='b98c3e', fur='2a1c14'),
               pose=dict(yaw=8, pitch=4, cam=16), light=dict(side=-1), tint=(52, 62, 52)),
     # young Georgian prince
-    'c': dict(age=.12, fam='cau', skin='dcb49a', P={**macro({'caucasian': 1}, .0, .4, .6), 'head/head-oval': .5, 'chin/chin-prominent-incr': .4, 'chin/chin-jaw-drop-incr': .3, 'nose/nose-scale-vert-incr': .3, 'nose/nose-greek-incr': .5,
-              'LR:eyes/eye-scale-incr': .35, 'LR:cheek/cheek-bones-incr': .3, 'mouth/mouth-scale-horiz-incr': .2, 'forehead/forehead-scale-vert-incr': .3, **EXPR['merry']},
-              hair=dict(c='1c130e', len=0, side=0, mo=.15, moup=.3, mothick=.45, stubble=.25, head='mid', hcurl=.035), brow=dict(thick=1.1, arch=.07, tilt=.03), eye='brownlight',
-              hat=dict(k='none'), dress=dict(k='kaftan', coat='6a1a22', robe='d8cdb5', trim='c9a24a', fur='3a2a1e', v=.2, vz=5.9),
+    'c': dict(age=.12, fam='cau', skin='d2a688', P={**macro({'caucasian': 1}, .0, .4, .7), 'head/head-oval': .3, 'head/head-square': .35, 'chin/chin-prominent-incr': .5, 'chin/chin-jaw-drop-incr': .4, 'chin/chin-width-incr': .4, 'nose/nose-scale-vert-incr': .3, 'nose/nose-hump-incr': .35,
+              'LR:eyes/eye-scale-incr': .3, 'LR:cheek/cheek-bones-incr': .4, 'mouth/mouth-scale-horiz-incr': .2, 'eyebrows/eyebrows-trans-forward': .5, 'eyebrows/eyebrows-trans-down': .4, **EXPR['merry']},
+              hair=dict(c='1c130e', len=0, side=0, mo=.2, moup=.25, mothick=.7, stubble=.45, head='mid', hcurl=.03), brow=dict(thick=1.5, arch=.05, tilt=.04, z=.15), eye='brownlight',
+              hat=dict(k='furhat', c='2a1c14', top='7a1c24', h=.8, z=.5), dress=dict(k='kaftan', coat='6a1a22', robe='20303c', trim='c9a24a', fur='3a2a1e', v=.2, vz=5.9, shirt='e4dcc8'),
               pose=dict(yaw=22, pitch=2, roll=-3, cam=4), light=dict(side=-1, ka=35), tint=(70, 54, 40)),
 }
 

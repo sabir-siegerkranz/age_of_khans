@@ -47,16 +47,16 @@ function aiDiplo(f, en) {
   if (!enemiesOf(f).length && G.turn - fs.lastWar >= 8 && G.turn > 3 && rnd() < FACTIONS[f][6] * .07 / (1 + nProv(f) / 10)) {
     let best = null, bs = 0, bts = 1;
     for (const nb of nbs) {
-      if (friendly(f, nb) || GREAT[nb] || (G.truce[K(f, nb)] || 0) > G.turn || !alive(nb)) continue;
+      if (friendly(f, nb) || hostageOf(nb, f) || guards(f, nb) || GREAT[nb] || (G.truce[K(f, nb)] || 0) > G.turn || !alive(nb)) continue;
       let ts = fStr(nb); const o = F(nb).over; if (o && o !== f) { if (GREAT[o]) continue; ts += fStr(o) * .8; }
-      for (const id in G.fac) if (alive(id) && allied(id, nb)) ts += fStr(id) * .4;
+      for (const id in G.fac) if (alive(id) && (allied(id, nb) || guards(id, nb))) ts += fStr(id) * .4;
       const sc = my / ts - 1.35 - rel(f, nb) / 120 + (nb === G.player ? [-.3, 0, .25][G.diff] : 0) + (FACTIONS[nb][2] !== FACTIONS[f][2] ? .1 : 0) + rnd() * .2;
       if (sc > bs) { bs = sc; best = nb; bts = ts; }
     }
     if (best) { if (best === G.player && my > bts * 1.8 && !F(G.player).over && rnd() < .6) G.pend.push({ k: 'demand', from: f }); else declareWar(f, best); }
   }
   if (G.season === 0 && rnd() < .5) for (const nb of nbs) {
-    if (trading(f, nb) || atWar(f, nb) || rel(f, nb) < -5) continue;
+    if (trading(f, nb) || embargoed(f, nb) || atWar(f, nb) || rel(f, nb) < -5) continue;
     if (nb === G.player) { if (rnd() < .3 && rel(f, nb) >= 0) G.pend.push({ k: 'offer', from: f, what: 'trade' }); } else G.trade[K(f, nb)] = 1; break;
   }
   if (G.season === 2 && rnd() < .25) {
@@ -258,7 +258,7 @@ function endTurn() {
   if (G.season === 0) yearly();
   runEvents();
   for (const f of ['rus', 'ott']) reinforce(f);
-  cultTick();
+  cultTick(); intrigueTick();
   if (G.player && alive(G.player)) { estTick(); checkQuests(); flavorTick(); }
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
 }

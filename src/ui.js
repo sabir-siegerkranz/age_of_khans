@@ -233,7 +233,7 @@ function initInput() {
   let gz = 1; cv.addEventListener('gesturestart', e => { e.preventDefault(); gz = V.dist; }); cv.addEventListener('gesturechange', e => { e.preventDefault(); zoom(e, gz / e.scale); });
   window.addEventListener('resize', resize);
   let tipEl = null; const tipOf = tipFrom = e => { const el = e.target.closest && e.target.closest('[data-tip],[data-tipf]'), tip = $('tip'); if (!el) { tipEl = null; if (e.currentTarget !== cv) tip.style.display = 'none'; return; }
-    if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = tf ? liveTip(tf) : el.getAttribute('data-tip'); tipEl = el; } tip.style.display = 'block'; placeTip(e.clientX, e.clientY); };
+    if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = tf ? liveTip(tf) : el.getAttribute('data-tip'); tipEl = el; } tip.style.display = 'block'; if (el.classList.contains('man')) { const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = (r.right + 6 + w <= innerWidth - 6 ? r.right + 6 : r.left - w - 6) + 'px'; tip.style.top = clamp(r.top, 6, Math.max(6, innerHeight - h - 6)) + 'px'; } else placeTip(e.clientX, e.clientY); };
   for (const id of ['top', 'dock', 'armyw', 'endw', 'panel', 'modal']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
   const mini = $('mini'), mj = e => { const r = mini.getBoundingClientRect(); centerAt((e.clientX - r.left) / r.width * MAP.W, (e.clientY - r.top) / r.height * MAP.H); };
   mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); mini._d = 1; mj(e); }); mini.addEventListener('pointermove', e => { if (mini._d) mj(e); }); mini.addEventListener('pointerup', () => { mini._d = 0; });
@@ -361,7 +361,8 @@ function showPend(p) {
   else if (p.k === 'peace') { if (!alive(p.from) || !atWar(p.from, me)) return pump(); modal(`<h2>An envoy from ${fl(p.from)}</h2><p>They sue for peace${p.gold ? ` and offer <b>${p.gold} gold</b>` : ''}.</p>`, [['Accept peace', () => { if (p.gold) { F(p.from).gold -= p.gold; F(me).gold += p.gold; } makePeace(me, p.from, 12); }], ['Send him away', null]]); }
   else if (p.k === 'demand') { if (!alive(p.from) || atWar(p.from, me)) return pump(); modal(`<h2>${fl(p.from)} demands your submission</h2><p>"Send your son as hostage and a tenth of your revenue each year — or we come and take all of it."</p>`, [['Refuse — it is war', () => declareWar(p.from, me)], ['Bow the head (become their vassal)', () => setVassal(me, p.from)]], { force: 1 }); }
   else if (p.k === 'offer') { if (!alive(p.from) || atWar(p.from, me) || trading(p.from, me)) return pump(); modal(`<h2>A proposal from ${fl(p.from)}</h2><p>They propose a trade agreement: caravans to pass freely between our lands.</p>`, [['Agree', () => { G.trade[K(me, p.from)] = 1; addRel(me, p.from, 5); }], ['Decline', null]]); }
-  else if (p.k === 'call') { if (!alive(p.ally) || !alive(p.foe) || atWar(me, p.foe)) return pump(); modal(`<h2>A call to arms</h2><p>Our ally ${fl(p.ally)} is at war with ${fl(p.foe)} and asks us to honour the alliance.</p>`, [['Join the war', () => declareWar(me, p.foe, { noCall: 1 })], ['Abandon them', () => { delete G.ally[K(me, p.ally)]; addRel(me, p.ally, -30); F(me).pres -= 5; }]], { force: 1 }); }
+  else if (p.k === 'call') { if (!alive(p.ally) || !alive(p.foe) || atWar(me, p.foe)) return pump(); modal(`<h2>A call to arms</h2><p>${p.guar ? 'We have sworn to protect' : 'Our ally'} ${fl(p.ally)}${p.guar ? ', and' : ' is at war with'} ${fl(p.foe)}${p.guar ? ' has marched on them. They ask us to keep our word.' : ' and asks us to honour the alliance.'}</p>`, [['Join the war', () => declareWar(me, p.foe, { noCall: 1 })], ['Abandon them', () => { delete G.ally[K(me, p.ally)]; if (G.guar) delete G.guar[me + '>' + p.ally]; addRel(me, p.ally, -30); F(me).pres -= 5; }]], { force: 1 }); }
+  else if (p.k === 'spy' || p.k === 'ransom' || p.k === 'asklend') pendSpy(p);
   else if (p.k === 'arrive' || p.k === 'cult' || p.k === 'invite') pendCult(p);
   else if (p.k === 'beysucc' || p.k === 'beydemand') pendBey(p);
   else if (p.k === 'end') showOver(true);
@@ -516,46 +517,6 @@ A.heir = id => { F(G.player).heir = id; A.court(); };
 A.gift = id => { const fs = F(G.player), c = G.chars[id]; if (fs.gold < 50) return toast('Not enough gold.'); fs.gold -= 50; c.loy = Math.min(100, c.loy + 15); A.court(); refresh(); };
 A.dismiss = id => { const c = G.chars[id]; if (c.guard) c.guard = 0; freeChar(c); c.alive = false; A.court(); refresh(); };
 A.recall = id => { G.chars[id].guard = 0; freeChar(G.chars[id]); A.court(); refresh(); };
-A.agent = p => {
-  const me = G.player, tf = G.prov[p].o, cs = freeChars(me).filter(c => c.role !== 'ruler');
-  if (!cs.length) { toast('No courtier is free to go.'); return; }
-  modal(`<h2>A secret mission to ${W.P[p].name}</h2><p>${fl(tf)}</p><p>Who goes? <select id="agc">${cs.sort((a, b) => cst(b, 'cun') - cst(a, 'cun')).map(c => `<option value="${c.id}">${esc(c.n)} 🗝${cst(c, 'cun')}${c.army ? ' (general)' : c.gov != null ? ' (governor)' : ''}</option>`).join('')}</select></p>
-  ${Object.keys(MISSIONS).map(k => { const M = MISSIONS[k]; return `<div class="bld" title="${esc(M.d)}"><span><b>${M.n}</b> <span class="dim">${M.t} seasons — ${M.d}</span></span><button onclick="A.mission('${k}','${tf}',${p})">${M.cost}</button></div>`; }).join('')}
-  <p class="dim">Chance depends on the agent's Cunning against their ruler's; a Network of Informers helps. A failed agent may lose his head.</p>`, [['Cancel', null]]);
-};
-A.mission = (k, tf, p) => { const c = G.chars[$('agc').value]; const ch = missionChance(c, k, tf); if (!startMission(c, k, tf, p)) return toast('Not enough gold.'); closeModal(); toast(`${c.n} sets out (${r0(ch * 100)}% chance).`); refresh(); };
-// ---- diplomacy ----
-A.diplo = (sel, prov) => {
-  if (prov != null) V.dprov = prov; else if (sel == null || V.dprov == null || G.prov[V.dprov].o !== sel) V.dprov = null;
-  const me = G.player, nb = neighborsOf(me), fs = Object.keys(G.fac).filter(f => f !== me && f !== 'ind' && alive(f));
-  const st = f => atWar(f, me) ? 0 : vassalOf(f, me) || vassalOf(me, f) ? 1 : allied(f, me) ? 2 : nb.includes(f) ? 3 : 4;
-  fs.sort((a, b) => st(a) - st(b) || fname(a).localeCompare(fname(b))); if (!sel || !alive(sel)) sel = fs[0];
-  const tags = f => (atWar(f, me) ? '<span class="tag war">War</span>' : '') + (vassalOf(f, me) ? '<span class="tag">Our vassal</span>' : '') + (vassalOf(me, f) ? '<span class="tag">Overlord</span>' : '') + (allied(f, me) ? '<span class="tag">Ally</span>' : '') + (trading(f, me) ? '<span class="tag2">Trade</span>' : '') + ((G.truce[K(f, me)] || 0) > G.turn ? '<span class="tag2">Truce</span>' : '');
-  const r = ruler(sel), my = fStr(me), th = fStr(sel), wk = K(me, sel);
-  const acts = []; const ask = (t, label, tip, arg) => { const w = wouldAccept(t, me, sel, arg); acts.push(`<button class="${w === 1 ? '' : 'no'}" title="${esc((tip || '') + (w === 1 ? ' They will accept.' : ' ' + w))}" onclick="A.dip('${t}','${sel}',${arg || 0})">${label}</button>`); };
-  const act = (t, label, tip) => acts.push(`<button title="${esc(tip || '')}" onclick="A.dip('${t}','${sel}')">${label}</button>`);
-  if (atWar(sel, me)) { ask('peace', 'Offer peace', 'White peace.'); ask('tribute', 'Demand 200 gold for peace', '', 200); ask('subdue', 'Demand submission', 'They become our vassal.'); ask('protect', 'Submit to them', 'We become their vassal.'); }
-  else {
-    if (vassalOf(me, sel)) act('break', 'Renounce allegiance', 'End our vassalage. They may well march on us.');
-    else if (vassalOf(sel, me)) act('free', 'Release vassal', '');
-    else { act('war', 'Declare war', (G.truce[wk] || 0) > G.turn ? 'This breaks a truce: prestige and every relation suffer.' : ''); ask('vassalize', 'Demand vassalage', 'Without war — only the very weak accept.'); ask('protect', 'Offer our allegiance', 'Become their vassal: protection, and a share of their knowledge, for 15% of our revenue.'); }
-    if (trading(sel, me)) act('cancelTrade', 'End trade', ''); else ask('trade', 'Propose trade', 'More trade income, and a channel for foreign technologies.');
-    if (allied(sel, me)) act('cancelAlly', 'Break alliance', ''); else if (!vassalOf(sel, me) && !vassalOf(me, sel)) ask('ally', 'Propose alliance', '');
-    if (!friendly(sel, me)) { if (hasPass(me, sel)) acts.push(`<button disabled title="Our armies may cross their land.">Passage until ${1748 + (G.pass[wk] >> 2)}</button>`); else ask('pass', 'Request passage (100)', 'Our armies may cross their land for five years. Allies, vassals and our overlord let us through without asking.'); }
-    ask('marry', 'Arrange a marriage (150)', '+25 relations.'); act('gift', 'Send gifts (100)', '+12 relations.'); ask('mission', 'Request a military mission (300)', 'Foreign officers and craftsmen for four years: foreign technologies at full speed.');
-  }
-  const sw2 = G.swar[wk] > G.turn ? `<p class="bad">This war is bound to great events and will end with the treaty of ${1748 + (G.swar[wk] >> 2)}.</p>` : '';
-  modal(`<h2>Diplomacy</h2><div class="cols"><div class="scroll tall flist">${fs.map(f => `<div class="row click ${f === sel ? 'on' : ''}" onclick="A.diplo('${f}')">${sw(f)}<span>${esc(fname(f))}</span><span class="sp"></span>${tags(f)}<b class="${rel(f, me) < -20 ? 'bad' : rel(f, me) > 20 ? 'good' : ''}">${r0(rel(f, me))}</b></div>`).join('')}</div>
-  <div><h3>${fl(sel)} ${tags(sel)}</h3><div class="dhead">${r ? `<img class="port click" src="${portrait(r)}" alt="" title="Open his page" onclick="A.char('${r.id}','diplo')">` : ''}<img class="dflag" src="${flagURL(sel)}" alt=""><p>${r ? charLine(r) + '<br>' + traitTags(r) : ''}</p></div>
-  <p>${nProv(sel)} provinces · capital ${F(sel).cap >= 0 ? W.P[F(sel).cap].name : '—'} · ${REL_NAME[FACTIONS[sel][2]]} · ${Object.keys(F(sel).tech).length} technologies<br>Relations: <b>${r0(rel(sel, me))}</b> · Strength: theirs <b>${r0(th)}</b> / ours <b>${r0(my)}</b>${F(sel).over ? '<br>Vassal of ' + fl(F(sel).over) : ''}${vassalsOf(sel).length ? '<br>Vassals: ' + vassalsOf(sel).map(fname).join(', ') : ''}<br>At war with: ${enemiesOf(sel).map(fname).join(', ') || 'no one'}</p>${sw2}
-  ${V.dprov != null && G.prov[V.dprov].o === sel ? (() => { const p = V.dprov, s = G.prov[p], P = W.P[p]; return `<div class="card dprov"><div class="row"><b>${P.name}${F(sel).cap === p ? ' ★' : ''}</b><span class="dim">the district you clicked · ${TER_NAME[P.ter]} · ${REL_NAME[P.rel]} · ${PPL_NAME[peopleOf(p)]} people</span></div><div class="row"><span>${s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'Unwalled'}</span><span>· garrison about <b>${r0(defStr(p, me))}</b></span><span>· population <b>${s.pop.toFixed(1)}k</b></span><span>· order <b class="${s.order < 30 ? 'bad' : s.order > 60 ? 'good' : ''}">${r0(s.order)}</b></span>${s.siege ? `<span class="bad">· besieged by ${esc(fname(s.siege.f))}</span>` : ''}</div><div class="row dim small">${Object.keys(s.b).map(b => bName(b, s.b[b], P.rel)).join(' · ') || 'no buildings'}</div><div class="row"><button onclick="A.agent(${p})" data-tip="Send a courtier on a secret mission to this district">Send an agent here…</button><button onclick="A.selProv(${p})">Show on the map</button></div></div>`; })() : ''}
-  <div class="acts">${acts.join('')}</div><p class="dim" id="dmsg">Hover an option to see whether they would agree. Your ruler's Cunning sways every negotiation.</p>
-  <button onclick="A.selProv(${F(sel).cap >= 0 ? F(sel).cap : 0})">Show on map</button></div></div>`, [['Close', null]], { wide: 1, kind: 'diplo' });
-};
-A.dip = (t, f, arg) => {
-  const go = () => { const r = doDiplo(t, f, arg); A.diplo(f); const m = $('dmsg'); if (m && r && r.msg) { m.textContent = r.msg; m.className = r.ok ? 'good' : 'bad'; } mapDirty = true; refresh(); };
-  if (t === 'war' || t === 'protect' || t === 'break') { const q = { war: `Declare war on ${fname(f)}?`, protect: `Become a vassal of ${fname(f)}?`, break: `Renounce ${fname(f)}?` }[t]; modal(`<h2>${q}</h2><p class="dim">${t === 'war' ? 'Their allies and overlord will stand with them.' : t === 'protect' ? 'We will pay 15% of our revenue and follow them into their wars.' : ''}</p>`, [['Yes', go], ['No', () => A.diplo(f)]]); } else go();
-};
 // ---- technology ----
 A.tech = () => {
   const me = G.player, fs = F(me), kr = knowRate(me), col = br => Object.keys(TECH).filter(t => TECH[t].br === br).map(t => {

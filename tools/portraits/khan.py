@@ -98,13 +98,14 @@ class Man:
         hf_ = [k for k in ib if min(BV[i, 2] for i in F[k]) > 5.2]
         ev, euv, ef, efu = eyes(V); EV = B(ev); ez = EV[:, 2].mean(); L_ = EV[:, 0] > 0
         ec = {1: (EV[L_].min(0) + EV[L_].max(0)) / 2, -1: (EV[~L_].min(0) + EV[~L_].max(0)) / 2}; ex = ec[1][0]
+        for s in (1, -1): ec[s][1] = EV[:, 1].min() + (EV[L_][:, 0].max() - EV[L_][:, 0].min()) / 2
         # soften the large forms on a coarse level (cheeks, forehead, jaw), keep eyes, nose, lips and ears crisp
         body, u = mesh('body', BV, [F[i] for i in hf_], UV, [FU[i] for i in hf_], sub=1); me = fine(body); p = get_co(me); n = len(p)
         E0 = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', E0); E0 = E0.reshape(-1, 2); dg0 = np.bincount(E0.ravel(), minlength=n)[:, None]; ps = p.copy()
         for _ in range(C.get('soft_it', 5)):
             t = np.zeros_like(ps); np.add.at(t, E0[:, 0], ps[E0[:, 1]]); np.add.at(t, E0[:, 1], ps[E0[:, 0]]); ps = ps * .4 + .6 * t / np.maximum(dg0, 1)
         X = abs(p[:, 0]); Z = p[:, 2]; nz0 = ez - .46; mz0 = ez - .9
-        keep = np.clip(np.exp(-((X - ex) / .26) ** 2 - ((Z - ez) / .14) ** 2) * 1.3 + np.exp(-(X / .32) ** 4 - ((Z - mz0) / .12) ** 2) + np.exp(-(X / .22) ** 4 - ((Z - nz0) / .2) ** 2) + (X > .66) * 1. + (p[:, 1] > -.3) + (Z < 6.7), 0, 1)[:, None]
+        keep = np.clip(np.exp(-((X - ex) / .32) ** 4 - ((Z - ez) / .2) ** 4) * 1.6 + np.exp(-(X / .32) ** 4 - ((Z - mz0) / .12) ** 2) + np.exp(-(X / .22) ** 4 - ((Z - nz0) / .2) ** 2) + (X > .66) * 1. + (p[:, 1] > -.3) + (Z < 6.7), 0, 1)[:, None]
         set_co(me, p + (ps - p) * (1 - keep) * C.get('soft', .75)); s_ = body.modifiers.new('s', 'SUBSURF'); s_.levels = s_.render_levels = 2
         me = fine(body); n = len(me.vertices); p = get_co(me); nr = get_no(me)
         md = p[(abs(p[:, 0]) < .03) & (p[:, 2] > 6.5) & (p[:, 2] < ez + .3) & (p[:, 1] < -.6)]; nt_ = md[md[:, 1].argmin()]; nz = nt_[2]
@@ -201,7 +202,7 @@ class Man:
             def reg(q):
                 x = abs(q[:, 0]); z = q[:, 2]; y = q[:, 1]; ln = np.interp(x, edge_x, edge_z) + nwob(q[:, 0], z)
                 w = sm(ln + .1, ln - .3, z) ** 1.6 * (y < -.3) * sm(chin - .42, chin - .12, z + (-.9 - y) * -.12)
-                w = w * (1 - np.exp(-((x / .25) ** 4 + ((z - mz) / .08) ** 4))) * (x < .82) * (z < ez + .12)
+                w = w * (1 - np.exp(-((x / .25) ** 4 + ((z - mz + .005) / .068) ** 4))) * (x < .82) * (z < ez + .12)
                 if kind == 'chin': w = w * np.exp(-(x / H.get('chinw', .34)) ** 4) * (z < mz + .02)
                 if kind == 'strap': w = w * np.clip(1 - np.exp(-(x / .3) ** 2) * (z > chin - .02), 0, 1)
                 return w, ln
@@ -222,11 +223,12 @@ class Man:
             mw = H.get('mow', .3); thick = H.get('mothick', 1.)
 
             def st_(q, _):
-                x = abs(q[:, 0]); z = q[:, 2]; return sm(nz - .09, nz - .16, z) * (z > mz + .05 - .1 * sm(.2, .36, x)) * (x < mw) * (x > .008) * (q[:, 1] < -1.) * (1 - .55 * sm(mw * .55, mw, x))
-            pt, no = self.sample(st_, int(3000 * min(1.2, dens + .3) * thick)); s = np.sign(pt[:, 0]); up = H.get('moup', 0); ax = abs(pt[:, 0])
-            dr = no * .3 + np.stack([s * (.8 + ax), 0 * s - .05, -.5 + up * .45 - ax * .9 + 0 * s], 1)
-            Ln = H['mo'] * rng.uniform(.35, 1.1, len(s)) * (.5 + np.minimum(1, ax / .16) * .5)
-            self.hairs('st', pt - no * .004, dr, Ln, 10, .0019 * (1 - .3 * sm(.15, mw, ax)), hm, curl=.006 * np.ones(len(s)), grav=.2 - up * .3, jit=.12, freq=1, tip=.06)
+                x = abs(q[:, 0]); z = q[:, 2]; lo = mz + .085 - .09 * sm(.2, .34, x)
+                return sm(nz - .08, nz - .15, z) * sm(lo - .01, lo + .03, z) * (x < mw) * (x > .006) * (q[:, 1] < -1.) * (1 - .6 * sm(mw * .5, mw, x))
+            pt, no = self.sample(st_, int(3200 * min(1.2, dens + .3) * thick)); s = np.sign(pt[:, 0]); up = H.get('moup', 0); ax = abs(pt[:, 0])
+            dr = no * .25 + np.stack([s * (1.0 + ax * 2.5), 0 * s - .05, -.38 + up * .5 - ax * .5 + 0 * s], 1)
+            Ln = (.07 + (H['mo'] - .07) * sm(.02, mw * .8, ax)) * rng.uniform(.5, 1.1, len(s))
+            self.hairs('st', pt - no * .004, dr, Ln, 10, .0019 * (1 - .3 * sm(.15, mw, ax)), hm, curl=.005 * np.ones(len(s)), grav=.14 - up * .3, jit=.1, freq=1, tip=.06)
             shadow += .5 * np.exp(-(X / (mw * 1.05)) ** 6) * sm(nz - .08, nz - .15, Z) * (Z > mz + .03) * fr
         self._tone *= 1 + np.clip(shadow, 0, .8)[:, None] * (np.array(hc) * .35 + np.array([.42, .42, .45]) - 1) * (1 - grey * .5)
         # brows
@@ -249,7 +251,7 @@ class Man:
             hl = np.interp(az, [0, .5, 1.0, 1.35, 1.75, 2.4, 3.15], [.62 + H.get('recede', 0), .6 + H.get('recede', 0) * 1.3, .42, .1, -.2, -.55, -.62])
             w = sm(hl - .04, hl + .1, el); ear = np.exp(-(((y + .42) / .2) ** 4 + ((z - (nz + .24)) / .36) ** 4)); return w * (1 - ear)
         if hs != 'none':
-            Ls = {'temples': (.1, .28), 'short': (.12, .3), 'mid': (.8, 1.25), 'long': (1.3, 1.9)}[hs]; nh = {'temples': 16000, 'short': 30000, 'mid': 34000, 'long': 34000}[hs]
+            Ls = {'temples': (.1, .28), 'short': (.12, .3), 'mid': (.6, 1.0), 'long': (1.3, 1.9)}[hs]; nh = {'temples': 16000, 'short': 30000, 'mid': 34000, 'long': 34000}[hs]
             pt, no = self.sample(scalp, int(nh * H.get('hdens', 1)))
             if hs == 'temples': k = pt[:, 2] < ez + .75; pt, no = pt[k], no[k]
             back = np.array([0, .55, -.75]); side = np.stack([np.sign(pt[:, 0]) * .25, 0 * pt[:, 0], 0 * pt[:, 0]], 1)
@@ -262,8 +264,8 @@ class Man:
                 return P
             hmat = hm if not H.get('hc') else self.hairmat('head', lin(H['hc']), .3, H.get('hgrey', grey))
             flow = no * .15 + np.array([0, .75, .28]) + side * 2.4
-            self.hairs('scalp', pt, (no * .12 + back) if hs in ('temples', 'short') else flow, rng.uniform(Ls[0], Ls[1], len(pt)), 7 if hs in ('temples', 'short') else 14, .003, hmat,
-                       curl=H.get('hcurl', .01) * np.ones(len(pt)), grav=.1 if hs in ('temples', 'short') else .3, jit=.1, tip=.2, follow=keep_out if hs in ('mid', 'long') else None, freq=2)
+            self.hairs('scalp', pt, (no * .04 + back) if hs in ('temples', 'short') else flow, rng.uniform(Ls[0], Ls[1], len(pt)), 7 if hs in ('temples', 'short') else 14, .003, hmat,
+                       curl=H.get('hcurl', .01) * np.ones(len(pt)), grav=.1 if hs in ('temples', 'short') else .3, jit=.06 if hs == 'temples' else .1, tip=.2, follow=keep_out if hs in ('mid', 'long') else None, freq=2)
 
     # ---------------------------------------------------------------- skin shader
     def finish_skin(self):
@@ -311,7 +313,7 @@ class Man:
         sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.render.resolution_x = w; sc.render.resolution_y = h; sc.render.film_transparent = True
         sc.cycles.transparent_max_bounces = 12; sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .03; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
         sc.render.threads_mode = 'FIXED'; sc.render.threads = 4
-        wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes=True; bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value = (*Lg.get('amb', (.55, .5, .45)), 1); bg.inputs[1].default_value = Lg.get('ambe', .12)
+        wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes=True; bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value = (*Lg.get('amb', (.55, .5, .45)), 1); bg.inputs[1].default_value = Lg.get('ambe', .09)
         az = math.radians(po.get('cam', 14)); top, bot = self.frame(); D = 14.
         hx = self.pose(np.array([[0, -.45, ez]]), True)[0]; aim = Vector((hx[0] * .75 + po.get('dx', 0), -.45, (top + bot) / 2)); cp = Vector(self.camera_pos()); cp.z = aim.z + D * math.sin(math.radians(po.get('el', 1)))
 
@@ -321,7 +323,7 @@ class Man:
             o.rotation_euler = (Vector((hx[0], -.6, ez - .25)) - o.location).to_track_quat('-Z', 'Y').to_euler()
         s = Lg.get('side', -1); ke = Lg.get('key', 1500)
         area(s * Lg.get('ka', 36), Lg.get('kel', 30), 10.5, ke, Lg.get('ksize', 5.2), Lg.get('kc', (1, .90, .78)))
-        area(-s * 38, 3, 11, ke * Lg.get('fill', .26), 8, Lg.get('fc', (.9, .92, 1.)))
+        area(-s * 38, 3, 11, ke * Lg.get('fill', .2), 8, Lg.get('fc', (.9, .92, 1.)))
         area(-s * 150, 28, 8, ke * Lg.get('rim', .35), 3, Lg.get('rc', (1, .85, .68)))
         c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.sensor_height = 36; c.lens = 36 * D / (top - bot); co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = co
         co.location = cp; co.rotation_euler = (aim - cp).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = path; bpy.ops.render.render(write_still=True)
