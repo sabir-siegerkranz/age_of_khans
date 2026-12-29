@@ -64,6 +64,11 @@ void rigAll(inout vec3 p, inout vec3 n) {
   if (t > 7.5 && t < 9.5) { float gl = ph + (hind > 0.5 ? 3.14159 : 0.0) + (aM.y > 1.5 ? 0.55 : 0.0); lp = mix(lp, gl, pace); }
   float bow = work * (0.32 + 0.24 * sin(tm * 3.1 + aB.y * 2.0)) + (0.045 + 0.13 * pace) * mv; // at work a man bends to the hoe; walking he leans into his stride
   float shift = idle * smoothstep(0.3, 0.95, sin(tm * 0.19 + aB.y * 3.0)) * (aM.y < 1.0 ? 1.0 : 0.0); float a3 = 0.0;
+  #ifdef USE_INSTANCING
+  float talk = 0.0; // men in the ranks stand to attention
+  #else
+  float talk = idle * smoothstep(0.5, 0.82, sin(tm * 0.33 + aB.y * 4.0 + aM.y * 1.35 + modelMatrix[3].x * 0.73 + modelMatrix[3].z * 0.41)) * (1.0 - step(1.5, uGait.w)); // now and then a standing man lifts a hand as he speaks
+  #endif
   bool quad = (t > 7.5 && t < 12.5) || t > 15.5;
   if (!quad) dy = (abs(sin(ph)) - 0.5) * 0.16 * mv * k; else dy = sin(2.0 * ph + 0.6) * (0.12 + 0.2 * pace) * mv * k;
   if (t > 18.5) { a1 = -0.16 * max(0.0, sin(tm * 9.0 + aM.y)) ; } // the drummer's arms, by turns
@@ -71,8 +76,8 @@ void rigAll(inout vec3 p, inout vec3 n) {
   else if (t < 1.5) { a1 = -sin(lp) * sw * mv - shift * 0.15; }
   else if (t < 2.5 || (t > 14.5 && t < 15.5)) { a1 = -sin(lp) * sw * mv - shift * 0.15; a2 = (max(0.0, cos(lp)) * (0.8 + 0.5 * pace) + max(0.0, sin(lp + 0.5)) * 0.12) * mv + shift * 0.32;
     if (t > 14.5) a3 = (max(0.0, -sin(lp)) * 0.6 - max(0.0, sin(lp)) * 0.3) * mv - shift * 0.17; }
-  else if (t < 3.5) { a1 = -sin(lp) * (0.42 + 0.3 * pace) * mv + 0.02; }
-  else if (t < 4.5) { a1 = -sin(lp) * (0.42 + 0.3 * pace) * mv + 0.02; a2 = -(0.22 + 0.5 * pace + 0.22 * sin(lp)) * mv - 0.06; }
+  else if (t < 3.5) { a1 = -sin(lp) * (0.42 + 0.3 * pace) * mv + 0.02 - talk * 0.3; }
+  else if (t < 4.5) { a1 = -sin(lp) * (0.42 + 0.3 * pace) * mv + 0.02; a2 = -(0.22 + 0.5 * pace + 0.22 * sin(lp)) * mv - 0.06 - talk * (1.25 + 0.22 * sin(tm * 3.3 + aM.y) + 0.12 * sin(tm * 7.1)); a1 -= talk * 0.3; }
   else if (t < 5.5) { ax1 = vec3(0.0, 1.0, 0.0); a1 = sin(ph) * 0.07 * mv + sin(tm * 0.9 + aB.y * 3.0) * 0.02 * idle; p.y += sin(tm * 1.6 + aB.y * 4.0) * 0.012 * k * clamp((p.y - aP1.y) / (2.0 * k), 0.0, 1.0); }
   else if (t < 6.5) { float w = clamp((aP1.y - p.y) / max(aP2.x, 0.01), 0.0, 1.0), lx = dot(p - aP1, X) / max(aP2.y, 0.01); p += Zf * (sin(ph) * lx * 0.75 * w * mv * k) + Zf * (sin(tm * 1.3 + aB.y) * 0.03 * w * k); }
   else if (t < 7.5) { float w = clamp((aP1.y - p.y) / max(aP2.x, 0.01), 0.0, 1.0); w *= w; p -= Zf * ((0.5 * mv + 0.08 + sin(tm * 2.1 + p.y * 0.8 + aB.y) * (0.07 + 0.1 * mv)) * w * k * 2.0); p += X * (sin(tm * 1.4 + p.y * 0.6) * 0.06 * w * k); }
@@ -231,10 +236,10 @@ function rigMan(mb, o) {
   for (const s of [-1, 1]) {
     const ph = s < 0 ? 0 : Math.PI;
     if (!ride) {
-      const H = [s * .48, 5.15, 0], K = [s * .5, 2.85, .1], A = [s * .5, .6, 0];
+      const sd = o.pose === 'musket' || o.pose === 'slung' || o.pose === 'trail' ? 0 : ((FIG.jaw * 97 + FIG.nose * 53) % 1 > .5 ? 1 : -1), off = s === sd ? 1 : 0, H = [s * .48, 5.15, 0], K = [s * (.5 + off * .1), 2.85, .1 + off * .16], A = [s * (.52 + off * .2), .6, off * .2]; // one foot a little apart and forward: nobody stands like a post
       mb.bone(T.thigh, H, null, ph).m(M.cloth); mb.limb(H, K, .5 * Math.min(gi, 1.1), .36, br, 8);
       mb.bone(T.shin, H, K, ph); if (ru) { mb.limb(K, [A[0], 1.9, A[2]], .34, .28, br, 8); mb.m(M.leather); mb.limb([A[0], 1.95, A[2]], A, .29, .25, RCOL.boot, 8); } else { mb.m(M.leather); mb.ell(K[0], K[1] + .05, K[2], .38, .3, .38, RCOL.boot, 8, 4); mb.limb(K, A, .35, .26, RCOL.boot, 8); }
-      mb.bone(T.foot, H, K, ph); mb.loft([{ c: [A[0], .3, -.28], ru: .2, rv: .22 }, { c: [A[0], .34, -.1], ru: .27, rv: .32 }, { c: [A[0], .28, .35], ru: .27, rv: .26 }, { c: [A[0], .2, .72], ru: .2, rv: .16 }], RCOL.boot, { n: 8, ref: [0, 1, 0] }); mb.box(A[0], 0, .18, .5, .1, 1.1, [.07, .06, .05]); mb.ell(A[0], .55, -.02, .27, .2, .28, RCOL.boot, 7, 3);
+      mb.bone(T.foot, H, K, ph); mb.loft([{ c: [A[0], .3, A[2] - .28], ru: .2, rv: .22 }, { c: [A[0], .34, A[2] - .1], ru: .27, rv: .32 }, { c: [A[0], .28, A[2] + .35], ru: .27, rv: .26 }, { c: [A[0], .2, A[2] + .72], ru: .2, rv: .16 }], RCOL.boot, { n: 8, ref: [0, 1, 0] }); mb.box(A[0], 0, A[2] + .18, .5, .1, 1.1, [.07, .06, .05]); mb.ell(A[0], .55, A[2] - .02, .27, .2, .28, RCOL.boot, 7, 3);
     } else {
       if (sit) { const H = [s * .5, 5.2 + by, -.1], K = [s * 1.55, 5.25 + by, 1.0], A = [s * .25, 5.0 + by, 1.7]; mb.bone(T.fix, null).m(M.cloth); mb.limb(H, K, .5, .38, br, 8); mb.limb(K, A, .36, .28, br, 8); mb.m(M.leather); mb.ell(A[0] - s * .3, A[1], A[2] + .1, .4, .24, .26, RCOL.boot, 6, 3); continue; }
       const H = [s * .5, 5.2 + by, -.1], K = [s * 1.12, 3.75 + by, .75], A = [s * 1.2, 1.75 + by, .45]; mb.bone(T.body, null).m(M.cloth); mb.limb(H, K, .5, .37, br, 8); mb.m(M.leather); mb.limb(K, A, .35, .26, RCOL.boot, 8);
