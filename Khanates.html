@@ -3652,7 +3652,12 @@ function cityGeometry(p) {
   // harbour
   if (P.coast) {
     let best = null; for (let i = 0; i < 24 && !best; i++) for (let d = R + 3; d < R + 80; d += 3) { const a = i / 24 * 6.283, x = Math.cos(a) * d, z = Math.sin(a) * d; if (hAt(P.x + x * OS, P.y + z * OS) < -.5) { best = [a, d]; break; } }
-    if (best && best[1] < R + 70) { const [a, d] = best, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -hc / OS; if (b.port) { mb.at(x, y, z, -a + 1.571); mb.box(0, 0, 3, 1.6, .7, 9, K_.woodL); if (b.port >= 2) { mb.box(4, 0, 2, 1.6, .7, 7, K_.woodL); mb.box(2, 0, -2.5, 6, 1.6, 2.2, K_.mud2); } mb.at(0, 0, 0); }
+    if (best && best[1] < R + 70) { const [a, d] = best, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -hc / OS; { // the quay: a stone wall along the water with steps down to it, mooring posts, bales and barrels landed on it
+        let d0 = d; for (let q = d; q > R; q -= .5) { if (hAt(P.x + Math.cos(a) * q * OS, P.y + Math.sin(a) * q * OS) > .12) break; d0 = q; } const qx = Math.cos(a) * d0, qz = Math.sin(a) * d0;
+        if (d0 < R + 40 && !occHit(wx(qx), wz(qz), 3, OK_.bld | OK_.yard)) { mb.at(qx, y, qz, -a + 1.571); const QL = 10 + tier * 1.5;
+          mb.box(0, -1.2, .2, QL, 1.75, 2.2, K_.stone, shade(K_.stone, 1.07)); mb.box(0, .55, 1.2, QL, .16, .22, K_.stoneD); for (let k = 0; k < 4; k++) mb.box(-QL * .3, -1.2, 1.55 + k * .3, 1.6, 1.6 - k * .36, .3, K_.stoneD, K_.stone);
+          for (let k = -2; k <= 2; k++) mb.cyl(k * QL * .2, .55, .95, .11, .42, 6, K_.wood, .13); for (let k = 0; k < 3; k++) mb.cyl(QL * .3 + (k % 2) * .5, .55, -.3 + k * .34, .2, .45, 8, K_.woodL, .17, K_.wood); mb.box(QL * .12, .55, -.25, .7, .4, .5, [.7, .62, .44]); mb.box(QL * .12, .95, -.25, .6, .3, .44, [.62, .5, .36]); mb.box(-QL * .08, .55, -.3, .5, .34, .5, K_.woodL);
+          mb.box(QL * .42, -1.2, 3.4, 1.3, 1.7, 5.4, K_.woodL, K_.wood); for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) mb.box(QL * .42 + sd * .6, -1.3, 1.6 + k * 1.8, .16, 2.2, .16, K_.wood); mb.at(0, 0, 0); } } if (b.port) { mb.at(x, y, z, -a + 1.571); mb.box(0, 0, 3, 1.6, .7, 9, K_.woodL); if (b.port >= 2) { mb.box(4, 0, 2, 1.6, .7, 7, K_.woodL); mb.box(2, 0, -2.5, 6, 1.6, 2.2, K_.mud2); } mb.at(0, 0, 0); }
       const nb = (b.port || 0) + (P.res === 'fish' ? 2 : 1); for (let i = 0; i < nb; i++) boat(mb, x + Math.cos(a) * (5 + i * 2) + Math.cos(a + 1.57) * (i * 3 - 3), y + .05, z + Math.sin(a) * (5 + i * 2) + Math.sin(a + 1.57) * (i * 3 - 3), r() * 6.28); }
   }
   // the land's trade made visible
@@ -3872,8 +3877,8 @@ function villProps(mb, v, r, put, Y) { // Y: the yard the layout found for it {x
   else if (res === 'salt') { for (let i = 0; i < 4; i++) { at(cx + (i % 2) * 3.4, cz + ((i / 2) | 0) * 2.8); mb.box(0, 0, 0, 3, .08, 2.4, [.9, .92, .93]); } for (let i = 0; i < 5; i++) { at(cx - 3, cz - 3 + i * 1.6); mb.cone(0, 0, 0, .85, 1.1, 6, K_.white); } }
   else if (res === 'oil') for (let i = 0; i < 4; i++) { at(cx + (i % 2) * 4, cz + ((i / 2) | 0) * 4); mb.bar([-1, 0, -1], [0, 3.6, 0], .2, K_.wood); mb.bar([1, 0, -1], [0, 3.6, 0], .2, K_.wood); mb.bar([0, 0, 1.2], [0, 3.6, 0], .2, K_.wood); mb.cyl(0, 0, 0, .8, .45, 8, K_.stoneD, .8, K_.dark); mb.box(1.8, 0, .5, 1.6, .06, 1.2, [.06, .05, .05]); }
   else if (res === 'fish') { for (let i = 0; i < 3; i++) { at(cx + i * 2.4, cz, a0); mb.box(-.9, 0, 0, .14, 1.6, .14, K_.wood); mb.box(.9, 0, 0, .14, 1.6, .14, K_.wood); mb.box(0, 1.5, 0, 2, .12, .12, K_.wood); for (let k = 0; k < 4; k++) mb.box(-.6 + k * .4, .9, 0, .12, .6, .05, [.7, .72, .76]); } at(cx - 3, cz + 2.4, a0 + .8); mb.box(0, 0, 0, 1.1, .45, 3.2, K_.wood, K_.woodL); }
-  else if (res === 'rice') for (let i = 0; i < 6; i++) { at(cx + (i % 3) * 3.2, cz + ((i / 3) | 0) * 2.8); mb.box(0, 0, 0, 2.9, .07, 2.5, i % 2 ? [.36, .52, .36] : [.3, .46, .5]); }
-  else if (res === 'cotton' || res === 'madder' || res === 'saffron') { const fc = res === 'cotton' ? [.86, .86, .78] : res === 'madder' ? [.56, .26, .2] : [.56, .4, .66]; for (let i = 0; i < 6; i++) { at(cx + (i % 3) * 3.3, cz + ((i / 3) | 0) * 2.9); mb.box(0, 0, 0, 3, .09, 2.6, i % 2 ? fc : shade(fc, .85)); } }
+  else if (res === 'rice') for (let i = 0; i < 6; i++) { at(cx + (i % 3) * 3.2, cz + ((i / 3) | 0) * 2.8); mb.box(0, 0, 0, 3.1, .16, 2.7, [.4, .32, .2]); mb.box(0, .16, 0, 2.8, .02, 2.4, i % 2 ? [.2, .36, .34] : [.24, .4, .42]); for (let k = 0; k < 6; k++) mb.box(-1.15 + k * .46, .18, 0, .08, .16, 2.2, [.36, .56, .24]); }
+  else if (res === 'cotton' || res === 'madder' || res === 'saffron') { const fc = res === 'cotton' ? [.86, .86, .78] : res === 'madder' ? [.56, .26, .2] : [.56, .4, .66]; for (let i = 0; i < 6; i++) { at(cx + (i % 3) * 3.3, cz + ((i / 3) | 0) * 2.9); mb.box(0, 0, 0, 3, .06, 2.6, [.34, .25, .16]); for (let k = 0; k < 7; k++) mb.box(-1.26 + k * .42, .06, 0, .24, .1 + (res === 'cotton' ? .08 : 0), 2.4, (k + i) % 2 ? fc : shade(fc, .84)); } }
   else { at(cx, cz, a0); mb.box(0, 0, 0, 4, 1.4, 2, K_.mud2, K_.woodL); for (let i = 0; i < 5; i++) mb.box(-3 + i * 1.5, 0, 2.6, 1.2, .06, 1.8, [K_.cloth1, K_.cloth2, K_.cloth3, [.5, .2, .4], [.2, .45, .3]][i]); }
   mb.at(0, 0, 0);
 }
@@ -3888,12 +3893,21 @@ function buildProps(scene) {
   W.vill.forEach((v, vi) => {
     const k = ((v.x / Wd * 4) | 0) + '|' + ((v.y / Hd * 4) | 0), mb = vb[k] || (vb[k] = new MB()), P = W.P[v.p], st = styleOf(P), r = srand(vi * 13 + 5), t = P.ter, tag = 'v' + vi, hs = PR.vh[vi] = [];
     const build = { slope: .75, river: .35, road: 1.7, mask: OK_.bld | OK_.yard | OK_.wall }; let ext = 2;
-    if (st !== 'yurt') { const q = siteNear(v.x, v.y, 1.65, 4, build); if (q) { occAdd(q[0], q[1], 1.65, OK_.bld, tag); mb.at(q[0], hAt(q[0], q[1]), q[1], r() * 6.28, OS * .9); mb.box(0, -.9, 0, 4.5, .9, 4.5, K_.mud3); if (P.rel === 'ch' || P.rel === 'ar') church(mb, 0, 0, 0, 1, P.rel, st); else if (P.rel !== 'bu') mosque(mb, 0, 0, 0, 1, st); mb.at(0, 0, 0); } }
+    if (st !== 'yurt') { const q = siteNear(v.x, v.y, 1.65, 4, build); if (q) { occAdd(q[0], q[1], 1.65, OK_.bld, tag); mb.at(q[0], hAt(q[0], q[1]), q[1], r() * 6.28, OS * .9); mb.box(0, -.9, 0, 4.5, .9, 4.5, K_.mud3); villShrine(mb, P, st, r); mb.at(0, 0, 0); } }
     const nearT = W.P.filter(T => Math.hypot(T.x - v.x, T.y - v.y) < 60); for (let h = 0, n = 0; n < 9 && h < 160; h++) { const a = h * 2.4 + vi, d = 1.3 + Math.sqrt(h) * .92, x = v.x + Math.cos(a) * d, z = v.y + Math.sin(a) * d, sc = OS * (1.2 + r() * .3), rad = 1.02 * sc; if (!siteOK(x, z, rad + .14, build) || nearT.some(T => Math.hypot(x - T.x, z - T.y) < townReach(T) + 1.4 + rad)) continue; occAdd(x, z, rad, OK_.bld, tag); const key = st + ((n + vi) % 4) + '@' + ((x / Wd * 4) | 0) + ((z / Hd * 4) | 0); cnt[key] = (cnt[key] || 0) + 1; { const b = hbox[key] || (hbox[key] = [1e9, 1e9, -1e9, -1e9, 0]); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); b[4] = Math.max(b[4], hAt(x, z)); } hs.push([key, cnt[key] - 1, x, hAt(x, z) - .03, z, -a + 1.571 + (r() - .5) * .5, sc]); ext = Math.max(ext, d + rad); n++; }
     // the yard of its trade, on the first fair ground beyond the houses
     const yd = YARD[v.res] || YARD._, yr = yd[2] * OS, a0 = r() * 6.28; let Y = null;
     for (let k = 0; k < 260 && !Y; k++) { const a = a0 + (k % 10) * .6283 + (k / 10 | 0) * .3, d = ext + yr + .5 + ((k / 10) | 0) * 1.1, x = v.x + Math.cos(a) * d, y = v.y + Math.sin(a) * d; if (siteOK(x, y, yr, { slope: (/salt|rice|cotton|madder|saffron/.test(v.res) ? .3 : .45) + (k >= 160 ? 1 : k >= 80 ? .35 : 0), river: k >= 160 ? .2 : .5, road: 1.5, dry: v.res === 'fish' ? .12 : k >= 160 ? .75 : 1, mask: OK_.bld | OK_.yard | OK_.wall }) && g[(y | 0) * Wd + (x | 0)] < W.P.length && !nearT.some(T => Math.hypot(x - T.x, y - T.y) < townReach(T) + 1 + yr)) Y = { x, y, a: -a }; }
     if (Y) { occAdd(Y.x, Y.y, yr, OK_.yard, tag); v.yard = [Y.x, Y.y, yr]; villProps(mb, v, r, put, Y); } else v.yard = null;
+    // what every village has besides its houses: a well with its sweep, a bread oven, a great tree to sit under; and, where a river runs near, a mill
+    if (st !== 'yurt') {
+      const wq = siteNear(v.x + Math.cos(vi) * 2.6, v.y + Math.sin(vi) * 2.6, .55, 3.5, build); if (wq) { occAdd(wq[0], wq[1], .5, OK_.bld, tag); mb.at(wq[0], hAt(wq[0], wq[1]), wq[1], r() * 6.28, OS); mb.cyl(0, 0, 0, .48, .5, 10, K_.stone, .44, K_.dark); mb.box(-.75, 0, 0, .09, 1.7, .09, K_.wood); mb.bar([-.75, 1.65, 0], [.95, 2.25, 0], .07, K_.woodL); mb.bar([-.75, 1.65, 0], [-1.5, 1.38, 0], .09, K_.wood); mb.bar([.95, 2.25, 0], [.2, .7, 0], .025, [.5, .44, .34]); mb.cyl(.2, .5, 0, .13, .22, 6, K_.wood, .11); mb.at(0, 0, 0); }
+      const oq = siteNear(v.x + Math.cos(vi + 2.4) * 3.2, v.y + Math.sin(vi + 2.4) * 3.2, .5, 3.5, build); if (oq) { occAdd(oq[0], oq[1], .45, OK_.bld, tag); mb.at(oq[0], hAt(oq[0], oq[1]), oq[1], r() * 6.28, OS); mb.cyl(0, 0, 0, .5, .16, 9, K_.mud2, .46); mb.dome(0, .16, 0, .42, 9, [.7, .52, .36], 1.1, 3); mb.box(0, .2, .4, .22, .2, .06, K_.dark); mb.box(.75, 0, .1, .5, .05, .34, K_.woodL); for (let k = 0; k < 3; k++) mb.cyl(.62 + k * .12, .05, .1, .1, .03, 7, [.86, .74, .5]); mb.at(0, 0, 0); }
+      if (t !== 's' && t !== 'd') { const tq = siteNear(v.x + Math.cos(vi + 4.5) * 2.2, v.y + Math.sin(vi + 4.5) * 2.2, .9, 3.5, build); if (tq) late.push(() => { put('broad', tq[0], tq[1], 1.3, 1); mb.at(tq[0], hAt(tq[0], tq[1]), tq[1], vi, OS); mb.box(1.2, 0, 0, 1.3, .22, .9, K_.woodL); mb.box(1.2, .22, 0, 1.2, .03, .8, [K_.cloth1, K_.cloth2, K_.green][vi % 3]); mb.at(0, 0, 0); }); }
+      if (riverD(v.x, v.y) < 16) { let mq = null; for (let k = 0; k < 40 && !mq; k++) { const a = k * .7 + vi, d = 3 + k * .35, x = v.x + Math.cos(a) * d, z = v.y + Math.sin(a) * d, rd = riverD(x, z); if (rd > 1.5 && rd < 2.3 && roadD(x, z) > 2.5 && hAt(x, z) > .5 && slopeAt(x, z, 1) < .5 && !occHit(x, z, 1, OK_.bld | OK_.yard | OK_.wall)) { let bx = 0, bz = 0, best = rd; for (let q = 0; q < 16; q++) { const rx = Math.cos(q * .3927), rz = Math.sin(q * .3927), d2 = riverD(x + rx * .8, z + rz * .8); if (d2 < best) { best = d2; bx = rx; bz = rz; } } if (best < rd) mq = [x, z, Math.atan2(bx, bz)]; } }
+        if (mq) { occAdd(mq[0], mq[1], .95, OK_.bld, tag); mb.at(mq[0], hAt(mq[0], mq[1]), mq[1], mq[2], OS); mb.box(0, 0, 0, 1.9, 1.3, 1.6, K_.stone, K_.stoneD); mb.gable(0, 1.3, 0, 2.1, 1.8, .7, K_.thatch, K_.stone); mb.box(-.5, 0, -.815, .44, .9, .05, K_.wood); mb.box(0, .75, .95, .12, .12, .5, K_.wood);
+          for (let k = 0; k < 8; k++) { const a = k * .7854, a2 = a + .7854; mb.bar([0, .81, 1.2], [Math.cos(a) * .8, .81 + Math.sin(a) * .8, 1.2], .06, K_.wood); mb.bar([Math.cos(a) * .8, .81 + Math.sin(a) * .8, 1.2], [Math.cos(a2) * .8, .81 + Math.sin(a2) * .8, 1.2], .07, K_.woodL); mb.box(Math.cos(a) * .8, .76 + Math.sin(a) * .8, 1.2, .1, .1, .34, K_.wood); } mb.at(0, 0, 0); } }
+    }
     v.ext = ext; if (t !== 's' && t !== 'd') late.push(() => { for (let i = 0; i < 3; i++) { const a = r() * 6.28; put(r() < .6 ? 'poplar' : 'broad', v.x + Math.cos(a) * (ext + .6 + r() * 1.5), v.y + Math.sin(a) * (ext + .6 + r() * 1.5), .7 + r() * .3); } });
   });
   for (const P of W.P) {
@@ -4043,38 +4057,38 @@ function campGeo(cul) { // tents, a fire and stacked muskets: shown while an arm
   for (let i = 0; i < 3; i++) { const a = i * 2.09 + .4; mb.tube([-7 + Math.cos(a) * 1.3, 0, 3 + Math.sin(a) * 1.3], [-7, 5.6, 3], .11, .07, 4, K_.wood); } mb.cyl(11.5, 0, 6.5, .7, 1.1, 8, K_.wood, .7); mb.box(13, 0, 5, 1.6, 1, 1.1, K_.woodL, K_.wood);
   return AR.geo[key] = mb.geo();
 }
-function armyGroup(id, a) {
-  let g = AR.g[id]; const f = a.f, L = armyLayout(a), key = f + L.key + GFX.q;
+function armyGroup(id, a, lv) {
+  let g = AR.g[id]; const f = a.f, L = armyLayout(a, lv), key = f + L.key + GFX.q, lo = L.lv >= 2;
   if (g && g.userData.key === key) return g;
-  if (g) AR.scene.remove(g);
+  if (g) { (AR.g0 || (AR.g0 = {}))[id] = g.userData; AR.scene.remove(g); }
   g = AR.g[id] = new THREE.Group(); const seed = (id.charCodeAt(1) + id.length * 7) % 4, rigs = [], ranks = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3();
   const blob = (x, z, rx, rz, rank) => { const sh = blobShadow(rx, rz); if (sh) { sh.position.x = x; sh.position.z = z; g.add(sh); if (rank) ranks.push(sh); } };
   const one = (role, v, x, z, sc, rank) => { const m = rigMesh(armyFig(f, role, v)); m.position.set(x, 0, z); m.scale.setScalar(sc); g.add(m); rigs.push(m); if (rank) ranks.push(m); const mt = role.includes('gen') || role.includes('cav'); blob(x, z, mt ? 2.6 * sc : 2 * sc, mt ? 5 * sc : 2 * sc, rank); return m; };
-  const many = (role, v, spots, sc) => { if (!spots.length) return; const geo = armyFig(f, role, v), m = new THREE.InstancedMesh(geo, GFX.fmat, spots.length); spots.forEach((p, i) => { const k = sc * (.94 + ((i * 7 + seed * 3) % 10) / 80); Q.setFromAxisAngle(_UPV, ((i * 13) % 7 - 3) * .02); S.set(k, k, k); Pp.set(p[0], 0, p[1]); M4.compose(Pp, Q, S); m.setMatrixAt(i, M4); }); m.instanceMatrix.needsUpdate = true; m.castShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 14; rigHooks(m); m.userData.sc = sc; g.add(m); rigs.push(m); ranks.push(m); };
+  const many = (role, v, spots, sc) => { if (!spots.length) return; const geo = armyFig(f, role, v, lo), m = new THREE.InstancedMesh(geo, GFX.fmat, spots.length); spots.forEach((p, i) => { const k = sc * (.94 + ((i * 7 + seed * 3) % 10) / 80); Q.setFromAxisAngle(_UPV, ((i * 13) % 7 - 3) * .02); S.set(k, k, k); Pp.set(p[0], 0, p[1]); M4.compose(Pp, Q, S); m.setMatrixAt(i, M4); }); m.instanceMatrix.needsUpdate = true; m.castShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 14; rigHooks(m); m.userData.sc = sc; g.add(m); rigs.push(m); ranks.push(m); };
   const mounted = L.bear === 'bear_cav'; one(L.lead, seed, 0, 2.5, 1, 0); one(L.bear, seed, -5.2, -.6, .95, 0); // the standard is carried a pace behind and to the side, and flies clear above the leader's head
   const px = -5.2 + 1.5 * .95, pz = -.6 + 1.05 * .95, poleH = mounted ? 27 : 25, pole = new THREE.Mesh(AR.poleGeo, AR.poleMat); pole.position.set(px, mounted ? 3 : 0, pz); pole.scale.y = poleH - (mounted ? 3 : 0); pole.castShadow = true; g.add(pole);
   // ranks: foot in files four abreast, horse on the wings, the gun at the tail
-  const iA = [], iB = [], iC = [], cA = [], cB = []; for (let i = 0; i < L.ni; i++) { const row = (i / 4) | 0, c = i % 4, x = (c - 1.5) * 3.3 + (row % 2 ? .5 : 0), z = -3.6 - row * 4; [iA, iB, iC][(i * 2 + row) % 3].push([x, z]); }
-  const back = -3.6 - Math.ceil(L.ni / 4) * 4; for (let i = 0; i < L.nc; i++) { const side = i % 2 ? 1 : -1, r = (i / 2) | 0; (i % 2 ? cA : cB).push(L.ni ? [side * (9.5 + r * 1.5), -2 - r * 6.5] : [side * (3 + r * 3.6) * (r ? 1 : 1), -5 - r * 6]); }
+  const iA = [], iB = [], iC = [], cA = [], cB = []; for (let i = 0; i < L.ni; i++) { const row = (i / L.cols) | 0, c = i % L.cols, inRow = Math.min(L.cols, L.ni - row * L.cols), x = (c - (inRow - 1) / 2) * 3.3 + (row % 2 ? .5 : 0), z = -3.6 - row * 4; [iA, iB, iC][(i * 2 + row) % 3].push([x, z]); }
+  const back = -3.6 - L.rows * 4; for (let i = 0; i < L.nc; i++) { const side = i % 2 ? 1 : -1, r = (i / 2) | 0, col = r % L.wing, rk = (r / L.wing) | 0; (i % 2 ? cA : cB).push(L.ni ? [side * (L.half + 4.5 + col * 3.8 + (L.lv ? 0 : rk * 1.5)), -2 - rk * 6.5] : [side * (3 + col * 3.8 + (L.lv ? 0 : rk * 3.6)), -5 - rk * 6]); }
   many('inf', 0, iA, .84); many('inf', 1, iB, .84); many('inf', 2, iC, .84); many('cav', 0, cA, .86); many('cav', 1, cB, .86);
-  if (L.ng) { const m = one('gun', 0, L.ni ? 0 : 5, back - 3, .9, 1); }
-  if (L.ni) blob(0, -3.6 - Math.ceil(L.ni / 4) * 2 + 2, 8, Math.ceil(L.ni / 4) * 2.4 + 1.5, 1); for (const p of cA.concat(cB)) blob(p[0], p[1], 2.3, 4.4, 1);
+  for (let j = 0; j < L.ng; j++) one('gun', 0, (L.ni ? 0 : 5) + (j - (L.ng - 1) / 2) * 7.5, back - 3, .9, 1);
+  if (L.ni) blob(0, -3.6 - L.rows * 2 + 2, L.half + 6, L.rows * 2.4 + 1.5, 1); for (const p of cA.concat(cB)) blob(p[0], p[1], 2.3, 4.4, 1);
   const pivot = new THREE.Group(); pivot.position.set(px, poleH - 4, pz); const flag = new THREE.Mesh(AR.flagGeo, flagMatOf(f)); flag.castShadow = true; pivot.add(flag); pivot.add(new THREE.Mesh(AR.fringeGeo, AR.fringeMat));
   const fin = new THREE.Mesh(AR.finGeo, a.gen ? AR.fringeMat : AR.barMat); fin.position.set(0, 4, 0); pivot.add(fin);
   const bar = new THREE.Mesh(AR.barGeo, AR.barMat); bar.position.set(-1, -3.6, 0); pivot.add(bar); g.add(pivot);
   const ring = new THREE.Mesh(AR.ringGeo, AR.ringMat); ring.position.y = .4; ring.visible = false; g.add(ring);
   const camp = new THREE.Mesh(campGeo(FACTIONS[f][3]), GFX.pmat); camp.castShadow = true; camp.visible = false; g.add(camp);
-  g.userData = { key, pivot, ring, bar, camp, rigs, ranks, ph: seed * 1.7, mv: 0, cav: mounted }; AR.scene.add(g); return g;
+  g.userData = { key, pivot, ring, bar, camp, rigs, ranks, ph: seed * 1.7, mv: 0, cav: mounted, hw: L.hw }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; } } AR.scene.add(g); return g;
 }
 const _UPV = new THREE.Vector3(0, 1, 0);
 const AR_PACE = .8; // on the march the men go at a run, the horses at a canter
 // the speed at which a column covers the map: as fast as its men can run at the size they are drawn
 function armyPace() { return clamp(4 * 5.15 * .96 * Math.sin(RIG_SW(AR_PACE)) * (AR.k || .5) * .8 * 2.7, 6, 40); }
 function updateArmies(now) {
-  if (!G) return; const seen = {}, k = clamp(V.dist / 190, .15, 3.2), stack = {}, yaw = V.yaw; AR.pos = {}; AR.k = k;
+  if (!G) return; const seen = {}, k = clamp(V.dist / 190, .18, 3.2), stack = {}, yaw = V.yaw, lvNow = k < .24 ? 3 : k < .38 ? 2 : k < .62 ? 1 : 0; if (AR.lv == null || Math.abs(k - (AR.lvK || 0)) > .03 || lvNow < AR.lv) { if (lvNow !== AR.lv) AR.lvK = k; AR.lv = lvNow; } const lv = AR.lv; AR.pos = {}; AR.k = k;
   const place = (id, a, x, y, hd, moving) => {
     let cav = 0, art = 0; const n = a.units.length; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; }
-    const g = armyGroup(id, a), gy = gAt(x, y), U = g.userData;
+    const g = armyGroup(id, a, lv), gy = gAt(x, y), U = g.userData;
     g.position.set(x, gy, y); g.scale.setScalar(k * .8);
     const th = hd != null ? hd : yaw + .5; g.rotation.y = th; U.pivot.rotation.y = yaw - th + (GFX.anim ? Math.sin(now / 480 + x) * .18 : 0);
     const dt = Math.min(.1, Math.max(0, (now - (U.t || now)) / 1000)); U.t = now; U.mv += ((moving ? 1 : 0) - U.mv) * Math.min(1, dt * 6); if (U.lx != null) { const ds = Math.hypot(x - U.lx, y - U.lz); if (ds < 12) U.dist = (U.dist || 0) + ds / (k * .8); } U.lx = x; U.lz = y; // the column's legs keep time with the ground it covers
@@ -4090,9 +4104,9 @@ function updateArmies(now) {
     const a = G.armies[id], an = anims[id]; let x = a.x, y = a.y, hd = null, mv = false;
     if (an) { const p = animPos(an, now); x = p[0]; y = p[1]; hd = p[3]; mv = true; if (p[2]) delete anims[id]; }
     else if (a.city != null) { // drawn up outside the walls, on dry and fairly level ground
-      const R = (CT.R[a.city] || 4) + 3 + 8 * k, i = stack[a.city] = (stack[a.city] || 0) + 1, a0 = .95 + (i - 1) * .8 * (i % 2 ? 1 : -1); let best = a0, bs = -1e9;
-      const ck = AR.spot[a.city + '|' + i + '|' + Math.round(k * 4)]; if (ck != null) best = ck; else { for (let t = 0; t < 8; t++) { const an = a0 + (t % 2 ? -1 : 1) * Math.ceil(t / 2) * .7, px = W.P[a.city].x + Math.sin(an) * R, py = W.P[a.city].y + Math.cos(an) * R, h0 = hAt(px, py), h1 = hAt(px - Math.sin(an + .5) * 6 * k, py - Math.cos(an + .5) * 6 * k), sc = (h0 > .8 ? 0 : -100) + (h1 > .8 ? 0 : -60) - Math.abs(h0 - h1) * 4 - t * 1.5 - (occHit(px, py, 2.6, OK_.bld | OK_.wall | OK_.yard) ? 200 : 0) - (onMarket(W.P[a.city], px, py) ? 300 : 0) - (riverD(px, py) < 1.5 ? 60 : 0); if (sc > bs) { bs = sc; best = an; } } AR.spot[a.city + '|' + i + '|' + Math.round(k * 4)] = best; }
-      x = W.P[a.city].x + Math.sin(best) * R; y = W.P[a.city].y + Math.cos(best) * R; }
+      const hwW = (armyLayout(a, lv).hw + 4) * k * .8, R = (CT.R[a.city] || 4) + 3 + Math.max(8 * k, hwW * .55 + 2.5), i = stack[a.city] = (stack[a.city] || 0) + 1, R0 = (CT.R[a.city] || 4) + 8, a0 = .95 + (i - 1) * .8 * (i % 2 ? 1 : -1); let best = a0, bs = -1e9;
+      const ck = AR.spot[a.city + '|' + i]; if (ck != null) best = ck; else { for (let t = 0; t < 8; t++) { const an = a0 + (t % 2 ? -1 : 1) * Math.ceil(t / 2) * .7, px = W.P[a.city].x + Math.sin(an) * R0, py = W.P[a.city].y + Math.cos(an) * R0, h0 = hAt(px, py), h1 = hAt(px - Math.sin(an + .5) * 5, py - Math.cos(an + .5) * 5), sc = (h0 > .8 ? 0 : -100) + (h1 > .8 ? 0 : -60) - Math.abs(h0 - h1) * 4 - t * 1.5 - (occHit(px, py, 2.6, OK_.bld | OK_.wall | OK_.yard) ? 200 : 0) - (onMarket(W.P[a.city], px, py) ? 300 : 0) - (riverD(px, py) < 1.5 ? 60 : 0); if (sc > bs) { bs = sc; best = an; } } AR.spot[a.city + '|' + i] = best; }
+      x = W.P[a.city].x + Math.sin(best) * R; y = W.P[a.city].y + Math.cos(best) * R; if (lv > 0) hd = best; }
     else { const key = 'f' + Math.round(x) + '|' + Math.round(y); let sp = AR.spot[key]; if (sp === undefined) { const mk = OK_.bld | OK_.wall | OK_.yard; sp = AR.spot[key] = occHit(x, y, 2.4, mk) ? siteNear(x, y, 2.4, 10, { mask: mk, river: .2, dry: .6 }) : null; } if (sp) { x = sp[0]; y = sp[1]; } } // an army halts beside a village, not on its roofs
     place(id, a, x, y, hd, mv);
   }
@@ -4610,10 +4624,10 @@ function dressOf(cul, col, gen, v) {
 }
 const HORSE_COATS = [[.36, .24, .15], [.2, .15, .12], [.5, .33, .18], [.3, .2, .14], [.62, .58, .52], [.44, .26, .14]];
 // one figure of an army, cached: role = lead_gen | lead_cav | lead_inf | bear | bear_cav | inf | cav | gun
-function armyFig(f, role, v) {
-  const key = 'fig|' + f + '|' + role + '|' + v; if (AR.geo[key]) return AR.geo[key];
+function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole formation is drawn
+  const key = 'fig|' + f + '|' + role + '|' + v + (lo ? '|lo' : ''); if (AR.geo[key]) return AR.geo[key];
   const mb = new MB(), col = hex(FACTIONS[f][1]).map(x => x / 255), cul = FACTIONS[f][3], seed = (f.charCodeAt(0) * 31 + f.charCodeAt(1) * 7 + v * 13 + role.length * 5) | 0;
-  const lead = role.startsWith('lead') || role.startsWith('bear'); RG.q = lead ? 1 : .62; figSet(seed, role === 'lead_gen' ? { girth: 1.06, beard: 2, old: 0 } : null);
+  const lead = role.startsWith('lead') || role.startsWith('bear'); RG.q = lead ? 1 : lo ? .45 : .62; figSet(seed, role === 'lead_gen' ? { girth: 1.06, beard: 2, old: 0 } : null);
   const D = dressOf(cul, col, role === 'lead_gen' ? 1 : 0, v), horse = (rich) => rigHorse(mb, { hc: rich ? [.9, .88, .84] : HORSE_COATS[(seed + v) % HORSE_COATS.length], mane: rich ? [.8, .78, .74] : null, tack: rich ? 2 : 1, gen: rich, cloth: rich ? [.7, .16, .14] : col, trim: rich ? RCOL.brass : shade(col, .6), sock: (seed + v) % 3 === 0, blaze: (seed + v) % 2 === 0 });
   if (role === 'lead_gen') { const h = horse(1); rigMan(mb, Object.assign(D, { pose: 'ride', arm: 'sabre', seat: h.seat, cloak: cul === 'ru' ? null : shade(col, .55), burka: cul === 'dg' || cul === 'nc' })); }
   else if (role === 'lead_cav') { const h = horse(0); rigMan(mb, Object.assign(D, { pose: 'ride', arm: 'sabre', seat: h.seat })); }
@@ -4630,11 +4644,13 @@ function armyFig(f, role, v) {
   RG.q = 1; const g = mb.geo(); g.userData.tris = mb.p.length / 9; return AR.geo[key] = g;
 }
 // where everybody stands: leader in front, the standard at his side, ranks behind
-function armyLayout(a) {
+// how many figures stand for an army: a handful seen from afar, a whole formation seen from near (lv 0..3)
+function armyLayout(a, lv) { lv = lv || 0;
   let inf = 0, cav = 0, art = 0; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; else inf++; }
   const n = a.units.length, mounted = cav * 2 > n, light = GFX.q === 0, cap = light ? .5 : 1;
-  const ni = Math.min(light ? 6 : 12, Math.round(Math.max(inf ? 2 : 0, inf * .8) * cap)), nc = Math.min(light ? 3 : 6, Math.round(Math.max(cav ? 1 : 0, cav * .6) * cap)), ng = art ? 1 : 0;
-  return { lead: a.gen ? 'lead_gen' : mounted ? 'lead_cav' : 'lead_inf', bear: mounted ? 'bear_cav' : 'bear', ni, nc, ng, key: (a.gen ? 'g' : mounted ? 'c' : 'i') + ni + '.' + nc + '.' + ng };
+  const ni = Math.min((light ? [6, 12, 24, 40] : [12, 30, 72, 140])[lv], Math.round(Math.max(inf ? 2 : 0, inf * [.8, 2.2, 5, 9][lv]) * cap)), nc = Math.min((light ? [3, 6, 10, 16] : [6, 14, 30, 48])[lv], Math.round(Math.max(cav ? 1 : 0, cav * [.6, 1.5, 3, 5][lv]) * cap)), ng = art ? Math.min(art, [1, 1, 2, 4][lv]) : 0;
+  const cols = lv === 0 ? 4 : clamp(Math.ceil(Math.sqrt(ni * 2.2)), 4, 18), wing = lv === 0 ? 1 : lv === 1 ? 2 : 3, half = ni ? (Math.min(cols, ni) - 1) / 2 * 3.3 + 2 : 0, hw = half + (nc ? 4.5 + (wing - 1) * 3.8 + 2 : 2), rows = Math.ceil(ni / cols);
+  return { lead: a.gen ? 'lead_gen' : mounted ? 'lead_cav' : 'lead_inf', bear: mounted ? 'bear_cav' : 'bear', ni, nc, ng, cols, wing, half, hw, rows, lv, key: (a.gen ? 'g' : mounted ? 'c' : 'i') + ni + '.' + nc + '.' + ng + '.' + lv };
 }
 
 // ===================== WOMEN, CAMELS, SMALL BEASTS, AND THE PEOPLE OF THE ROADS =====================
@@ -4800,6 +4816,28 @@ function minaret(mb, x, y, z, h, col, cap, r) {
   if (pencil) { mb.cone(x, y + h + 1.29, z, r * .78, 2.6, 10, K_.lead); mb.cone(x, y + h + 3.8, z, .05, .5, 4, K_.gold); }
   else { mb.ogee(x, y + h + 1.29, z, r * .72, r * 1.7, K_.teal, 8); }
 }
+// what stands in the middle of a village: not one mosque repeated across the land, but what such places had — a low
+// flat-roofed mosque with a wooden porch, a small domed one, a tomb tower over a holy man's grave, a chapel
+function villShrine(mb, P, st, r) {
+  const q = r(), ch = P.rel === 'ch' || P.rel === 'ar'; if (P.rel === 'bu') return;
+  if (ch) { if (q < .5) { church(mb, 0, 0, 0, 1, P.rel, st); return; }
+    const c = st === 'rus' ? K_.white : K_.stone; mb.box(0, 0, 0, 2.4, 2.1, 3.6, c, shade(c, .85)); mb.gable(0, 2.1, 0, 2.7, 3.9, 1.1, st === 'rus' ? K_.green : K_.tile, c); mb.box(0, 0, 1.83, .6, 1.2, .05, K_.wood); mb.box(0, 1.45, 1.83, .3, .4, .05, K_.dark); for (const sd of [-1, 1]) mb.box(sd * 1.22, .9, 0, .05, .6, .3, K_.dark);
+    mb.box(0, 3.1, 1.5, .9, 1.0, .35, c); mb.box(0, 3.3, 1.5, .4, .5, .4, K_.dark); mb.gable(0, 4.1, 1.5, 1.1, .55, .4, K_.tile, c); cross(mb, 0, 4.5, 1.5); return; }
+  if (q < .45) { // the flat-roofed mosque: thick mud walls, a porch on wooden posts, a wooden stand on the roof for the call to prayer
+    const c = st === 'aul' ? K_.stone : [K_.mud, K_.mud3, K_.white][(r() * 3) | 0], c2 = shade(c, .85);
+    mb.box(0, 0, 0, 3.6, 2.0, 3.0, c, c2); mb.box(0, 2.0, 0, 3.8, .1, 3.2, shade(c, .78)); mb.box(0, 2.1, -1.45, 3.7, .16, .1, c2); for (const sd of [-1, 1]) mb.box(sd * 1.75, 2.1, 0, .1, .16, 2.9, c2);
+    mb.box(0, 0, 2.05, 3.5, .14, 1.1, K_.mud2); for (let i = -2; i <= 2; i++) { mb.box(i * .8, .14, 2.45, .1, 1.5, .1, K_.wood); mb.box(i * .8, 1.56, 2.45, .24, .07, .16, K_.woodL); } mb.box(0, 1.63, 2.05, 3.7, .08, 1.2, K_.woodL);
+    mb.box(0, 0, 1.515, .6, 1.25, .05, K_.woodL); mb.box(0, 0, 1.53, .44, 1.12, .05, K_.wood); for (const sd of [-1, 1]) { mb.box(sd * 1.1, .7, 1.515, .36, .6, .05, K_.woodL); mb.box(sd * 1.1, .74, 1.53, .26, .5, .05, [.12, .3, .34]); }
+    if (st === 'aul') { mb.box(1.3, 0, -1.0, 1.0, 3.6, 1.0, K_.stoneD, K_.stone); mb.box(1.3, 3.6, -1.0, 1.2, .1, 1.2, K_.stone); for (const dx of [-.45, .45]) for (const dz of [-.45, .45]) mb.box(1.3 + dx, 3.7, -1.0 + dz, .1, .6, .1, K_.wood); mb.pyr(1.3, 4.3, -1.0, 1.3, 1.3, .5, K_.wood); }
+    else { for (const dx of [-.3, .3]) for (const dz of [-.3, .3]) mb.box(1.1 + dx, 2.1, -.7 + dz, .07, .9, .07, K_.wood); mb.box(1.1, 2.55, -.7, .8, .05, .8, K_.woodL); mb.pyr(1.1, 3.0, -.7, .95, .95, .45, K_.wood); mb.cone(1.1, 3.45, -.7, .05, .3, 4, K_.gold); }
+    return; }
+  if (q < .72) { // a tomb tower: eight sides of brick or stone under a tall pointed roof
+    const c = st === 'aul' || st === 'geo' ? K_.stone : r() < .5 ? K_.brick : K_.mud3, c2 = shade(c, .84);
+    mb.cyl(0, 0, 0, 1.75, .3, 8, shade(K_.stone, .95), 1.6); mb.cyl(0, .3, 0, 1.35, 2.5, 8, c, 1.3); mb.cyl(0, 2.8, 0, 1.42, .14, 8, c2, 1.42); mb.cone(0, 2.94, 0, 1.4, 2.1, 8, st === 'pers' ? [.16, .5, .56] : c2); mb.cone(0, 5.0, 0, .05, .3, 4, K_.gold);
+    for (let i = 0; i < 8; i++) { const a = i * .7854 + .3927, cx = Math.cos(a), sz = Math.sin(a); if (i === 1) { mb.box(cx * 1.26, .3, sz * 1.26, .5, 1.2, .5, K_.dark); } else mb.box(cx * 1.24, 1.0, sz * 1.24, .16, .9, .16, shade(c, .66)); }
+    mb.box(1.9, 0, 1.2, .5, .55, .14, K_.stoneD); mb.box(-1.7, 0, 1.6, .45, .45, .14, K_.stone); return; }
+  mosque(mb, 0, 0, 0, 1, st);
+}
 function mosque(mb, x, y, z, lvl, st) {
   const ott = st === 'ott', wall = ott ? K_.stone : lvl >= 3 ? K_.brick : K_.mud3, w2 = shade(wall, .88), dome = ott ? K_.lead : lvl >= 2 ? K_.teal : K_.mud3, tile = [.16, .32, .62], s = 1 + (lvl - 1) * .28, W2 = 2.2 * s;
   mb.box(x, y, z, 4.4 * s, 2.7 * s, 4.4 * s, wall, w2); mb.box(x, y + 2.7 * s, z, 4.6 * s, .16, 4.6 * s, w2);
@@ -4913,7 +4951,7 @@ function lifeGeos() {
   return g;
 }
 // ---- how much room each creature takes: measured from its own model
-const LIFE_ZF = 1.25, LIFE_ZN = .36, LIFE_V = 2.3, LIFE_CAD = [1.2, 2.0, 2.7], LIFE_TURN = 3.0; // …; speed per unit of sp at normal size; fastest natural leg cycles a second at walk, trot and run; fastest turn (rad/s)
+const LIFE_ZF = 1.25, LIFE_ZN = .47, LIFE_V = 2.3, LIFE_CAD = [1.2, 2.0, 2.7], LIFE_TURN = 3.0; // …; speed per unit of sp at normal size; fastest natural leg cycles a second at walk, trot and run; fastest turn (rad/s)
 const lifePace = sp => sp > 3 ? 1 : sp > 1.6 ? .5 : 0;
 // the range of speeds at which this creature's legs move naturally (world units a second at normal size)
 function lifeVmax(K, sp, bs) { if (!K.rig) return 1e9; const pace = lifePace(sp), small = K.geo.userData.st && K.geo.userData.st.leg && K.geo.userData.st.leg < 3.2; return rigStride(K.geo, pace) * bs * LIFE_CAD[pace === 1 ? 2 : pace ? 1 : 0] * (small ? 1.9 : 1); } // people are drawn larger from afar and nearer their true size close by; everything in a scene changes together
@@ -5096,7 +5134,8 @@ function auditStatic() {
   return out;
 }
 // ---- the scene itself: broken geometry, things that are never culled
-function auditScene() { const out = []; GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
+// a map laid over the land must not be flipped (its north is its first row); and no mesh may have a broken bound
+function auditScene() { const out = []; for (const [nm, t] of [['ground colour', TR.uni.tGround.value], ['borders', TR.uni.tPol.value], ['reach', TR.uni.tReach.value], ['sea depth', TR.waterU.tD.value]]) if (t && t.flipY) out.push({ t: 'map-laid-mirrored', x: 0, y: 0, s: nm, v: 1 }); GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
 function auditAll() { return auditStatic().concat(auditScene(), auditArmies(), auditLife()); }
 // ---- T8: is every composite figure put together rightly? Read from the models themselves, by the bone each vertex hangs from.
 function auditRigGeo(name, g, bs) {
