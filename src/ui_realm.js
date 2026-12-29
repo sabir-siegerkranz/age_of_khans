@@ -17,7 +17,7 @@ A.realm = (tab, filt) => {
 A.rank = () => { const me = G.player, r = rankOf(me) + 1, n = rankNeeds(me); if (!n) return;
   modal(`<h2>The rank of ${rankNames(me)[r][0]}</h2><p>A new rank is not given, it is taken. ${ruler(me) ? esc(ruler(me).n) : 'The ruler'} would be called <b>${rankNames(me)[r][1]}</b>, and the realm the <b>${esc(rankedName(me, r))}</b>.</p><table class="led">${n.map(x => `<tr><td>${x[3] ? '<b class="good">✓</b>' : '<b class="bad">✗</b>'} ${x[0]}</td><td>${x[1]}${x[2] !== '' ? ' of ' + x[2] : ''}</td></tr>`).join('')}</table>
   <p><b>It gives:</b> the divan can govern ${[0, 1, 4][r]} more province${r === 1 ? '' : 's'}, ${r} more place${r > 1 ? 's' : ''} at court, prestige +${[0, 10, 25][r]}${r === 2 ? ', and the right to appoint beylerbeys' : ''}.</p><p class="dim"><b>It costs:</b> neighbours grow wary${r === 2 ? ', other shahs see a rival' : ''}, vassals expect gifts. If the realm shrinks below ${RANK_MIN[r]} provinces for three years, the rank is lost with a blow to prestige.</p>`,
-    [['Hold the coronation (' + RANK_GOLD[r] + ' gold)', canRaise(me) ? () => { raiseRank(me); mapDirty = true; } : () => { toast('Not everything is ready for it yet.'); A.realm(); }], ['Back', () => A.realm()]], { cls: 'firman' }); };
+    (canRaise(me) ? [['Hold the coronation (' + RANK_GOLD[r] + ' gold)', () => { raiseRank(me); mapDirty = true; }]] : []).concat([['Back', () => A.realm()]]), { cls: 'firman' }); };
 
 // ---------- finances ----------
 function ledger() {
