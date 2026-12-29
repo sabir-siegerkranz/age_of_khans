@@ -29,7 +29,7 @@ function campGeo(cul) { // where an army rests: every people pitches its own way
   return AR.geo[key] = mb.geo();
 }
 function armyGroup(id, a, lv) {
-  let g = AR.g[id]; const f = a.f, L = armyLayout(a, lv), key = f + L.key + GFX.q, lo = L.lv >= 2;
+  let g = AR.g[id]; const f = a.f, L = armyLayout(a, lv), key = f + L.key + GFX.q + figWhen(f), lo = L.lv >= 2;
   if (g && g.userData.key === key) return g;
   if (g) { (AR.g0 || (AR.g0 = {}))[id] = g.userData; AR.scene.remove(g); }
   g = AR.g[id] = new THREE.Group(); const seed = (id.charCodeAt(1) + id.length * 7) % 4, rigs = [], ranks = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3();

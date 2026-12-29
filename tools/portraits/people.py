@@ -23,7 +23,7 @@ IDPOOL = ['hump', 'nlong', 'nshort', 'ndown', 'nup', 'nwide', 'nnarrow', 'nvol',
           'chtri', 'chh', 'esc', 'esc-', 'eup', 'edown', 'eh2', 'eh2-', 'ein', 'eout', 'bfwd', 'bdown', 'bangd', 'bangu', 'mw', 'mw-', 'lipu', 'lipl', 'lipl-', 'fhh', 'fhh-', 'earw', 'prog']
 ASYM = ['asym-brown-1-l', 'asym-brown-2-r', 'asym-cheek-1-l', 'asym-cheek-2-r', 'asym-eye-1-l', 'asym-eye-3-r', 'asym-eye-5-l', 'asym-eye-7-r', 'asym-jaw-1-l', 'asym-jaw-2-r', 'asym-jaw-3-l', 'asym-mouth-1-l', 'asym-mouth-2-r', 'asym-nose-1-l', 'asym-nose-2-r', 'asym-nose-3-l', 'asym-nose-4-r']
 
-BLACK, DBROWN, BROWN, LBROWN, RED, FAIR = '0e0b0a', '1c130e', '3a2616', '6b4526', '70381c', '9a7444'
+BLACK, DBROWN, BROWN, LBROWN, RED, FAIR = '0e0b0a', '1c130e', '3a2616', '6b4526', '4c2616', '9a7444'
 CAU = {'caucasian': 1}
 # name, ethnic mix, morphs, skins, eyes, hair colours, beard density
 FACES = {

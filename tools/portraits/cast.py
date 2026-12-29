@@ -113,6 +113,8 @@ HEIRS = [
     ('r_afs_2', 'afs', 'Shahrokh Mirza', 'ir', 1, 18, 'tired', 'ruler', 'r_afs', dict(weight=.3, vary=.3, hat=kulah('a01e22', '8a1e22', h=1., t=4, sq=.5, jiqqa=dict(z=.7, gem='1d5a3a')), hair=dict(len=0, side=0, mo=0, stubble=.05, c=BLACK, head='short'), dress=dict(coat='8a1e22', robe='d8cdb5', trim='d8b050', brocade=('5c0a16', 'cd963c', 'f0d796')))),
 ]
 
+# hand corrections after the review of the sheets (two neighbours must not look alike)
+POOL_FIX = {'p_ir_11': dict(hat=dict(c='7a2b2e', top='161210')), 'p_ir_13': dict(hat=dict(c='b89a5a', top='5a1a1e'))}
 POOL_N = {'az': 26, 'ir': 13, 'ge': 14, 'dg': 14, 'nc': 12, 'st': 10, 'ku': 8, 'ru': 9, 'ot': 7}
 ROLES = ['general', 'courtier', 'heir', 'scribe', 'mullah', 'merchant', 'agent', 'poet', 'chief', 'general', 'courtier', 'heir', 'chief']
 AGES = [35, 50, 20, 70, 50, 35, 70, 20]
@@ -148,7 +150,7 @@ def everyone():
             if role == 'heir': years = [20, 20, 35][i % 3]
             if role in ('mullah', 'chief') and years == 20: years = 50
             if people == 'st' and role in ('scribe', 'poet', 'merchant'): role = ['chief', 'general', 'agent'][i % 3]
-            pid = 'p_%s_%02d' % (people, i + 1); C = spec(pid, people, face, years, role, expr, turn=1 if i % 2 else -1, idn=6, idw=(.35, .8), scar=True if (role in ('general', 'chief') and r.random() < .3) else None)
+            pid = 'p_%s_%02d' % (people, i + 1); C = spec(pid, people, face, years, role, expr, turn=1 if i % 2 else -1, idn=6, idw=(.35, .8), **POOL_FIX.get('p_%s_%02d' % (people, i + 1), {}), scar=True if (role in ('general', 'chief') and r.random() < .3) else None)
             if C.get('scar') is None: C.pop('scar', None)
             out[pid] = (C, dict(id=pid, people=people, face=face, age=years, role=role, expr=expr, ruler=None, name=None)); order.append(pid)
         if people == 'ge':   # boys of about twelve, after the Georgian pool

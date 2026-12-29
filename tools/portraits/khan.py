@@ -267,7 +267,7 @@ class Man:
             if H.get('wig'): hats.wig(self, lin(H.get('hc', H['c'])))
             hmat = hm if not H.get('hc') else self.hairmat('head', lin(H['hc']), .3, H.get('hgrey', grey))
             flow = no * .15 + np.array([0, .75, .28]) + side * 2.4
-            self.hairs('scalp', pt, (no * .04 + back) if hs in ('temples', 'short') else flow, rng.uniform(Ls[0], Ls[1], len(pt)) * (1 if hs in ('temples', 'short') or H.get('wig') else rng.beta(3, 1.4, len(pt)) * 1.15), 7 if hs in ('temples', 'short') else 14, .003, hmat,
+            self.hairs('scalp', pt, (no * .04 + back) if hs == 'temples' else (no * .7 + np.array([0, .3, -.35]) + side) if hs == 'short' else flow, rng.uniform(Ls[0], Ls[1], len(pt)) * (1 if hs in ('temples', 'short') or H.get('wig') else rng.beta(3, 1.4, len(pt)) * 1.15), 7 if hs in ('temples', 'short') else 14, .003, hmat,
                        curl=H.get('hcurl', .01) * np.ones(len(pt)), grav=.1 if hs in ('temples', 'short') else .3, jit=.06 if hs == 'temples' else .1, tip=.2, follow=keep_out if hs in ('mid', 'long') else None, freq=hfreq)
 
     # ---------------------------------------------------------------- skin shader

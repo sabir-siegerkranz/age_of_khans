@@ -9,7 +9,7 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   const clickSel = async (sel, nth) => { const p = await ev(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(sel)})].filter(e=>e.offsetParent!==null)[${nth || 0}];if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`); if (!p) return false; await click(p[0], p[1]); return true; };
   const clickText = async (tag, text) => { const p = await ev(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(tag)})].filter(e=>e.offsetParent!==null&&e.textContent.trim().startsWith(${JSON.stringify(text)}))[0];if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`); if (!p) return false; await click(p[0], p[1]); return true; };
   const out = [], log = (k, v) => { out.push(k + ': ' + v); console.log(k + ': ' + v); };
-  await ev('localStorage.clear();0'); await cdp('Page.reload'); await sleep(3500);
+  await ev('localStorage.clear();0'); await cdp('Page.reload'); await sleep(1500); for (let i = 0; i < 120 && !(await ev(`document.querySelectorAll('#menu img').length`) > 0); i++) await sleep(250); await sleep(500); // the menu itself is waited for: on a busy machine the world takes longer to build
   await ev(`window.__errs=[];window.addEventListener('error',e=>window.__errs.push(e.message+' @'+e.lineno));window.addEventListener('unhandledrejection',e=>window.__errs.push('rej '+e.reason));0`);
   await shot('01_menu');
   // --- menu: pick Şirvan by its banner, begin
