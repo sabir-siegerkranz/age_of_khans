@@ -6,28 +6,7 @@ from khan import *
 import post
 
 
-def macro(eth, age, weight=.5, muscle=.5):
-    """MakeHuman macro targets. eth: {'caucasian': .8, 'asian': .2}; age 0 (25 y) .. 1 (90 y); weight, muscle 0..1."""
-    P = {}
-    for e, w in eth.items():
-        P[f'macrodetails/{e}-male-young'] = w * (1 - age); P[f'macrodetails/{e}-male-old'] = w * age
-    def tri(v): return {'min': max(0, 1 - v * 2), 'average': 1 - abs(v - .5) * 2, 'max': max(0, v * 2 - 1)}
-    for an, aw in (('young', 1 - age), ('old', age)):
-        for mn, mw in tri(muscle).items():
-            for wn, ww in tri(weight).items():
-                if aw * mw * ww: P[f'macrodetails/universal-male-{an}-{mn}muscle-{wn}weight'] = aw * mw * ww
-    return P
-
-
-EXPR = {
-    'firm': {'X:eyebrows-left-down': .45, 'X:eyebrows-right-down': .45, 'X:mouth-compression': .35, 'mouth/mouth-angles-down': .3},
-    'sly': {'X:eyebrows-left-extern-up': .7, 'X:eye-right-slit': .25, 'X:eye-left-slit': .12, 'mouth/mouth-angles-up': .5, 'asym/asym-mouth-1-r': .6, 'X:mouth-compression': .2},
-    'merry': {'mouth/mouth-angles-up': .9, 'LR:cheek/cheek-trans-up': .5, 'mouth/mouth-dimples-in': .4, 'X:mouth-corner-puller': .22, 'X:eye-left-slit': .18, 'X:eye-right-slit': .18, 'X:mouth-compression': .25},
-    'tired': {'X:eye-left-closure': .14, 'X:eye-right-closure': .14, 'X:eyebrows-left-inner-up': .5, 'X:eyebrows-right-inner-up': .5, 'mouth/mouth-angles-down': .55, 'LR:eyes/eye-bag-incr': .5, 'X:mouth-compression': .15},
-    'proud': {'X:eyebrows-left-extern-up': .35, 'X:eyebrows-right-extern-up': .35, 'X:eye-left-closure': .07, 'X:eye-right-closure': .07, 'mouth/mouth-angles-down': .25, 'X:mouth-compression': .3},
-    'pious': {'X:eyebrows-left-inner-up': .6, 'X:eyebrows-right-inner-up': .6, 'X:eye-left-closure': .08, 'X:eye-right-closure': .08, 'X:mouth-compression': .2},
-    'fierce': {'X:eyebrows-left-down': .9, 'X:eyebrows-right-down': .9, 'X:nose-left-elevation': .35, 'X:nose-right-elevation': .35, 'X:mouth-compression': .5, 'mouth/mouth-angles-down': .4},
-}
+from people import macro, EXPR
 
 TRIO = {
     # old lean Daghestani nutsal

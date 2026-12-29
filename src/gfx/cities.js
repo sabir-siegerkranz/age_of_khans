@@ -120,7 +120,7 @@ function wallRing(st, R, fort) {
 }
 function cityGeometry(p) {
   const P = W.P[p], s = G.prov[p], st = styleOf(P), b = s.b, fort = b.fort || 0, tier = s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1, cap = s.o !== 'ind' && F(s.o).cap === p, r = srand(p + 11), mb = new MB();
-  const sights = (typeof SIGHTS !== 'undefined' && SIGHTS[P.key]) || [], hc = hAt(P.x, P.y), yAt = (x, z) => Math.max(0, (hAt(P.x + x * OS, P.y + z * OS) - hc) / OS), used = [];
+  const sights = sightsNow(P.key), hc = hAt(P.x, P.y), yAt = (x, z) => Math.max(0, (hAt(P.x + x * OS, P.y + z * OS) - hc) / OS), used = [];
   const wx = x => P.x + x * OS, wz = z => P.y + z * OS, dryAt = (x, z, rad) => hAt(wx(x), wz(z)) > .7 && riverD(wx(x), wz(z)) > rad * OS + .25;
   const free = (x, z, rad) => { for (const u of used) if (Math.hypot(u[0] - x, u[1] - z) < u[2] + rad) return false; return true; }, take = (x, z, rad) => used.push([x, z, rad]);
   const Rmax = townRoom(P); let top = 6, R = Math.min(Rmax, [0, 7, 9.5, 12, 14.5][tier] + (cap ? 1.5 : 0) + sights.length * 2.2);
@@ -182,7 +182,7 @@ function cityGeometry(p) {
   if (P.res === 'salt') for (let i = 0; i < 4; i++) { const a = 4 + i * .5, x = Math.cos(a) * (R + 6), z = Math.sin(a) * (R + 6); mb.cone(x, yAt(x, z), z, 1, 1, 6, K_.white); }
   CT.R[p] = R * OS; CT.H[p] = top * OS; return mb.geo();
 }
-function cityKey(p) { const s = G.prov[p], b = s.b; return (s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1) + '|' + (s.o !== 'ind' && F(s.o).cap === p ? 1 : 0) + '|' + Object.keys(b).sort().map(k => k + b[k]).join(','); }
+function cityKey(p) { const s = G.prov[p], b = s.b; return (s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1) + '|' + (s.o !== 'ind' && F(s.o).cap === p ? 1 : 0) + '|' + Object.keys(b).sort().map(k => k + b[k]).join(',') + '|' + sightsNow(W.P[p].key).length; }
 function initCities(scene) {
   CT.scene = scene; CT.flagGeo = new THREE.PlaneGeometry(5.6, 3.7, 6, 1); CT.flagGeo.translate(2.8, 0, 0);
   const pos = CT.flagGeo.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 1.1) * .32); CT.flagGeo.computeVertexNormals();
@@ -224,7 +224,7 @@ function refreshCities() {
   if (!GFX.on || !G) return;
   for (let p = 0; p < W.P.length; p++) {
     const P = W.P[p], s = G.prov[p], k = cityKey(p), hc = hAt(P.x, P.y);
-    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) g.dispose(); } const cg = cityGeometry(p), m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [cg, geoFar(cg, .3)]; m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); CT.scene.add(m); CT.mesh[p] = m; }
+    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) g.dispose(); } const cg = cityGeometry(p), m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [cg, geoFar(cg, .3), geoFar(cg, .07)]; m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); { const sh = new THREE.Mesh(m.userData.g[2], GFX.cast); sh.castShadow = true; sh.matrixAutoUpdate = false; m.add(sh); } CT.scene.add(m); CT.mesh[p] = m; } // the shadow is thrown by a copy without the small parts
     let fg = CT.flag[p];
     if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
     const cap = s.o !== 'ind' && F(s.o).cap === p, ph = CT.H[p] + (cap ? 3.6 : 2.3), sc = cap ? .78 : .55;
@@ -249,8 +249,8 @@ function citiesFar(far) {
   for (const k in CT.far) CT.far[k].visible = !!far; if (!far) return;
   for (const k in CT.farDirty) {
     const old = CT.far[k]; if (old) { CT.scene.remove(old); old.geometry.dispose(); delete CT.far[k]; } const p3 = [], n3 = [], c3 = [];
-    for (const p in CT.mesh) { const m = CT.mesh[p]; if (!m || cityRegion(p) !== +k) continue; const g = m.userData.g[1], P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, px = m.position.x, py = m.position.y, pz = m.position.z; for (let i = 0; i < P.length; i += 3) { p3.push(P[i] * OS + px, P[i + 1] * OS + py, P[i + 2] * OS + pz); n3.push(N[i], N[i + 1], N[i + 2]); c3.push(C[i], C[i + 1], C[i + 2]); } }
-    if (!p3.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n3, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c3, 3)); g.computeBoundingSphere();
+    for (const p in CT.mesh) { const m = CT.mesh[p]; if (!m || cityRegion(p) !== +k) continue; const g = m.userData.g[1], P = g.attributes.position.array, N = unpack3(g.attributes.normal), C = unpack3(g.attributes.color), px = m.position.x, py = m.position.y, pz = m.position.z; for (let i = 0; i < P.length; i += 3) { p3.push(P[i] * OS + px, P[i + 1] * OS + py, P[i + 2] * OS + pz); n3.push(N[i], N[i + 1], N[i + 2]); c3.push(C[i], C[i + 1], C[i + 2]); } }
+    if (!p3.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p3, 3)); g.setAttribute('normal', packN(n3)); g.setAttribute('color', packC(c3)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, GFX.pmat); m.receiveShadow = true; m.matrixAutoUpdate = false; CT.scene.add(m); CT.far[k] = m;
   }
   CT.farDirty = {};

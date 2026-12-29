@@ -128,7 +128,7 @@ DARKS = ['5b1f24', '7a2028', '1f3f3a', '243a4d', '38402a', '5a3820', '4a1a34', '
 RICH = ['8a6a30', '7a2028', '2f5a4a', '2a4a78', '8a4a50', '6a4a8a', 'b07a28', '94442a', '3c6a3a', 'd8cdb5', '5a7a8a']
 FURS = ['2a1c14', '3a2a1e', '5a3a22', '7a4a24', '1a1512', 'c9b594', '8a8078']
 BROC = [('96702c', '60201e', '1e4854'), ('5c0a16', 'cd963c', 'f0d796'), ('1e3a5a', 'c9a24a', 'e8d8a0'), ('2a4a34', 'c9a24a', '7a1c24'), ('6a2a4a', 'd8b050', '2a4a5a'), ('c8b890', '7a2028', '2a4a34')]
-TINTS = [(74, 58, 42), (52, 62, 52), (58, 66, 70), (84, 52, 36), (60, 62, 60), (70, 54, 40), (48, 56, 66), (78, 62, 44), (66, 46, 44), (56, 60, 48)]
+TINTS = [(74, 58, 42), (52, 62, 52), (58, 66, 70), (84, 52, 36), (60, 62, 60), (70, 54, 40), (48, 56, 66), (78, 62, 44), (66, 46, 44), (56, 60, 48), (40, 52, 58), (88, 70, 46), (62, 50, 62), (44, 60, 56), (92, 60, 50), (70, 72, 60)]
 
 
 def costume(people, role, r, years, ruler=False, accent=None):
@@ -141,7 +141,7 @@ def costume(people, role, r, years, ruler=False, accent=None):
         if r.random() < .6: D['brocade'] = ch(BROC)
         if r.random() < .7: D['fur'] = fur
     papaq = lambda lo=.8, hi=1.5: dict(k='papaq', h=u(lo, hi), c=ch(['17120f', '1a1512', '2a1c14', '3b2415', '17120f']), fl=u(.02, .16), taper=ch([0, 0, .12, .25]), z=u(.4, .48))
-    turban = lambda c=None, **k: dict(k='turban', c=c or ch(['e4dcc8', 'd8ccb2', 'cfc3a6']), top=ch(['6d1f1f', '2a4a34', '1c1917', '24364a']), t=int(r.integers(7, 11)), bulk=u(.85, 1.25), **k)
+    turban = lambda c=None, **k: dict(k='turban', c=c or ch(['e4dcc8', 'd8ccb2', 'cfc3a6']), top=ch(['6d1f1f', '2a4a34', '1c1917', '24364a']), **{'t': int(r.integers(7, 11)), 'bulk': u(.85, 1.25), **k})
     kulah = lambda: dict(k='kulah', c=ch(['7a2b2e', 'b89a5a', '2f4a45', 'd8ccb2', '4a2a5a', '8a5a2a']), top=ch(['161210', '5a1a1e', '1e2a3a']), t=int(r.integers(4, 7)), h=u(.75, 1.05), hh=u(.5, .75), bulk=u(.7, 1.1))
     skull = lambda: dict(k='skull', top=ch(['5a1a1e', '1e3a2a', '1c1917', '2a3a5a', '6a4a1e']), band=ch(['b98c3e', None, 'b98c3e']), h=u(.9, 1.1), z=.45)
     shaggy = lambda: dict(k='shaggy', c=ch(['c9c2b2', '2a221c', '4a3a2a', '8a8074', '1c1815']), h=u(.85, 1.15), z=u(.56, .66), shag=u(.8, 1.2), fl=u(0, .05))
@@ -149,7 +149,7 @@ def costume(people, role, r, years, ruler=False, accent=None):
     furcap = lambda h=.6: dict(k='furhat', c=ch(FURS[:5]), top=ch(['7a1c24', '1e3a5a', '2a4a34', '1c1917', '5a2a5a', 'b89a5a']), h=h * u(.85, 1.15), z=u(.44, .5))
     H = None
     if people in ('az', 'ir', 'ku', 'ot') and role == 'mullah':
-        H = turban(c=ch(['e8e2d4', 'e8e2d4', '2a5a3a', '1c1917']), top='e0d8c8'); D.update(k='kaftan', coat=ch(['2a2622', '3a3028', '26302c', '4a4034']), robe=ch(['d8cdb5', '8a8068', '5a5a50']), fur=None, brocade=None, trim=0, edge=0, v=.2)
+        H = {**turban(c=ch(['e8e2d4', 'e8e2d4', '2a5a3a', '1c1917'])), 'top': 'e0d8c8'}; D.update(k='kaftan', coat=ch(['2a2622', '3a3028', '26302c', '4a4034']), robe=ch(['d8cdb5', '8a8068', '5a5a50']), fur=None, brocade=None, trim=0, edge=0, v=.2)
     elif people == 'az':
         H = {'ruler': lambda: ch([papaq(1.1, 1.6), papaq(1.1, 1.6), kulah()]), 'heir': lambda: papaq(.9, 1.3), 'general': lambda: ch([papaq(.9, 1.4), helmet(), papaq(.9, 1.3)]), 'scribe': lambda: ch([skull(), kulah(), turban(bulk=.7)]),
              'merchant': lambda: ch([papaq(.6, .9), skull(), turban(bulk=.8)]), 'agent': lambda: papaq(.6, 1.), 'poet': lambda: ch([kulah(), skull(), papaq(.7, 1.)]), 'chief': lambda: ch([shaggy(), papaq(.8, 1.2)]), 'courtier': lambda: ch([kulah(), papaq(1., 1.4), turban()])}[role]()
@@ -192,7 +192,7 @@ def costume(people, role, r, years, ruler=False, accent=None):
         if role == 'mullah': D = dict(k='kaftan', coat='161412', robe='22201e', shirt='161412', trim=0, edge=0, v=.14, vz=6.0)
         if role in ('merchant', 'agent', 'scribe', 'poet'): D.update(coat=ch(['3a2a22', '2a2a30', '4a3a2a']), robe=ch(['5a4a3a', '8a7a5a']), buttons=None, sash=None, star=None)
     elif people == 'ot':
-        H = {'ruler': lambda: dict(k='kavuk', c='e8e2d4', top=ch(['7a1c24', 'e0d8c8']), t=6, h=u(.9, 1.1), bulk=1.3), 'general': lambda: ch([turban(bulk=1.3), dict(k='kavuk', c='e8e2d4', top='7a1c24', t=5, h=.8)]), 'scribe': lambda: ch([skull(), turban(bulk=.8)]),
+        H = {'ruler': lambda: dict(k='kavuk', c='e8e2d4', top='7a1c24', t=8, h=u(.9, 1.1), bulk=1.5, hh=1.), 'general': lambda: ch([turban(bulk=1.3), dict(k='kavuk', c='e8e2d4', top='7a1c24', t=7, h=.85, bulk=1.4, hh=.9)]), 'scribe': lambda: ch([skull(), turban(bulk=.8)]),
              'agent': lambda: ch([skull(), turban(bulk=.8)])}.get(role, lambda: turban(bulk=u(1., 1.4)))()
         D.update(fur=ch(['2a1c14', '3a2a1e']) if role in ('ruler', 'general', 'courtier') else D.get('fur'))
     if jq and H.get('k') in ('papaq', 'kulah', 'turban', 'furhat', 'kavuk', 'kalmyk'): H['jiqqa'] = jq
@@ -208,9 +208,9 @@ def beard(people, role, years, r, dens):
     mous = lambda big=1.: dict(len=0, side=0, mo=u(.26, .4) * big, moup=ch([0, 0, .3, .6]), mothick=u(.8, 1.2), stubble=u(.3, .6))
     chin = lambda: dict(kind='chin', len=u(.3, .6), side=.05, mo=u(.22, .3), stubble=.3, curl=.01)
     bare = lambda: dict(len=0, side=0, mo=0, stubble=u(.15, .4))
-    if people == 'ru': H = bare() if y < 60 or r.random() < .8 else mous(.8)
-    elif people == 'st': H = ch([chin(), mous(.8), chin(), bare()]) if y > 25 else ch([bare(), mous(.6)])
-    elif role == 'mullah': H = long_() if y >= 45 else full(.5, .9)
+    if role == 'mullah' and people != 'st': H = long_() if y >= 45 else full(.5, .9)
+    elif people == 'ru': H = bare() if y < 60 or r.random() < .8 else mous(.8)
+    elif people == 'st': H = ch([chin(), mous(.8), chin(), bare()]) if y > 25 and role != 'mullah' else ch([bare(), mous(.6)])
     elif y <= 24: H = ch([mous(.6), mous(.7), trim(), bare()])
     elif people == 'ge': H = ch([mous(1.15), mous(1.2), trim(), full(.3, .5)]) if y < 55 else ch([full(), mous(1.2), long_()])
     elif people == 'nc': H = ch([mous(), trim(), trim(), chin(), full(.25, .45)])
@@ -223,7 +223,7 @@ def beard(people, role, years, r, dens):
     return H
 
 
-def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, muscle=None, ruler=False, accent=None, base=None, vary=.25, **ov):
+def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, muscle=None, ruler=False, accent=None, base=None, vary=.25, turn=None, **ov):
     """Full build dict for one man. base: another spec's '_m' morphs (father) to resemble; ov: overrides, merged one level deep."""
     r = rng_of(pid); ch = lambda L: L[int(r.integers(len(L)))]; u = r.uniform
     name, eth, fm, skins, eyes_, hairs_, dens = FACES[people][face - 1]
@@ -233,12 +233,12 @@ def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, mu
     else:
         m = {k: v * u(.85, 1.2) for k, v in fm.items()}
         for k in r.choice(IDPOOL, 4, replace=False):
-            if k.rstrip('-') + ('' if k.endswith('-') else '-') not in m: m[k] = m.get(k, 0) + u(.25, .6)
+            if (k[:-1] if k.endswith('-') else k + '-') not in m: m[k] = m.get(k, 0) + u(.25, .6)
     weight = float(np.clip(r.normal(.5, .2), .08, .95)) if weight is None else weight; muscle = u(.35, .7) if muscle is None else muscle
-    a = float(np.clip((years - 25) / 62, 0, 1)); va = float(np.clip((years - 16) / 60, .03, 1.)); P = macro(eth, a, weight, muscle)
+    a = float(np.clip((years - 22) / 50, 0, 1)); va = float(np.clip((years - 16) / 54, .03, 1.)); P = macro(eth, a, weight, muscle)
     extra = {}
-    if years >= 45: extra['ebag'] = .25 + (years - 45) / 60
-    if years >= 60: extra['hold'] = min(.6, (years - 55) / 40)
+    if years >= 42: extra['ebag'] = .3 + (years - 42) / 45; extra['efold'] = min(.5, (years - 42) / 50); extra['hold'] = min(.8, (years - 40) / 35)
+    if years >= 48 and weight <= .7: extra['cvol-'] = min(.6, (years - 44) / 40)
     if weight > .7: extra.update(hfat=(weight - .7) * 2.2, ndbl=(weight - .7) * 2.4, cvol=(weight - .7) * 1.6)
     if weight < .3: extra.update({'cvol-': (.3 - weight) * 2, 'hthin': (.3 - weight) * 2})
     for k, v in {**m, **{k: m.get(k, 0) + v for k, v in extra.items()}}.items(): P[ALIAS[k]] = P.get(ALIAS[k], 0) + min(v, 1.3)
@@ -247,22 +247,29 @@ def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, mu
     hc = ch(hairs_); grey = float(np.clip((years - 38) / 30 + r.normal(0, .1), 0, 1)) if years > 36 else 0.
     H = beard(people, role, years, r, dens); H.update(c=hc, grey=grey, var=u(.25, .4), head='temples')
     if people == 'ge' or people == 'ru': H.update(head=ch(['mid', 'mid', 'short']), hcurl=u(.015, .04), recede=max(0, (years - 40) / 250))
-    if people == 'ru': H.update(head='long', hc='d8d4c8' if r.random() < .8 else hc, hgrey=0, hcurl=.05)
+    if people == 'ru':
+        H['b'] = mix(hc, '2a1c14', .5)
+        if role in ('ruler', 'general', 'courtier', 'heir', 'chief'): H.update(head='mid', wig=True, hc=ch(['d8d4c8', 'cfcabc', 'c4beb0']), hgrey=0, hcurl=.012, recede=-.1, hdens=1.5, hlen=(.5, .85))
+        elif role == 'mullah': H.update(head='long', hcurl=.03)
     if people in ('nc',) and r.random() < .3: H['head'] = 'short'
     bt = u(.9, 1.5) * (1.15 if people in ('ir', 'az', 'ku', 'ge') else 1.) * (.75 if dens < .5 else 1.)
-    brow = dict(thick=bt, arch=u(.03, .09), tilt=u(-.01, .05), z=u(.145, .175), x0=u(.05, .11) if people in ('ir', 'az', 'ku') else u(.08, .12), asym=r.normal(0, .008))
-    Hh, D = costume(people, role, r, years, ruler, accent)
+    bx = {'firm': dict(tilt=.035, z=-.012, lift=.035), 'fierce': dict(tilt=.065, z=-.028, lift=.045), 'proud': dict(tilt=.01, z=.012, lift=.05, arch=.02), 'sly': dict(tilt=.02, z=-.005, lift=.04, asym=.028),
+          'merry': dict(tilt=.0, z=.008, lift=.035, arch=.015), 'tired': dict(tilt=-.02, z=.0, lift=.0), 'pious': dict(tilt=-.03, z=.01, lift=.005)}[expr]
+    brow = dict(thick=bt, arch=u(.03, .07) + bx.get('arch', 0), tilt=u(.0, .025) + bx['tilt'], z=u(.15, .17) + bx['z'], lift=bx['lift'] + u(-.008, .008), x0=u(.05, .11) if people in ('ir', 'az', 'ku') else u(.08, .12), asym=r.normal(0, .006) + bx.get('asym', 0))
+    Hh, D = costume(people, role, r, years, ruler, accent); tb = u(.7, 1.35)
     if Hh.get('k') == 'none' and H['head'] == 'temples': H['head'] = 'short'
-    if Hh.get('k') in ('tricorne',): H['head'] = 'long'
-    rel = u(8, 20) * ch([-1, 1]); yaw = u(-16, 16); pose = dict(yaw=yaw, cam=yaw - rel, pitch={'proud': 5, 'pious': -5, 'tired': -4, 'fierce': -3}.get(expr, 0) + u(-2, 2), roll=u(-3, 3), el=u(-2, 3))
+    sg = turn or ch([-1, 1]); rel = u(7, 20) * sg; yaw = u(-16, 16) + 4 * sg; pose = dict(yaw=yaw, cam=yaw - rel, pitch={'proud': 6, 'pious': -5, 'tired': -4, 'fierce': -3, 'firm': 1}.get(expr, 0) + u(-2, 2), roll=u(-3, 3), el=u(-2, 3))
     if expr == 'pious': gaze = (0, 0, -u(1.5, 3.))
     elif expr == 'sly': gaze = (u(2, 3.5) * np.sign(rel), 0, 0)
     else: gaze = (0, 0, 0)
-    light = dict(side=int(np.sign(rel)) if r.random() < .75 else -int(np.sign(rel)), ka=u(30, 46), kel=u(24, 36), fill=u(.13, .24), rim=u(.25, .5))
+    light = dict(side=int(np.sign(rel)) if r.random() < .7 else -int(np.sign(rel)), ka=u(30, 46), kel=u(24, 36), fill=u(.13, .24), rim=u(.25, .5))
     C = dict(id=pid, people=people, face=face, years=years, role=role, expr=expr, _m=m, P=P, age=va, texage=float(np.clip((years - 14) / 55, 0, 1)), fam='asi' if eth.get('asian', 0) > .5 else 'cau', skin=ch(skins), eye=ch(eyes_),
-             hair=H, brow=brow, hat=Hh, dress=D, pose=pose, gaze=gaze, light=light, tint=ch(TINTS), skinsat=.74, flush=u(.7, 1.2) * (1.3 if weight > .7 else 1.))
+             hair=H, brow=brow, hat=Hh, dress=D, pose=pose, gaze=gaze, light=light, tint=tuple(int(c * tb) for c in ch(TINTS)), wr=1.25 if years >= 45 else 1., naso=1 + max(0, years - 40) / 12, skinsat=.74, flush=u(.7, 1.2) * (1.3 if weight > .7 else 1.))
     if 'scar' in ov and ov['scar'] is True: ov['scar'] = dict(side=ch([-1, 1]))
+    if 'len' in ov.get('hair', {}): C['hair'] = {k: C['hair'][k] for k in ('c', 'grey', 'var', 'head', 'dens', 'hcurl', 'recede', 'hc', 'hgrey', 'b', 'wig', 'hdens', 'hlen') if k in C['hair']}
     for k, v in ov.items():
+        if v is None: continue
         if isinstance(v, dict) and isinstance(C.get(k), dict) and not v.pop('_replace', False): C[k].update(v)
         else: C[k] = v
+    if C['dress'].get('gazyr'): C['pose']['bot'] = 2.45
     return C

@@ -26,24 +26,24 @@ RULERS = [
     ('r_shr', 'shr', 'Haji Muhammad Ali Khan', 'az', 1, 43, 'sly', dict(weight=.3, hat=turban('e8e2d4', 'e0d8c8', 9, 1.0), hair=dict(full(.5), grey=.1), dress=dict(coat='c8bca0', robe='3a5a7a', fur=None, brocade=None))),
     ('r_qub', 'qub', 'Huseyn Ali Khan', 'az', 4, 52, 'proud', dict(weight=.62, base='r_qub_2', vary=.18, hat=papaq(1.25, c='1a1512', jiqqa=dict(z=.55, plume='e8e2d2')), hair=dict(full(.45), c=BLACK, grey=.45), dress=dict(coat='4a2a6a', robe='8a6a30', brocade=('96702c', '60201e', '1e4854'), fur='1a1512'))),
     ('r_bak', 'bak', 'Mirza Muhammad Khan', 'az', 2, 21, 'merry', dict(weight=.3, hat=kulah('b89a5a', '1e2a3a', h=.9, jiqqa=JQ), hair=dict(len=.16, side=.07, mo=.18, mothick=.6, c=BLACK, curl=.01), eye='brownlight', dress=dict(coat='24406a', robe='8a7a30', fur='3a2a1e'))),
-    ('r_der', 'der', 'Muhammad Huseyn Khan', 'az', 6, 38, 'tired', dict(weight=.5, hat=papaq(1.35, jiqqa=JQ), hair=dict(full(.55), c=BLACK), dress=dict(coat='1c3a3a', robe='7a5a3a'))),
+    ('r_der', 'der', 'Muhammad Huseyn Khan', 'az', 6, 38, 'firm', dict(weight=.5, hat=papaq(1.35, jiqqa=JQ), hair=dict(full(.55), c=BLACK), dress=dict(coat='1c3a3a', robe='7a5a3a'))),
     ('r_jav', 'jav', 'Tala Hasan Khan', 'az', 3, 36, 'firm', dict(weight=.65, skin='a87a5c', hat=shaggy('1c1815', .9), hair=dict(len=.16, side=.08, mo=.38, mothick=1.2, dens=.8, c=BLACK), dress=dict(_replace=True, k='burka', coat='3a3028', robe='5a4a34', shirt='c8bca0'))),
     ('r_tal', 'tal', 'Jamaladdin "Qara" Khan', 'az', 1, 40, 'sly', dict(weight=.35, skin='8a6248', hat=turban('1e4a30', '161210', 9, 1.1), hair=dict(full(.6), c=BLACK), dress=dict(coat='16301f', robe='3a5a3a', fur=None, brocade=None))),
     ('r_nax', 'nax', 'Heydar Qoli Khan Kangarli', 'az', 5, 43, 'proud', dict(weight=.6, muscle=.8, hat=papaq(1.4, jiqqa=JQ), hair=dict(full(.35), mo=.42, moup=.2, c=BLACK), dress=dict(coat='1c1917', robe='8a1e22', fur='2a1c14', brocade=None))),
-    ('r_eri', 'eri', 'Mir Mehdi Khan Qasimli', 'az', 4, 48, 'pious', dict(weight=.4, hat=kulah('c8b890', '5a1a1e', t=6, h=1., bulk=1.1, jiqqa=JQ), hair=dict(full(1.05), c=BLACK, grey=.15), dress=dict(coat='1e1a2a', robe='4a3a7a', trim='c9a24a', fur=None))),
+    ('r_eri', 'eri', 'Mir Mehdi Khan Qasimli', 'az', 4, 48, 'proud', dict(weight=.4, hat=kulah('c8b890', '5a1a1e', t=6, h=1., bulk=1.1, jiqqa=JQ), hair=dict(full(1.05), c=BLACK, grey=.15), dress=dict(coat='1e1a2a', robe='4a3a7a', trim='c9a24a', fur=None))),
     ('r_ili', 'ili', 'Ali Sultan of Ilisu', 'dg', 5, 46, 'sly', dict(weight=.25, eye='grey', hat=shaggy('c9c2b2', 1.15, shag=1.2), hair=dict(len=.3, side=.1, mo=.28, kind='full', c=DBROWN, grey=.1), dress=dict(coat='8a8070', robe='3a3a44', gazyr='c8c8c0'))),
     ('r_jar', 'jar', 'Elder Ali of Jar', 'dg', 1, 66, 'fierce', dict(weight=.2, hat=shaggy('8a8074', 1.05), hair=dict(full(1.1, side=.24), c=DBROWN, grey=.9), dress=dict(_replace=True, k='burka', coat='1d1a18', robe='2c2824', shirt='b8ae98'), scar=dict(side=-1))),
     ('r_tab', 'tab', 'Amir Aslan Khan Afshar', 'az', 5, 53, 'proud', dict(weight=.75, muscle=.9, hat=dict(_replace=True, k='helmet', z=.42), hair=dict(full(.5), mo=.4, c=BLACK, grey=.25), dress=dict(k='mail', robe='a8401e', coat='6e6e6a', fur=None, brocade=None))),
     ('r_urm', 'urm', 'Fath-Ali Khan Afshar', 'az', 6, 38, 'fierce', dict(weight=.62, muscle=.8, eye='brown', hat=furcap('2a1c14', 'a01e22', 1.5, jiqqa=dict(z=.55, gem='8a1220', plume=None)), hair=dict(full(.26, side=.14), c=BLACK), dress=dict(coat='1c2a4a', robe='a02a22', trim='c9a24a', fur=None, brocade=None))),
     ('r_khy', 'khy', 'Shahbaz Khan Dunbuli', 'ku', 3, 48, 'firm', dict(weight=.3, hat=turban('8a2a2a', '1c1917', 11, 1.5, hh=1.1, jiqqa=JQ), hair=dict(full(.6), c=BLACK, grey=.2), dress=dict(coat='3a2a22', robe='7a8aa0', fur='5a3a22'))),
-    ('r_mak', 'mak', 'Ahmad Sultan Bayat', 'az', 3, 50, 'tired', dict(weight=.6, hat=papaq(1.0, c='3b2415', fl=.12), hair=dict(full(.4), dens=.9, c=DBROWN, grey=.55), dress=dict(coat='2a2622', robe='5a6a8a', fur=None, brocade=None))),
+    ('r_mak', 'mak', 'Ahmad Sultan Bayat', 'az', 3, 50, 'firm', dict(weight=.6, hat=papaq(1.0, c='3b2415', fl=.12), hair=dict(full(.4), dens=.9, c=DBROWN, grey=.55), dress=dict(coat='2a2622', robe='5a6a8a', fur=None, brocade=None))),
     ('r_qdg', 'qdg', 'Kazim Khan Qaradaghi', 'az', 1, 46, 'sly', dict(weight=.65, muscle=.7, hat=papaq(1.2, c='1a1512', taper=.2), hair=dict(full(.5), mo=.4, c=BLACK, grey=.1), dress=dict(coat='4a3420', robe='6a4a2a', fur='2a1c14', brocade=None))),
     ('r_ard', 'ard', 'Nazar Ali Khan Shahsevan', 'az', 2, 33, 'proud', dict(weight=.45, skin='c89a78', eye='brown', hat=papaq(1.75, fl=.02), hair=dict(len=.2, side=.1, mo=.46, moup=.15, mothick=1.1, c=BLACK, curl=.012), dress=dict(coat='1a1c22', robe='1e5a4a', v=.14, vz=5.9, fur=None, brocade=None, buttons='c9a24a'))),
     ('r_sar', 'sar', 'Ali Khan Shaqaqi', 'ku', 2, 40, 'merry', dict(weight=.9, hat=turban('c8a850', '6d1f1f', 10, 1.4, hh=1.1), hair=dict(len=.2, side=.1, mo=.44, mothick=1.3, c=BLACK), dress=dict(coat='5a2a1e', robe='a08040', fur='3a2a1e'))),
     ('r_mar', 'mar', 'Ali Qoli Khan Muqaddam', 'az', 4, 42, 'firm', dict(weight=.5, hat=turban('d8ccb2', '2a4a34', 9, 1.15, jiqqa=JQ), hair=dict(full(.95), c=BLACK), dress=dict(coat='2a4a2a', robe='8a7a3a', brocade=('2a4a34', 'c9a24a', '7a1c24'), fur='c9b594'))),
     ('r_zan', 'zan', 'Zulfaqar Khan Afshar', 'ir', 5, 50, 'fierce', dict(weight=.25, hat=kulah('6a3a6a', '161210', h=.95), hair=dict(full(.5), c=BLACK, grey=.4), dress=dict(coat='3a1e3a', robe='7a4a6a', fur=None))),
     ('r_gil', 'gil', 'Hajji Jamal Fumani', 'ir', 3, 53, 'merry', dict(weight=.88, hat=turban('e8e2d4', 'e0d8c8', 9, 1.1), hair=dict(full(.45), c=DBROWN, grey=.5), dress=dict(coat='2a4a2a', robe='6a8a3a', fur=None, brocade=('2a4a34', 'c9a24a', '7a1c24')))),
-    ('r_geo', 'geo', 'King Teimuraz II', 'ge', 2, 58, 'tired', dict(weight=.82, hat=turban('e8e2d4', 'a0281e', 10, 1.3, jiqqa=dict(z=.5, gem='8a1220', plume=None)), hair=dict(full(.5, side=.22), c=DBROWN, grey=.3, head='temples'), dress=dict(coat='a8842e', robe='a8842e', brocade=('b08a30', '7a2a1a', 'f0e0a0'), buttons='d8b050', fur=None, gazyr=None, v=.12, vz=5.9, trim='d8b050'))),
+    ('r_geo', 'geo', 'King Teimuraz II', 'ge', 2, 58, 'firm', dict(weight=.82, hat=turban('e8e2d4', 'a0281e', 10, 1.3, jiqqa=dict(z=.5, gem='8a1220', plume=None)), hair=dict(full(.5, side=.22), c=DBROWN, grey=.3, head='temples'), dress=dict(coat='a8842e', robe='a8842e', brocade=('b08a30', '7a2a1a', 'f0e0a0'), buttons='d8b050', fur=None, gazyr=None, v=.12, vz=5.9, trim='d8b050'))),
     ('r_ime', 'ime', 'King Alexander V', 'ge', 1, 46, 'proud', dict(weight=.45, base='r_ime_2', vary=.18, hat=dict(_replace=True, k='crown', top='5a1a4a', z=.44), hair=dict(len=.14, side=.08, mo=.44, moup=.5, mothick=1.2, c=BLACK, grey=.2, head='mid'), dress=dict(coat='2a5a3a', robe='7a1c24', trim='c9a24a', gazyr='c8c8c0'))),
     ('r_min', 'min', 'Otia Dadiani', 'ge', 4, 48, 'sly', dict(weight=.4, hat=dict(_replace=True, k='skull', top='1e3a2a', band='b98c3e', z=.46), hair=dict(len=.18, side=.1, mo=.42, c=BLACK, grey=.2, head='long'), dress=dict(coat='8a1c24', robe='d8cdb5', fur='3a2a1e', gazyr='b98c3e'))),
     ('r_abk', 'abk', 'Manuchar Shervashidze', 'ge', 5, 43, 'firm', dict(weight=.22, hat=furcap('1a1512', '1c1917', .45), hair=dict(len=.15, side=.08, mo=.36, c=DBROWN, head='short'), dress=dict(coat='1e2420', robe='3a3a34', trim='c8c8c0', gazyr='c8c8c0', fur=None))),
@@ -60,13 +60,13 @@ RULERS = [
     ('r_znd', 'znd', 'Karim Khan Zand', 'ir', 2, 50, 'merry', dict(weight=.8, muscle=.8, hat=turban('7a8a9a', '8a3a22', 10, 1.2, hh=1.25), hair=dict(full(.42, side=.24), c=BLACK, curl=.016, cheek=.04), brow=dict(thick=1.7), dress=dict(coat='5a3a22', robe='d8ccb2', fur='3a2a1e', brocade=None, trim='7d5c2c'))),
     ('r_qaj', 'qaj', 'Muhammad Hasan Khan Qajar', 'ir', 4, 38, 'proud', dict(weight=.25, hat=turban('e4dcc8', '8a1e22', 9, 1.1, jiqqa=JQ), hair=dict(full(1.25, side=.2), dens=1., c=BLACK), dress=dict(coat='a8842e', robe='5a6a8a', brocade=('96702c', '60201e', '1e4854'), fur='2a1c14'))),
     ('r_afs', 'afs', 'Ibrahim Shah Afshar', 'ir', 1, 31, 'fierce', dict(weight=.45, hat=kulah('a01e22', '8a1e22', h=1.05, t=4, sq=.5, jiqqa=dict(z=.75, gem='1d5a3a', plume='1a1512')), hair=dict(full(.4), c=BLACK), dress=dict(coat='8a1e22', robe='a8842e', brocade=('5c0a16', 'cd963c', 'f0d796'), fur=None, trim='d8b050'))),
-    ('r_rus', 'rus', 'Governor of Astrakhan', 'ru', 2, 52, 'sly', dict(weight=.5, hat=dict(_replace=True, k='none'), hair=dict(len=0, side=0, mo=0, stubble=.15, head='long', hc='8a7a68', hgrey=.5, hcurl=.06), dress=dict(coat='7a1a1e', robe='8a8a86', sash='2a4a8a', star='2a4a8a'))),
-    ('r_ott', 'ott', 'Pasha of Erzurum', 'ot', 1, 44, 'proud', dict(weight=.7, hat=dict(_replace=True, k='kavuk', c='e8e2d4', top='e8e2d4', t=7, h=1.15, bulk=1.2, jiqqa=dict(z=.9, gem='1d5a3a', plume=None)), hair=dict(full(.5), c=BROWN), dress=dict(coat='e0d8c8', robe='d8cdb5', fur='3a2416', brocade=None, trim='c9a24a'))),
+    ('r_rus', 'rus', 'Governor of Astrakhan', 'ru', 2, 52, 'sly', dict(weight=.5, hat=dict(_replace=True, k='none'), hair=dict(len=0, side=0, mo=0, stubble=.15, head='mid', wig=True, hc='d8d4c8', hgrey=0, hcurl=.012, recede=-.1, hdens=1.5, hlen=(.5, .85), b='4a3a2c'), dress=dict(coat='7a1a1e', robe='8a8a86', sash='2a4a8a', star='2a4a8a'))),
+    ('r_ott', 'ott', 'Pasha of Erzurum', 'ot', 1, 44, 'proud', dict(weight=.7, hat=dict(_replace=True, k='kavuk', c='e8e2d4', top='7a1c24', t=9, h=1.05, bulk=1.55, hh=1.05, jiqqa=dict(z=.45, gem='1d5a3a', plume=None)), hair=dict(full(.5), c=BROWN), dress=dict(coat='e0d8c8', robe='d8cdb5', fur='3a2416', brocade=None, trim='c9a24a'))),
 ]
 
 # id, faction, name, people, face, apparent age, expression, role, father-or-kin id (or None), extra
 HEIRS = [
-    ('r_kar_2', 'kar', 'Ibrahim Khalil Javanshir', 'az', 4, 45, 'sly', 'ruler', 'r_kar', dict(weight=.3, hat=papaq(1.5, fl=.14, jiqqa=dict(z=.5, plume=None)), hair=dict(full(.5), mo=.4, moup=.5, c=BLACK), dress=dict(coat='1c1917', robe='7a5a2a', fur=None))),
+    ('r_kar_2', 'kar', 'Ibrahim Khalil Javanshir', 'az', 4, 45, 'sly', 'ruler', 'r_kar', dict(weight=.3, hat=papaq(1.5, fl=.14, jiqqa=dict(z=.5, plume=None)), hair=dict(full(.5), mo=.36, moup=.25, c=BLACK), dress=dict(coat='1c1917', robe='7a5a2a', fur=None))),
     ('g_kar_1', 'kar', 'Mehrali Bey Javanshir', 'az', 4, 30, 'fierce', 'general', 'r_kar', dict(weight=.5, muscle=.9, hat=papaq(1.2), hair=dict(len=.2, side=.1, mo=.36, c=BLACK), dress=dict(k='mail', robe='7a2028'))),
     ('g_kar_2', 'kar', 'Molla Panah Vagif', 'az', 2, 52, 'merry', 'poet', None, dict(weight=.3, skin='c8a080', eye='brown', hat=dict(_replace=True, k='skull', top='3a2a4a', t=4, c='c8b890', hh=.4, bulk=.6, z=.46), hair=dict(kind='chin', len=.3, side=.1, mo=.2, mothick=.6, c=DBROWN, grey=.35, stubble=.3), dress=dict(coat='3a3028', robe='8a8a6a', fur=None, brocade=None))),
     ('r_kar_3', 'kar', 'Mehdi Qoli Javanshir', 'az', 4, 42, 'tired', 'ruler', 'r_kar_2', dict(weight=.55, hat=papaq(1.4, fl=.04), hair=dict(full(.4), c=BLACK, grey=.1), dress=dict(coat='1c2420', robe='1c1917', buttons='c9a24a', star='8a1a1e', fur=None, brocade=None))),
@@ -113,7 +113,7 @@ HEIRS = [
     ('r_afs_2', 'afs', 'Shahrokh Mirza', 'ir', 1, 18, 'tired', 'ruler', 'r_afs', dict(weight=.3, vary=.3, hat=kulah('a01e22', '8a1e22', h=1., t=4, sq=.5, jiqqa=dict(z=.7, gem='1d5a3a')), hair=dict(len=0, side=0, mo=0, stubble=.05, c=BLACK, head='short'), dress=dict(coat='8a1e22', robe='d8cdb5', trim='d8b050', brocade=('5c0a16', 'cd963c', 'f0d796')))),
 ]
 
-POOL_N = {'az': 26, 'ir': 13, 'ku': 8, 'ge': 14, 'dg': 14, 'nc': 12, 'st': 10, 'ru': 9, 'ot': 7}
+POOL_N = {'az': 26, 'ir': 13, 'ge': 14, 'dg': 14, 'nc': 12, 'st': 10, 'ku': 8, 'ru': 9, 'ot': 7}
 ROLES = ['general', 'courtier', 'heir', 'scribe', 'mullah', 'merchant', 'agent', 'poet', 'chief', 'general', 'courtier', 'heir', 'chief']
 AGES = [35, 50, 20, 70, 50, 35, 70, 20]
 EXPRS = ['firm', 'sly', 'merry', 'tired', 'proud', 'pious']
@@ -125,7 +125,10 @@ def everyone():
 
     def add(pid, fac, name, people, face, years, expr, role, kin, ex):
         ex = dict(ex); kin = ex.pop('base', kin); base = out[kin][0]['_m'] if kin else None
-        C = spec(pid, people, face, years, role, expr, ruler=(role == 'ruler'), accent=acc(fac) if fac else None, base=base, **ex)
+        C = spec(pid, people, face, years, role, expr, ruler=(role == 'ruler'), accent=acc(fac) if fac else None, base=base, turn=1 if len(out) % 2 else -1, **ex)
+        j = C['hat'].get('jiqqa')
+        if isinstance(j, dict) and 'gem' not in j and pid not in ('r_kar', 'r_qub'):   # no two courts wear the same jewel
+            q = rng_of('jq' + pid); C['hat']['jiqqa'] = dict(j, gem=['8a1220', '1d5a3a', '1d3a7a', '8a1220'][int(q.integers(4))], plume=[None, None, '1a1512', 'e8e2d2'][int(q.integers(4))], size=float(q.uniform(.85, 1.15)))
         out[pid] = (C, dict(id=pid, people=people, face=face, age=years, role=role, expr={'fierce': 'firm'}.get(expr, expr), ruler=fac, name=name)); order.append(pid)
     # fathers are built from sons where the son is the historical face (Quba, Imereti), so resolve in dependency order
     todo = [(r[0], r[1], r[2], r[3], r[4], r[5], r[6], 'ruler', None, r[7]) for r in RULERS] + [h for h in HEIRS]
@@ -136,7 +139,7 @@ def everyone():
             if kin and kin not in out: rest.append(t)
             else: add(*t)
         assert len(rest) < len(todo), [t[0] for t in rest]; todo = rest
-    want = [r[0] for r in RULERS] + [h[0] for h in HEIRS]; order = want[:]
+    order = [r[0] for r in RULERS]
     for people, n in POOL_N.items():
         from people import FACES
         r = rng_of('pool' + people)
@@ -145,12 +148,34 @@ def everyone():
             if role == 'heir': years = [20, 20, 35][i % 3]
             if role in ('mullah', 'chief') and years == 20: years = 50
             if people == 'st' and role in ('scribe', 'poet', 'merchant'): role = ['chief', 'general', 'agent'][i % 3]
-            pid = 'p_%s_%02d' % (people, i + 1); C = spec(pid, people, face, years, role, expr, scar=True if (role in ('general', 'chief') and r.random() < .3) else None)
+            pid = 'p_%s_%02d' % (people, i + 1); C = spec(pid, people, face, years, role, expr, turn=1 if i % 2 else -1, scar=True if (role in ('general', 'chief') and r.random() < .3) else None)
             if C.get('scar') is None: C.pop('scar', None)
             out[pid] = (C, dict(id=pid, people=people, face=face, age=years, role=role, expr=expr, ruler=None, name=None)); order.append(pid)
+    order += [h[0] for h in HEIRS]
     return [out[p] for p in order]
 
 
 if __name__ == '__main__':
     E = everyone(); print(len(E))
     import collections; print(collections.Counter((m['people']) for _, m in E)); print(collections.Counter((m['role']) for _, m in E))
+
+
+# Soldier busts for the unit cards: key = unit id in UNITS of src/data.js. Not in the manifest.
+SOLDIERS = [
+    ('levy', 'az', 5, 32, 'tired', 'agent', dict(weight=.4, hat=dict(_replace=True, k='skull', top='5a4a3a', h=1., z=.46), hair=dict(len=.2, side=.1, mo=.26, c=DBROWN), dress=dict(coat='5a4632', robe='7a6a50', fur=None, brocade=None, trim=0, edge=0))),
+    ('tuf', 'az', 1, 30, 'firm', 'general', dict(weight=.45, hat=papaq(1.0, c='2a1c14'), hair=dict(len=.22, side=.1, mo=.3, c=BLACK), dress=dict(k='kaftan', coat='2a3a4a', robe='7a2a22', fur=None, brocade=None))),
+    ('jaz', 'ir', 5, 36, 'sly', 'general', dict(weight=.35, hat=kulah('8a5a2a', '161210', h=.9), hair=dict(len=.3, side=.12, mo=.3, c=BLACK), dress=dict(k='kaftan', coat='3a2a22', robe='2f4a45', fur=None, brocade=None))),
+    ('sarbaz', 'ir', 1, 24, 'firm', 'general', dict(weight=.4, hat=papaq(1.45, fl=0, taper=.1), hair=dict(len=0, side=0, mo=.26, c=BLACK, stubble=.4), dress=dict(k='kaftan', coat='1e2e5a', robe='1e2e5a', buttons='c9a24a', v=.1, vz=6.0, fur=None, brocade=None, edgec='a01e22', trim='a01e22'))),
+    ('elat', 'az', 3, 38, 'fierce', 'chief', dict(weight=.5, hat=shaggy('2a221c', .9), hair=dict(len=.14, side=.06, mo=.36, dens=.7, c=BLACK), dress=dict(_replace=True, k='burka', coat='3a3028', robe='5a3a2a', shirt='c8bca0'))),
+    ('noker', 'az', 4, 30, 'proud', 'general', dict(weight=.5, muscle=.9, hat=dict(_replace=True, k='helmet', z=.42), hair=dict(len=.24, side=.1, mo=.32, c=BLACK), dress=dict(k='mail', robe='7a2028', fur=None, brocade=None))),
+    ('lezgi', 'dg', 5, 30, 'sly', 'general', dict(weight=.3, hat=shaggy('4a3a2a', 1.0), hair=dict(len=.25, side=.1, mo=.28, c=BROWN), dress=dict(_replace=True, k='kaftan', coat='4a4034', robe='2a2622', shirt='c8bca0', v=.16, vz=5.8, trim='8a8a86', gazyr='c8c8c0'), scar=True)),
+    ('high', 'dg', 1, 42, 'fierce', 'chief', dict(weight=.3, hat=shaggy('c9c2b2', 1.05), hair=dict(len=.5, side=.16, mo=.3, c=BLACK, grey=.2), dress=dict(_replace=True, k='burka', coat='1d1a18', robe='2c2824', shirt='b8ae98'))),
+    ('uzden', 'nc', 2, 30, 'proud', 'general', dict(weight=.35, hat=furcap('1a1512', 'c8c0a8', .45), hair=dict(len=0, side=0, mo=.36, c=DBROWN, stubble=.4), dress=dict(_replace=True, k='mail', coat='6e6e6a', robe='8a8478', shirt='d8ccb2', v=.16, vz=5.8, trim='c8c8c0'))),
+    ('tavadi', 'ge', 1, 32, 'proud', 'general', dict(weight=.4, hat=furcap('1a1512', '7a1c24', .6), hair=dict(len=0, side=0, mo=.42, moup=.3, c=BLACK, stubble=.5, head='mid'), dress=dict(coat='6a1a22', robe='20303c', trim='c9a24a', gazyr='c8c8c0', fur=None))),
+    ('kalm', 'st', 4, 30, 'firm', 'general', dict(weight=.5, hat=dict(_replace=True, k='kalmyk', c='2a1c14', top='b3202a', h=1., z=.46), hair=dict(len=0, side=0, mo=.3, mothick=.45, dens=.2, c=BLACK, stubble=.1), dress=dict(coat='5a3820', robe='2f4a45', lap=.25, fur='7a4a24', brocade=None))),
+    ('line', 'ru', 1, 24, 'firm', 'agent', dict(weight=.4, hat=dict(_replace=True, k='tricorne', c='141210', z=.52, lace='d8d8d0'), hair=dict(len=0, side=0, mo=0, stubble=.2, head='short', c=LBROWN), dress=dict(_replace=True, k='kaftan', coat='1e3a2a', robe='7a1a1e', shirt='e8e4d8', v=.16, vz=5.9, trim='c9a24a', open=.42, openk=.12, buttons='c9a24a', robe_top=6.7, shirt_top=6.86))),
+]
+
+
+def soldiers():
+    return [(spec('u_' + k, people, face, years, role, expr, turn=1 if i % 2 else -1, **dict(ex)), 'u_' + k) for i, (k, people, face, years, expr, role, ex) in enumerate(SOLDIERS)]

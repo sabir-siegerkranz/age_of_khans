@@ -103,7 +103,7 @@ def make(M, d):
                 if h[0]: R.append(h[0]); Dn.append(np.array(h[1]) * .8 + np.array([math.cos(a) * .35, math.sin(a) * .35, -.1]))
         if R: M.hairs('fur', np.array(R), np.array(Dn), rng.uniform(L[0], L[1], len(R)), 7, .0034, M.hairmat('f', lin(colour), .4, 0, .5), grav=.1, jit=.22, tip=.1, rigid=None)
 
-    gm = M.mat('trim', lin(d.get('trim', 'a87a34')), .42, Metallic=.75)
+    gm = M.mat('trim', lin(d.get('trim') or 'a87a34'), .42, Metallic=.75)
     # ---- shirt / under-collar
     st = d.get('shirt_top', 6.78); sh = shell('shirt', .045, st, 0, fold=.012, fseed=M.seed); sh.data.materials.append(clothmat(M, 'linen', lin(d.get('shirt', 'd8ccb2')), .85, 5, .3, .08, .2))
     if k == 'burka':
@@ -139,9 +139,9 @@ def make(M, d):
     cw0 = d.get('open', .50); ck = d.get('openk', .09); ct = d.get('coat_top', 6.56)
     co = shell('coat', d.get('coat_off', .2), ct, d.get('coat_neck', .6), 26, fold=.035 * bulk, fseed=M.seed + 2, pad=d.get('pad', 0.))
     if k == 'mail':
-        cm = M.mat('mailc', lin('6e6e6a'), .4, Metallic=1.); nt = cm.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 42
+        cm = M.mat('mailc', lin('6e6e6a'), .4, Metallic=1.); nt = cm.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 60
         bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.; bp.inputs['Distance'].default_value = .03; nt.links.new(tc.outputs['Object'], vo.inputs['Vector']); nt.links.new(vo.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal'])
-        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[2].default_value = .25; mr.inputs[3].default_value = .15; mr.inputs[4].default_value = 1.; nt.links.new(vo.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
+        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[2].default_value = .25; mr.inputs[3].default_value = .06; mr.inputs[4].default_value = .3; nt.links.new(vo.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
     else:
         cm = clothmat(M, 'coat', lin(d.get('coat', '243a4d')), d.get('coat_rough', .85), 2.2, .5, .12, .45)
     cut(cm, ck, cw0, 4.2); co.data.materials.append(cm); tc_ = tree(co)
@@ -152,7 +152,7 @@ def make(M, d):
         gmat = M.mat('gz', lin(d['gazyr']), .35, Metallic=.6 if d.get('gazyr_metal', 1) else 0)
         for s in (1, -1):
             for i in range(7):
-                x = s * (cw0 + .2 + i * .12); h = tc_.ray_cast(Vector((x, -7, 5.55)), Vector((0, 1, 0)))
+                x = s * (cw0 + .2 + i * .12); h = tc_.ray_cast(Vector((x, -7, 5.78)), Vector((0, 1, 0)))
                 if h[0]: p0 = np.array(h[0]) + np.array(h[1]) * .05; tube(M, [p0 + np.array([s * .02, 0, .18]), p0 + np.array([-s * .02, .02, -.22])], .045, gmat, rigid=None)
     if d.get('sash'):   # order ribbon across the chest
         sm_ = clothmat(M, 'sash', lin(d['sash']), .5, 20, .1, .01, .6); P = []
@@ -162,5 +162,5 @@ def make(M, d):
         if len(P) > 3:
             for off in (-.09, 0, .09): tube(M, [q + np.array([off * .7, 0, off * .7]) for q in P], .06, sm_, rigid=None)
     if d.get('star'):
-        h = tc_.ray_cast(Vector((.95, -7, 5.75)), Vector((0, 1, 0)))
+        h = tc_.ray_cast(Vector((.85, -7, 6.02)), Vector((0, 1, 0)))
         if h[0]: ball(M, np.array(h[0]), .14, M.mat('star', lin('d8d8d0'), .25, Metallic=1.), (1, .25, 1), None); ball(M, np.array(h[0]) + np.array([0, -.03, 0]), .06, M.mat('starc', lin(d['star']), .2), (1, .4, 1), None)

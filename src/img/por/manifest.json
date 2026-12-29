@@ -88,5 +88,175 @@
 "expr": "sly",
 "ruler": "tal",
 "name": "Jamaladdin \"Qara\" Khan"
+},
+{
+"id": "r_nax",
+"people": "az",
+"face": 5,
+"age": 43,
+"role": "ruler",
+"expr": "proud",
+"ruler": "nax",
+"name": "Heydar Qoli Khan Kangarli"
+},
+{
+"id": "r_eri",
+"people": "az",
+"face": 4,
+"age": 48,
+"role": "ruler",
+"expr": "proud",
+"ruler": "eri",
+"name": "Mir Mehdi Khan Qasimli"
+},
+{
+"id": "r_ili",
+"people": "dg",
+"face": 5,
+"age": 46,
+"role": "ruler",
+"expr": "sly",
+"ruler": "ili",
+"name": "Ali Sultan of Ilisu"
+},
+{
+"id": "r_jar",
+"people": "dg",
+"face": 1,
+"age": 66,
+"role": "ruler",
+"expr": "firm",
+"ruler": "jar",
+"name": "Elder Ali of Jar"
+},
+{
+"id": "r_tab",
+"people": "az",
+"face": 5,
+"age": 53,
+"role": "ruler",
+"expr": "proud",
+"ruler": "tab",
+"name": "Amir Aslan Khan Afshar"
+},
+{
+"id": "r_urm",
+"people": "az",
+"face": 6,
+"age": 38,
+"role": "ruler",
+"expr": "firm",
+"ruler": "urm",
+"name": "Fath-Ali Khan Afshar"
+},
+{
+"id": "r_khy",
+"people": "ku",
+"face": 3,
+"age": 48,
+"role": "ruler",
+"expr": "firm",
+"ruler": "khy",
+"name": "Shahbaz Khan Dunbuli"
+},
+{
+"id": "r_mak",
+"people": "az",
+"face": 3,
+"age": 50,
+"role": "ruler",
+"expr": "firm",
+"ruler": "mak",
+"name": "Ahmad Sultan Bayat"
+},
+{
+"id": "r_qdg",
+"people": "az",
+"face": 1,
+"age": 46,
+"role": "ruler",
+"expr": "sly",
+"ruler": "qdg",
+"name": "Kazim Khan Qaradaghi"
+},
+{
+"id": "r_ard",
+"people": "az",
+"face": 2,
+"age": 33,
+"role": "ruler",
+"expr": "proud",
+"ruler": "ard",
+"name": "Nazar Ali Khan Shahsevan"
+},
+{
+"id": "r_sar",
+"people": "ku",
+"face": 2,
+"age": 40,
+"role": "ruler",
+"expr": "merry",
+"ruler": "sar",
+"name": "Ali Khan Shaqaqi"
+},
+{
+"id": "r_mar",
+"people": "az",
+"face": 4,
+"age": 42,
+"role": "ruler",
+"expr": "firm",
+"ruler": "mar",
+"name": "Ali Qoli Khan Muqaddam"
+},
+{
+"id": "r_zan",
+"people": "ir",
+"face": 5,
+"age": 50,
+"role": "ruler",
+"expr": "firm",
+"ruler": "zan",
+"name": "Zulfaqar Khan Afshar"
+},
+{
+"id": "r_gil",
+"people": "ir",
+"face": 3,
+"age": 53,
+"role": "ruler",
+"expr": "merry",
+"ruler": "gil",
+"name": "Hajji Jamal Fumani"
+},
+{
+"id": "r_geo",
+"people": "ge",
+"face": 2,
+"age": 58,
+"role": "ruler",
+"expr": "firm",
+"ruler": "geo",
+"name": "King Teimuraz II"
+},
+{
+"id": "r_ime",
+"people": "ge",
+"face": 1,
+"age": 46,
+"role": "ruler",
+"expr": "proud",
+"ruler": "ime",
+"name": "King Alexander V"
+},
+{
+"id": "r_min",
+"people": "ge",
+"face": 4,
+"age": 48,
+"role": "ruler",
+"expr": "sly",
+"ruler": "min",
+"name": "Otia Dadiani"
 }
 ]

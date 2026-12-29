@@ -122,7 +122,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
 // ---------- the surface of built things: plaster that is not one flat colour, courses of brick, tiles on a roof ----------
 function townMaterial(m) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.uNight = DAY.night;
+    sh.uniforms.uNight = DAY.night; sh.uniforms.uSnow = PR.treeU.uSnow; sh.uniforms.uAut = PR.treeU.uAut;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -131,7 +131,7 @@ function townMaterial(m) {
         vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWp; varying vec3 vWn; uniform float uNight; vec3 twLamp;
+      varying vec3 vWp; varying vec3 vWn; uniform float uNight, uSnow, uAut; vec3 twLamp;
       float twH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float twN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(twH(i), twH(i + vec3(1,0,0)), f.x), mix(twH(i + vec3(0,1,0)), twH(i + vec3(1,1,0)), f.x), f.y), mix(mix(twH(i + vec3(0,0,1)), twH(i + vec3(1,0,1)), f.x), mix(twH(i + vec3(0,1,1)), twH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -142,6 +142,8 @@ function townMaterial(m) {
         if (up < 0.55) { g = 0.87 + big * 0.16 + mid * 0.08 + fine * 0.05;            // a wall: blotched plaster, a little grain
           float row = fract(q.y * 2.6), brick = fract(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5);
           float joint = max(smoothstep(0.86, 0.96, row), smoothstep(0.9, 0.98, brick)); g -= joint * (0.05 + redish * 0.12 + step(sat, 0.08) * step(0.12, lum) * 0.07);   // courses: plain on brick and ashlar, faint on mud
+          { float bh = twH(vec3(floor(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5), floor(q.y * 2.6), 1.0)), stone = step(sat, 0.08) * step(0.12, lum), green = step(c.r * 1.1, c.g); g += (bh - 0.5) * (0.03 + stone * 0.16 + redish * 0.12); // no two stones or bricks of one shade
+            float peel = (1.0 - stone) * (1.0 - redish) * (1.0 - green) * step(0.1, lum) * step(c.b, c.r) * smoothstep(0.58, 0.66, twN(q * 0.75 + 9.0) * 0.72 + mid * 0.28); c = mix(c, c * vec3(0.84, 0.66, 0.5) * (0.88 + 0.28 * bh), peel); g -= peel * joint * 0.22; } // plaster fallen away from the mud brick beneath
           g -= smoothstep(0.55, 0.9, twN(vec3(q.x * 3.0, q.y * 0.35, q.z * 3.0))) * 0.07;                                                                         // rain streaks
         } else { g = 0.9 + big * 0.12 + fine * 0.07;                                  // a roof or a yard
           if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.8 + 0.2 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0 + (twH(floor(vec3((q.x + q.z) * 2.4 + q.y * 2.0, q.y * 3.0, q.x - q.z))) - 0.5) * 0.14; }   // pantiles in rows
@@ -153,7 +155,9 @@ function townMaterial(m) {
           vec3 base = mix(c, c * vec3(0.5, 0.8, 1.2) + vec3(0.0, 0.025, 0.035), step(0.25, f.x + f.y) * 0.5); base = mix(base, c * vec3(1.5, 1.35, 0.9), step(f.x + f.y, 0.1) * 0.6);
           c = mix(c, mix(base, vec3(0.8, 0.72, 0.46), line * 0.85), fade); g = mix(g, 1.0, 0.6); }
         twLamp = vec3(0.0); { float pane = step(lum, 0.075) * step(up, 0.5) * (1.0 - redish) * (1.0 - step(c.r * 1.2, c.g) * step(c.b * 1.08, c.g)); vec3 cell = floor(q * 0.9 + 0.13); float lit = step(0.42, twH(cell)), fl = 0.86 + 0.14 * twH(cell + 3.0); twLamp = vec3(1.9, 0.72, 0.13) * pane * lit * fl * uNight; } // lamps behind the windows
+        if (c.g > c.r * 1.12 && c.g > c.b * 1.12 && lum > 0.035) c = mix(mix(c, vec3(lum) * vec3(2.3, 1.45, 0.45), uAut * 0.85), vec3(lum) * vec3(1.25, 1.02, 0.78), uSnow * 0.85); // vines and beds turn with the year; the dark cypress does not
         diffuseColor.rgb = mix(c * g, c, dark);
+        { float lie = smoothstep(0.45, 0.8, vWn.y), sn = smoothstep(0.42, 0.62, twN(vec3(q.x * 0.07, 0.0, q.z * 0.07)) * 0.75 + clamp(q.y * 0.03, 0.0, 0.5) + mid * 0.12); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.7, 0.77) * (0.92 + 0.12 * fine), uSnow * lie * sn * 0.92); } // snow lies on what faces the sky
         diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += twLamp;');
   };

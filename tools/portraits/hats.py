@@ -56,15 +56,25 @@ def wrap(M, h, hz, tilt, c, turns, lev0=.08, lev1=.7, bulk=1., thick=(.1, .135),
     return cl
 
 
-def jiqqa(M, hp, z, gem='8a1220', plume='e8e2d2', size=1.):
+def jiqqa(M, hp, z, gem='8a1220', plume='e8e2d2', size=1., out=.03):
     """Jewelled aigrette on the front of the hat: the mark of a ruler."""
-    a = -math.pi / 2; c = hp(a, .03, z); gold = M.mat('jg', lin('c99a3a'), .3, Metallic=.9)
+    a = -math.pi / 2; c = hp(a, out, z); gold = M.mat('jg', lin('c99a3a'), .3, Metallic=.9)
     ball(M, c, .085 * size, gold, (1, .5, 1.25)); ball(M, c + np.array([0, -.035, 0]), .05 * size, M.mat('gem', lin(gem), .08, Coat_Weight=1.), (1, .6, 1.3))
     for k in (-1, 1): ball(M, c + np.array([k * .1 * size, -.01, -.02]), .028 * size, M.mat('pearl', (.85, .82, .75), .25), (1, .7, 1))
     if plume:
         m = 900; R = c + np.array([0, -.02, .08 * size]) + M.rng.normal(0, .012, (m, 3)); d = np.stack([M.rng.normal(0, .22, m), -.25 + M.rng.normal(0, .08, m), np.ones(m)], 1)
         M.hairs('plume', R, d, M.rng.uniform(.35, .75, m) * size, 9, .0035, M.hairmat('pl', lin(plume), .15, 0, .5), grav=-.02, jit=.05, tip=.2, rigid=True)
         M.hat_top = max(M.hat_top, M.pose(np.array([c]), True)[0][2] + .8 * size)
+
+
+def wig(M, c):
+    """Powdered 18th-century wig: two rolled curls over each ear and a queue tied with a black ribbon."""
+    m = clothmat(M, 'wig', c, .9, 34, .9, .03, .5); cy = M.hcy; ez = M.ez; x0 = M.hrx + .07
+    for s in (1, -1):
+        for z, r, y0, y1 in ((ez + .0, .14, -.42, .22), (ez - .29, .13, -.34, .26)):
+            tube(M, [(s * (x0 - .04 * abs(t - .5)), cy + y0 + (y1 - y0) * t, z - .03 * t) for t in np.linspace(0, 1, 8)], r, m, radii=[.8, 1, 1.05, 1.05, 1.05, 1.05, 1, .8], res=6)
+    yb = cy + M.hry + .02; tube(M, [(0, yb, ez - .15), (0, yb + .12, ez - .6), (0, yb + .1, ez - 1.2), (0, yb + .05, ez - 1.7)], .11, m, radii=[1, 1, .8, .5])
+    ball(M, (0, yb + .12, ez - .5), .15, M.mat('ribbon', (.01, .01, .012), .5), (1.6, .6, .6))
 
 
 def make(M, h):
@@ -92,7 +102,7 @@ def make(M, h):
         if k == 'papaq':
             cell = np.stack([np.round(a * 11), np.round(z * 8)], 1); u = np.sin(cell @ np.array([91.7, 47.3])) * 43758.5; u -= np.floor(u)
             M.hairs('wool', R, nn * .7 + tg * (np.cos(u * 6.28) * .8)[:, None] + np.array([0, 0, 1.]) * (np.sin(u * 6.28) * .8)[:, None], rng.uniform(.11, .19, len(R)), 10, .004, hmw, curl=.028 * np.ones(len(R)), jit=.14, freq=1.8, tip=.6, rigid=True)
-            M.hat_top += .1
+            M.hat_top += .22
         elif k == 'shaggy':
             M.hairs('wool', R, nn * .9 + np.array([0, 0, -.25]) + tg * rng.normal(0, .25, (len(R), 1)), rng.uniform(.16, .4, len(R)) * h.get('shag', 1.) * np.clip(.45 + z * 1.4, .45, 1), 9, .0038, hmw, curl=.02 * np.ones(len(R)), grav=.16, jit=.25, freq=1.2, tip=.15, rigid=True)
             M.hat_top += .2
@@ -104,7 +114,7 @@ def make(M, h):
     elif k in ('turban', 'kulah', 'kavuk', 'skull'):
         cap = {'turban': [(-.05, .0), (-.02, .3), (-.05, .6), (-.2, .9), (-.45, 1.1), (-.79, 1.18)],
                'kulah': [(-.03, 0), (0, .3), (-.04, .8), (-.14, 1.3), (-.36, 1.62), (-.79, 1.72)],
-               'kavuk': [(-.03, 0), (.05, .3), (.14, .8), (.14, 1.25), (-.05, 1.6), (-.45, 1.75), (-.79, 1.78)],
+               'kavuk': [(-.03, 0), (.04, .3), (.1, .8), (.12, 1.2), (-.02, 1.55), (-.42, 1.72), (-.79, 1.76)],
                'skull': [(-.02, 0), (.0, .15), (-.03, .42), (-.2, .66), (-.5, .8), (-.79, .84)]}[k]
         Hs = h.get('h', 1.); cap = [(r, z * Hs) for r, z in cap]
         rib = (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None
@@ -113,7 +123,7 @@ def make(M, h):
             P = [hp(i / 60 * 2 * math.pi, .012, .1) for i in range(60)]; tube(M, P, .035, M.mat('bandm', lin(h['band']), .5, Metallic=.6), True)
         if k != 'skull' or h.get('t'):
             t = h.get('t', {'turban': 9, 'kulah': 5, 'kavuk': 6}.get(k, 4))
-            wrap(M, h, hz, tilt, c, t, .08, .08 + .62 * h.get('hh', {'turban': 1., 'kulah': .6, 'kavuk': .75}.get(k, .5)), h.get('bulk', {'turban': 1., 'kulah': .7, 'kavuk': 1.25}.get(k, .6)))
+            wrap(M, h, hz, tilt, c, t, .08, .08 + .62 * h.get('hh', {'turban': 1., 'kulah': .6, 'kavuk': .75}.get(k, .5)), h.get('bulk', {'turban': 1., 'kulah': .7, 'kavuk': 1.5}.get(k, .6)))
     elif k == 'crown':   # Georgian royal crown: gold circlet with fleurons, velvet cap, cross
         gold = M.mat('gold', lin(h.get('gold', 'c8973a')), .28, Metallic=.95); nfl = 8
         o, hp = lathe(M, 'cap', [(-.02, 0), (.0, .3), (-.06, .62), (-.3, .86), (-.79, .92)], hz, tilt); _subs(o); o.data.materials.append(clothmat(M, 'vel', lin(h.get('top', '6a1420')), .9, 12, .2, .02, .8))
@@ -151,8 +161,14 @@ def make(M, h):
             for i in range(n + 1):
                 a = -math.pi / 2 + op + (2 * math.pi - 2 * op) * i / n; v.append(hp(a, .03 + .32 * t ** 1.4 + .03 * math.sin(a * 9 + j) * t, .04 - 1.75 * t))
         f = [[j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i] for j in range(rings - 1) for i in range(n)]
-        ob, _ = mesh('mail', M.pose(np.array(v), True), f); _subs(ob, 1); mm = M.mat('mailm', lin('6e6e6a'), .4, Metallic=1.); nt = mm.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 42
+        ob, _ = mesh('mail', M.pose(np.array(v), True), f); _subs(ob, 1); mm = M.mat('mailm', lin('6e6e6a'), .4, Metallic=1.); nt = mm.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 60
         bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.; bp.inputs['Distance'].default_value = .03; nt.links.new(tc.outputs['Object'], vo.inputs['Vector']); nt.links.new(vo.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal'])
-        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .0; mr.inputs[2].default_value = .25; mr.inputs[3].default_value = .15; mr.inputs[4].default_value = 1.; nt.links.new(vo.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); ob.data.materials.append(mm)
+        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .0; mr.inputs[2].default_value = .25; mr.inputs[3].default_value = .06; mr.inputs[4].default_value = .3; nt.links.new(vo.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); ob.data.materials.append(mm)
     if h.get('jiqqa') and hp is not None:
-        j = h['jiqqa'] if isinstance(h['jiqqa'], dict) else {}; jiqqa(M, hp, j.get('z', .45), j.get('gem', '8a1220'), j.get('plume', 'e8e2d2'), j.get('size', 1.))
+        j = h['jiqqa'] if isinstance(h['jiqqa'], dict) else {}; z = j.get('z', .45)
+        if k in ('papaq', 'shaggy'): out = float(np.interp(z, [p[1] for p in pr[:5]], [p[0] for p in pr[:5]])) + .15
+        elif k in ('furhat', 'kalmyk'): z = max(z, .62); out = float(np.interp(z, [p[1] for p in pr], [p[0] for p in pr])) + .03
+        else:
+            wt = .08 + .62 * h.get('hh', {'turban': 1., 'kulah': .6, 'kavuk': .75}.get(k, .5)) + .1
+            out = (.08 + .13 * h.get('bulk', {'turban': 1., 'kulah': .7, 'kavuk': 1.25}.get(k, .6)) + .13) if (z < wt and h.get('t', 1)) else float(np.interp(z, [p[1] for p in cap], [p[0] for p in cap])) + .03
+        jiqqa(M, hp, z, j.get('gem', '8a1220'), j.get('plume', 'e8e2d2'), j.get('size', 1.), out)

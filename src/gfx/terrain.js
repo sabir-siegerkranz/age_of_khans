@@ -55,8 +55,12 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   float sn = smoothstep(line, line + 8.0, vWp.y) * (1.0 - smoothstep(0.32, 0.55, slope) * 0.8) * step(0.5, vWp.y);
   g = mix(g, vec3(dot(g, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 1.0, 0.86), uSnow * 0.6 * step(0.5, vWp.y));
   g = mix(g, vec3(0.6, 0.63, 0.69) * (0.86 + 0.28 * gr1) * (0.94 + 0.12 * gr3), sn * 0.96);
-  vec4 pol = texture2D(tPol, guv);
-  g = mix(g, pol.rgb, max(smoothstep(0.5, 0.85, pol.a) * 0.92 * uBord, uTint * step(0.08, pol.a)));
+  // frontiers as on a painted map: a thin line of ink, the realm's colour drawn along it, and a wash of the same colour dying away inland; the hand trembles a little
+  vec2 pw = vWp.xz + (vec2(texture2D(tGrain, vWp.xz * 0.021).g, texture2D(tGrain, vWp.xz * 0.021 + 0.5).g) - 0.5) * 6.0; vec4 pol = texture2D(tPol, pw / uSize);
+  float bk = clamp(cdist / 330.0, 0.8, 3.4), bd = (1.0 - clamp((pol.a - 0.204) / 0.796, 0.0, 1.0)) * 16.0, inz = step(0.21, pol.a), lg = dot(g, vec3(0.3, 0.59, 0.11));
+  float wash = pow(1.0 - bd / 16.0, 1.7) * inz * (0.6 + 0.5 * gr1), edgeL = smoothstep(1.9 * bk, 1.1 * bk, bd) * inz, ink = smoothstep(0.55 * bk, 0.2 * bk, bd) * inz;
+  g = mix(g, pol.rgb * (0.25 + lg * 2.4), wash * 0.42 * (0.35 + 0.65 * uBord)); g = mix(g, pol.rgb * 0.85, edgeL * 0.7 * uBord); g = mix(g, pol.rgb * 0.1, ink * 0.75 * uBord);
+  g = mix(g, pol.rgb, uTint * step(0.08, pol.a));
   vec4 rc = texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y));
   float re = smoothstep(0.36, 0.5, rc.r) * (1.0 - smoothstep(0.5, 0.64, rc.r));
   g = mix(g, g * 1.3 + vec3(0.014, 0.034, 0.008), rc.r * 0.7); g = mix(g, vec3(0.3, 1.0, 0.15), re * 0.85);
@@ -74,7 +78,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; m.userData.c = [g.boundingSphere.center.x, g.boundingSphere.center.z]; scene.add(m); TR.chunks.push(m);
   }
   // the shadow of the land is thrown by a coarse copy of it (every third point, each set at the lowest ground around it, so the copy never stands above the land and never shades it falsely)
-  { const st = 3, sw = Math.floor((hw - 1) / st) + 1, sh2 = Math.floor((hh - 1) / st) + 1, CS2 = 4, ci = Math.ceil((sw - 1) / CS2), cj = Math.ceil((sh2 - 1) / CS2), sm = new THREE.MeshBasicMaterial(); sm.visible = false; TR.shade = [];
+  { const st = 3, sw = Math.floor((hw - 1) / st) + 1, sh2 = Math.floor((hh - 1) / st) + 1, CS2 = 4, ci = Math.ceil((sw - 1) / CS2), cj = Math.ceil((sh2 - 1) / CS2), sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); TR.shade = [];
     for (let b = 0; b < CS2; b++) for (let a2 = 0; a2 < CS2; a2++) { const i0 = a2 * ci, i1 = Math.min(sw - 1, i0 + ci), j0 = b * cj, j1 = Math.min(sh2 - 1, j0 + cj); if (i0 >= i1 || j0 >= j1) continue; const w = i1 - i0 + 1, h = j1 - j0 + 1, pos = new Float32Array(w * h * 3), idx = new Uint32Array((w - 1) * (h - 1) * 6);
       for (let j = j0, k = 0; j <= j1; j++) for (let i = i0; i <= i1; i++, k += 3) { const gi = Math.min(hw - 1, i * st), gj = Math.min(hh - 1, j * st); let lo = 1e9; for (let b2 = Math.max(0, gj - st); b2 <= Math.min(hh - 1, gj + st); b2++) for (let a3 = Math.max(0, gi - st); a3 <= Math.min(hw - 1, gi + st); a3++) lo = Math.min(lo, H[b2 * hw + a3]); pos[k] = gi * HS; pos[k + 1] = lo - .1; pos[k + 2] = gj * HS; }
       for (let j = 0, k = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++, k += 6) { const q = j * w + i; idx[k] = q; idx[k + 1] = q + w; idx[k + 2] = q + 1; idx[k + 3] = q + 1; idx[k + 4] = q + w; idx[k + 5] = q + w + 1; }
@@ -115,22 +119,24 @@ void main(){
   #include <fog_fragment>
 }` });
   const water = TR.water = new THREE.Mesh(wg, wm); water.position.set(MAP.W / 2, 0, MAP.H / 2); water.renderOrder = 1; water.receiveShadow = true; scene.add(water);
-  // the land beyond the edge of the map
+  // the country goes on beyond the edge of the map: the last heights are carried outward into hills that sink in the haze, and a coast goes on as a coast
+  { const off = [18, 45, 90, 170, 320, 640, 1400], ax = (L, st) => { const o = off.slice().reverse().map(v => -v); for (let v = 0; v < L; v += st) o.push(v); o.push(L); for (const v of off) o.push(L + v); return o; }, WX = (hw - 1) * HS, WY = (hh - 1) * HS, xs = ax(WX, 12), ys = ax(WY, 12), pos = [], idx = [], nx = xs.length;
+    const hOut = (x, y) => { const cx = clamp(x, 0, WX), cy = clamp(y, 0, WY), d = Math.hypot(x - cx, y - cy); if (d < .01) return Math.max(-3, H[Math.round(cy / HS) * hw + Math.round(cx / HS)]); const wv = (fbm(x / 70 + 3, y / 70 + 8, 3) - .5) * Math.min(160, d * 1.5), sx = clamp(cx + (x !== cx ? 0 : wv), 0, WX), sy = clamp(cy + (y !== cy ? 0 : wv), 0, WY), e = H[Math.round(sy / HS) * hw + Math.round(sx / HS)]; if (e < .2) return -5; const t = Math.min(1, d / 130), tt = t * t * (3 - 2 * t); return e * (1 - tt) + tt * (2.5 + fbm(x / 110, y / 110, 4) * 34 - 7); };
+    for (const y of ys) for (const x of xs) pos.push(x, hOut(x, y) - .02, y);
+    for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < nx - 1; i++) { if (xs[i] >= 0 && xs[i + 1] <= WX && ys[j] >= 0 && ys[j + 1] <= WY) continue; const q = j * nx + i; idx.push(q, q + nx, q + 1, q + 1, q + nx, q + nx + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); const m = TR.beyond = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = -900; scene.add(m); }
+  // and under it all, the deep
   const eg = new THREE.PlaneGeometry(MAP.W + 6000, MAP.H + 6000); eg.rotateX(-Math.PI / 2); const em = new THREE.Mesh(eg, new THREE.MeshLambertMaterial({ color: 0x1a2a33 })); em.position.set(MAP.W / 2, -11, MAP.H / 2); scene.add(em);
 }
-// frontier bands and faint realm tint. `colors` = Uint8Array(NP*3)
+const POL_R = 16; // how deep the coloured wash runs inside a frontier (map units)
+// frontier lines and faint realm tint. `colors` = Uint8Array(NP*3)
 function paintPolitics(colors) {
   const g = W.grid, n = g.length, d = TR.polData, Wd = MAP.W, ow = G.prov, NP = W.P.length;
   for (let i = 0, j = 0; i < n; i++, j += 4) { const id = g[i]; if (id >= 0xFFF0) { d[j + 3] = 0; continue; } const k = id * 3; d[j] = colors[k]; d[j + 1] = colors[k + 1]; d[j + 2] = colors[k + 2]; d[j + 3] = 48; }
-  for (let p = 0; p < NP; p++) {
-    const bl = W.border[p], o = ow[p].o;
-    for (let q = 0; q < bl.length; q++) {
-      const i = bl[q]; let strong = false;
-      for (let s = 0; s < 4; s++) { const nb = s === 0 ? i + 1 : s === 1 ? i - 1 : s === 2 ? i + Wd : i - Wd; if (nb < 0 || nb >= n) continue; const id = g[nb]; if (id !== p && id < 0xFFF0 && ow[id].o !== o) { strong = true; break; } }
-      if (!strong) continue; d[i * 4 + 3] = 255;
-      for (let s = 0; s < 8; s++) { const nb = i + (s === 0 ? 1 : s === 1 ? -1 : s === 2 ? Wd : s === 3 ? -Wd : s === 4 ? 2 : s === 5 ? -2 : s === 6 ? 2 * Wd : -2 * Wd); if (nb >= 0 && nb < n && g[nb] === p) { const j = nb * 4 + 3; if (d[j] < (s < 4 ? 255 : 200)) d[j] = s < 4 ? 255 : 200; } }
-    }
-  }
+  // how far each point lies from the frontier, inward, up to POL_R steps: kept in the alpha channel (255 on the frontier itself, 52 at the end of the wash)
+  const Q = TR.polQ || (TR.polQ = new Int32Array(n)), D = TR.polD || (TR.polD = new Uint8Array(n)); let qh = 0, qt = 0; D.fill(255);
+  for (let p = 0; p < NP; p++) { const bl = W.border[p], o = ow[p].o; for (let q = 0; q < bl.length; q++) { const i = bl[q]; for (let s = 0; s < 4; s++) { const nb = s === 0 ? i + 1 : s === 1 ? i - 1 : s === 2 ? i + Wd : i - Wd; if (nb < 0 || nb >= n) continue; const id = g[nb]; if (id !== p && id < 0xFFF0 && ow[id].o !== o) { if (D[i]) { D[i] = 0; Q[qt++] = i; } break; } } } }
+  while (qh < qt) { const i = Q[qh++], dd = D[i]; d[i * 4 + 3] = Math.round(255 - dd * 203 / POL_R); if (dd >= POL_R) continue; const o = ow[g[i]].o; for (let s = 0; s < 4; s++) { const nb = s === 0 ? i + 1 : s === 1 ? i - 1 : s === 2 ? i + Wd : i - Wd; if (nb < 0 || nb >= n || D[nb] !== 255) continue; const id = g[nb]; if (id >= 0xFFF0 || ow[id].o !== o) continue; D[nb] = dd + 1; Q[qt++] = nb; } }
   TR.pol.needsUpdate = true;
 }
 // movement range (R) and selected district outline (G), per pathfinding cell

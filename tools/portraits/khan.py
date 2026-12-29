@@ -226,21 +226,21 @@ class Man:
                 x = abs(q[:, 0]); z = q[:, 2]; lo = mz + .085 - .09 * sm(.2, .34, x)
                 return sm(nz - .08, nz - .15, z) * sm(lo - .01, lo + .03, z) * (x < mw) * (x > .006) * (q[:, 1] < -1.) * (1 - .6 * sm(mw * .5, mw, x))
             pt, no = self.sample(st_, int(3200 * min(1.2, dens + .3) * thick)); s = np.sign(pt[:, 0]); up = H.get('moup', 0); ax = abs(pt[:, 0])
-            dr = no * .25 + np.stack([s * (1.0 + ax * 2.5), 0 * s - .05, -.38 + up * .5 - ax * .5 + 0 * s], 1)
-            Ln = (.07 + (H['mo'] - .07) * sm(.02, mw * .8, ax)) * rng.uniform(.5, 1.1, len(s))
-            self.hairs('st', pt - no * .004, dr, Ln, 10, .0019 * (1 - .3 * sm(.15, mw, ax)), hm, curl=.005 * np.ones(len(s)), grav=.14 - up * .3, jit=.1, freq=1, tip=.06)
+            dr = no * .25 + np.stack([s * (1.0 + ax * 2.5) * (1 - .35 * up), 0 * s - .05 + .1 * up, -.38 + up * .35 - ax * .5 + 0 * s], 1)
+            Ln = (.07 + (min(H['mo'], .4) - .07) * sm(.02, mw * .8, ax)) * rng.uniform(.5, 1.1, len(s))
+            self.hairs('st', pt - no * .004, dr, Ln, 10, .0019 * (1 - .3 * sm(.15, mw, ax)), hm, curl=.005 * np.ones(len(s)), grav=.14 - up * .42, jit=.1, freq=1, tip=.06)
             shadow += .5 * np.exp(-(X / (mw * 1.05)) ** 6) * sm(nz - .08, nz - .15, Z) * (Z > mz + .03) * fr
         self._tone *= 1 + np.clip(shadow, 0, .8)[:, None] * (np.array(hc) * .35 + np.array([.42, .42, .45]) - 1) * (1 - grey * .5)
         # brows
         bw = C.get('brow', {}); b0, b1, b2 = bw.get('z', .16), bw.get('arch', .06), bw.get('tilt', .02); R = []; Dv = []; Ln = []; th = bw.get('thick', 1.); x0 = bw.get('x0', .1)
         for _ in range(int(bw.get('n', 820) * th)):
-            t = rng.beta(1.2, 1.35); s = rng.choice([-1, 1]); xx = x0 + t * (.6 - x0) + (.01 if s > 0 else 0); z = ez + b0 + b1 * math.sin(min(1, t * 1.15) * 2.3) - b2 * (1 - t) + rng.normal(0, .02 * th ** .5 * (1.2 - t * .8)) + (bw.get('asym', .0) if s > 0 else 0)
+            t = rng.beta(1.2, 1.35); s = rng.choice([-1, 1]); xx = x0 + t * (.6 - x0) + (.01 if s > 0 else 0); z = ez + b0 + b1 * math.sin(min(1, t * 1.15) * 2.3) - b2 * (1 - t) + bw.get('lift', .03) * t + rng.normal(0, .02 * th ** .5 * (1.2 - t * .8)) + (bw.get('asym', .0) if s > 0 else 0)
             r = self.front(s * xx, z)
             if r is None: continue
             R.append(r[0] - r[1] * .003); Dv.append(r[1] * .22 + np.array([s * (.45 + t * .75), 0, .75 * (1 - t) ** 1.5 - .35 * t])); Ln.append(rng.uniform(.06, .11) * (1.1 - t * .4) * bw.get('len', 1.))
         bm = self.hairmat('bm', lin(H.get('b', H['c'])), .3, grey * H.get('browgrey', .5))
         self.hairs('brow', np.array(R), np.array(Dv), np.array(Ln), 7, .0019, bm, grav=.05, jit=.13, tip=.1)
-        bx = np.clip((X - x0) / (.6 - x0), 0, 1); bz = ez + b0 + b1 * np.sin(np.clip(bx * 1.15, 0, 1) * 2.3) - b2 * (1 - bx)
+        bx = np.clip((X - x0) / (.6 - x0), 0, 1); bz = ez + b0 + b1 * np.sin(np.clip(bx * 1.15, 0, 1) * 2.3) - b2 * (1 - bx) + bw.get('lift', .03) * bx
         self._tone *= 1 + (.3 * th * np.exp(-((Z - bz) / .035) ** 2) * (X > x0 - .01) * (X < .62) * fr)[:, None] * (np.array([.55, .5, .5]) - 1)
         # hair of the head: temples under a hat, or a full head of hair
         hs = H.get('head', 'temples'); cy = self.hcy; top = self.top
@@ -253,6 +253,7 @@ class Man:
         if hs != 'none':
             Ls = {'temples': (.1, .28), 'short': (.12, .3), 'mid': (.6, 1.0), 'long': (1.3, 1.9)}[hs]; nh = {'temples': 16000, 'short': 30000, 'mid': 34000, 'long': 34000}[hs]
             pt, no = self.sample(scalp, int(nh * H.get('hdens', 1)))
+            hfreq = H.get('hfreq', 2)
             if hs == 'temples': k = pt[:, 2] < ez + .75; pt, no = pt[k], no[k]
             back = np.array([0, .55, -.75]); side = np.stack([np.sign(pt[:, 0]) * .25, 0 * pt[:, 0], 0 * pt[:, 0]], 1)
             cen = np.array([0, cy, ez + .2]); rr = np.array([self.hrx + .09, self.hry + .1, top - ez - .2 + .08])
@@ -262,10 +263,12 @@ class Man:
                 # neck and shoulders
                 rn = np.hypot(P[:, 0], P[:, 1] - .1); k2 = (P[:, 2] < nz - .2) & (rn < .7); P[k2, 0] *= (.7 / np.maximum(rn[k2], 1e-3)); P[k2, 1] = .1 + (P[k2, 1] - .1) * (.7 / np.maximum(rn[k2], 1e-3))
                 return P
+            if H.get('hlen'): Ls = H['hlen']
+            if H.get('wig'): hats.wig(self, lin(H.get('hc', H['c'])))
             hmat = hm if not H.get('hc') else self.hairmat('head', lin(H['hc']), .3, H.get('hgrey', grey))
             flow = no * .15 + np.array([0, .75, .28]) + side * 2.4
             self.hairs('scalp', pt, (no * .04 + back) if hs in ('temples', 'short') else flow, rng.uniform(Ls[0], Ls[1], len(pt)), 7 if hs in ('temples', 'short') else 14, .003, hmat,
-                       curl=H.get('hcurl', .01) * np.ones(len(pt)), grav=.1 if hs in ('temples', 'short') else .3, jit=.06 if hs == 'temples' else .1, tip=.2, follow=keep_out if hs in ('mid', 'long') else None, freq=2)
+                       curl=H.get('hcurl', .01) * np.ones(len(pt)), grav=.1 if hs in ('temples', 'short') else .3, jit=.06 if hs == 'temples' else .1, tip=.2, follow=keep_out if hs in ('mid', 'long') else None, freq=hfreq)
 
     # ---------------------------------------------------------------- skin shader
     def finish_skin(self):
@@ -301,7 +304,10 @@ class Man:
 
     # ---------------------------------------------------------------- camera, light, render
     def frame(self):
-        C = self.C; po = C.get('pose', {}); top = getattr(self, 'hat_top', self.top) + .22; bot = self.ez - po.get('bot', 2.25); return top, bot
+        """Top and bottom of the picture. The game crops a circle round the face, so the eye line is kept
+        between 42% and 55% of the height; a very tall hat may run out of the top edge."""
+        C = self.C; po = C.get('pose', {}); bot = self.ez - po.get('bot', 2.25); d = self.ez - bot
+        top = getattr(self, 'hat_top', self.top) + .2; top = min(max(top, self.ez + d * .42 / .58), self.ez + d * .55 / .45); return top, bot
 
     def camera_pos(self):
         po = self.C.get('pose', {}); az = math.radians(po.get('cam', 14)); el = math.radians(po.get('el', 1)); D = 14.

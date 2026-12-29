@@ -117,6 +117,14 @@ const gAt = (x, y) => Math.max(hAt(x, y), 0); // ground or water surface
 const lin = c => [Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)];
 const shade = (c, k) => [clamp(c[0] * k, 0, 1), clamp(c[1] * k, 0, 1), clamp(c[2] * k, 0, 1)];
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+// ---------- packed vertices ----------
+// Normals, colours and joint data do not need 32 bits a number. Normals go as bytes, colours as 16-bit fractions, joints as half floats; each padded to 4 bytes, as the graphics card likes it.
+class HalfAttr extends THREE.InterleavedBufferAttribute { getX(i) { return THREE.DataUtils.fromHalfFloat(this.data.array[i * this.data.stride]); } getY(i) { return THREE.DataUtils.fromHalfFloat(this.data.array[i * this.data.stride + 1]); } getZ(i) { return THREE.DataUtils.fromHalfFloat(this.data.array[i * this.data.stride + 2]); } getW(i) { return THREE.DataUtils.fromHalfFloat(this.data.array[i * this.data.stride + 3]); } }
+function packN(a) { const n = a.length / 3, o = new Int8Array(n * 4); for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) { o[k] = Math.round(clamp(a[j], -1, 1) * 127); o[k + 1] = Math.round(clamp(a[j + 1], -1, 1) * 127); o[k + 2] = Math.round(clamp(a[j + 2], -1, 1) * 127); } return new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(o, 4), 3, 0, true); }
+function packC(a) { let mx = 0; for (let i = 0; i < a.length; i++) if (a[i] > mx) mx = a[i]; if (mx > 1) return packH(a, 3); const n = a.length / 3, o = new Uint16Array(n * 4); for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) { o[k] = Math.max(0, a[j]) * 65535 + .5; o[k + 1] = Math.max(0, a[j + 1]) * 65535 + .5; o[k + 2] = Math.max(0, a[j + 2]) * 65535 + .5; } return new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(o, 4), 3, 0, true); }
+function packH(a, sz) { const st = sz === 3 ? 4 : sz, n = a.length / sz, o = new Uint16Array(n * st), h = THREE.DataUtils.toHalfFloat; for (let i = 0; i < n; i++) for (let q = 0; q < sz; q++) o[i * st + q] = h(a[i * sz + q]); const b = new THREE.InterleavedBuffer(o, st); b.isFloat16BufferAttribute = true; return new HalfAttr(b, sz, 0, false); }
+// the plain numbers back again, three to a vertex
+function unpack3(at) { if (!at.isInterleavedBufferAttribute) return at.array; const n = at.count, o = new Float32Array(n * 3); if (at instanceof HalfAttr) { for (let i = 0; i < n; i++) { o[i * 3] = at.getX(i); o[i * 3 + 1] = at.getY(i); o[i * 3 + 2] = at.getZ(i); } return o; } const a = at.data.array, k = a instanceof Int8Array ? 1 / 127 : 1 / 65535; for (let i = 0; i < n; i++) { o[i * 3] = a[i * 4] * k; o[i * 3 + 1] = a[i * 4 + 1] * k; o[i * 3 + 2] = a[i * 4 + 2] * k; } return o; }
 class MB {
   constructor() { this.p = []; this.n = []; this.c = []; this.at(0, 0, 0); }
   at(x, y, z, ang, k) { this.ox = x; this.oy = y; this.oz = z; ang = ang || 0; this.cs = Math.cos(ang); this.sn = Math.sin(ang); this.k = k || 1; return this; }
@@ -168,7 +176,7 @@ class MB {
   }
   geo() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', packN(this.n)); g.setAttribute('color', packC(this.c));
     g.computeBoundingSphere(); return g;
   }
 }
@@ -179,7 +187,7 @@ function cutMeshes(scene, mbs, mat, size, cast, tag) {
 }
 // the same shape for a far view: only the faces big enough to be seen from there
 function geoFar(g, minArea) {
-  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, p = [], n = [], c = [], m2 = minArea * minArea * 4;
+  const P = g.attributes.position.array, N = unpack3(g.attributes.normal), C = unpack3(g.attributes.color), p = [], n = [], c = [], m2 = minArea * minArea * 4;
   for (let i = 0; i < P.length; i += 9) { const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2], cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx; if (cx * cx + cy * cy + cz * cz < m2) continue; for (let q = 0; q < 9; q++) { p.push(P[i + q]); n.push(N[i + q]); c.push(C[i + q]); } }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); o.boundingSphere = g.boundingSphere; return o;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', packN(n)); o.setAttribute('color', packC(c)); o.boundingSphere = g.boundingSphere; return o;
 }

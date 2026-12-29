@@ -1,0 +1,58 @@
+# Portraits: quality rounds
+
+Test trio for rounds 0–4 (`tools/portraits/rounds.py`): **A** an old lean Daghestani nutsal, **B** a heavy middle-aged Persianate khan, **C** a young Georgian prince. From round 5 on the rounds were run on rulers from the real cast (`cast.py`). Every round: render, look at full size and at card size (74×90), write down the three worst things, fix them.
+
+Sheets of each round are in this folder (`round-*.jpg`).
+
+## Setup notes
+
+- Archive pipeline (`five.py lo 4`) ran unchanged under Blender 5.0.1 as a Python module and reproduced face 4; only the paths had to be changed.
+- The MakeHuman skin textures are no longer on GitHub (`makehuman-assets` returns 404). They were taken from the official CC0 pack `makehuman_system_assets_cc0.zip` on files.makehumancommunity.org.
+- Cycles on the M1 GPU (Metal) works from the `bpy` module but was much slower than the CPU here: 314 s for one 600×750 frame against 60–110 s on 4 CPU threads (8 GB of shared memory, first-run kernel compilation). All renders are on the CPU, 4 threads, `nice -n 15`, one process at a time.
+
+## Round 0 — first run of the new builder (A only)
+
+New in the third generation: photo skin textures from the MakeHuman pack tinted to the person's tone (young / middle / old mixed by age), head turn and tilt separate from the camera angle, hats fitted to the measured head, Principled Hair shading.
+
+Worst: 1) the highland hat was twice too wide and had a knob of hair on top; 2) the painterly filter broke the face into blots; 3) skin orange.
+Changed: hat profile and hair length; the filter now gets the face position from the camera and leaves it alone; skin saturation down.
+
+## Round 1
+
+Worst: 1) A's cheeks were faceted planes — the "wooden" look; 2) B's beard ended in a hard line on the cheek; 3) C's hair was a helmet and the moustache looked glued on.
+Changed: the large forms are now smoothed on a coarse mesh level before the final subdivision (smoothing the dense mesh did nothing at the scale of a cheek), eyes, nose, lips and ears are excluded; beard density and hair thickness fall off over 4 cm at the edge; hair flows back from a parting.
+
+## Round 2
+
+Worst: 1) C read as a woman with a false moustache, eyes diverging, lower eyelid torn away from the eyeball; 2) moustaches hung over the mouth; 3) A's temple hair stuck out sideways.
+Changed: the eyelid zone is fully excluded from smoothing; eyeballs turn about the true centre of the sphere; moustache is rooted on the lip and grows sideways, short in the middle and long at the ends; temple hair lies flat; C got a jaw, heavier brows, stubble and a fur cap.
+
+## Round 3 (first at 600×750)
+
+Worst: 1) mouths hung open (B, C) — the MakeHuman expression units for the mouth corners part the lips and there are no teeth; 2) sleepy half-closed eyes; 3) the filter left posterised patches on C's cheek.
+Changed: expressions rebuilt from brow units, the `mouth-angles` shape morphs and lip compression — no unit that opens the mouth; lid closure cut to a third; the protected zone of the filter widened to the whole face.
+
+## Round 4
+
+Worst: 1) C's skin still a little uniform, neck long; 2) B's brows were a sharp painted strip; 3) A's skin too orange in the light.
+Changed: second, finer layer of tone variation; saturation of skin down again (0.74); collars raised.
+State: three men who cannot be confused with one another at card size.
+
+## Round 5 — the three layers, eight rulers from the cast
+
+From here every man is produced by `people.spec()`: base face of his people, personal features, age, build, beard, expression, role costume. Rendered: Panah Ali, Amir Aslan (helmet and mail), Teimuraz II, Muhammad Nutsal, Donduk-Dashi, the Russian governor, the pasha, Ibrahim Khalil.
+
+Worst: 1) the Russian governor — a flat grey mane instead of a wig, orange brows; 2) mail rendered as white noise; the jewelled aigrette sank into the wool of the papakha; 3) the pasha's tall cap read as a cook's hat; upturned moustache stuck out as a straight rod.
+Changed: mail darkened and made finer; the aigrette is placed outside the wool or the turban wrap; kavuk profile; moustache ends curl instead of pointing sideways; brows of fair men darkened.
+
+## Round 6
+
+Re-render of the five affected. Worst: 1) wig still wrong (too wide and heavy); 2) one side of Ibrahim Khalil's moustache floated off the lip; 3) the same worried, inner-raised brows on most faces — the brow hair was drawn from a fixed curve and ignored the expression.
+Also from the coordinator's review of the first eight: men over fifty had young skin over a grey beard; nearly everyone was turned the same way on a similar ground; the game crops a circle round the face.
+Changed: the brow curve now depends on the expression (firm — level and low, fierce — drawn down to the nose, proud — high with a raised outer end, sly — one brow up, tired and pious — inner end up); rulers are mostly firm or proud; from 42 years on: eye bags, heavier upper lids, deeper nasolabial fold, thinner cheeks, older skin texture, all as soft folds; the turn alternates left/right through the cast, light side and ground tone vary (16 grounds × brightness); the eye line is kept at 42–55% of the height and a tall hat may leave the frame; the governor got a powdered wig with rolled side curls and a queue.
+
+## Round 7
+
+Six re-rendered (Panah Ali, Ibrahim Khalil, Teimuraz, the old utsmi of Kaitag, governor, pasha). Worst: 1) the governor came out bald — the short wig hair grew into the skull; 2) the pasha's cap hid its own wrap; 3) nothing else worth a third place: brows and ageing now read correctly at card size.
+Changed: wig hair is combed back over the skull; kavuk narrowed so the white wrap sits outside it.
+After this round the mass render was started (rulers, then pool, then successors); the eighth round is the review of the full sheets below.

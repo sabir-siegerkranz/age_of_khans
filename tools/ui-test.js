@@ -24,6 +24,7 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   log('frame rate', fps);
   // --- select our army with a left click, order a march with a right click
   const army = async () => JSON.parse(await ev(`(()=>{const a=Object.values(G.armies).find(a=>a.f===G.player);const p=AR.pos[a.id];const q=proj(p[0],p[1]+4*AR.k,p[2]);const r=document.getElementById('map').getBoundingClientRect();return JSON.stringify({id:a.id,x:a.x,y:a.y,mp:a.mp,sx:q[0]+r.left,sy:q[1]+r.top,sel:V.army});})()`));
+  for (let i = 0; i < 40; i++) { if (await ev(`(()=>{const a=Object.values(G.armies).find(a=>a.f===G.player);const p=a&&AR.pos[a.id];return !!p&&!!proj(p[0],p[1]+4*AR.k,p[2])})()`) === true) break; await sleep(250); } // the first frame with the army on it
   let a0 = await army(); log('army on screen', Math.round(a0.sx) + ',' + Math.round(a0.sy));
   await mouse('mouseMoved', a0.sx, a0.sy); await sleep(300); log('hover tip', await ev(`document.getElementById('tip').style.display+' | '+document.getElementById('tip').textContent.slice(0,60)`));
   await click(a0.sx, a0.sy); let a1 = await army(); log('left click selects', a1.sel === a0.id); await shot('03_selected');

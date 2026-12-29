@@ -9,13 +9,15 @@ T="${TMPDIR:-/tmp}"; T="${T%/}"
 ./build.sh || exit 1
 # what is tested and released is a copy of this build, so that work on the next one can go on meanwhile (the simulation is run from the sources as they stand at the start)
 KH_FILE="$T/kh-candidate.html"; export KH_FILE; cp Khanates.dev.html "$KH_FILE" || exit 1
-if [ "$1" != quick ]; then echo "== T4 frame time on a 2880x1800 screen (measured first, on a cool machine: a fanless laptop slows by half after ten minutes of tests) =="; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || { echo "  (another program may be using the graphics card: one more try after a rest)"; sleep 90; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || fail=1; }; fi
+if [ "$1" != quick ]; then echo "== T4 frame time on a 2880x1800 screen (measured first, on a cool machine: a fanless laptop slows by half after ten minutes of tests) =="; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || { echo "  (another program may be using the graphics card: one more try after a rest)"; sleep 15; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || fail=1; }; fi
+if [ "$1" != quick ]; then echo "== T4 opening time and memory =="; node tools/load.js > $T/kh-load.log 2>&1 || { sleep 10; node tools/load.js > $T/kh-load.log 2>&1 || fail=1; }; tail -1 $T/kh-load.log; fi
 # the simulation and the two inspector tours do not depend on one another nor on the clock: they run side by side, each tour in a Chrome of its own
 sim() { node test.js ai 5 > $T/kh-ai.log 2>&1; node test.js flav > $T/kh-flav.log 2>&1; }
 tour() { node tools/inspect.js --noshots --seed $1 --out "$T/kh-inspect-$1" > $T/kh-inspect-$1.log 2>&1; }
 if [ "$1" = quick ]; then
   sim & node tools/eval.js "auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes()).length" | grep -q "^0$" || { echo "STILL WORLD HAS FAULTS"; fail=1; }; wait
-else echo "== T5 simulation, T1 T7 T8 T9 inspector (towns, villages, roads; seeds 1 and 2), side by side =="; sim & tour 1 & tour 2 & wait
+else echo "== T5 simulation, T1 T7 T8 T9 inspector (towns, villages, roads; seeds 1 and 2), side by side =="; free=$(memory_pressure 2>/dev/null | sed -n 's/.*free percentage: \([0-9]*\)%.*/\1/p')
+  if [ "${free:-50}" -lt 30 ]; then echo "  (only $free% of memory is free: one after another, so as not to choke the machine)"; sim; tour 1; tour 2; else sim & tour 1 & tour 2 & wait; fi
   for seed in 1 2; do grep -q "INSPECT FAILED" $T/kh-inspect-$seed.log && { echo "  (the tool itself failed for seed $seed, not the game: once more)"; tour $seed; }; tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; tail -20 $T/kh-inspect-$seed.log | cut -c1-240; fail=1; }; done
 fi
 tail -1 $T/kh-ai.log | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; fail=1; }

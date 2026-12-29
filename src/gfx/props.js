@@ -43,6 +43,12 @@ function buildProps(scene) {
     if (Y) { occAdd(Y.x, Y.y, yr, OK_.yard, tag); v.yard = [Y.x, Y.y, yr]; villProps(mb, v, r, put, Y); } else v.yard = null;
     // what every village has besides its houses: a well with its sweep, a bread oven, a great tree to sit under; and, where a river runs near, a mill
     if (st !== 'yurt') {
+      // what lies about a lived-in house: a carpet airing on a rail, a stack of firewood, a kitchen garden behind a wattle fence
+      for (let hi = 0; hi < Math.min(6, hs.length); hi++) { const h = hs[hi], kd = (hi + vi) % 3, rad = kd === 2 ? .78 : .5, ha = h[5] + 1.571 * (hi % 2 ? 1 : -1), q = siteNear(h[2] + Math.sin(ha) * (1.15 * h[6] + rad), h[4] + Math.cos(ha) * (1.15 * h[6] + rad), rad, 2.2, build); if (!q || Math.hypot(q[0] - h[2], q[1] - h[4]) > 3.2) continue; occAdd(q[0], q[1], rad * .9, OK_.bld, tag); mb.at(q[0], hAt(q[0], q[1]) - .02, q[1], h[5] + (r() - .5) * .3, OS);
+        if (kd === 0) { for (const sx of [-.7, .7]) mb.box(sx, 0, 0, .07, 1.15, .07, K_.wood); mb.bar([-.8, 1.12, 0], [.8, 1.12, 0], .06, K_.woodL); const cc = [K_.cloth1, [.2, .3, .56], [.55, .3, .14], [.24, .4, .28]][(r() * 4) | 0], c2 = [.86, .78, .58]; for (const sd of [-1, 1]) { mb.quad([-.5, 1.15, sd * .035], [.5, 1.15, sd * .035], [.5, .42 - sd * .06, sd * .1], [-.5, .42 - sd * .06, sd * .1], cc); mb.quad([-.36, 1.02, sd * .055], [.36, 1.02, sd * .055], [.36, .55, sd * .112], [-.36, .55, sd * .112], shade(cc, .55)); mb.quad([-.14, .92, sd * .075], [.14, .92, sd * .075], [.14, .66, sd * .125], [-.14, .66, sd * .125], c2); } }
+        else if (kd === 1) { for (let y = 0; y < 3; y++) for (let k = 0; k < 6 - y; k++) { const lx = (k - (5 - y) / 2) * .17; mb.box(lx, y * .15, 0, .15, .15, .7 + ((k * 7 + y) % 3) * .05, (k + y) % 2 ? [.46, .33, .21] : [.4, .28, .17]); } for (const sx of [-.58, .58]) mb.box(sx, 0, 0, .06, .62, .06, K_.wood); mb.cyl(.2, 0, .72, .17, .26, 8, K_.woodL, .17); }
+        else { const w = 1.05, d = .85; mb.box(0, 0, 0, w * 1.9, .05, d * 1.9, [.3, .22, .14]); for (let k = 0; k < 4; k++) for (let j = 0; j < 5; j++) mb.cone((k - 1.5) * .46, .05, (j - 2) * .34, .11, .2 + ((k * 3 + j) % 3) * .05, 5, k % 2 ? [.34, .5, .2] : [.42, .54, .24]); const F = [[-w, -d, w, -d], [w, -d, w, d], [-w, d, -w, -d], [-w, d, -.25, d]]; for (const f of F) { const L = Math.hypot(f[2] - f[0], f[3] - f[1]), n = Math.max(2, Math.round(L / .3)); for (let k = 0; k <= n; k++) mb.box(f[0] + (f[2] - f[0]) * k / n, 0, f[1] + (f[3] - f[1]) * k / n, .045, .46 + (k % 3) * .05, .045, K_.wood); for (const y of [.13, .27, .4]) mb.bar([f[0], y, f[1]], [f[2], y, f[3]], .05, K_.woodL); } }
+        mb.at(0, 0, 0); }
       const wq = siteNear(v.x + Math.cos(vi) * 2.6, v.y + Math.sin(vi) * 2.6, .55, 3.5, build); if (wq) { occAdd(wq[0], wq[1], .5, OK_.bld, tag); mb.at(wq[0], hAt(wq[0], wq[1]), wq[1], r() * 6.28, OS); mb.cyl(0, 0, 0, .48, .5, 10, K_.stone, .44, K_.dark); mb.box(-.75, 0, 0, .09, 1.7, .09, K_.wood); mb.bar([-.75, 1.65, 0], [.95, 2.25, 0], .07, K_.woodL); mb.bar([-.75, 1.65, 0], [-1.5, 1.38, 0], .09, K_.wood); mb.bar([.95, 2.25, 0], [.2, .7, 0], .025, [.5, .44, .34]); mb.cyl(.2, .5, 0, .13, .22, 6, K_.wood, .11); mb.at(0, 0, 0); }
       const oq = siteNear(v.x + Math.cos(vi + 2.4) * 3.2, v.y + Math.sin(vi + 2.4) * 3.2, .5, 3.5, build); if (oq) { occAdd(oq[0], oq[1], .45, OK_.bld, tag); mb.at(oq[0], hAt(oq[0], oq[1]), oq[1], r() * 6.28, OS); mb.cyl(0, 0, 0, .5, .16, 9, K_.mud2, .46); mb.dome(0, .16, 0, .42, 9, [.7, .52, .36], 1.1, 3); mb.box(0, .2, .4, .22, .2, .06, K_.dark); mb.box(.75, 0, .1, .5, .05, .34, K_.woodL); for (let k = 0; k < 3; k++) mb.cyl(.62 + k * .12, .05, .1, .1, .03, 7, [.86, .74, .5]); mb.at(0, 0, 0); }
       if (t !== 's' && t !== 'd') { const tq = siteNear(v.x + Math.cos(vi + 4.5) * 2.2, v.y + Math.sin(vi + 4.5) * 2.2, .9, 3.5, build); if (tq) late.push(() => { put('broad', tq[0], tq[1], 1.3, 1); mb.at(tq[0], hAt(tq[0], tq[1]), tq[1], vi, OS); mb.box(1.2, 0, 0, 1.3, .22, .9, K_.woodL); mb.box(1.2, .22, 0, 1.2, .03, .8, [K_.cloth1, K_.cloth2, K_.green][vi % 3]); mb.at(0, 0, 0); }); }
@@ -67,7 +73,7 @@ function buildProps(scene) {
   }
   for (const f of late) f();
   PR.yardMB = Object.values(vb);
-  const hgeo = {}; for (const key in cnt) { const gk = key.split('@')[0]; if (!hgeo[gk]) { const mb = new MB(), r = srand(gk.charCodeAt(0) + gk.charCodeAt(gk.length - 1)); mb.box(0, -.9, 0, 1.94, .9, 1.64, K_.mud3); house(mb, gk.slice(0, -1), 0, 0, 0, 1.9, 1.6, 1.5, r); const g = mb.geo(); hgeo[gk] = [g, geoFar(g, .16)]; } const im = new THREE.InstancedMesh(hgeo[gk][0], GFX.pmat, cnt[key]), hb = hbox[key]; im.castShadow = true; im.receiveShadow = true; im.boundingSphere = new THREE.Sphere(new THREE.Vector3((hb[0] + hb[2]) / 2, hb[4] / 2, (hb[1] + hb[3]) / 2), Math.hypot(hb[2] - hb[0], hb[3] - hb[1], hb[4]) / 2 + 4); im.matrixAutoUpdate = false; im.userData.g = hgeo[gk]; scene.add(im); PR.inst[key] = im; }
+  const hgeo = {}; for (const key in cnt) { const gk = key.split('@')[0]; if (!hgeo[gk]) { const mb = new MB(), r = srand(gk.charCodeAt(0) + gk.charCodeAt(gk.length - 1)); mb.box(0, -.9, 0, 1.94, .9, 1.64, K_.mud3); house(mb, gk.slice(0, -1), 0, 0, 0, 1.9, 1.6, 1.5, r); const g = mb.geo(); hgeo[gk] = [g, geoFar(g, .16), geoFar(g, .07)]; } const im = new THREE.InstancedMesh(hgeo[gk][0], GFX.pmat, cnt[key]), hb = hbox[key]; im.castShadow = false; im.receiveShadow = true; im.boundingSphere = new THREE.Sphere(new THREE.Vector3((hb[0] + hb[2]) / 2, hb[4] / 2, (hb[1] + hb[3]) / 2), Math.hypot(hb[2] - hb[0], hb[3] - hb[1], hb[4]) / 2 + 4); im.matrixAutoUpdate = false; im.userData.g = hgeo[gk]; { const sh = new THREE.InstancedMesh(hgeo[gk][2], GFX.cast, cnt[key]); sh.instanceMatrix = im.instanceMatrix; sh.boundingSphere = im.boundingSphere; sh.castShadow = true; sh.matrixAutoUpdate = false; sh.userData.caster = 1; scene.add(sh); im.userData.sh = sh; } scene.add(im); PR.inst[key] = im; }
   buildTrees(scene, cells); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   buildRibbons(scene, rr); buildClutter(scene);
 }
@@ -128,15 +134,15 @@ function propsSeason(s) {
 
 // the rivers: a surface of moving water lying level in each valley; the land itself makes the shore where it rises out of it
 function buildRivers(scene) {
-  const pos = [], uv = [], idx = []; let nv = 0;
+  const pos = [], uv = [], idx = [], tb = []; let nv = 0;
   (OCC.beds || []).forEach((bed, ri) => { if (bed.length < 3) return; const wh = riverW(ri) + 1.5; let len = 0, first = true;
     for (let i = 0; i < bed.length; i++) { const p = bed[i], a = bed[Math.max(0, i - 1)], b = bed[Math.min(bed.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) len += Math.hypot(p[0] - bed[i - 1][0], p[1] - bed[i - 1][1]);
-      if (p[2] < -.3) { first = true; continue; } const y = Math.max(.02, p[2] + .3); pos.push(p[0] - dz * wh, y, p[1] + dx * wh, p[0] + dz * wh, y, p[1] - dx * wh); uv.push(-1, len, 1, len); if (!first) idx.push(nv - 2, nv, nv - 1, nv - 1, nv, nv + 1); first = false; nv += 2; } });
-  if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+      if (p[2] < -.3) { first = true; continue; } const y = Math.max(.02, p[2] + .3); pos.push(p[0] - dz * wh, y, p[1] + dx * wh, p[0] + dz * wh, y, p[1] - dx * wh); { const f0 = bed[Math.max(0, i - 3)], f1 = bed[Math.min(bed.length - 1, i + 3)], fall = Math.abs(f0[2] - f1[2]) / (Math.hypot(f0[0] - f1[0], f0[1] - f1[1]) || 1); let q = clamp((fall - .035) * 9, 0, 1); for (const B of OCC.bridges || []) { const d = Math.hypot(B[0] - p[0], B[1] - p[1]); if (d < 4) q = Math.max(q, .75 * (1 - d / 4)); } tb.push(q, q); } uv.push(-1, len, 1, len); if (!first) idx.push(nv - 2, nv, nv - 1, nv - 1, nv, nv + 1); first = false; nv += 2; } });
+  if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aTb', new THREE.Float32BufferAttribute(tb, 1)); g.setIndex(idx);
   const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    vertexShader: 'varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
-    fragmentShader: `uniform float uTime; uniform vec3 uSunDir, uTint; varying vec2 vUv; varying vec3 vWp;
+    vertexShader: 'attribute float aTb; varying float vTb; varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vTb = aTb; vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+    fragmentShader: `uniform float uTime; uniform vec3 uSunDir, uTint; varying float vTb; varying vec2 vUv; varying vec3 vWp; // vTb: how broken the water is, where the bed falls and round the piers of a bridge
 #include <common>
 #include <fog_pars_fragment>
 float rh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -147,10 +153,16 @@ void main() {
   float h0 = wav(p * 2.2), hx = wav(p * 2.2 + vec2(0.18, 0.0)), hy = wav(p * 2.2 + vec2(0.0, 0.18));
   vec3 n = normalize(vec3((h0 - hx) * 1.6, 1.0, (h0 - hy) * 1.6)), v = normalize(cameraPosition - vWp);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0), spec = pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 60.0);
-  vec3 col = mix(vec3(0.035, 0.16, 0.2), vec3(0.11, 0.3, 0.3), smoothstep(0.25, 0.95, e)) * uTint; // deep mid-stream, shallows over the gravel
-  col = mix(col, vec3(0.55, 0.68, 0.78) * uTint, fres * 0.55) + vec3(1.0, 0.95, 0.8) * spec * 0.9;
-  col += smoothstep(0.66, 0.9, wav(vec2(vUv.x * 3.0, vUv.y * 1.4 - t * 1.6))) * 0.1 * (0.4 + e); // ripples catching the light
-  gl_FragColor = vec4(col, 0.9 - 0.3 * smoothstep(0.55, 1.0, e));
+  float bed = rn(vWp.xz * 3.1) * 0.6 + rn(vWp.xz * 7.3) * 0.4, sh = smoothstep(0.18, 0.62, e + (bed - 0.5) * 0.12); // from the dark of the channel to the gravel under a hand of water
+  vec3 deep = vec3(0.02, 0.12, 0.17), mid = vec3(0.05, 0.25, 0.27), grav = vec3(0.3, 0.27, 0.19) * (0.7 + 0.6 * bed);
+  vec3 col = mix(mix(deep, mid, smoothstep(0.0, 0.5, sh)), mix(mid, grav, 0.6), smoothstep(0.5, 1.0, sh)) * uTint;
+  col = mix(col, vec3(0.5, 0.64, 0.76) * uTint, fres * 0.6 + 0.06) + vec3(1.0, 0.95, 0.8) * spec * 1.1;
+  col = mix(col, vec3(0.1, 0.13, 0.07) * uTint, 0.35 * smoothstep(0.38, 0.66, e) * (1.0 - fres)); // the bank mirrored along the edge
+  col += smoothstep(0.62, 0.9, wav(vec2(vUv.x * 3.0, vUv.y * 1.4 - t * 1.6))) * 0.1 * (0.4 + e) * uTint;
+  float wh = wav(vec2(vUv.x * 4.2, vUv.y * 1.1 - t * 2.6)), foam = smoothstep(0.78 - 0.42 * vTb, 0.95 - 0.3 * vTb, wh) * (0.12 + vTb);
+  float lace = smoothstep(0.52, 0.6, e + (wav(vec2(vUv.y * 1.7 - t * 0.3, vUv.x * 2.0)) - 0.5) * 0.1) * (1.0 - smoothstep(0.62, 0.74, e)) * smoothstep(0.45, 0.7, wav(vec2(vUv.y * 2.3 - t * 0.5, 3.0)));
+  col = mix(col, vec3(0.86, 0.92, 0.94) * (0.25 + 0.75 * uTint), clamp(foam * 0.8 + lace * 0.1, 0.0, 0.85));
+  gl_FragColor = vec4(col, mix(0.93, 0.5, smoothstep(0.45, 0.95, e)) + foam * 0.2);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
