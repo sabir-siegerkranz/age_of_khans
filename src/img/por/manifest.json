@@ -10,83 +10,23 @@
 "name": "Panah Ali Khan Javanshir"
 },
 {
-"id": "r_tab",
+"id": "r_gan",
 "people": "az",
 "face": 5,
-"age": 53,
-"role": "ruler",
-"expr": "proud",
-"ruler": "tab",
-"name": "Amir Aslan Khan Afshar"
-},
-{
-"id": "r_geo",
-"people": "ge",
-"face": 2,
-"age": 58,
+"age": 48,
 "role": "ruler",
 "expr": "firm",
-"ruler": "geo",
-"name": "King Teimuraz II"
+"ruler": "gan",
+"name": "Shahverdi Khan Ziyadoghlu"
 },
 {
-"id": "r_ava",
-"people": "dg",
-"face": 1,
-"age": 36,
-"role": "ruler",
-"expr": "firm",
-"ruler": "ava",
-"name": "Muhammad Nutsal"
-},
-{
-"id": "r_kai",
-"people": "dg",
-"face": 4,
-"age": 68,
-"role": "ruler",
-"expr": "pious",
-"ruler": "kai",
-"name": "Ahmad Khan Utsmi"
-},
-{
-"id": "r_kal",
-"people": "st",
-"face": 3,
-"age": 58,
-"role": "ruler",
-"expr": "firm",
-"ruler": "kal",
-"name": "Donduk-Dashi Khan"
-},
-{
-"id": "r_rus",
-"people": "ru",
-"face": 2,
-"age": 52,
-"role": "ruler",
-"expr": "sly",
-"ruler": "rus",
-"name": "Governor of Astrakhan"
-},
-{
-"id": "r_ott",
-"people": "ot",
-"face": 1,
-"age": 44,
-"role": "ruler",
-"expr": "proud",
-"ruler": "ott",
-"name": "Pasha of Erzurum"
-},
-{
-"id": "r_kar_2",
+"id": "r_shk",
 "people": "az",
-"face": 4,
+"face": 2,
 "age": 45,
 "role": "ruler",
-"expr": "sly",
-"ruler": "kar",
-"name": "Ibrahim Khalil Javanshir"
+"expr": "firm",
+"ruler": "shk",
+"name": "Haji Chalabi Khan"
 }
 ]
