@@ -36,6 +36,7 @@ function migrate(g) {
 }
 function govInit() { G.taxv = 2; G.bey = []; for (const f in G.fac) { G.fac[f].tax = 50; G.fac[f].rank = rankBySize(nProv(f)); } }
 
+function reigns() { if (!G.reigns) { const r = G.player && ruler(G.player); G.reigns = r ? [{ c: r.id, n: r.n, y: G.year === 1748 ? 1748 : null }] : []; } return G.reigns; } // who has sat on our throne, and since when
 // ---------- a queue of works in every town ----------
 function queued(p) { const s = G.prov[p]; return s.qq && s.qf === s.o ? s.qq : []; }
 function canQueue(p, b) { // null if the building may be added behind the work in hand

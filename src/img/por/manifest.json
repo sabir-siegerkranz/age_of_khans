@@ -468,5 +468,55 @@
 "expr": "tired",
 "ruler": null,
 "name": null
+},
+{
+"id": "p_az_06",
+"people": "az",
+"face": 6,
+"age": 70,
+"role": "merchant",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_07",
+"people": "az",
+"face": 1,
+"age": 20,
+"role": "agent",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_08",
+"people": "az",
+"face": 2,
+"age": 35,
+"role": "poet",
+"expr": "sly",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_09",
+"people": "az",
+"face": 3,
+"age": 50,
+"role": "chief",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_10",
+"people": "az",
+"face": 4,
+"age": 70,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
 }
 ]

@@ -119,6 +119,7 @@ function killChar(c, why) {
   if (fs && fs.heir === c.id) fs.heir = null;
 }
 function succession(f, old) {
+  if (f === G.player) reigns();
   const fs = G.fac[f]; let cs = charsOf(f).filter(c => age(c) >= 15), h = fs.heir && G.chars[fs.heir] && G.chars[fs.heir].alive ? G.chars[fs.heir] : null;
   if (!h) { const fam = cs.filter(c => c.fam); h = (fam.length ? fam : cs).sort((a, b) => (b.cmd + b.adm + b.cun) - (a.cmd + a.adm + a.cun))[0]; }
   let crisis = false;
@@ -129,7 +130,7 @@ function succession(f, old) {
   if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);
   for (const c of charsOf(f)) if (!c.fam) c.loy = clamp(c.loy - (crisis ? 20 : 8) + cst(h, 'cun'), 0, 100);
   const msg = `${old ? old.n + ' is dead. ' : ''}${h.n} is the new ${titleOf(f)} of ${fname(f)}${crisis ? ' — the succession is disputed!' : ''}.`;
-  if (f === G.player) G.pend.push({ k: 'news', t: 'A New Ruler', x: msg }); else log(msg);
+  if (f === G.player) { reigns().push({ c: h.id, n: h.n, y: G.year }); G.pend.push({ k: 'news', t: 'A New Ruler', x: msg }); } else log(msg);
 }
 
 // ===================== NEW GAME =====================
@@ -166,7 +167,7 @@ function newGame(player, diff, seed) {
   }
   for (const id in NATION) if (natV(id, 'gold')) F(id).gold += natV(id, 'gold');
   if (player && G.diff === 0) F(player).gold += 300;
-  scriptChars(); govInit();
+  scriptChars(); govInit(); if (player) reigns();
   return G;
 }
 function scriptChars() {
