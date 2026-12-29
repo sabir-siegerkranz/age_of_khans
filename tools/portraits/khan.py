@@ -280,7 +280,7 @@ class Man:
         a = N('ShaderNodeVertexColor'); a.layer_name = 'tone'; g2 = N('ShaderNodeVectorMath'); g2.operation = 'MULTIPLY'; Lk(g.outputs[0], g2.inputs[0]); Lk(a.outputs[0], g2.inputs[1])
         g3 = N('ShaderNodeVectorMath'); g3.operation = 'SCALE'; g3.inputs['Scale'].default_value = 2.0; Lk(g2.outputs[0], g3.inputs[0])
         hs = N('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = C.get('skinsat', .78); Lk(g3.outputs[0], hs.inputs['Color']); Lk(hs.outputs[0], b.inputs['Base Color'])
-        b.inputs['Subsurface Weight'].default_value = .4; b.inputs['Subsurface Radius'].default_value = (.11, .042, .022); b.inputs['Subsurface Scale'].default_value = C.get('sss_scale', 1.0); b.inputs['Specular IOR Level'].default_value = .42
+        b.subsurface_method = 'BURLEY'; b.inputs['Subsurface Weight'].default_value = .4; b.inputs['Subsurface Radius'].default_value = (.11, .042, .022); b.inputs['Subsurface Scale'].default_value = C.get('sss_scale', 1.0); b.inputs['Specular IOR Level'].default_value = .42
         tc = N('ShaderNodeTexCoord'); f = N('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = 26; f.inputs['Detail'].default_value = 6; Lk(tc.outputs['Object'], f.inputs['Vector'])
         vo = N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 260; Lk(tc.outputs['Object'], vo.inputs['Vector']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .22; bp.inputs['Distance'].default_value = .002; Lk(vo.outputs[0], bp.inputs['Height'])
         b2 = N('ShaderNodeBump'); b2.inputs['Strength'].default_value = .04; b2.inputs['Distance'].default_value = .006; Lk(f.outputs[0], b2.inputs['Height']); Lk(bp.outputs[0], b2.inputs['Normal']); Lk(b2.outputs[0], b.inputs['Normal'])
@@ -309,7 +309,7 @@ class Man:
     def shoot(self, path, w=600, h=750, samples=64):
         sc = self.sc; C = self.C; ez = self.ez; po = C.get('pose', {}); Lg = C.get('light', {})
         sc.render.engine = 'CYCLES'; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.render.resolution_x = w; sc.render.resolution_y = h; sc.render.film_transparent = True
-        sc.cycles.transparent_max_bounces = 16; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+        sc.cycles.transparent_max_bounces = 12; sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = .03; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
         sc.render.threads_mode = 'FIXED'; sc.render.threads = 4
         wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes=True; bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value = (*Lg.get('amb', (.55, .5, .45)), 1); bg.inputs[1].default_value = Lg.get('ambe', .12)
         az = math.radians(po.get('cam', 14)); top, bot = self.frame(); D = 14.

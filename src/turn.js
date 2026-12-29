@@ -71,7 +71,7 @@ function aiBuild(f) {
     const p = pick(ps), s = G.prov[p], cap = fs.cap === p;
     for (const b in BUILD) {
       if (canBuild(p, b)) continue; const c = buildCost(f, b, (s.b[b] || 0) + 1, p); if (c > fs.gold - 60) continue;
-      const w = { farm: 2.5, market: 3, works: RES[W.P[p].res][1] * .5, fort: cap ? 3 : 1.2, barracks: cap ? 3.2 : 1, stable: cap ? 1.5 : .5, faith: s.order < 55 ? 5 : 2, school: 2.8, court: 3.5, mint: 4.5, port: 2.5, mission: 3.5 }[b];
+      const w = { farm: 2.5, market: 3, works: RES[W.P[p].res][1] * .5, fort: cap ? 3 : 1.2, barracks: cap ? 3.2 : 1, stable: cap ? 1.5 : .5, faith: s.order < 55 ? 5 : 2, school: 2.8, court: 3.5, lib: 1.6, mint: 4.5, port: 2.5, mission: 3.5 }[b];
       const v = w * (s.pop / 8 + .5) / Math.sqrt(c / 100) * (.8 + rnd() * .4); if (v > bs) { bs = v; best = [p, b]; }
     }
   }
@@ -141,7 +141,7 @@ function aiMove(a, en, raid) {
 }
 function dipBonus(from) { const r = ruler(from); return (hasTech(from, 'marry') ? 10 : 0) + (r ? cst(r, 'cun') : 0) + natV(from, 'dip'); }
 function wouldAccept(type, from, to, arg) {
-  const r = rel(from, to) + dipBonus(from), a = fStr(from), b = fStr(to), k = K(from, to), sw = G.swar[k] > G.turn;
+  const r = rel(from, to) + dipBonus(from) + (G.majdip && G.majdip.t > G.turn && from === G.player && G.majdip.f.includes(to) ? 15 : 0), a = fStr(from), b = fStr(to), k = K(from, to), sw = G.swar[k] > G.turn;
   const mine = G.ws[from + '>' + to] || 0, theirs = G.ws[to + '>' + from] || 0, wage = G.war[k] !== undefined ? G.turn - G.war[k] : 0;
   switch (type) {
     case 'trade': return r >= -5 ? 1 : 'They do not trust us enough (relations too low).';
@@ -258,6 +258,7 @@ function endTurn() {
   if (G.season === 0) yearly();
   runEvents();
   for (const f of ['rus', 'ott']) reinforce(f);
+  cultTick();
   if (G.player && alive(G.player)) { estTick(); checkQuests(); flavorTick(); }
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
 }
@@ -284,7 +285,7 @@ function yearly() {
   for (const k of Object.keys(G.truce)) if (G.truce[k] <= G.turn) delete G.truce[k];
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind' || f === 'azd') continue; const r = ruler(f);
-    fs.pres += nProv(f) / 6 + (fs.tech.poets ? 2 : 0) + (fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0) + estPres(f) + natV(f, 'pres');
+    fs.pres += nProv(f) / 6 + (fs.tech.poets ? 2 : 0) + (fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0) + cultPres(f) + workSum(f, 'pres') + natV(f, 'pres');
     if (fs.ob) fs.ob = Math.round(fs.ob * .6);
     rankYear(f); beyYear(f); if (!fs.alive) continue;
     const cs = charsOf(f);
@@ -294,7 +295,7 @@ function yearly() {
       const dc = a < 50 ? .004 : a < 60 ? .03 : a < 70 ? .07 : .16; if (a >= 16 && rnd() < dc) { killChar(c, 'has died of ' + pick(['a fever', 'old age', 'an illness', 'a fall from his horse'])); continue; }
       if (c.gov != null && rnd() < .15 && c.adm < 9) c.adm++;
       if (!c.fam && c.role !== 'ruler' && r) {
-        const tgt = 50 + natV(f, 'loy') + estLoy(f) + cst(r, 'cun') * 2 + ctr(c, 'loy') + (c.army || c.gov != null || c.bey ? 8 : -5) + Math.min(15, fs.pres / 40); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
+        const tgt = 50 + natV(f, 'loy') + cultLoy(f) + cst(r, 'cun') * 2 + ctr(c, 'loy') + (c.army || c.gov != null || c.bey ? 8 : -5) + Math.min(15, fs.pres / 40); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
         if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.` }); delete G.armies[ar.id]; c.alive = false; }
       }
     }

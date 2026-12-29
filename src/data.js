@@ -462,6 +462,7 @@ const BUILD = {
   faith: { n: ['House of Prayer', 'Great Temple', 'Holy Shrine'], cost: [110, 280, 600], time: [2, 3, 5], t: [null, null, 'tribal'], d: 'Public order.' },
   school: { n: ['Maktab', 'Madrasa', 'Great Madrasa'], cost: [130, 320, 680], time: [2, 4, 6], t: [null, null, 'courts'], d: 'Knowledge: +1.2 / +2.6 / +4.5 a season. Teachers, books and students speed every study.' },
   court: { n: ['Divankhana', "Khan's Palace", 'Grand Court'], cost: [200, 480, 950], time: [3, 4, 6], t: [null, 'divan', 'poets'], cap: 1, d: 'Capital only. Tax efficiency, Knowledge, prestige, more courtiers.' },
+  lib: { n: ['Library', 'Great Library'], cost: [180, 420], time: [3, 4], t: [null, 'poets'], cap: 1, d: 'Capital only. Draws poets, scribes and scholars; one more place for a protégé at each level.' },
   mint: { n: ['Mint'], cost: [420], time: [4], t: ['coin'], cap: 1, d: 'Capital only. +12% to all income; strike your own coin.' },
   port: { n: ['Fishing Wharf', 'Harbour'], cost: [140, 400], time: [2, 4], t: [null, 'ship'], coast: 1, d: 'Coastal only. Sea trade, especially with Astrakhan.' },
   mission: { n: ['Foreign Quarter'], cost: [450], time: [4], t: ['embassy'], cap: 1, d: 'Capital only. Resident foreigners: a permanent source for foreign technologies.' },

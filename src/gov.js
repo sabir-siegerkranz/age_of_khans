@@ -31,6 +31,7 @@ function rankBySize(n) { return n > 12 ? 2 : n >= 5 ? 1 : 0; }
 function migrate(g) {
   if (!g.taxv) { for (const f in g.fac) { const t = g.fac[f].tax; g.fac[f].tax = [25, 50, 75, 100][t] != null ? [25, 50, 75, 100][t] : 50; } g.taxv = 2; }
   if (!g.bey) g.bey = [];
+  if (g.est && g.est.arts) { if (!g.cult) g.cult = {}; const v = g.est.arts.v; if (g.player && !g.cult[g.player]) g.cult[g.player] = { v: clamp(v * .7, 10, 60), pro: [], works: [] }; delete g.est.arts; }
   for (const f in g.fac) if (g.fac[f].rank == null) { let n = 0; for (const s of g.prov) if (s.o === f) n++; g.fac[f].rank = rankBySize(n); }
 }
 function govInit() { G.taxv = 2; G.bey = []; for (const f in G.fac) { G.fac[f].tax = 50; G.fac[f].rank = rankBySize(nProv(f)); } }
