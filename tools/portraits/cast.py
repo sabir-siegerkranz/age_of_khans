@@ -148,9 +148,15 @@ def everyone():
             if role == 'heir': years = [20, 20, 35][i % 3]
             if role in ('mullah', 'chief') and years == 20: years = 50
             if people == 'st' and role in ('scribe', 'poet', 'merchant'): role = ['chief', 'general', 'agent'][i % 3]
-            pid = 'p_%s_%02d' % (people, i + 1); C = spec(pid, people, face, years, role, expr, turn=1 if i % 2 else -1, scar=True if (role in ('general', 'chief') and r.random() < .3) else None)
+            pid = 'p_%s_%02d' % (people, i + 1); C = spec(pid, people, face, years, role, expr, turn=1 if i % 2 else -1, idn=6, idw=(.35, .8), scar=True if (role in ('general', 'chief') and r.random() < .3) else None)
             if C.get('scar') is None: C.pop('scar', None)
             out[pid] = (C, dict(id=pid, people=people, face=face, age=years, role=role, expr=expr, ruler=None, name=None)); order.append(pid)
+        if people == 'ge':   # boys of about twelve, after the Georgian pool
+            for kp, kn in (('az', 3), ('ir', 2), ('ge', 2), ('dg', 2), ('st', 2)):
+                for j in range(kn):
+                    pid = 'c_%s_%d' % (kp, j + 1); ex_ = ['merry', 'firm', 'sly', 'pious'][(j + len(kp) + ord(kp[0])) % 4]
+                    C = spec(pid, kp, (j * 2 + ord(kp[1])) % len(FACES[kp]) + 1, 12, 'child', ex_, turn=1 if j % 2 else -1, weight=[.45, .6, .35][j % 3])
+                    out[pid] = (C, dict(id=pid, people=kp, face=C['face'], age=12, role='child', expr=ex_, ruler=None, name=None)); order.append(pid)
     order += [h[0] for h in HEIRS]
     return [out[p] for p in order]
 
@@ -159,23 +165,3 @@ if __name__ == '__main__':
     E = everyone(); print(len(E))
     import collections; print(collections.Counter((m['people']) for _, m in E)); print(collections.Counter((m['role']) for _, m in E))
 
-
-# Soldier busts for the unit cards: key = unit id in UNITS of src/data.js. Not in the manifest.
-SOLDIERS = [
-    ('levy', 'az', 5, 32, 'tired', 'agent', dict(weight=.4, hat=dict(_replace=True, k='skull', top='5a4a3a', h=1., z=.46), hair=dict(len=.2, side=.1, mo=.26, c=DBROWN), dress=dict(coat='5a4632', robe='7a6a50', fur=None, brocade=None, trim=0, edge=0))),
-    ('tuf', 'az', 1, 30, 'firm', 'general', dict(weight=.45, hat=papaq(1.0, c='2a1c14'), hair=dict(len=.22, side=.1, mo=.3, c=BLACK), dress=dict(k='kaftan', coat='2a3a4a', robe='7a2a22', fur=None, brocade=None))),
-    ('jaz', 'ir', 5, 36, 'sly', 'general', dict(weight=.35, hat=kulah('8a5a2a', '161210', h=.9), hair=dict(len=.3, side=.12, mo=.3, c=BLACK), dress=dict(k='kaftan', coat='3a2a22', robe='2f4a45', fur=None, brocade=None))),
-    ('sarbaz', 'ir', 1, 24, 'firm', 'general', dict(weight=.4, hat=papaq(1.45, fl=0, taper=.1), hair=dict(len=0, side=0, mo=.26, c=BLACK, stubble=.4), dress=dict(k='kaftan', coat='1e2e5a', robe='1e2e5a', buttons='c9a24a', v=.1, vz=6.0, fur=None, brocade=None, edgec='a01e22', trim='a01e22'))),
-    ('elat', 'az', 3, 38, 'fierce', 'chief', dict(weight=.5, hat=shaggy('2a221c', .9), hair=dict(len=.14, side=.06, mo=.36, dens=.7, c=BLACK), dress=dict(_replace=True, k='burka', coat='3a3028', robe='5a3a2a', shirt='c8bca0'))),
-    ('noker', 'az', 4, 30, 'proud', 'general', dict(weight=.5, muscle=.9, hat=dict(_replace=True, k='helmet', z=.42), hair=dict(len=.24, side=.1, mo=.32, c=BLACK), dress=dict(k='mail', robe='7a2028', fur=None, brocade=None))),
-    ('lezgi', 'dg', 5, 30, 'sly', 'general', dict(weight=.3, hat=shaggy('4a3a2a', 1.0), hair=dict(len=.25, side=.1, mo=.28, c=BROWN), dress=dict(_replace=True, k='kaftan', coat='4a4034', robe='2a2622', shirt='c8bca0', v=.16, vz=5.8, trim='8a8a86', gazyr='c8c8c0'), scar=True)),
-    ('high', 'dg', 1, 42, 'fierce', 'chief', dict(weight=.3, hat=shaggy('c9c2b2', 1.05), hair=dict(len=.5, side=.16, mo=.3, c=BLACK, grey=.2), dress=dict(_replace=True, k='burka', coat='1d1a18', robe='2c2824', shirt='b8ae98'))),
-    ('uzden', 'nc', 2, 30, 'proud', 'general', dict(weight=.35, hat=furcap('1a1512', 'c8c0a8', .45), hair=dict(len=0, side=0, mo=.36, c=DBROWN, stubble=.4), dress=dict(_replace=True, k='mail', coat='6e6e6a', robe='8a8478', shirt='d8ccb2', v=.16, vz=5.8, trim='c8c8c0'))),
-    ('tavadi', 'ge', 1, 32, 'proud', 'general', dict(weight=.4, hat=furcap('1a1512', '7a1c24', .6), hair=dict(len=0, side=0, mo=.42, moup=.3, c=BLACK, stubble=.5, head='mid'), dress=dict(coat='6a1a22', robe='20303c', trim='c9a24a', gazyr='c8c8c0', fur=None))),
-    ('kalm', 'st', 4, 30, 'firm', 'general', dict(weight=.5, hat=dict(_replace=True, k='kalmyk', c='2a1c14', top='b3202a', h=1., z=.46), hair=dict(len=0, side=0, mo=.3, mothick=.45, dens=.2, c=BLACK, stubble=.1), dress=dict(coat='5a3820', robe='2f4a45', lap=.25, fur='7a4a24', brocade=None))),
-    ('line', 'ru', 1, 24, 'firm', 'agent', dict(weight=.4, hat=dict(_replace=True, k='tricorne', c='141210', z=.52, lace='d8d8d0'), hair=dict(len=0, side=0, mo=0, stubble=.2, head='short', c=LBROWN), dress=dict(_replace=True, k='kaftan', coat='1e3a2a', robe='7a1a1e', shirt='e8e4d8', v=.16, vz=5.9, trim='c9a24a', open=.42, openk=.12, buttons='c9a24a', robe_top=6.7, shirt_top=6.86))),
-]
-
-
-def soldiers():
-    return [(spec('u_' + k, people, face, years, role, expr, turn=1 if i % 2 else -1, **dict(ex)), 'u_' + k) for i, (k, people, face, years, expr, role, ex) in enumerate(SOLDIERS)]

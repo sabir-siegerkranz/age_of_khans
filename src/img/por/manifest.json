@@ -518,5 +518,195 @@
 "expr": "firm",
 "ruler": null,
 "name": null
+},
+{
+"id": "p_az_11",
+"people": "az",
+"face": 5,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_12",
+"people": "az",
+"face": 6,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_13",
+"people": "az",
+"face": 1,
+"age": 50,
+"role": "chief",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_14",
+"people": "az",
+"face": 2,
+"age": 35,
+"role": "general",
+"expr": "tired",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_15",
+"people": "az",
+"face": 3,
+"age": 50,
+"role": "courtier",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_16",
+"people": "az",
+"face": 4,
+"age": 20,
+"role": "heir",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_17",
+"people": "az",
+"face": 5,
+"age": 50,
+"role": "scribe",
+"expr": "sly",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_18",
+"people": "az",
+"face": 6,
+"age": 35,
+"role": "mullah",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_19",
+"people": "az",
+"face": 1,
+"age": 70,
+"role": "merchant",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_20",
+"people": "az",
+"face": 2,
+"age": 20,
+"role": "agent",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_21",
+"people": "az",
+"face": 3,
+"age": 50,
+"role": "poet",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_22",
+"people": "az",
+"face": 4,
+"age": 50,
+"role": "chief",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_23",
+"people": "az",
+"face": 5,
+"age": 70,
+"role": "general",
+"expr": "tired",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_24",
+"people": "az",
+"face": 6,
+"age": 50,
+"role": "courtier",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_25",
+"people": "az",
+"face": 1,
+"age": 20,
+"role": "heir",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_26",
+"people": "az",
+"face": 2,
+"age": 50,
+"role": "chief",
+"expr": "sly",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ir_01",
+"people": "ir",
+"face": 1,
+"age": 35,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ir_02",
+"people": "ir",
+"face": 2,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ir_03",
+"people": "ir",
+"face": 3,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
 }
 ]

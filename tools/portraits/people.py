@@ -223,7 +223,7 @@ def beard(people, role, years, r, dens):
     return H
 
 
-def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, muscle=None, ruler=False, accent=None, base=None, vary=.25, turn=None, **ov):
+def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, muscle=None, ruler=False, accent=None, base=None, vary=.25, turn=None, idn=4, idw=(.25, .6), **ov):
     """Full build dict for one man. base: another spec's '_m' morphs (father) to resemble; ov: overrides, merged one level deep."""
     r = rng_of(pid); ch = lambda L: L[int(r.integers(len(L)))]; u = r.uniform
     name, eth, fm, skins, eyes_, hairs_, dens = FACES[people][face - 1]
@@ -232,10 +232,15 @@ def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, mu
         for k in r.choice(IDPOOL, 2, replace=False): m[k] = m.get(k, 0) + u(.2, .45)
     else:
         m = {k: v * u(.85, 1.2) for k, v in fm.items()}
-        for k in r.choice(IDPOOL, 4, replace=False):
-            if (k[:-1] if k.endswith('-') else k + '-') not in m: m[k] = m.get(k, 0) + u(.25, .6)
+        for k in r.choice(IDPOOL, idn, replace=False):
+            if (k[:-1] if k.endswith('-') else k + '-') not in m: m[k] = m.get(k, 0) + u(*idw)
     weight = float(np.clip(r.normal(.5, .2), .08, .95)) if weight is None else weight; muscle = u(.35, .7) if muscle is None else muscle
     a = float(np.clip((years - 22) / 50, 0, 1)); va = float(np.clip((years - 16) / 54, .03, 1.)); P = macro(eth, a, weight, muscle)
+    if years < 16:   # a boy: half-way to the MakeHuman child, rounder and softer
+        kid = .55; P = {k: v * (1 - kid) for k, v in P.items()}
+        for e, w in eth.items(): P[f'macrodetails/{e}-male-child'] = w * kid
+        P['macrodetails/universal-male-child-averagemuscle-averageweight'] = kid
+        m = {k: v * .5 for k, v in m.items()}; m.update(hround=m.get('hround', 0) + .35, cvol=m.get('cvol', 0) + .4, nshort=.3, nup=.25, esc=m.get('esc', 0) + .3, **{'chprom-': .3, 'jaw-': .3, 'nvol-': .3})
     extra = {}
     if years >= 42: extra['ebag'] = .3 + (years - 42) / 45; extra['efold'] = min(.5, (years - 42) / 50); extra['hold'] = min(.8, (years - 40) / 35)
     if years >= 48 and weight <= .7: extra['cvol-'] = min(.6, (years - 44) / 40)
@@ -257,7 +262,14 @@ def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, mu
     bx = {'firm': dict(tilt=.035, z=-.012, lift=.035), 'fierce': dict(tilt=.065, z=-.028, lift=.045), 'proud': dict(tilt=.01, z=.012, lift=.05, arch=.02), 'sly': dict(tilt=.02, z=-.005, lift=.04, asym=.028),
           'merry': dict(tilt=.0, z=.008, lift=.035, arch=.015), 'tired': dict(tilt=-.02, z=.0, lift=.0), 'pious': dict(tilt=-.03, z=.01, lift=.005)}[expr]
     brow = dict(thick=bt, arch=u(.03, .07) + bx.get('arch', 0), tilt=u(.0, .025) + bx['tilt'], z=u(.15, .17) + bx['z'], lift=bx['lift'] + u(-.008, .008), x0=u(.05, .11) if people in ('ir', 'az', 'ku') else u(.08, .12), asym=r.normal(0, .006) + bx.get('asym', 0))
-    Hh, D = costume(people, role, r, years, ruler, accent); tb = u(.7, 1.35)
+    Hh, D = costume(people, 'heir' if role == 'child' else role, r, years, ruler, accent); tb = u(.7, 1.35)
+    if role == 'child':
+        H.update(len=0, side=0, mo=0, stubble=0, kind='full'); brow['thick'] = .8
+        Hh = {'az': dict(k='skull', top=ch(['5a1a1e', '1e3a2a', '2a3a5a']), band='b98c3e', h=1., z=.46), 'ir': dict(k='skull', top=ch(['6a4a1e', '5a1a1e']), band='b98c3e', h=1.05, z=.46), 'ge': dict(k='none'),
+              'dg': dict(k='papaq', h=.6, c=ch(['2a1c14', '8a8078']), fl=.1, z=.5), 'st': dict(k='furhat', c='5a3a22', top=ch(['7d1c22', '2a4a45']), h=.7, z=.46)}.get(people, dict(k='skull', top='5a1a1e', h=1., z=.46))
+        if Hh['k'] == 'none': H.update(head='short', hcurl=.03)
+        D.update(fur=None, brocade=None, gazyr=None)
+
     if Hh.get('k') == 'none' and H['head'] == 'temples': H['head'] = 'short'
     sg = turn or ch([-1, 1]); rel = u(7, 20) * sg; yaw = u(-16, 16) + 4 * sg; pose = dict(yaw=yaw, cam=yaw - rel, pitch={'proud': 6, 'pious': -5, 'tired': -4, 'fierce': -3, 'firm': 1}.get(expr, 0) + u(-2, 2), roll=u(-3, 3), el=u(-2, 3))
     if expr == 'pious': gaze = (0, 0, -u(1.5, 3.))

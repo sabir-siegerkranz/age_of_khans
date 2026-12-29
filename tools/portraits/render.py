@@ -15,14 +15,12 @@ def one(pid):
     from khan import Man
     from mh import WS
     import post, cast
-    C = [c for c, i in cast.soldiers() if i == pid][0] if pid.startswith('u_') else [c for c, m in cast.everyone() if m['id'] == pid][0]; seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16)
+    C = [c for c, m in cast.everyone() if m['id'] == pid][0]; seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16)
     md = os.path.join(WS, 'out'); os.makedirs(md, exist_ok=True); png = os.path.join(md, pid + '.png')
     t = time.time(); M = Man(C, seed).build(); fc = M.shoot(png, *SIZE)
     im = post.oil(png, C.get('tint', (74, 58, 42)), seed, C.get('light', {}).get('side', -1), fc); im.save(os.path.join(md, pid + '.jpg'), quality=93)
     os.makedirs(OUT, exist_ok=True)
-    if pid.startswith('u_'):   # unit cards are 200x260: trim the sides a little
-        w, h = im.size; cw = int(h * 200 / 260); im2 = im.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h)); post.save_card(im2, os.path.join(OUT, pid + '.jpg'), (200, 260))
-    else: post.save_card(im, os.path.join(OUT, pid + '.jpg'))
+    post.save_card(im, os.path.join(OUT, pid + '.jpg'))
     print('DONE %s %.0fs' % (pid, time.time() - t))
 
 
@@ -47,7 +45,7 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     if a and a[0] == '--one': one(a[1]); sys.exit()
     import cast
-    ids = [m['id'] for c, m in cast.everyone()] + [i for c, i in cast.soldiers()]
+    ids = [m['id'] for c, m in cast.everyone()]
     if a and a[0] == '--sheet':
         sel = [i for i in ids if any(i == q or (q.endswith('_') and i.startswith(q)) for q in a[2:])] if len(a) > 2 else ids; sheet(a[1], sel, cols=int(os.environ.get('COLS', 8))); sys.exit()
     force = '--force' in a; a = [x for x in a if x != '--force']
