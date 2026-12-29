@@ -9,7 +9,7 @@
 | Şuşa, крепость и ворота | 1750–1752 (есть версии 1755–57) | появляются в 1752 | источник: [Shusha](https://en.wikipedia.org/wiki/Shusha), [Shusha fortress](https://en.wikipedia.org/wiki/Shusha_fortress); дата самих Гянджинских ворот не найдена |
 | İrəvan, Голубая мечеть | 1765–66 (версия 1764–68) | появляется в 1766 | источник: [Blue Mosque, Yerevan](https://en.wikipedia.org/wiki/Blue_Mosque,_Yerevan) |
 | Şəki (Nuxa), дворец ханов | 1797 чаще всего; начало 1789–90, есть и более ранние версии | появляется в 1797 | источник: [Palace of Shaki Khans](https://en.wikipedia.org/wiki/Palace_of_Shaki_Khans) |
-| Quba, Джума-мечеть | 1802 | появляется в 1802 | источник: [AZERTAC](https://azertag.az/en/xeber/the_juma_mosque_in_guba_a_masterpiece_of_ancient_architecture-4365169). По источнику она восьмигранная с одним куполом, в игре вид общий для «juma» — условность |
+| Quba, Джума-мечеть | 1802 | появляется в 1802 | источник: [AZERTAC](https://azertag.az/en/xeber/the_juma_mosque_in_guba_a_masterpiece_of_ancient_architecture-4365169). По источнику она восьмигранная с одним куполом — так и построена (`qubajuma`); цвет кирпича и купола, форма портала — условность |
 | Sanandaj, Хосровабад | 1808 | появляется в 1808 | источник: [Khosro Abad Mansion](https://en.wikipedia.org/wiki/Khosro_Abad_Mansion) |
 | Kaşan | — | подпись «Agha Bozorg» заменена на «Jameh Mosque»: дата Ага-Бозорг не сверена | не проверено |
 | Xoy, каменные ворота | — | стоят с начала | не проверено, условность |
