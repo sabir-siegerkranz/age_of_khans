@@ -20,13 +20,13 @@ def macro(eth, age, weight=.5, muscle=.5):
 
 
 EXPR = {
-    'firm': {'X:eyebrows-left-down': .45, 'X:eyebrows-right-down': .45, 'X:mouth-compression': .45},
-    'sly': {'X:eyebrows-left-extern-up': .7, 'X:eye-left-slit': .3, 'X:eye-right-slit': .45, 'X:mouth-corner-puller': .3, 'asym/asym-mouth-1-r': .5},
-    'merry': {'X:mouth-corner-puller': .75, 'X:eye-left-slit': .35, 'X:eye-right-slit': .35, 'X:mouth-elevation': .2, 'LR:cheek/cheek-trans-up': .5},
-    'tired': {'X:eye-left-closure': .3, 'X:eye-right-closure': .3, 'X:eyebrows-left-inner-up': .5, 'X:eyebrows-right-inner-up': .5, 'X:mouth-depression': .45, 'LR:eyes/eye-bag-incr': .5},
-    'proud': {'X:eyebrows-left-extern-up': .35, 'X:eyebrows-right-extern-up': .35, 'X:eye-left-closure': .18, 'X:eye-right-closure': .18, 'X:mouth-depression-retraction': .3},
-    'pious': {'X:eyebrows-left-inner-up': .6, 'X:eyebrows-right-inner-up': .6, 'X:eye-left-closure': .15, 'X:eye-right-closure': .15},
-    'fierce': {'X:eyebrows-left-down': .9, 'X:eyebrows-right-down': .9, 'X:nose-left-elevation': .4, 'X:nose-right-elevation': .4, 'X:mouth-compression': .5},
+    'firm': {'X:eyebrows-left-down': .45, 'X:eyebrows-right-down': .45, 'X:mouth-compression': .35, 'mouth/mouth-angles-down': .3},
+    'sly': {'X:eyebrows-left-extern-up': .7, 'X:eye-right-slit': .25, 'X:eye-left-slit': .12, 'mouth/mouth-angles-up': .5, 'asym/asym-mouth-1-r': .6, 'X:mouth-compression': .2},
+    'merry': {'mouth/mouth-angles-up': .9, 'LR:cheek/cheek-trans-up': .5, 'mouth/mouth-dimples-in': .4, 'X:mouth-corner-puller': .22, 'X:eye-left-slit': .18, 'X:eye-right-slit': .18, 'X:mouth-compression': .25},
+    'tired': {'X:eye-left-closure': .14, 'X:eye-right-closure': .14, 'X:eyebrows-left-inner-up': .5, 'X:eyebrows-right-inner-up': .5, 'mouth/mouth-angles-down': .55, 'LR:eyes/eye-bag-incr': .5, 'X:mouth-compression': .15},
+    'proud': {'X:eyebrows-left-extern-up': .35, 'X:eyebrows-right-extern-up': .35, 'X:eye-left-closure': .07, 'X:eye-right-closure': .07, 'mouth/mouth-angles-down': .25, 'X:mouth-compression': .3},
+    'pious': {'X:eyebrows-left-inner-up': .6, 'X:eyebrows-right-inner-up': .6, 'X:eye-left-closure': .08, 'X:eye-right-closure': .08, 'X:mouth-compression': .2},
+    'fierce': {'X:eyebrows-left-down': .9, 'X:eyebrows-right-down': .9, 'X:nose-left-elevation': .35, 'X:nose-right-elevation': .35, 'X:mouth-compression': .5, 'mouth/mouth-angles-down': .4},
 }
 
 TRIO = {
@@ -42,11 +42,11 @@ TRIO = {
               'nose/nose-width2-incr': .4, 'LR:eyes/eye-scale-incr': .4, 'LR:eyes/eye-bag-incr': .5, 'mouth/mouth-lowerlip-volume-incr': .6, 'chin/chin-width-incr': .5, **EXPR['proud']},
               hair=dict(c='0e0b0a', len=.55, side=.2, mo=.3, curl=.02, cheek=.05, grey=.06), brow=dict(thick=1.5, arch=.09, tilt=.0, z=.17, x0=.05), eye='brown',
               hat=dict(k='kulah', c='7a2b2e', top='161210', t=5, jiqqa=dict(z=.95)), dress=dict(k='kaftan', coat='4a1a24', robe='8a6a30', brocade=('96702c', '60201e', '1e4854'), trim='b98c3e', fur='2a1c14'),
-              pose=dict(yaw=8, pitch=4, cam=16), light=dict(side=-1), tint=(52, 62, 52)),
+              pose=dict(yaw=8, pitch=4, cam=16), light=dict(side=-1, fill=.13), tint=(52, 62, 52)),
     # young Georgian prince
     'c': dict(age=.12, fam='cau', skin='d2a688', P={**macro({'caucasian': 1}, .0, .4, .7), 'head/head-oval': .3, 'head/head-square': .35, 'chin/chin-prominent-incr': .5, 'chin/chin-jaw-drop-incr': .4, 'chin/chin-width-incr': .4, 'nose/nose-scale-vert-incr': .3, 'nose/nose-hump-incr': .35,
               'LR:eyes/eye-scale-incr': .3, 'LR:cheek/cheek-bones-incr': .4, 'mouth/mouth-scale-horiz-incr': .2, 'eyebrows/eyebrows-trans-forward': .5, 'eyebrows/eyebrows-trans-down': .4, **EXPR['merry']},
-              hair=dict(c='1c130e', len=0, side=0, mo=.2, moup=.25, mothick=.7, stubble=.45, head='mid', hcurl=.03), brow=dict(thick=1.5, arch=.05, tilt=.04, z=.15), eye='brownlight',
+              hair=dict(c='1c130e', len=0, side=0, mo=.2, moup=.25, mothick=.7, stubble=.5, head='short', hcurl=.02), brow=dict(thick=1.5, arch=.05, tilt=.04, z=.15), eye='brownlight',
               hat=dict(k='furhat', c='2a1c14', top='7a1c24', h=.8, z=.5), dress=dict(k='kaftan', coat='6a1a22', robe='20303c', trim='c9a24a', fur='3a2a1e', v=.2, vz=5.9, shirt='e4dcc8'),
               pose=dict(yaw=22, pitch=2, roll=-3, cam=4), light=dict(side=-1, ka=35), tint=(70, 54, 40)),
 }

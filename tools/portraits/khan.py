@@ -154,7 +154,7 @@ class Man:
         tone *= 1 + np.clip(dk, 0, 1)[:, None] * (np.array([.72, .62, .64]) - 1)
         zone = sm(ez + .1, ez + .5, Z)[:, None] * np.array([.03, .03, -.01]) + sm(nz - .1, nz - .5, Z)[:, None] * np.array([-.03, -.01, .0]); tone *= 1 + zone * fr[:, None]
         lipz = np.clip(np.exp(-(X / .27) ** 4 - ((Z - (mz - .005)) / .08) ** 4), 0, 1) * fr; lc = np.array(C.get('lip', (.92, .74, .74))); tone *= 1 + lipz[:, None] * (lc - 1)
-        tone *= (1 + .035 * vnoise(p, 2.3, 5))[:, None]
+        tone *= (1 + .04 * vnoise(p, 2.3, 5) + .03 * vnoise(p, 9., 6))[:, None]
         if C.get('scar'): tone *= 1 + np.clip(-line([a_, b_], .012, .02, sd) * 60, 0, 1)[:, None] * (np.array([1.1, .78, .78]) - 1)
         self.tone_n = n; self._tone = tone; self._fr = fr; self._X = X; self._Z = Z; self.me = me
 
