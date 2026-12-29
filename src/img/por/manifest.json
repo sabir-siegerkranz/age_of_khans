@@ -1,0 +1,72 @@
+[
+{
+"id": "r_kar",
+"people": "az",
+"face": 4,
+"age": 55,
+"role": "ruler",
+"expr": "firm",
+"ruler": "kar",
+"name": "Panah Ali Khan Javanshir"
+},
+{
+"id": "r_tab",
+"people": "az",
+"face": 5,
+"age": 53,
+"role": "ruler",
+"expr": "proud",
+"ruler": "tab",
+"name": "Amir Aslan Khan Afshar"
+},
+{
+"id": "r_geo",
+"people": "ge",
+"face": 2,
+"age": 58,
+"role": "ruler",
+"expr": "tired",
+"ruler": "geo",
+"name": "King Teimuraz II"
+},
+{
+"id": "r_ava",
+"people": "dg",
+"face": 1,
+"age": 36,
+"role": "ruler",
+"expr": "firm",
+"ruler": "ava",
+"name": "Muhammad Nutsal"
+},
+{
+"id": "r_kal",
+"people": "st",
+"face": 3,
+"age": 58,
+"role": "ruler",
+"expr": "firm",
+"ruler": "kal",
+"name": "Donduk-Dashi Khan"
+},
+{
+"id": "r_rus",
+"people": "ru",
+"face": 2,
+"age": 52,
+"role": "ruler",
+"expr": "sly",
+"ruler": "rus",
+"name": "Governor of Astrakhan"
+},
+{
+"id": "r_ott",
+"people": "ot",
+"face": 1,
+"age": 44,
+"role": "ruler",
+"expr": "proud",
+"ruler": "ott",
+"name": "Pasha of Erzurum"
+}
+]

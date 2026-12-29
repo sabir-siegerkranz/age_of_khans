@@ -325,7 +325,7 @@ function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = '
 // ---------- modal ----------
 let modalCloseable = true, modalBtns = [];
 function modal(html, btns, o) {
-  o = o || {}; modalBtns = btns || [['Close', null]]; modalCloseable = !o.force;
+  o = Object.assign({ cls: 'firman' }, o); modalBtns = btns || [['Close', null]]; modalCloseable = !o.force;
   const open = $('modal').style.display === 'flex', keep = !o.fresh && open && o.kind && o.kind === modal.kind ? [$('mbody').scrollTop, ...[...$('mbody').querySelectorAll('.scroll')].map(e => e.scrollTop)] : null; modal.kind = o.kind || null;
   $('mbox').className = (o.wide === 2 ? 'wide2' : o.wide ? 'wide' : '') + (o.cls ? ' ' + o.cls : ''); if (o.cls === 'firman') { const v = themeVars(courtStyle(o.style || G.player)); for (const k in v) $('mbox').style.setProperty(k, v[k]); } $('tip').style.display = 'none'; $('mbody').innerHTML = html;
   $('mbtn').innerHTML = modalBtns.map((b, i) => `<button class="${i === 0 && modalBtns.length > 1 || b[3] ? 'pri' : ''}" ${b[2] ? `title="${esc(b[2])}"` : ''} onclick="A.mb(${i})">${b[0]}</button>`).join('');
@@ -353,10 +353,10 @@ function showReport(R) {
 }
 function showPend(p) {
   const me = G.player;
-  if (p.k === 'fl') { const e = FLAVOR.find(x => x.id === p.id); if (!e) return pump(); const g = F(me).gold; modal(`${artImg(e.img, p.id.length, PIC_FL[p.id])}<h2>${esc(p.t)}</h2><p class="dim">${dateStr()}</p><p>${esc(p.x)}</p>${e.o.map((o, i) => { const no = o[3] && g < o[3]; return `<div class="opt flopt"><div><b>${esc(o[0])}</b><br><span class="dim">${esc(o[1])}</span></div><button class="pri" ${no ? 'disabled title="Not enough gold"' : ''} onclick="A.flav('${p.id}',${i},${p.n ? `'${p.n}'` : 'null'})">Choose</button></div>`; }).join('')}`, [], { force: 1, wide: 1 }); return; }
-  if (p.k === 'news') modal(`${artImg(artKeyFor(p.t), p.t.length, p.id && PIC_EV[p.id])}<h2>${esc(p.t)}</h2><p class="dim">${dateStr()}</p><p>${esc(p.x)}</p>`, [['Continue', null]]);
+  if (p.k === 'fl') { const e = FLAVOR.find(x => x.id === p.id); if (!e) return pump(); const g = F(me).gold; modal(`<div class="evw">${artImg(e.img, p.id.length, PIC_FL[p.id])}<div><h2>${esc(p.t)}</h2><p class="dim">${dateStr()}</p><p>${esc(p.x)}</p>${e.o.map((o, i) => { const no = o[3] && g < o[3]; return `<button class="opt flopt" ${no ? 'disabled' : ''} onclick="A.flav('${p.id}',${i},${p.n ? `'${p.n}'` : 'null'})"><b>${esc(o[0])}</b><span>${esc(o[1])}${no ? ' <i class="bad">Not enough gold.</i>' : ''}</span></button>`; }).join('')}</div></div>`, [], { force: 1, wide: 1 }); return; }
+  if (p.k === 'news') modal(`<div class="evw">${artImg(artKeyFor(p.t), p.t.length, p.id && PIC_EV[p.id])}<div><h2>${esc(p.t)}</h2><p class="dim">${dateStr()}</p><p>${esc(p.x)}</p></div></div>`, [['Continue', null]]);
   else if (p.k === 'quest') modal(`<div class="seal">✦</div><h2>Chronicle: ${esc(p.t)}</h2><p>${esc(p.x)}</p><p class="good"><b>Accomplished.</b> ${esc(p.r)}</p>`, [['Continue', null]]);
-  else if (p.k === 'ev') { const e = EVENTS.find(x => x.id === p.id); modal(`${artImg(e.img || artKeyFor(p.t), p.t.length, PIC_EV[p.id])}<h2>${esc(p.t)}</h2><p class="dim">${dateStr()}</p><p>${esc(p.x)}</p><p><b>What is your answer?</b></p>${e.ch.opts.map(o => `<p class="opt"><b>${esc(o[0])}</b> — ${esc(o[1])}</p>`).join('')}`, e.ch.opts.map((o, i) => [o[0], () => evChoose(p.id, i), o[1], 1]), { force: 1 }); }
+  else if (p.k === 'ev') { const e = EVENTS.find(x => x.id === p.id); modal(`<div class="evw">${artImg(e.img || artKeyFor(p.t), p.t.length, PIC_EV[p.id])}<div><h2>${esc(p.t)}</h2><p class="dim">${dateStr()}</p><p>${esc(p.x)}</p><p><b>What is your answer?</b></p>${e.ch.opts.map(o => `<p class="opt"><b>${esc(o[0])}</b> — ${esc(o[1])}</p>`).join('')}</div></div>`, e.ch.opts.map((o, i) => [o[0], () => evChoose(p.id, i), o[1], 1]), { force: 1 }); }
   else if (p.k === 'skill') { const c = G.chars[p.c]; if (!c || !c.alive) return pump(); modal(`<h2>${esc(c.n)} has grown in renown</h2><p>Level ${c.lvl}. Choose what he has learned:</p>${p.opts.map(t => `<p class="opt"><b>${TRAITS[t].n}</b> — ${TRAITS[t].d}</p>`).join('')}`, p.opts.map(t => [TRAITS[t].n, () => c.tr.push(t), TRAITS[t].d, 1]).concat([['+1 Command', () => { c.cmd = Math.min(10, c.cmd + 1); }, '', 1]]), { force: 1 }); }
   else if (p.k === 'peace') { if (!alive(p.from) || !atWar(p.from, me)) return pump(); modal(`<h2>An envoy from ${fl(p.from)}</h2><p>They sue for peace${p.gold ? ` and offer <b>${p.gold} gold</b>` : ''}.</p>`, [['Accept peace', () => { if (p.gold) { F(p.from).gold -= p.gold; F(me).gold += p.gold; } makePeace(me, p.from, 12); }], ['Send him away', null]]); }
   else if (p.k === 'demand') { if (!alive(p.from) || atWar(p.from, me)) return pump(); modal(`<h2>${fl(p.from)} demands your submission</h2><p>"Send your son as hostage and a tenth of your revenue each year — or we come and take all of it."</p>`, [['Refuse — it is war', () => declareWar(p.from, me)], ['Bow the head (become their vassal)', () => setVassal(me, p.from)]], { force: 1 }); }
@@ -421,11 +421,8 @@ A.char = (id, back) => {
   const c = G.chars[id]; if (!c) return; const me = G.player, f = c.f, mine = f === me, fs = F(f), a = age(c), kid = a < 16;
   const post = c.role === 'ruler' ? titleOf(f) + ' of ' + fname(f) : c.id === fs.heir ? 'Heir of ' + fname(f) : c.fam ? 'Of the ruling house of ' + fname(f) : 'In the service of ' + fname(f);
   const job = c.mis ? 'Away on a secret mission' : c.army && G.armies[c.army] ? 'Leads the army at ' + W.P[G.armies[c.army].p].name : c.gov != null ? 'Governs ' + W.P[c.gov].name : c.bey && beyById(c.bey) ? 'Beylerbey of ' + beyById(c.bey).n : kid ? 'A child at court' : c.role === 'ruler' ? 'Rules from ' + (fs.cap >= 0 ? W.P[fs.cap].name : 'the saddle') : 'At court, without a post';
-  const bar = (l, v, ic) => `<tr><td>${ic} ${l}</td><td><span class="sbar"><i style="width:${v * 10}%"></i></span></td><td><b>${v}</b></td></tr>`;
-  const does = [['cmd', 'Command', '⚔', 'wins battles when he leads an army'], ['adm', 'Stewardship', '⚖', 'adds tax and order where he governs' + (c.role === 'ruler' ? '; widens the reach of the divan' : '')], ['cun', 'Cunning', '🗝', c.role === 'ruler' ? 'sways negotiations, keeps the court loyal, adds to Knowledge' : 'makes secret missions succeed']];
   modal(`<div class="cpage"><img class="cbig" src="${portrait(c)}" alt=""><div><h2>${esc(c.n)}</h2><p><img class="dflag" src="${flagURL(f)}" alt="" style="float:right;margin-left:8px"><b>${esc(post)}</b><br><span class="dim">${a} years old · born ${c.born}${c.lvl > 1 ? ' · renown ' + c.lvl : ''}${mine && !c.fam && c.role !== 'ruler' ? ' · loyalty ' + r0(c.loy) : ''}</span><br>${esc(job)}</p>
-  <table class="stt">${does.map(d => bar(d[1], cst(c, d[0]), d[2])).join('')}</table><p class="dim small">${does.map(d => d[2] + ' ' + d[1] + ' ' + d[3]).join(' · ')}.</p>
-  ${c.tr.length ? '<h3>Character</h3>' + c.tr.map(t => `<div class="bld"><span><b>${TRAITS[t].n}</b></span><span class="dim">${esc(TRAITS[t].d)}</span></div>`).join('') : '<p class="dim">Nothing yet marks him out from other men.</p>'}</div></div>`,
+  ${mine ? charTip(c.id).replace(/<b class="tn">.*?<\/b><div class="dim">.*?<\/div>/, '') : `<div class="ctip">${['cmd', 'adm', 'cun'].map(k => `<div class="tl"><b>${ABIL[k][0]}</b><span>${cst(c, k)} of 10</span></div>`).join('')}${c.tr.map(t => `<div class="tl"><b>${TRAITS[t].n}</b><span>${esc(TRAITS[t].d)}</span></div>`).join('')}</div>`}</div></div>`,
   back === 'court' ? [['Back to the court', () => A.court()], ['Close', null]] : back === 'diplo' ? [['Back', () => A.diplo(f)], ['Close', null]] : [['Close', null]], { wide: 1, kind: 'char' });
 };
 function traitTags(c) { return c.tr.map(t => `<span class="tag" title="${esc(TRAITS[t].d)}">${TRAITS[t].n}</span>`).join(''); }
@@ -518,20 +515,7 @@ A.gift = id => { const fs = F(G.player), c = G.chars[id]; if (fs.gold < 50) retu
 A.dismiss = id => { const c = G.chars[id]; if (c.guard) c.guard = 0; freeChar(c); c.alive = false; A.court(); refresh(); };
 A.recall = id => { G.chars[id].guard = 0; freeChar(G.chars[id]); A.court(); refresh(); };
 // ---- technology ----
-A.tech = () => {
-  const me = G.player, fs = F(me), kr = knowRate(me), col = br => Object.keys(TECH).filter(t => TECH[t].br === br).map(t => {
-    const T = TECH[t], known = fs.tech[t], ok = reqOk(me, t), sp = techSpeed(me, t), pr = fs.tp[t] || 0, cur = fs.res === t, turns = Math.ceil((T.cost - pr) / (kr * sp));
-    return `<div class="tech ${known ? 'known' : cur ? 'cur' : ok ? 'avail' : 'locked'}" ${!known && ok ? `onclick="A.research('${t}')"` : ''} title="${esc(T.d + (T.req ? ' Requires: ' + T.req.map(x => TECH[x].n).join(', ') + '.' : ''))}">
-    <b>${T.n}</b> <span class="tier t${T.tier}">${['', 'native', 'borrowed', 'foreign'][T.tier]}</span><br><span class="dim">${T.d}</span>
-    ${known ? '' : `<div class="bar"><i style="width:${Math.min(100, pr / T.cost * 100)}%"></i></div><span class="dim">${r0(pr)}/${T.cost}${ok ? ` · ~${turns} seasons` : ' · needs ' + T.req.filter(x => !fs.tech[x]).map(x => TECH[x].n).join(', ')}${sp < 1 ? ` · <b class="bad">no source: ×${sp}</b>` : T.tier > 1 ? ' · <span class="good">source found</span>' : ''}</span>`}</div>`;
-  }).join('');
-  modal(`<h2>Knowledge and the Borrowed Arts</h2><p>Knowledge: <b>+${kr.toFixed(1)}</b> per season${fs.know > 1 ? ` · ${r0(fs.know)} banked` : ''}${fs.spec > G.turn ? ` · <span class="good">foreign mission at court for ${fs.spec - G.turn} more seasons</span>` : ''}</p>
-  <p class="dim">There are no universities here. <b>Native</b> arts can be studied by your own ulema and scribes. <b>Borrowed</b> and <b>foreign</b> arts crawl unless you have a <i>source</i>: a trade partner, ally, overlord or vassal who already knows them, a military mission (Diplomacy), or a Foreign Quarter in your capital. Agents can steal progress outright; victories over better-armed foes teach something too. Madrasas, the court and a cunning ruler raise Knowledge.</p>
-  <div class="cols3"><div><h3>⚔ Arms</h3>${col('mil')}${advCol('mil')}</div><div><h3>💰 Trade &amp; Crafts</h3>${col('eco')}${advCol('eco')}</div><div><h3>⚖ Court &amp; Law</h3>${col('sta')}${advCol('sta')}</div></div>`, [['Close', null]], { wide: 2, kind: 'tech' });
-};
 function TI(t) { return TECH[t] || { n: ADV[t].n + ' ' + (advLvl(G.player, t) + 1), cost: advCost(G.player, t), d: ADV[t].d }; }
-function advCol(br) { const me = G.player, fs = F(me), kr = knowRate(me); return Object.keys(ADV).filter(k => ADV[k].br === br).map(k => { const lv = advLvl(me, k), c = advCost(me, k), pr = fs.tp[k] || 0, cur = fs.res === k; return `<div class="tech ${cur ? 'cur' : 'avail'}" onclick="A.research('${k}')" title="${esc(ADV[k].d)}"><b>${ADV[k].n}</b> <span class="tier t1">endless · level ${lv}</span><br><span class="dim">${ADV[k].d}</span><div class="bar"><i style="width:${Math.min(100, pr / c * 100)}%"></i></div><span class="dim">${r0(pr)}/${c} · ~${Math.ceil((c - pr) / Math.max(.1, kr))} seasons · each level costs 30% more</span></div>`; }).join(''); }
-A.research = t => { const fs = F(G.player); fs.res = t; if (fs.know > 0) { fs.tp[t] = (fs.tp[t] || 0) + fs.know; fs.know = 0; checkTech(G.player, t); } A.tech(); refresh(); };
 // ---- chronicle ----
 A.chron = tab => {
   const me = G.player, fs = F(me), qs = questsFor(me); tab = tab || 'q';

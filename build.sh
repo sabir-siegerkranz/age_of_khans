@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 python3 - <<'PY'
 import re
 css=open('src/style.css').read()
-js='\n'.join(open('src/%s.js'%f).read() for f in ['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az','gfx/heights','gfx/occ','gfx/textures','gfx/terrain','gfx/cities','gfx/trees','gfx/props','gfx/armies','gfx/extra','gfx/rig','gfx/town','gfx/life','gfx/audit','gfx/day','gfx/post','gfx/scene','art','portrait','faces','theme','ui','ui_city','ui_realm','ui_army','ui_court','ui_diplo','ui_menu'])
+js='\n'.join(open('src/%s.js'%f).read() for f in ['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az','gfx/heights','gfx/occ','gfx/textures','gfx/terrain','gfx/cities','gfx/trees','gfx/props','gfx/armies','gfx/extra','gfx/rig','gfx/town','gfx/life','gfx/audit','gfx/day','gfx/post','gfx/scene','art','portrait','faces','theme','ui','ui_city','ui_realm','ui_army','ui_court','ui_diplo','ui_tech','ui_menu'])
 js=js.replace("if (typeof module !== 'undefined') module.exports = {};","")
 import os,base64,json
 pics={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/img/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/img')) if f.endswith('.jpg')} if os.path.isdir('src/img') else {}
