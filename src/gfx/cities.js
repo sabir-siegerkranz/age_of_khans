@@ -45,7 +45,7 @@ function house(mb, st, x, y, z, w, d, h, r) {
   }
   else if (st === 'geo') { // a stone ground floor, a wooden balcony, a tiled roof
     const c = [K_.stone, K_.white, K_.stoneD][(q * 3) | 0], t = q2 < .75 ? K_.tile : K_.tileD;
-    mb.box(x, y, z, w + .07, h * .42, d + .07, shade(K_.stoneD, .95)); mb.box(x, y, z, w, h, d, c); mb.gable(x, y + h, z, w * 1.14, d * 1.16, h * .55, t, c); mb.box(x + w * .3, y + h * 1.2, z - d * .15, .22, h * .5, .22, K_.brick, dk);
+    mb.box(x, y, z, w + .04, h * .42, d + .04, shade(K_.stoneD, .95)); mb.box(x, y, z, w, h, d, c); mb.gable(x, y + h, z, w * 1.14, d * 1.16, h * .55, t, c); mb.box(x + w * .3, y + h * 1.2, z - d * .15, .22, h * .5, .22, K_.brick, dk);
     mb.box(x, y + h * .46, fz + .3, w * .96, .06, .52, K_.wood); mb.box(x, y + h * .46 + .22, fz + .54, w * .96, .04, .04, K_.woodL); for (let i = -1; i <= 1; i++) mb.box(x + i * w * .46, y + h * .46 + .06, fz + .54, .07, h * .5, .07, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .115, y + h * .46 + .06, fz + .54, .03, .17, .03, K_.woodL);
     door(x, w * .18, h * .4, K_.wood, shade(K_.wood, .8)); win(x - w * .28, y + h * .58, w * .12, h * .22, K_.woodL, 1); win(x + w * .28, y + h * .58, w * .12, h * .22, K_.woodL, 1); mb.box(x, y + h * .52, fz + .02, w * .13, h * .32, .05, shade(K_.wood, .7)); side(y + h * .56, h * .2, K_.woodL);
   }
@@ -131,13 +131,21 @@ function cityGeometry(p) {
   if (b.mission) { const [x, z] = slot(3.4, .42, 2.2), y = yAt(x, z); mb.box(x, y, z, 2.8, 2.4, 2.2, K_.white); mb.gable(x, y + 2.4, z, 3, 2.4, 1.1, K_.tile, K_.white); mb.box(x + .9, y + 2.6, z, .4, 1.5, .4, K_.brick); take(x, z, 2.2); }
   if (fort >= 3 && st !== 'yurt' && st !== 'rus') { const [x, z] = slot(-1.2, .55, 3.2), y = yAt(x, z), c = st === 'pers' ? K_.brick : K_.stone; mb.box(x, y, z, 4.6, 1.4, 4.6, shade(c, .9)); mb.cyl(x, y + 1.4, z, 1.7, 5, 8, c, 1.5); for (let k = 0; k < 6; k++) mb.box(x + Math.cos(k * 1.047) * 1.3, y + 6.4, z + Math.sin(k * 1.047) * 1.3, .5, .5, .5, c); take(x, z, 3.2); top = Math.max(top, 9); }
   // houses
-  const want = [0, 8, 14, 22, 30][tier]; let placed = 0;
-  for (let t = 0; t < want * 14 && placed < want; t++) {
-    const a = r() * 6.283, d = Math.sqrt(r()) * R * (st === 'rus' && fort ? .6 : fort ? .86 : 1.05), x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.4 + r() * 1.3, dd = 1.3 + r() * 1.2;
-    if (!free(x, z, Math.max(w, dd) * .62) || !dryAt(x, z, Math.max(w, dd) * .6)) continue;
-    let y = yAt(x, z), h = 1.2 + r() * 1.1; if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; // an aul climbs its own hill
-    house(mb, st, x, y, z, w, dd, h, r); take(x, z, Math.max(w, dd) * .56); placed++;
+  // houses stand in rings round the middle of the town, each ring facing a lane: back to back, shoulder to shoulder, the lanes left open where a street runs out to a gate
+  const want = [0, 9, 16, 26, 36][tier]; let placed = 0; const gA = fort ? townGates(p, (R + 1.6) * OS) : [1.5708], Rin = st === 'rus' && fort ? R * .6 : fort ? R * .88 : R * 1.05;
+  if (st === 'yurt') { for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, 1.5) || !dryAt(x, z, 1.4)) continue; house(mb, st, x, yAt(x, z), z, 2.1 + r() * .5, 2.1 + r() * .5, 1.8 + r() * .5, r); take(x, z, 1.3); placed++; } }
+  else { for (let ring = 0, rad = 3.4; rad < Rin && placed < want; ring++) {
+    const dep = 1.5 + r() * .5, out = ring % 2 === 0, a0 = r() * 6.283; let a = 0;
+    while (a < 6.283 - .12 && placed < want) {
+      const w = 1.7 + r() * 1.1, da = (w + .12 + (r() < .18 ? .9 : 0)) / rad, am = a0 + a + da / 2, x = Math.cos(am) * rad, z = Math.sin(am) * rad; a += da;
+      if (gA.some(g => Math.abs(Math.atan2(Math.sin(g - am), Math.cos(g - am))) * rad < 1.9 + w * .5) || !free(x, z, Math.max(w, dep) * .6) || !dryAt(x, z, Math.max(w, dep) * .6)) continue;
+      let y = yAt(x, z); const h = 1.25 + r() * 1.0; if (st === 'aul') y += Math.max(0, 1 - rad / R) * 3.4; // an aul climbs its own hill
+      const fx = (out ? 1 : -1) * Math.cos(am), fzz = (out ? 1 : -1) * Math.sin(am); mb.at(x, y, z, Math.atan2(fx, fzz), 1); house(mb, st, 0, 0, 0, w, dep, h, r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++;
+    }
+    rad += out ? dep + 1.3 : dep + .45; // a lane before the fronts, a narrow gap between the backs
   }
+  // what the rings could not hold stands where there is room, turned to the middle of the town
+  for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; mb.at(x, y, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
   if (st === 'aul') { mb.cyl(0, 0, 0, R * .5, 2.4, 8, K_.earth, R * .28); }
   if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
   // what the town covers goes into the registry: buildings, and the wall with its gate left open
