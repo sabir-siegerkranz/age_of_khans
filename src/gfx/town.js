@@ -81,12 +81,22 @@ function townGates(p, Rw) {
     for (let i = 1; i < L.length; i++) { const d0 = Math.hypot(L[i - 1][0] - P.x, L[i - 1][1] - P.y) - Rw, d1 = Math.hypot(L[i][0] - P.x, L[i][1] - P.y) - Rw; if (d0 * d1 > 0 || d0 === d1) continue; const t = d0 / (d0 - d1), a = Math.atan2(L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t - P.y, L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t - P.x); if (!out.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) < .5)) out.push(a); } }
   return out;
 }
+// the line of a town's wall: no two alike — the number of its sides, their unequal length, the way it bulges toward the road or the river. It never comes nearer than R, so whatever was built inside stays inside
+function wallPts(st, R, fort) {
+  const rus = st === 'rus', sd = CT.wallSeed || 0, h = (a, b) => nhash(sd * 31 + a, sd * 17 + b), n = rus ? 10 : (fort >= 3 ? 10 : 8) + (((h(1, 2) * 4) | 0) - 1), pts = [], ax = h(3, 4) * 3.1416, el = rus ? 0 : .03 + .09 * h(5, 6);
+  for (let i = 0; i < n; i++) { const jit = rus ? 0 : (h(i + 9, 7) - .5) * .32 / n * 6.283, a = i / n * 6.283 + (rus ? 0 : 3.1416 / n) + jit, inner = rus ? 1 : 1 / Math.cos(3.1416 / n) * .985, rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R * Math.max(1, (inner * .97 + el * (1 + Math.cos(2 * (a - ax))) * .8 + .055 * h(i, 21))); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  return pts;
+}
+// how far a town reaches from its middle, in map units: toward a point, and at its widest
+function wallReach(p, x, y) { const w = CT.wp && CT.wp[p]; return w ? wallAt(w, Math.atan2(y - W.P[p].y, x - W.P[p].x)) * OS : (CT.R[p] || 4); }
+function wallMax(p) { const w = CT.wp && CT.wp[p]; return w ? Math.max(...w.map(q => Math.hypot(q[0], q[1]))) * OS : (CT.R[p] || 4); }
+// where the ray from the middle of the town at the bearing a meets the wall
+function wallAt(pts, a) { const dx = Math.cos(a), dz = Math.sin(a); for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length], ex = B[0] - A[0], ez = B[1] - A[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(A[0] * dz - A[1] * dx) / den, x = A[0] + ex * u, z = A[1] + ez * u; if (u >= 0 && u <= 1 && x * dx + z * dz > 0) return Math.hypot(x, z); } return Math.hypot(pts[0][0], pts[0][1]); }
 function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
   if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; mb.box(ox + Math.cos(a) * R, oy, oz + Math.sin(a) * R, .5, 1.9 + (i % 2) * .3, .5, K_.wood); } return; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.cyl(x, oy, z, 1.25, 6.5 + fort, 4, K_.stoneD, .85); mb.pyr(x, oy + 6.5 + fort, z, 2, 2, 1.1, K_.stone); for (let k = 0; k < 3; k++) mb.box(x, oy + 2 + k * 1.7, z + 1.0 - k * .06, .25, .5, .06, K_.dark); } if (fort < 2) return; }
-  const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
-  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.72, .64, .48] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07), pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
+  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.72, .64, .48] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
   for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)
     mb.at(ox + mx, oy, oz + mz, ang); const gs = []; for (const g of (gates || [1.5708])) { const dx = Math.cos(g), dz = Math.sin(g), ex = b[0] - a[0], ez = b[1] - a[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(a[0] * dz - a[1] * dx) / den; if (u < 0 || u >= 1 || (a[0] + ex * u) * dx + (a[1] + ez * u) * dz <= 0) continue; const room = Math.max(0, L / 2 - 3.4); gs.push(clamp((u - .5) * L, -room, room)); }
@@ -127,14 +137,14 @@ function townMaterial(m) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 q = vWp; float up = abs(vWn.y), big = twN(q * 1.3), mid = twN(q * 4.5), fine = twN(q * 15.0), g = 1.0; vec3 c = diffuseColor.rgb;
         float lum = dot(c, vec3(0.3, 0.59, 0.11)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-        float redish = step(0.07, c.r - c.g * 1.45) * step(0.12, c.r);               // fired brick and roof tile
+        float redish = step(0.055, c.r - c.g * 1.45) * step(0.12, c.r);               // fired brick and roof tile
         float dark = step(lum, 0.03);                                               // doors and windows: leave them be
         if (up < 0.55) { g = 0.87 + big * 0.16 + mid * 0.08 + fine * 0.05;            // a wall: blotched plaster, a little grain
           float row = fract(q.y * 2.6), brick = fract(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5);
           float joint = max(smoothstep(0.86, 0.96, row), smoothstep(0.9, 0.98, brick)); g -= joint * (0.05 + redish * 0.12 + step(sat, 0.08) * step(0.12, lum) * 0.07);   // courses: plain on brick and ashlar, faint on mud
           g -= smoothstep(0.55, 0.9, twN(vec3(q.x * 3.0, q.y * 0.35, q.z * 3.0))) * 0.07;                                                                         // rain streaks
         } else { g = 0.9 + big * 0.12 + fine * 0.07;                                  // a roof or a yard
-          if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.84 + 0.26 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0; }   // pantiles in rows
+          if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.8 + 0.2 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0 + (twH(floor(vec3((q.x + q.z) * 2.4 + q.y * 2.0, q.y * 3.0, q.x - q.z))) - 0.5) * 0.14; }   // pantiles in rows
           else g -= smoothstep(0.6, 0.9, mid) * 0.06; }
         if (min(c.b - c.r * 1.25, c.b - 0.1) > 0.05 && dark < 0.5) { // glazed tile: a lattice of eight-pointed stars drawn in pale gold on the blue
           vec2 hn = normalize(vWn.xz + vec2(1e-4)); vec2 tu = (up < 0.35 ? vec2(q.x * -hn.y + q.z * hn.x, q.y) : up < 0.93 ? vec2(atan(vWn.z, vWn.x) * 1.9, q.y) : q.xz) * 2.3;

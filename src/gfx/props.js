@@ -27,7 +27,7 @@ function villProps(mb, v, r, put, Y) { // Y: the yard the layout found for it {x
 function buildProps(scene) {
   const dens = QUAL[GFX.q].trees, GX = 6, GZ = 7, cells = {}, Wd = MAP.W, Hd = MAP.H, g = W.grid;
   let sd = 20261; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const reach = W.P.map(P => townReach(P) + (styleOf(P) === 'rus' ? 3.6 : 0)); OCC.tg = new Map();
+  const reach = W.P.map(P => townReach(P) + (styleOf(P) === 'rus' ? 3.6 : 1.1)); OCC.tg = new Map();
   const put = (type, x, z, s, own) => { if (x < 2 || z < 2 || x > Wd - 2 || z > Hd - 2) return; const y = hAt(x, z); if (y < .5) return; if (riverD(x, z) < .3 || roadD(x, z) < 1.2) return; const pv = g[(z | 0) * Wd + (x | 0)]; if (pv < W.P.length && onMarket(W.P[pv], x, z)) return; for (const T of W.P) if (Math.abs(T.x - x) < 20 && Math.abs(T.y - z) < 20 && Math.hypot(T.x - x, T.y - z) < reach[T.id]) return; if (occHit(x, z, type === 'bush' ? .35 : .6, own ? OK_.bld | OK_.wall : OK_.bld | OK_.wall | OK_.yard)) return; treeAdd(x, z, type === 'bush' ? .34 * s : .2 * s); const k = type + '|' + Math.min(GX - 1, (x / Wd * GX) | 0) + '|' + Math.min(GZ - 1, (z / Hd * GZ) | 0); (cells[k] || (cells[k] = [])).push(x, y - .06, z, s * OS, rr() * 6.28, .82 + rr() * .36); };
   const slopeAt = (x, z) => Math.abs(hAt(x + 2, z) - hAt(x - 2, z)) + Math.abs(hAt(x, z + 2) - hAt(x, z - 2));
   // villages: static props (merged by map quarter) + instanced houses that can be burnt and rebuilt

@@ -2,7 +2,7 @@
 // ===================== SETTLEMENTS =====================
 const CT = { mesh: {}, key: {}, flag: {}, camp: {}, R: [], H: [], smoke: [], gate: [] };
 const K_ = {
-  mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.68, .3, .2], tileD: [.56, .25, .18],
+  mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.6, .33, .24], tileD: [.5, .28, .21],
   wood: [.42, .3, .2], woodL: [.58, .44, .3], thatch: [.66, .56, .32], teal: [.16, .56, .62], blue: [.2, .38, .7], gold: [.88, .7, .24], felt: [.84, .8, .72], feltD: [.66, .62, .55], green: [.24, .46, .3], slate: [.36, .38, .43],
   brick: [.7, .44, .33], dark: [.14, .11, .09], earth: [.48, .44, .3], sand: [.78, .7, .52], red: [.7, .16, .14], yellow: [.9, .78, .42], lead: [.5, .53, .57], water: [.2, .45, .6], cloth1: [.75, .2, .18], cloth2: [.2, .36, .62], cloth3: [.85, .72, .3], bronze: [.5, .4, .18],
 };
@@ -114,8 +114,7 @@ function boat(mb, x, y, z, ang) { mb.at(x, y, z, ang); mb.box(0, 0, 0, 1.2, .5, 
 function wallRing(st, R, fort) {
   const out = []; if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; out.push([Math.cos(a) * R, Math.sin(a) * R, .5]); } return out; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6; out.push([Math.cos(a) * R * .9, Math.sin(a) * R * .9, 1.4]); } if (fort < 2) return out; }
-  const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, th = rus ? 2.2 : .8 + fort * .12, pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, th = rus ? 2.2 : .8 + fort * .12;
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), gate = !rus && Math.abs(mx) < R * .3 && mz > 0, m = Math.max(2, Math.ceil(L / (th * 1.1))); for (let k = 0; k <= m; k++) { const u = k / m; out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, k === 0 ? th * 1.25 : th * .62]); } }
   return out;
 }
@@ -144,6 +143,9 @@ function cityGeometry(p) {
   // houses
   // houses stand in rings round the middle of the town, each ring facing a lane: back to back, shoulder to shoulder, the lanes left open where a street runs out to a gate
   const want = [0, 9, 16, 26, 36][tier]; let placed = 0; const gA = fort ? townGates(p, (R + 1.6) * OS) : [1.5708], Rin = st === 'rus' && fort ? R * .6 : fort ? R * .88 : R * 1.05;
+  const cy = (x, y, z, k) => { mb.cyl(x, y, z, .09 * k, .4 * k, 5, K_.wood); mb.cyl(x, y + .3 * k, z, .2 * k, .7 * k, 7, [.13, .26, .16], .36 * k); mb.cyl(x, y + 1.0 * k, z, .36 * k, 1.0 * k, 7, [.15, .3, .18], .27 * k); mb.cone(x, y + 2.0 * k, z, .27 * k, 1.3 * k, 7, [.17, .33, .2]); }, inn = (st === 'rus' && fort ? .58 : .86) * R, g0 = r() * 6.28;
+    let gs = st === 'yurt' || st === 'aul' ? 0 : tier >= 3 ? 2 : tier >= 2 ? 1 : 0; for (let t = 0; t < 90 && gs > 0; t++) { const a = g0 + t * 2.4, d = inn * (.3 + .62 * r()), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, 2.1) || !dryAt(x, z, 1.7) || gA.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) * d < 2.6)) continue; const y = yAt(x, z); gs--; take(x, z, 2.1); mb.at(x, y, z, Math.atan2(-Math.cos(a), -Math.sin(a)));
+      mb.box(0, 0, 0, 3.0, .1, 3.0, K_.sand); for (const u of [-1, 1]) for (const v of [-1, 1]) { mb.box(u * .78, .1, v * .78, 1.1, .117 + (u + 2 * v) * .006, 1.1, [.26, .4, .18]); for (let k = 0; k < 4; k++) mb.box(u * .78 + ((k % 2) - .5) * .6, .2, v * .78 + ((k >> 1) - .5) * .6, .2, .16, .2, [[.7, .16, .2], [.85, .7, .3], [.75, .72, .85], [.6, .2, .4]][k]); cy(u * 1.28, .1, v * 1.28, .62); } mb.box(0, .1, 0, .86, .16, .86, K_.stone); mb.box(0, .26, 0, .66, .02, .66, K_.water); mb.at(0, 0, 0); }
   if (st === 'yurt') { for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, 1.5) || !dryAt(x, z, 1.4)) continue; house(mb, st, x, yAt(x, z), z, 2.1 + r() * .5, 2.1 + r() * .5, 1.8 + r() * .5, r); take(x, z, 1.3); placed++; } }
   else { for (let ring = 0, rad = 3.4; rad < Rin && placed < want; ring++) {
     const dep = 1.5 + r() * .5, out = ring % 2 === 0, a0 = r() * 6.283; let a = 0;
@@ -157,10 +159,13 @@ function cityGeometry(p) {
   }
   // what the rings could not hold stands where there is room, turned to the middle of the town
   for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; mb.at(x, y + (placed % 11) * .006, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
+  // green within the walls: gardens laid out in four beds round a basin, and cypresses wherever a corner is free (evergreens, so they are right in every season)
+  if (st !== 'yurt') {
+    let cn = [0, 4, 7, 10, 14][tier]; for (let t = 0; t < 160 && cn > 0; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * inn, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, .42) || !dryAt(x, z, .4) || gA.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) * d < 1.3)) continue; cn--; take(x, z, .4); cy(x, yAt(x, z) + (st === 'aul' ? Math.max(0, 1 - d / R) * 3.0 : 0) - .05, z, .75 + r() * .45); } }
   if (st === 'aul') { mb.cyl(0, 0, 0, R * .5, 2.4, 8, K_.earth, R * .28); }
-  CT.ashlar = P.key === 'Derbent' || P.key === 'Baku'; if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
+  CT.wallSeed = p + 1; (CT.wp || (CT.wp = {}))[p] = fort && st !== 'yurt' && !(st === 'aul' && fort < 2) ? wallPts(st, R + 1.6, fort) : null; CT.ashlar = P.key === 'Derbent' || P.key === 'Baku'; if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
   // what the town covers goes into the registry: buildings, and the wall with its gate left open
-  const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (R + 1.6) * OS * (st === 'yurt' ? 1 : Math.cos(3.1416 / (fort >= 3 ? 10 : 8)))] : [P.x, P.y + (R + .4) * OS];
+  const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (st === 'yurt' ? R + 1.6 : wallAt(wallPts(st, R + 1.6, fort), 1.5708)) * OS] : [P.x, P.y + (R + .4) * OS];
   // harbour
   if (P.coast) {
     let best = null; for (let i = 0; i < 24 && !best; i++) for (let d = R + 3; d < R + 80; d += 3) { const a = i / 24 * 6.283, x = Math.cos(a) * d, z = Math.sin(a) * d; if (hAt(P.x + x * OS, P.y + z * OS) < -.5) { best = [a, d]; break; } }
@@ -195,7 +200,7 @@ function flagMatOf(f) { // cloth that moves in the wind: the fly end swings wide
 }
 // a town under siege: the besiegers' tents in a half-ring beyond cannon shot, a saps' zigzag, gun batteries behind wicker gabions, pickets and cooking fires — each thing set on its own fair piece of ground
 function siegeGeo(p) {
-  const P = W.P[p], hc = hAt(P.x, P.y), r = srand(p * 7 + 3), mb = new MB(), R0 = (CT.R[p] || 5) + 2.2, fires = [], done = [];
+  const P = W.P[p], hc = hAt(P.x, P.y), r = srand(p * 7 + 3), mb = new MB(), R0 = wallMax(p) + 1.4, fires = [], done = [];
   const spot = (a, d, rad) => { for (let k = 0; k < 9; k++) { const aa = a + (k % 2 ? 1 : -1) * ((k + 1) >> 1) * .16, x = P.x + Math.cos(aa) * (d + (k > 4 ? 2 : 0)), y = P.y + Math.sin(aa) * (d + (k > 4 ? 2 : 0)); if (!siteOK(x, y, rad, { slope: .5, river: .4, road: .5, dry: .5, mask: OK_.bld | OK_.yard | OK_.wall | OK_.field }) || treeHit(x, y, rad) || done.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + rad)) continue; done.push([x, y, rad]); return [x, y, aa]; } return null; };
   const at = (q, turn) => mb.at(q[0] - P.x, hAt(q[0], q[1]) - hc, q[1] - P.y, turn, OS * .86);
   const base = .5 + r() * 2.2; // the side they have come from: toward the viewer, so that the camp is seen
