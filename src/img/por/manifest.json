@@ -40,6 +40,16 @@
 "name": "Muhammad Nutsal"
 },
 {
+"id": "r_kai",
+"people": "dg",
+"face": 4,
+"age": 68,
+"role": "ruler",
+"expr": "pious",
+"ruler": "kai",
+"name": "Ahmad Khan Utsmi"
+},
+{
 "id": "r_kal",
 "people": "st",
 "face": 3,
