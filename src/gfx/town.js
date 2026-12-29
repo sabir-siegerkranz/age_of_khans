@@ -33,6 +33,28 @@ function minaret(mb, x, y, z, h, col, cap, r) {
   if (pencil) { mb.cone(x, y + h + 1.29, z, r * .78, 2.6, 10, K_.lead); mb.cone(x, y + h + 3.8, z, .05, .5, 4, K_.gold); }
   else { mb.ogee(x, y + h + 1.29, z, r * .72, r * 1.7, K_.teal, 8); }
 }
+// what stands in the middle of a village: not one mosque repeated across the land, but what such places had — a low
+// flat-roofed mosque with a wooden porch, a small domed one, a tomb tower over a holy man's grave, a chapel
+function villShrine(mb, P, st, r) {
+  const q = r(), ch = P.rel === 'ch' || P.rel === 'ar'; if (P.rel === 'bu') return;
+  if (ch) { if (q < .5) { church(mb, 0, 0, 0, 1, P.rel, st); return; }
+    const c = st === 'rus' ? K_.white : K_.stone; mb.box(0, 0, 0, 2.4, 2.1, 3.6, c, shade(c, .85)); mb.gable(0, 2.1, 0, 2.7, 3.9, 1.1, st === 'rus' ? K_.green : K_.tile, c); mb.box(0, 0, 1.83, .6, 1.2, .05, K_.wood); mb.box(0, 1.45, 1.83, .3, .4, .05, K_.dark); for (const sd of [-1, 1]) mb.box(sd * 1.22, .9, 0, .05, .6, .3, K_.dark);
+    mb.box(0, 3.1, 1.5, .9, 1.0, .35, c); mb.box(0, 3.3, 1.5, .4, .5, .4, K_.dark); mb.gable(0, 4.1, 1.5, 1.1, .55, .4, K_.tile, c); cross(mb, 0, 4.5, 1.5); return; }
+  if (q < .45) { // the flat-roofed mosque: thick mud walls, a porch on wooden posts, a wooden stand on the roof for the call to prayer
+    const c = st === 'aul' ? K_.stone : [K_.mud, K_.mud3, K_.white][(r() * 3) | 0], c2 = shade(c, .85);
+    mb.box(0, 0, 0, 3.6, 2.0, 3.0, c, c2); mb.box(0, 2.0, 0, 3.8, .1, 3.2, shade(c, .78)); mb.box(0, 2.1, -1.45, 3.7, .16, .1, c2); for (const sd of [-1, 1]) mb.box(sd * 1.75, 2.1, 0, .1, .16, 2.9, c2);
+    mb.box(0, 0, 2.05, 3.5, .14, 1.1, K_.mud2); for (let i = -2; i <= 2; i++) { mb.box(i * .8, .14, 2.45, .1, 1.5, .1, K_.wood); mb.box(i * .8, 1.56, 2.45, .24, .07, .16, K_.woodL); } mb.box(0, 1.63, 2.05, 3.7, .08, 1.2, K_.woodL);
+    mb.box(0, 0, 1.515, .6, 1.25, .05, K_.woodL); mb.box(0, 0, 1.53, .44, 1.12, .05, K_.wood); for (const sd of [-1, 1]) { mb.box(sd * 1.1, .7, 1.515, .36, .6, .05, K_.woodL); mb.box(sd * 1.1, .74, 1.53, .26, .5, .05, [.12, .3, .34]); }
+    if (st === 'aul') { mb.box(1.3, 0, -1.0, 1.0, 3.6, 1.0, K_.stoneD, K_.stone); mb.box(1.3, 3.6, -1.0, 1.2, .1, 1.2, K_.stone); for (const dx of [-.45, .45]) for (const dz of [-.45, .45]) mb.box(1.3 + dx, 3.7, -1.0 + dz, .1, .6, .1, K_.wood); mb.pyr(1.3, 4.3, -1.0, 1.3, 1.3, .5, K_.wood); }
+    else { for (const dx of [-.3, .3]) for (const dz of [-.3, .3]) mb.box(1.1 + dx, 2.1, -.7 + dz, .07, .9, .07, K_.wood); mb.box(1.1, 2.55, -.7, .8, .05, .8, K_.woodL); mb.pyr(1.1, 3.0, -.7, .95, .95, .45, K_.wood); mb.cone(1.1, 3.45, -.7, .05, .3, 4, K_.gold); }
+    return; }
+  if (q < .72) { // a tomb tower: eight sides of brick or stone under a tall pointed roof
+    const c = st === 'aul' || st === 'geo' ? K_.stone : r() < .5 ? K_.brick : K_.mud3, c2 = shade(c, .84);
+    mb.cyl(0, 0, 0, 1.75, .3, 8, shade(K_.stone, .95), 1.6); mb.cyl(0, .3, 0, 1.35, 2.5, 8, c, 1.3); mb.cyl(0, 2.8, 0, 1.42, .14, 8, c2, 1.42); mb.cone(0, 2.94, 0, 1.4, 2.1, 8, st === 'pers' ? [.16, .5, .56] : c2); mb.cone(0, 5.0, 0, .05, .3, 4, K_.gold);
+    for (let i = 0; i < 8; i++) { const a = i * .7854 + .3927, cx = Math.cos(a), sz = Math.sin(a); if (i === 1) { mb.box(cx * 1.26, .3, sz * 1.26, .5, 1.2, .5, K_.dark); } else mb.box(cx * 1.24, 1.0, sz * 1.24, .16, .9, .16, shade(c, .66)); }
+    mb.box(1.9, 0, 1.2, .5, .55, .14, K_.stoneD); mb.box(-1.7, 0, 1.6, .45, .45, .14, K_.stone); return; }
+  mosque(mb, 0, 0, 0, 1, st);
+}
 function mosque(mb, x, y, z, lvl, st) {
   const ott = st === 'ott', wall = ott ? K_.stone : lvl >= 3 ? K_.brick : K_.mud3, w2 = shade(wall, .88), dome = ott ? K_.lead : lvl >= 2 ? K_.teal : K_.mud3, tile = [.16, .32, .62], s = 1 + (lvl - 1) * .28, W2 = 2.2 * s;
   mb.box(x, y, z, 4.4 * s, 2.7 * s, 4.4 * s, wall, w2); mb.box(x, y + 2.7 * s, z, 4.6 * s, .16, 4.6 * s, w2);
@@ -59,23 +81,35 @@ function townGates(p, Rw) {
     for (let i = 1; i < L.length; i++) { const d0 = Math.hypot(L[i - 1][0] - P.x, L[i - 1][1] - P.y) - Rw, d1 = Math.hypot(L[i][0] - P.x, L[i][1] - P.y) - Rw; if (d0 * d1 > 0 || d0 === d1) continue; const t = d0 / (d0 - d1), a = Math.atan2(L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t - P.y, L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t - P.x); if (!out.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) < .5)) out.push(a); } }
   return out;
 }
+// the line of a town's wall: no two alike — the number of its sides, their unequal length, the way it bulges toward the road or the river. It never comes nearer than R, so whatever was built inside stays inside
+function wallPts(st, R, fort) {
+  const rus = st === 'rus', sd = CT.wallSeed || 0, h = (a, b) => nhash(sd * 31 + a, sd * 17 + b), n = rus ? 10 : (fort >= 3 ? 10 : 8) + (((h(1, 2) * 4) | 0) - 1), pts = [], ax = h(3, 4) * 3.1416, el = rus ? 0 : .03 + .09 * h(5, 6);
+  for (let i = 0; i < n; i++) { const jit = rus ? 0 : (h(i + 9, 7) - .5) * .32 / n * 6.283, a = i / n * 6.283 + (rus ? 0 : 3.1416 / n) + jit, inner = rus ? 1 : 1 / Math.cos(3.1416 / n) * .985, rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R * Math.max(1, (inner * .97 + el * (1 + Math.cos(2 * (a - ax))) * .8 + .055 * h(i, 21))); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  return pts;
+}
+// how far a town reaches from its middle, in map units: toward a point, and at its widest
+function wallReach(p, x, y) { const w = CT.wp && CT.wp[p]; return w ? wallAt(w, Math.atan2(y - W.P[p].y, x - W.P[p].x)) * OS : (CT.R[p] || 4); }
+function wallMax(p) { const w = CT.wp && CT.wp[p]; return w ? Math.max(...w.map(q => Math.hypot(q[0], q[1]))) * OS : (CT.R[p] || 4); }
+// where the ray from the middle of the town at the bearing a meets the wall
+function wallAt(pts, a) { const dx = Math.cos(a), dz = Math.sin(a); for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length], ex = B[0] - A[0], ez = B[1] - A[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(A[0] * dz - A[1] * dx) / den, x = A[0] + ex * u, z = A[1] + ez * u; if (u >= 0 && u <= 1 && x * dx + z * dz > 0) return Math.hypot(x, z); } return Math.hypot(pts[0][0], pts[0][1]); }
 function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
   if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; mb.box(ox + Math.cos(a) * R, oy, oz + Math.sin(a) * R, .5, 1.9 + (i % 2) * .3, .5, K_.wood); } return; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.cyl(x, oy, z, 1.25, 6.5 + fort, 4, K_.stoneD, .85); mb.pyr(x, oy + 6.5 + fort, z, 2, 2, 1.1, K_.stone); for (let k = 0; k < 3; k++) mb.box(x, oy + 2 + k * 1.7, z + 1.0 - k * .06, .25, .5, .06, K_.dark); } if (fort < 2) return; }
-  const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
-  const col = rus ? K_.earth : st === 'pers' ? (fort >= 3 ? K_.brick : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07), pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
+  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.72, .64, .48] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
   for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)
-    mb.at(ox + mx, oy, oz + mz, ang); const gs = []; if (!rus) for (const g of (gates || [1.5708])) { const dx = Math.cos(g), dz = Math.sin(g), ex = b[0] - a[0], ez = b[1] - a[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(a[0] * dz - a[1] * dx) / den; if (u < 0 || u >= 1 || (a[0] + ex * u) * dx + (a[1] + ez * u) * dz <= 0) continue; const room = Math.max(0, L / 2 - 3.4); gs.push(clamp((u - .5) * L, -room, room)); }
-    if (rus) mb.box(0, 0, 0, L, h, th, col, cd);
+    mb.at(ox + mx, oy, oz + mz, ang); const gs = []; for (const g of (gates || [1.5708])) { const dx = Math.cos(g), dz = Math.sin(g), ex = b[0] - a[0], ez = b[1] - a[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(a[0] * dz - a[1] * dx) / den; if (u < 0 || u >= 1 || (a[0] + ex * u) * dx + (a[1] + ez * u) * dz <= 0) continue; const room = Math.max(0, L / 2 - 3.4); gs.push(clamp((u - .5) * L, -room, room)); }
+    if (rus) { // an earthen rampart with sloping faces and a palisade of sharpened stakes along its crest
+      const t0 = th * .85, t1 = th * .42; for (const q of [-1, 1]) mb.quad([-L / 2, 0, q * t0], [L / 2, 0, q * t0], [L / 2, h, q * t1], [-L / 2, h, q * t1], q > 0 ? col : cd); mb.box(0, h - .02, 0, L, .04, t1 * 2, shade(K_.earth, 1.12));
+      const m = Math.max(3, Math.floor(L / .62)); for (let k = 0; k < m; k++) { const px = -L / 2 + (k + .5) * L / m; if (gs.some(g => Math.abs(g - px) < 1.9)) continue; mb.box(px, h, t1 * .55, .3, .8 + (k % 3) * .05, .24, k % 2 ? K_.woodL : K_.wood); mb.pyr(px, h + .8 + (k % 3) * .05, t1 * .55, .3, .24, .26, K_.woodL); } }
     else { // a curtain that leans back from a wider foot, with a walk and a parapet on top
       const t0 = th * .72, t1 = th * .5; for (const q of [-1, 1]) mb.quad([-L / 2, 0, q * t0], [L / 2, 0, q * t0], [L / 2, h, q * t1], [-L / 2, h, q * t1], q > 0 ? col : cd); mb.box(0, h - .02, 0, L, .04, t1 * 2, cd);
       mb.box(0, h, t1 - .085, L, .34, .2, col, cd); const m = Math.max(2, Math.floor(L / 1.1)); for (let k = 0; k < m; k++) mb.box(-L / 2 + (k + .5) * L / m, h + .34, t1 - .085, L / m * .52, .4, .2, col, cl);
       for (let k = 1; k < Math.floor(L / 3); k++) mb.box(-L / 2 + k * 3, h * .45, t0 * .86 + .02, .12, h * .22, .05, K_.dark); }
-    for (const gs0 of gs) { mb.at(ox + mx + (b[0] - a[0]) / L * gs0, oy, oz + mz + (b[1] - a[1]) / L * gs0, ang); const gh = h + 1.9 + gs.indexOf(gs0) * .013, gw = 3.4; mb.box(0, 0, 0, gw, gh, th + 1.0, cl, cd); mb.box(0, gh, 0, gw + .3, .2, th + 1.2, cd); for (let k = 0; k < 4; k++) mb.box(-gw / 2 + .45 + k * (gw - .9) / 3, gh + .2, th / 2 + .35, .5, .45, .25, col);
+    for (const gs0 of gs) { mb.at(ox + mx + (b[0] - a[0]) / L * gs0, oy, oz + mz + (b[1] - a[1]) / L * gs0, ang); const gC = rus ? K_.white : col, gL = rus ? shade(K_.white, 1.04) : cl, gD = rus ? K_.green : cd, gh = h + 1.9 + gs.indexOf(gs0) * .013, gw = 3.4; mb.box(0, 0, 0, gw, gh, th + 1.0, gL, gD); mb.box(0, gh, 0, gw + .3, .2, th + 1.2, gD); for (let k = 0; k < 4; k++) mb.box(-gw / 2 + .45 + k * (gw - .9) / 3, gh + .2, th / 2 + .35, .5, .45, .25, gC);
       const zf = th / 2 + .51, aw = 1.7, ah = h * 1.15 + .5, N = 6; mb.box(0, 0, zf, aw, ah * .6, .04, K_.dark); for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, w0 = aw / 2 * Math.cos(u0 * 1.5708), w1 = aw / 2 * Math.cos(u1 * 1.5708), y0 = ah * (.6 + .4 * Math.sin(u0 * 1.5708)), y1 = ah * (.6 + .4 * Math.sin(u1 * 1.5708)); mb.quad([-w0, y0, zf + .02], [w0, y0, zf + .02], [w1, y1, zf + .02], [-w1, y1, zf + .02], K_.dark); }
-      for (const q of [-1, 1]) { mb.box(q * aw * .24, 0, zf + .03, aw * .44, ah * .58, .03, K_.wood); for (let k = 0; k < 3; k++) mb.box(q * aw * .24, .25 + k * ah * .18, zf + .05, aw * .4, .05, .02, K_.dark); mb.cyl(q * (gw / 2 + .2), 0, th / 2 + .2, .75, gh + .9, 10, col, .62); mb.cyl(q * (gw / 2 + .2), gh + .9, th / 2 + .2, .78, .12, 10, cd, .78); for (let k = 0; k < 6; k++) mb.box(q * (gw / 2 + .2) + Math.cos(k * 1.047) * .62, gh + 1.02, th / 2 + .2 + Math.sin(k * 1.047) * .62, .26, .34, .26, col); } }
+      for (const q of [-1, 1]) { mb.box(q * aw * .24, 0, zf + .03, aw * .44, ah * .58, .03, K_.wood); for (let k = 0; k < 3; k++) mb.box(q * aw * .24, .25 + k * ah * .18, zf + .05, aw * .4, .05, .02, K_.dark); mb.cyl(q * (gw / 2 + .2), 0, th / 2 + .2, .75, gh + .9, 10, gC, .62); mb.cyl(q * (gw / 2 + .2), gh + .9, th / 2 + .2, .78, .12, 10, gD, .78); for (let k = 0; k < 6; k++) mb.box(q * (gw / 2 + .2) + Math.cos(k * 1.047) * .62, gh + 1.02, th / 2 + .2 + Math.sin(k * 1.047) * .62, .26, .34, .26, gC); } }
     mb.at(0, 0, 0);
     if (rus) { if (i % 2 === 0) mb.cyl(ox + a[0], oy, oz + a[1], 1.5, h + .5, 4, col, 1.1); }
     else { const tr = .95 + fort * .22, tx = ox + a[0], tz = oz + a[1], th2 = h + 1.5;
@@ -88,6 +122,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
 // ---------- the surface of built things: plaster that is not one flat colour, courses of brick, tiles on a roof ----------
 function townMaterial(m) {
   m.onBeforeCompile = sh => {
+    sh.uniforms.uNight = DAY.night;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -96,20 +131,20 @@ function townMaterial(m) {
         vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWp; varying vec3 vWn;
+      varying vec3 vWp; varying vec3 vWn; uniform float uNight; vec3 twLamp;
       float twH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float twN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(twH(i), twH(i + vec3(1,0,0)), f.x), mix(twH(i + vec3(0,1,0)), twH(i + vec3(1,1,0)), f.x), f.y), mix(mix(twH(i + vec3(0,0,1)), twH(i + vec3(1,0,1)), f.x), mix(twH(i + vec3(0,1,1)), twH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 q = vWp; float up = abs(vWn.y), big = twN(q * 1.3), mid = twN(q * 4.5), fine = twN(q * 15.0), g = 1.0; vec3 c = diffuseColor.rgb;
         float lum = dot(c, vec3(0.3, 0.59, 0.11)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-        float redish = step(0.07, c.r - c.g * 1.45) * step(0.12, c.r);               // fired brick and roof tile
+        float redish = step(0.055, c.r - c.g * 1.45) * step(0.12, c.r);               // fired brick and roof tile
         float dark = step(lum, 0.03);                                               // doors and windows: leave them be
         if (up < 0.55) { g = 0.87 + big * 0.16 + mid * 0.08 + fine * 0.05;            // a wall: blotched plaster, a little grain
           float row = fract(q.y * 2.6), brick = fract(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5);
           float joint = max(smoothstep(0.86, 0.96, row), smoothstep(0.9, 0.98, brick)); g -= joint * (0.05 + redish * 0.12 + step(sat, 0.08) * step(0.12, lum) * 0.07);   // courses: plain on brick and ashlar, faint on mud
           g -= smoothstep(0.55, 0.9, twN(vec3(q.x * 3.0, q.y * 0.35, q.z * 3.0))) * 0.07;                                                                         // rain streaks
         } else { g = 0.9 + big * 0.12 + fine * 0.07;                                  // a roof or a yard
-          if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.84 + 0.26 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0; }   // pantiles in rows
+          if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.8 + 0.2 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0 + (twH(floor(vec3((q.x + q.z) * 2.4 + q.y * 2.0, q.y * 3.0, q.x - q.z))) - 0.5) * 0.14; }   // pantiles in rows
           else g -= smoothstep(0.6, 0.9, mid) * 0.06; }
         if (min(c.b - c.r * 1.25, c.b - 0.1) > 0.05 && dark < 0.5) { // glazed tile: a lattice of eight-pointed stars drawn in pale gold on the blue
           vec2 hn = normalize(vWn.xz + vec2(1e-4)); vec2 tu = (up < 0.35 ? vec2(q.x * -hn.y + q.z * hn.x, q.y) : up < 0.93 ? vec2(atan(vWn.z, vWn.x) * 1.9, q.y) : q.xz) * 2.3;
@@ -117,8 +152,10 @@ function townMaterial(m) {
           float star = min(abs(f.x - f.y), abs(f.x + f.y - 0.5)), line = max(smoothstep(0.04, 0.012, star), smoothstep(0.03, 0.008, min(f.x, f.y)) * 0.55);
           vec3 base = mix(c, c * vec3(0.5, 0.8, 1.2) + vec3(0.0, 0.025, 0.035), step(0.25, f.x + f.y) * 0.5); base = mix(base, c * vec3(1.5, 1.35, 0.9), step(f.x + f.y, 0.1) * 0.6);
           c = mix(c, mix(base, vec3(0.8, 0.72, 0.46), line * 0.85), fade); g = mix(g, 1.0, 0.6); }
+        twLamp = vec3(0.0); { float pane = step(lum, 0.075) * step(up, 0.5) * (1.0 - redish) * (1.0 - step(c.r * 1.2, c.g) * step(c.b * 1.08, c.g)); vec3 cell = floor(q * 0.9 + 0.13); float lit = step(0.42, twH(cell)), fl = 0.86 + 0.14 * twH(cell + 3.0); twLamp = vec3(1.9, 0.72, 0.13) * pane * lit * fl * uNight; } // lamps behind the windows
         diffuseColor.rgb = mix(c * g, c, dark);
-        diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`);
+        diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += twLamp;');
   };
   return m;
 }

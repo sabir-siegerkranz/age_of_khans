@@ -3,16 +3,17 @@
 const CP = { cache: {}, order: [], want: null, blank: null };
 const facetKey = p => { const s = G.prov[p]; return [p, G.season, s.siege ? 1 : 0, s.order < 22 ? 1 : 0, Math.round(razedShare(p) * 3), Object.values(s.b).reduce((a, b) => a + b, 0), s.o].join('_'); };
 function paintCity(p) { // one frame from a low hill in evening light, then back to the map before anyone sees
-  if (!GFX.on || !cv.width) return null; const P = W.P[p], k = facetKey(p), keep = { tx: V.tx, tz: V.tz, dist: V.dist, yaw: V.yaw }, cam0 = camUpdate, U = TR.uni, sun = GFX.sun, was = { i: sun.intensity, c: sun.color.getHex(), hi: GFX.hemi.intensity, hc: GFX.hemi.color.getHex(), tint: U.uTint.value, reach: U.tReach.value, bg: GFX.scene.background.getHex(), fog: GFX.scene.fog.color.getHex() }, R = CT.R[p] || 9, win = G.season === 3, dark = G.prov[p].siege || G.prov[p].order < 22;
+  if (!GFX.on || !cv.width) return null; const P = W.P[p], k = facetKey(p), keep = { tx: V.tx, tz: V.tz, dist: V.dist, yaw: V.yaw }, cam0 = camUpdate, U = TR.uni, sun = GFX.sun, was = { tint: U.uTint.value, reach: U.tReach.value }, R = CT.R[p] || 9, win = G.season === 3, dark = G.prov[p].siege || G.prov[p].order < 22;
   if (!CP.blank) { CP.blank = new THREE.DataTexture(new Uint8Array(4), 1, 1); CP.blank.needsUpdate = true; }
   const out = mkCanvas(600, 250), x = out.getContext('2d', { willReadFrequently: true }); let best = 0, bv = -1e9; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + (p % 7) * .13, d = R * 2.6 + 14, hx = P.x + Math.sin(a) * d, hz = P.y + Math.cos(a) * d; if (hx < 5 || hz < 5 || hx > MAP.W - 5 || hz > MAP.H - 5) continue; const far = hAt(clamp(P.x - Math.sin(a) * 70, 2, MAP.W - 2), clamp(P.y - Math.cos(a) * 70, 2, MAP.H - 2)), v = far * .5 - Math.abs(gAt(hx, hz) - gAt(P.x, P.y) - 3) * .9 - (Math.cos(a) < -.3 ? 3 : 0); if (v > bv) { bv = v; best = a; } } // stand where hills rise behind the town
+  const day = { p: DAY.p, fix: DAY.fix };
   try {
     V.tx = P.x; V.tz = P.y; V.dist = 62; V.yaw = best; U.uTint.value = 0; U.tReach.value = CP.blank;
     camUpdate = function () { cam0(); const c = GFX.cam, d = R * 2.5 + 15, g = gAt(P.x, P.y), ex = P.x + Math.sin(best) * d, ez = P.y + Math.cos(best) * d, ey = Math.max(g + R * .8 + 4.5, gAt(ex, ez) + 4); c.position.set(ex, ey, ez); c.lookAt(P.x, g + 1.6, P.y); c.updateMatrixWorld(); const f = GFX.scene.fog; f.near = d * 1.5; f.far = d * 14 + 160; const sa = best + 1.95; sun.position.set(P.x + Math.sin(sa) * 700, g + 330, P.y + Math.cos(sa) * 700); sun.target.position.set(P.x, g, P.y); sun.target.updateMatrixWorld(); };
-    const sky = dark ? 0x8a6a5c : win ? 0xd9d3d6 : 0xf0c890; sun.color.setHex(dark ? 0xff9a66 : win ? 0xffe4cc : 0xffc27a); sun.intensity = was.i * (dark ? .9 : 1.25); GFX.hemi.color.setHex(dark ? 0x9a90a8 : 0xc9cfee); GFX.hemi.intensity = was.hi * .95; GFX.scene.background.setHex(sky); GFX.scene.fog.color.setHex(sky);
+    DAY.fix = dark ? .715 : win ? .6 : .645; // the golden hour; dusk over a town in trouble
     gfxRender(performance.now()); const w = cv.width, h = cv.height, ch = Math.min(h, w * 250 / 600); x.drawImage(cv, 0, (h - ch) * .46, w, ch, 0, 0, 600, 250); brush(x, 600, 250); const g = x.createLinearGradient(0, 110, 0, 250); g.addColorStop(.25, 'rgba(24,14,8,0)'); g.addColorStop(1, 'rgba(24,14,8,.5)'); x.fillStyle = g; x.fillRect(0, 0, 600, 250);
   } catch (e) { console.error(e); return null; } finally {
-    camUpdate = cam0; Object.assign(V, keep); sun.intensity = was.i; sun.color.setHex(was.c); GFX.hemi.intensity = was.hi; GFX.hemi.color.setHex(was.hc); U.uTint.value = was.tint; U.tReach.value = was.reach; GFX.scene.background.setHex(was.bg); GFX.scene.fog.color.setHex(was.fog); if (started) draw();
+    camUpdate = cam0; Object.assign(V, keep); DAY.p = day.p; DAY.fix = day.fix; U.uTint.value = was.tint; U.tReach.value = was.reach; if (started) draw();
   }
   const url = out.toDataURL('image/jpeg', .86); CP.cache[k] = url; CP.order.push(k); while (CP.order.length > 24) delete CP.cache[CP.order.shift()]; return url;
 }

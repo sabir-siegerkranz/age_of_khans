@@ -29,7 +29,13 @@ function auditLife() {
   return out;
 }
 // ---- armies: none on top of buildings, walls or water
-function auditArmies() { const out = []; for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
+// an army at a town keeps its place as one zooms; and a man seen from near is neither a giant beside a house nor a speck before its door
+function auditZoom() { const out = [], d0 = V.dist, now = performance.now(), seen = {};
+  for (const d of [28, 60, 130, 280]) { V.dist = d; updateArmies(now); for (const id in G.armies) { const a = G.armies[id]; if (a.city == null || !AR.pos[id] || anims[id]) continue; const P = W.P[a.city], b = Math.atan2(AR.pos[id][0] - P.x, AR.pos[id][2] - P.y); if (seen[id] == null) seen[id] = b; else if (Math.abs(Math.atan2(Math.sin(b - seen[id]), Math.cos(b - seen[id]))) > .06) { out.push({ t: 'army-moves-with-zoom', x: AR.pos[id][0], y: AR.pos[id][2], s: id + ' at ' + P.name, v: b - seen[id] }); seen[id] = b; } } }
+  V.dist = d0; updateArmies(now);
+  const K = typeof lifeK === 'function' && LF.geo && LF.geo.peasant ? lifeK('peasant') : null; if (K) { const man = K.top * K.bs * LIFE_ZN, wall = 1.5 * OS * 1.35, r = man / wall; if (r < .55 || r > 1.1) out.push({ t: 'man-out-of-scale-with-house', x: 0, y: 0, s: 'man ' + man.toFixed(2) + ' wall ' + wall.toFixed(2), v: r }); }
+  return out; }
+function auditArmies() { const out = []; for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
 // ---- the still world: towns, villages, yards, fields
 function auditStatic() {
   const out = [], add = (t, x, y, s, v) => out.push({ t, x: +x.toFixed(1), y: +y.toFixed(1), s, v: +(+v).toFixed(2) }), seen = new Set(), items = [];
@@ -50,7 +56,8 @@ function auditStatic() {
   return out;
 }
 // ---- the scene itself: broken geometry, things that are never culled
-function auditScene() { const out = []; GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
+// a map laid over the land must not be flipped (its north is its first row); and no mesh may have a broken bound
+function auditScene() { const out = []; { const A = PR.treeAll || []; for (let o = 0; o < A.length; o += 8) for (const T of W.P) { const dx = A[o] - T.x, dz = A[o + 2] - T.y; if (Math.abs(dx) < 16 && Math.abs(dz) < 16 && Math.hypot(dx, dz) < wallReach(T.id, A[o], A[o + 2]) + .5) { out.push({ t: 'tree-inside-town', x: A[o], y: A[o + 2], s: T.name, v: 1 }); break; } } } { let run = 0; (OCC.beds || []).forEach((bed, ri) => { for (const q of bed) { if (q[2] < -.3) continue; const g1 = hAt(q[0], q[1]), over = q[2] + .3 - g1; if (over > .75 && g1 > .15) { if (run++ % 12 === 0) out.push({ t: 'river-above-its-channel', x: q[0], y: q[1], s: 'river ' + ri, v: over }); } } }); } for (const [nm, t] of [['ground colour', TR.uni.tGround.value], ['borders', TR.uni.tPol.value], ['reach', TR.uni.tReach.value], ['sea depth', TR.waterU.tD.value]]) if (t && t.flipY) out.push({ t: 'map-laid-mirrored', x: 0, y: 0, s: nm, v: 1 }); GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
 function auditAll() { return auditStatic().concat(auditScene(), auditArmies(), auditLife()); }
 // ---- T8: is every composite figure put together rightly? Read from the models themselves, by the bone each vertex hangs from.
 function auditRigGeo(name, g, bs) {
@@ -103,8 +110,9 @@ function auditMesh(name, g) {
 }
 function auditMeshes() {
   const out = []; LF.geo = LF.geo || lifeGeos(); for (const k in LF.geo) for (const v of auditMesh('life:' + k, LF.geo[k].geo)) out.push(v);
-  for (const ro of ['lead_gen', 'lead_inf', 'bear', 'inf', 'cav', 'gun']) for (const v of auditMesh('army:' + ro, armyFig(G.player, ro, 0))) out.push(v);
-  const seen = {}; for (let p = 0; p < W.P.length; p++) { const st = styleOf(W.P[p]) + '|' + (G.prov[p].pop >= 9 ? 'big' : 'small'); if (seen[st] || !CT.mesh[p]) continue; seen[st] = 1; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry)) out.push(v); }
+  for (const ro of ['lead_gen', 'lead_inf', 'bear', 'inf', 'cav', 'gun', 'drum', 'zurna']) for (const v of auditMesh('army:' + ro, armyFig(G.player, ro, 0))) out.push(v);
+  for (let p = 5; p < W.P.length; p += 60) for (const v of auditMesh('siege:' + W.P[p].name, siegeGeo(p))) out.push(v);
+  const seen = {}; for (let p = 0; p < W.P.length; p++) { const st = styleOf(W.P[p]) + '|' + (G.prov[p].pop >= 9 ? 'big' : 'small'); if ((seen[st] && !SIGHTS[W.P[p].key] && p % 6) || !CT.mesh[p]) continue; seen[st] = 1; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry)) out.push(v); }
   { const done = new Set(); for (const k in PR.inst) { const g = PR.inst[k].userData.g ? PR.inst[k].userData.g[0] : PR.inst[k].geometry; if (done.has(g)) continue; done.add(g); for (const v of auditMesh('house:' + k.split('@')[0], g)) out.push(v); } }
   return out;
 }

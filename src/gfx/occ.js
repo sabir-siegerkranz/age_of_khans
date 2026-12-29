@@ -5,9 +5,17 @@
 const OK_ = { bld: 1, wall: 2, yard: 4, still: 8, tree: 16, field: 32, town: 64 };
 const OCC = { cs: 4, map: new Map(), wet: null, road: null, n: 0 };
 // the river's drawn course: the same curve for the bed, the water and the registry
-function riverLine(R) {
+function riverRaw(R) {
   const raw = []; R.forEach((p, i) => { const x = LX(p[0]), y = LY(p[1]); if (!i) raw.push([x, y]); else { const q = R[i - 1], ax = raw[raw.length - 1][0], ay = raw[raw.length - 1][1], cx = LX(q[0]), cy = LY(q[1]), ex = i === R.length - 1 ? x : (cx + x) / 2, ey = i === R.length - 1 ? y : (cy + y) / 2; for (let t = 1; t <= 8; t++) { const u = t / 8; raw.push([(1 - u) * (1 - u) * ax + 2 * u * (1 - u) * cx + u * u * ex, (1 - u) * (1 - u) * ay + 2 * u * (1 - u) * cy + u * u * ey]); } } });
   return raw;
+}
+// the rivers as they really run: the surveyed line drawn out into bends, gentle in the narrow valleys and wide on the plain; a tributary still ends in the river it feeds
+function riverLine(R) {
+  if (!OCC.rv) { OCC.rv = new Map(); const step = 2.5, raws = RIVERS.map(Q => { const r = riverRaw(Q), o = [r[0].slice()]; let acc = 0; for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); let t = step - acc; while (t <= L) { o.push([a[0] + (b[0] - a[0]) * t / L, a[1] + (b[1] - a[1]) * t / L]); t += step; } acc = (acc + L) % step; } o.push(r[r.length - 1].slice()); return o; });
+    const bent = raws.map((r, ri) => { const n = r.length; return r.map((p, i) => { const a = r[Math.max(0, i - 2)], b = r[Math.min(n - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, s = i * step, big = riverW(ri) > 1, T = clamp(Math.min(i, n - 1 - i) * step / 26, 0, 1), A = (big ? 5.4 : 3.6) * (.45 + 1.1 * vnoise(s / 70 + ri * 9, ri * 3.3)) * T, m = (Math.sin(s / (big ? 11.5 : 8.5) + 2.4 * vnoise(s / 44, ri * 5.1) + ri) * .7 + (vnoise(s / 9 + ri * 4, 7.7) - .5) * .9) * A; return [p[0] - (b[1] - a[1]) / l * m, p[1] + (b[0] - a[0]) / l * m]; }); });
+    raws.forEach((r, ri) => { for (const end of [0, 1]) { const e = end ? r[r.length - 1] : r[0]; let best = 5, to = null; raws.forEach((q, qi) => { if (qi === ri) return; q.forEach((p, k) => { const d = Math.hypot(p[0] - e[0], p[1] - e[1]); if (d < best) { best = d; to = bent[qi][k]; } }); }); if (!to) continue; const L = bent[ri], n = L.length, dx = to[0] - e[0], dy = to[1] - e[1]; for (let k = 0; k < Math.min(12, n); k++) { const t = 1 - k / 12, w = t * t * (3 - 2 * t), P = L[end ? n - 1 - k : k]; P[0] += dx * w; P[1] += dy * w; } } });
+    RIVERS.forEach((Q, i) => OCC.rv.set(Q, bent[i])); }
+  return OCC.rv.get(R);
 }
 const riverW = ri => ri < 2 || ri === 3 ? 1.15 : .75; // half-width of the water
 // distance fields (in tenths of a unit, capped) to the nearest river bank and the nearest road edge

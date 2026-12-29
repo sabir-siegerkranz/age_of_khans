@@ -35,7 +35,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       if (green > 0.005) { vec3 md = gSurf(tG_meadow, vWp.xz, wdx.xz, wdy.xz, far, uGM[0]); det = mix(det, md, green); }
       g = g0 * (0.9 + 0.2 * gr2) * (0.88 + 0.24 * gr3) * mix(vec3(1.0), det, 0.82 - 0.25 * far);
       if (green > 0.005 && far < 0.995) g = mix(g, textureGrad(tG_meadow, vWp.xz * 0.19, wdx.xz * 0.19, wdy.xz * 0.19).rgb * 1.2, green * 0.16 * (1.0 - far));
-      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.22) * 1.05; g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
+      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.16) * 1.05; g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); // meadow, not lime g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
       float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
       if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
     }

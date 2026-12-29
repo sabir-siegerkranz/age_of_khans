@@ -2,7 +2,7 @@
 // ===================== SETTLEMENTS =====================
 const CT = { mesh: {}, key: {}, flag: {}, camp: {}, R: [], H: [], smoke: [], gate: [] };
 const K_ = {
-  mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.68, .3, .2], tileD: [.56, .25, .18],
+  mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.6, .33, .24], tileD: [.5, .28, .21],
   wood: [.42, .3, .2], woodL: [.58, .44, .3], thatch: [.66, .56, .32], teal: [.16, .56, .62], blue: [.2, .38, .7], gold: [.88, .7, .24], felt: [.84, .8, .72], feltD: [.66, .62, .55], green: [.24, .46, .3], slate: [.36, .38, .43],
   brick: [.7, .44, .33], dark: [.14, .11, .09], earth: [.48, .44, .3], sand: [.78, .7, .52], red: [.7, .16, .14], yellow: [.9, .78, .42], lead: [.5, .53, .57], water: [.2, .45, .6], cloth1: [.75, .2, .18], cloth2: [.2, .36, .62], cloth3: [.85, .72, .3], bronze: [.5, .4, .18],
 };
@@ -29,8 +29,8 @@ function house(mb, st, x, y, z, w, d, h, r) {
     if (v < .28) { mb.box(x - w * .2, y + h + .09, z - d * .12, w * .5, h * .55, d * .55, c, c2); mb.box(x - w * .2, y + h + .09 + h * .55, z - d * .12, w * .5 + .14, .07, d * .55 + .14, shade(c, .78)); mb.box(x - w * .2, y + h + .09 + h * .16, z - d * .12 + d * .275 + .015, w * .2, h * .26, .05, tr); mb.box(x - w * .2, y + h + .13 + h * .16, z - d * .12 + d * .275 + .03, w * .14, h * .2, .05, glass); }
     else if (v < .4) mb.dome(x, y + h + .09, z - d * .05, Math.min(w, d) * .34, 8, shade(c, 1.05), .8, 3);
     if (v >= .4 && v < .72) { // the eyvan: a shaded porch on wooden posts
-      mb.box(x, y, fz + .46, w * .92, .12, .84, K_.mud2); for (let i = -1; i <= 1; i++) { mb.box(x + i * w * .41, y + .12, fz + .8, .09, h * .7, .09, K_.wood); mb.box(x + i * w * .41, y + .12 + h * .64, fz + .8, .2, .06, .14, K_.woodL); }
-      mb.box(x, y + h * .78, fz + .47, w * 1.0, .07, .98, K_.woodL); mb.box(x, y + h * .78 + .07, fz + .47, w * 1.04, .05, 1.04, shade(c, .8)); if (q2 < .5) mb.box(x + w * .2, y + .12, fz + .5, w * .4, .03, .5, [K_.cloth1, K_.cloth2, K_.green][(q * 3) | 0]);
+      const ph = .1 + q2 * .05; mb.box(x, y, fz + .3, w * .92, ph, .54, K_.mud2); for (let i = -1; i <= 1; i++) { mb.box(x + i * w * .41, y + ph, fz + .5, .09, h * .7, .09, K_.wood); mb.box(x + i * w * .41, y + ph + h * .64, fz + .5, .2, .06, .14, K_.woodL); }
+      mb.box(x, y + h * .78, fz + .32, w * 1.0, .07, .66, K_.woodL); mb.box(x, y + h * .78 + .07, fz + .32, w * 1.04, .05, .7, shade(c, .8)); if (q2 < .5) mb.box(x + w * .2, y + ph, fz + .32, w * .4, .03, .34, [K_.cloth1, K_.cloth2, K_.green][(q * 3) | 0]);
     }
     door(x - w * .05, w * .2, h * .54, tr, shade(K_.wood, .9)); win(x - w * .33, y + h * .42, w * .13, h * .25, tr, 1); win(x + w * .3, y + h * .42, w * .13, h * .25, tr, 1); side(y + h * .45, h * .22, tr);
     if (q2 > .72) { mb.box(x + w * .12, y + h + .09, z + d * .05, w * .42, .03, d * .5, K_.cloth1); mb.box(x + w * .12, y + h + .12, z + d * .05, w * .3, .012, d * .36, K_.cloth3); }
@@ -40,7 +40,7 @@ function house(mb, st, x, y, z, w, d, h, r) {
     const c = [K_.stone, K_.stoneD, K_.mud2][(q * 3) | 0], c2 = shade(c, .82);
     mb.box(x, y, z, w, h, d, c, c2); mb.box(x, y + h, z, w + .22, .1, d + .22, shade(K_.earth, .9)); mb.box(x + w * .3, y + h + .1, z - d * .22, .2, .3, .2, K_.stoneD, dk);
     mb.box(x, y + h * .5, fz + .3, w * .96, .06, .56, K_.wood); mb.box(x, y + h * .5 + .2, fz + .56, w * .96, .04, .04, K_.woodL); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .235, y, fz + .56, .07, h * .96, .07, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .118, y + h * .5 + .06, fz + .56, .03, .15, .03, K_.woodL);
-    mb.box(x, y + h * .96, fz + .32, w * 1.02, .05, .66, K_.wood);
+    mb.box(x, y + h * .93, fz + .32, w * 1.02, .04, .66, K_.wood);
     door(x - w * .2, w * .17, h * .42, K_.wood, shade(K_.wood, .8)); mb.box(x - w * .2, y + h * .56, fz + .02, w * .15, h * .32, .05, dk); win(x + w * .2, y + h * .62, w * .12, h * .2, K_.woodL); mb.box(x + w * .28, y + h * .12, fz + .02, w * .1, h * .14, .05, dk); side(y + h * .58, h * .18, K_.woodL);
   }
   else if (st === 'geo') { // a stone ground floor, a wooden balcony, a tiled roof
@@ -97,7 +97,10 @@ function bazaar(mb, x, y, z, lvl, st, r) {
   const w = st === 'geo' || st === 'rus' ? K_.stone : K_.mud;
   for (let i = 0; i < 3 + lvl; i++) { const sx = x + (i - (2 + lvl) / 2) * 1.5, c = [K_.cloth1, K_.cloth2, K_.cloth3, K_.white][i % 4]; mb.quad([sx - .6, y + 1.5, z + 3.1], [sx + .6, y + 1.5, z + 3.1], [sx + .6, y + 1.05, z + 4.1], [sx - .6, y + 1.05, z + 4.1], c); mb.box(sx, y, z + 3.6, .9, .5, .7, K_.woodL); }
   if (lvl >= 2) { mb.box(x, y, z - 2.4, 6.6, 1.9, 1.3, w, shade(w, .85)); mb.box(x, y, z + 2.4, 6.6, 1.9, 1.3, w, shade(w, .85)); mb.box(x - 2.65, y, z, 1.3, 1.9, 3.5, w, shade(w, .85)); mb.box(x + 2.65, y, z, 1.3, 1.9, 3.5, w, shade(w, .85)); mb.box(x, y, z + 3.08, 1.5, 2.5, .2, shade(w, 1.08)); mb.box(x, y, z + 3.2, .8, 1.5, .06, K_.dark); mb.box(x, y + 1.55, z + 3.2, 1.2, .3, .05, [.16, .32, .62]); for (let i = -3; i <= 3; i++) { if (Math.abs(i) > 0) mb.box(x + i * .82, y + .2, z + 3.07, .5, 1.1, .05, shade(w, .62)); mb.box(x + i * .82, y + .2, z - 3.07, .5, 1.1, .05, shade(w, .62)); } for (let i = -2; i <= 2; i++) for (const sd of [-1, 1]) { mb.box(x + sd * 3.32, y + .2, z + i * .7, .05, 1.1, .45, shade(w, .62)); mb.box(x + sd * 1.98, y + .15, z + i * .62, .05, 1.0, .4, K_.dark); } for (let i = -2; i <= 2; i++) for (const sd of [-1, 1]) mb.box(x + i * .8, y + .15, z + sd * 1.73, .5, 1.0, .05, K_.dark); mb.cyl(x, y, z, .5, .3, 8, K_.stone, .5, K_.water); }
-  if (lvl >= 3) { mb.box(x + 6.2, y, z, 2.3, 1.5, 7, w); for (let i = -2; i <= 2; i++) mb.dome(x + 6.2, y + 1.5, z + i * 1.4, .85, 6, st === 'pers' ? K_.mud3 : K_.lead, .8, 2); }
+  if (lvl >= 3) { // the covered bazaar: a vaulted street with a pointed door at either end, shop niches down its sides, a skylight in every dome
+    const bx = x + 6.2, w2 = shade(w, .84), dm = st === 'pers' ? K_.mud3 : K_.lead; mb.box(bx, y, z, 2.3, 1.5, 7, w, w2); mb.box(bx, y + 1.5, z, 2.46, .1, 7.16, w2);
+    for (let i = -2; i <= 2; i++) { mb.dome(bx, y + 1.6, z + i * 1.4, .66, 10, dm, .85, 3); mb.cyl(bx, y + 2.14, z + i * 1.4, .13, .1, 6, w2, .13, K_.dark); for (const sd of [-1, 1]) { mb.box(bx + sd * 1.165, y + .12, z + i * 1.4, .05, 1.0, .86, w2); mb.box(bx + sd * 1.185, y + .12, z + i * 1.4, .05, .86, .66, K_.dark); mb.box(bx + sd * 1.32, y, z + i * 1.4, .3, .3, .7, [K_.cloth1, K_.cloth3, K_.cloth2, K_.woodL, K_.cloth1][i + 2]); } }
+    for (const sd of [-1, 1]) { mb.box(bx, y, z + sd * 3.6, 1.7, 2.3, .3, shade(w, 1.06), w2); mb.box(bx, y, z + sd * 3.77, .9, 1.25, .05, K_.dark); mb.tri([bx - sd * .45, y + 1.25, z + sd * 3.795], [bx + sd * .45, y + 1.25, z + sd * 3.795], [bx, y + 1.8, z + sd * 3.795], K_.dark); if (st === 'pers') mb.box(bx, y + 1.92, z + sd * 3.77, 1.4, .24, .05, [.16, .32, .62]); } }
 }
 function barracks(mb, x, y, z, lvl, st) {
   const w = st === 'rus' ? K_.white : st === 'geo' ? K_.stone : K_.mud2; mb.box(x, y, z, 6, 1.8, 2.2, w, shade(w, .85)); mb.box(x, y + 1.8, z, 6.2, .1, 2.4, shade(w, .78)); for (let i = -3; i <= 3; i++) { if (i === 0) { mb.box(x, y, z + 1.115, .7, 1.3, .05, K_.wood); mb.box(x, y, z + 1.13, .5, 1.15, .05, shade(K_.wood, .75)); } else { mb.box(x + i * .8, y + .8, z + 1.115, .34, .5, .05, K_.woodL); mb.box(x + i * .8, y + .84, z + 1.13, .24, .42, .05, K_.dark); } } mb.box(x - 2.2, y, z + 1.5, .1, .9, .1, K_.wood); for (let k = 0; k < 4; k++) mb.bar([x - 2.5 + k * .2, y, z + 1.5], [x - 2.2, y + 1.4, z + 1.5], .04, [.45, .4, .36]); if (st === 'rus' || st === 'geo' || st === 'ott') mb.gable(x, y + 1.8, z, 6.3, 2.5, .8, st === 'rus' ? K_.green : K_.tile, w);
@@ -105,14 +108,13 @@ function barracks(mb, x, y, z, lvl, st) {
   if (lvl >= 3) { for (const dx of [-1.3, 1.3]) cannonModel(mb, x + dx, y, z - 2.6, .5); mb.cyl(x + 4.4, y, z, 1.1, 2.6, 8, w); mb.cone(x + 4.4, y + 2.6, z, 1.25, 1.2, 8, K_.slate); }
 }
 function cannonModel(mb, x, y, z, s) { mb.box(x - .7 * s, y, z, .3 * s, 1.9 * s, 1.9 * s, K_.wood); mb.box(x + .7 * s, y, z, .3 * s, 1.9 * s, 1.9 * s, K_.wood); mb.bar([x, y + 1.1 * s, z - 1.4 * s], [x, y + 1.7 * s, z + 2.4 * s], .7 * s, K_.bronze); mb.bar([x, y + 1 * s, z - .6 * s], [x, y + .15 * s, z - 3.4 * s], .45 * s, K_.wood); }
-function boat(mb, x, y, z, ang) { mb.at(x, y, z, ang); mb.box(0, 0, 0, 1.2, .5, 3.6, K_.wood, K_.woodL); mb.box(0, .5, .3, .14, 3.2, .14, K_.wood); mb.tri([.07, 1, .3], [.07, 3.6, .3], [.07, 1, 2.1], K_.white); mb.at(0, 0, 0); }
+function boat(mb, x, y, z, ang) { mb.at(x, y, z, ang); mb.box(0, 0, 0, 1.2, .5, 3.6, K_.wood, K_.woodL); mb.box(0, .5, .3, .14, 3.2, .14, K_.wood); mb.tri([.02, 1, .38], [.02, 3.6, .38], [.02, 1, 2.1], K_.white); mb.at(0, 0, 0); }
 // ---------- a whole town ----------
 // the wall as a chain of circles (local units), the gateway on the south side left free
 function wallRing(st, R, fort) {
   const out = []; if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; out.push([Math.cos(a) * R, Math.sin(a) * R, .5]); } return out; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6; out.push([Math.cos(a) * R * .9, Math.sin(a) * R * .9, 1.4]); } if (fort < 2) return out; }
-  const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, th = rus ? 2.2 : .8 + fort * .12, pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, th = rus ? 2.2 : .8 + fort * .12;
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), gate = !rus && Math.abs(mx) < R * .3 && mz > 0, m = Math.max(2, Math.ceil(L / (th * 1.1))); for (let k = 0; k <= m; k++) { const u = k / m; out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, k === 0 ? th * 1.25 : th * .62]); } }
   return out;
 }
@@ -128,7 +130,7 @@ function cityGeometry(p) {
   const slot = (ang, d, rad) => { rad = rad || 3.4; for (let grow = 0; grow < 5; grow++) { const lim = (st === 'rus' ? R * .66 : R + 1) - rad * .8; let best = null, bs = 1e9, wetB = null, ws = 1e9; for (let ri = 0; ri < 9; ri++) for (let k = 0; k < 28; k++) { const a = ang + ((k + 1) >> 1) * .2244 * (k % 2 ? 1 : -1), dd = d * R + ((ri + 1) >> 1) * 1.6 * (ri % 2 ? -1 : 1); if (dd < 0 || dd > lim) continue; const x = Math.cos(a) * dd, z = Math.sin(a) * dd, sc = ((k + 1) >> 1) * .5 + ((ri + 1) >> 1) * .9; if (!free(x, z, rad) || hAt(wx(x), wz(z)) < .7) continue; if (sc < bs && dryAt(x, z, rad * .8)) { bs = sc; best = [x, z]; } else if (sc < ws) { ws = sc; wetB = [x, z]; } } if (best) return best; if ((grow === 4 || R >= Rmax + (st === 'rus' ? 6.5 : 2.2)) && wetB) return wetB; R = Math.min(Rmax + (st === 'rus' ? 6.5 : 2.2), R + 1.1); } return [Math.cos(ang) * R * d, Math.sin(ang) * R * d]; };
   if (fl || tier >= 2) { const l = Math.max(1, fl), [x, z] = dryAt(0, 0, 3.6 + l) ? [0, 0] : slot(0, .25, 3.6 + l), y = yAt(x, z); if (fk === 'mo') mosque(mb, x, y, z, l, st); else if (fk === 'ch') church(mb, x, y, z, l, P.rel, st); else khurul(mb, x, y, z, l); take(x, z, 3.6 + l); top = 8 + l * 1.6; }
   let seaAng = null; if (P.coast) for (let d = R; d < R + 90 && seaAng == null; d += 3) for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283; if (hAt(P.x + Math.cos(a) * d * OS, P.y + Math.sin(a) * d * OS) < -.4) { seaAng = a; break; } }
-  sights.forEach((k, i) => { const [x, z] = k === 'maiden' && seaAng != null ? slot(seaAng, .74, 4.6) : slot((seaAng != null ? seaAng + 2.2 : 3.95) + i * 1.5, k === 'rock' || k === 'naryn' ? .7 : .6, k === 'rock' || k === 'naryn' || k === 'kremlin' ? 6.5 : 4.6); sight(mb, k, x, yAt(x, z), z, P); take(x, z, k === 'rock' || k === 'naryn' || k === 'kremlin' ? 6.5 : 4.6); top = Math.max(top, 10); });
+  sights.forEach((k, i) => { const [x, z] = k === 'maiden' && seaAng != null ? slot(seaAng, .74, 4.6) : slot((seaAng != null ? seaAng + 2.2 : 3.95) + i * 1.5, k === 'rock' || k === 'naryn' ? .7 : .6, /rock|naryn|kremlin|khanpal/.test(k) ? 6.5 : 4.6); sight(mb, k, x, yAt(x, z), z, P); take(x, z, /rock|naryn|kremlin|khanpal/.test(k) ? 6.5 : 4.6); top = Math.max(top, 10); });
   if (b.court) { const [x, z] = slot(-2.2, .58, 4.6 + b.court * .5); palace(mb, x, yAt(x, z), z, b.court, st); take(x, z, 4.6 + b.court * .5); }
   if (b.market) { const [x, z] = slot(1.2, .52, 3.6 + b.market); bazaar(mb, x, yAt(x, z), z, b.market, st, r); take(x, z, 3.6 + b.market); }
   if (b.barracks) { const [x, z] = slot(-.55, .6, 3.8 + b.barracks * .4); barracks(mb, x, yAt(x, z), z, b.barracks, st); take(x, z, 3.8 + b.barracks * .4); }
@@ -141,6 +143,9 @@ function cityGeometry(p) {
   // houses
   // houses stand in rings round the middle of the town, each ring facing a lane: back to back, shoulder to shoulder, the lanes left open where a street runs out to a gate
   const want = [0, 9, 16, 26, 36][tier]; let placed = 0; const gA = fort ? townGates(p, (R + 1.6) * OS) : [1.5708], Rin = st === 'rus' && fort ? R * .6 : fort ? R * .88 : R * 1.05;
+  const cy = (x, y, z, k) => { mb.cyl(x, y, z, .09 * k, .4 * k, 5, K_.wood); mb.cyl(x, y + .3 * k, z, .2 * k, .7 * k, 7, [.13, .26, .16], .36 * k); mb.cyl(x, y + 1.0 * k, z, .36 * k, 1.0 * k, 7, [.15, .3, .18], .27 * k); mb.cone(x, y + 2.0 * k, z, .27 * k, 1.3 * k, 7, [.17, .33, .2]); }, inn = (st === 'rus' && fort ? .58 : .86) * R, g0 = r() * 6.28;
+    let gs = st === 'yurt' || st === 'aul' ? 0 : tier >= 3 ? 2 : tier >= 2 ? 1 : 0; for (let t = 0; t < 90 && gs > 0; t++) { const a = g0 + t * 2.4, d = inn * (.3 + .62 * r()), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, 2.1) || !dryAt(x, z, 1.7) || gA.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) * d < 2.6)) continue; const y = yAt(x, z); gs--; take(x, z, 2.1); mb.at(x, y, z, Math.atan2(-Math.cos(a), -Math.sin(a)));
+      mb.box(0, 0, 0, 3.0, .1, 3.0, K_.sand); for (const u of [-1, 1]) for (const v of [-1, 1]) { mb.box(u * .78, .1, v * .78, 1.1, .117 + (u + 2 * v) * .006, 1.1, [.26, .4, .18]); for (let k = 0; k < 4; k++) mb.box(u * .78 + ((k % 2) - .5) * .6, .2, v * .78 + ((k >> 1) - .5) * .6, .2, .16, .2, [[.7, .16, .2], [.85, .7, .3], [.75, .72, .85], [.6, .2, .4]][k]); cy(u * 1.28, .1, v * 1.28, .62); } mb.box(0, .1, 0, .86, .16, .86, K_.stone); mb.box(0, .26, 0, .66, .02, .66, K_.water); mb.at(0, 0, 0); }
   if (st === 'yurt') { for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, 1.5) || !dryAt(x, z, 1.4)) continue; house(mb, st, x, yAt(x, z), z, 2.1 + r() * .5, 2.1 + r() * .5, 1.8 + r() * .5, r); take(x, z, 1.3); placed++; } }
   else { for (let ring = 0, rad = 3.4; rad < Rin && placed < want; ring++) {
     const dep = 1.5 + r() * .5, out = ring % 2 === 0, a0 = r() * 6.283; let a = 0;
@@ -148,20 +153,28 @@ function cityGeometry(p) {
       const w = 1.7 + r() * 1.1, da = (w + .12 + (r() < .18 ? .9 : 0)) / rad, am = a0 + a + da / 2, x = Math.cos(am) * rad, z = Math.sin(am) * rad; a += da;
       if (gA.some(g => Math.abs(Math.atan2(Math.sin(g - am), Math.cos(g - am))) * rad < 1.9 + w * .5) || !free(x, z, Math.max(w, dep) * .6) || !dryAt(x, z, Math.max(w, dep) * .6)) continue;
       let y = yAt(x, z); const h = 1.25 + r() * 1.0; if (st === 'aul') y += Math.max(0, 1 - rad / R) * 3.4; // an aul climbs its own hill
-      const fx = (out ? 1 : -1) * Math.cos(am), fzz = (out ? 1 : -1) * Math.sin(am); mb.at(x, y, z, Math.atan2(fx, fzz), 1); house(mb, st, 0, 0, 0, w, dep, h, r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++;
+      const fx = (out ? 1 : -1) * Math.cos(am), fzz = (out ? 1 : -1) * Math.sin(am); mb.at(x, y + (placed % 11) * .006, z, Math.atan2(fx, fzz), 1); house(mb, st, 0, 0, 0, w, dep, h, r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++;
     }
     rad += out ? dep + 1.3 : dep + .45; // a lane before the fronts, a narrow gap between the backs
   }
   // what the rings could not hold stands where there is room, turned to the middle of the town
-  for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; mb.at(x, y, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
+  for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; mb.at(x, y + (placed % 11) * .006, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
+  // green within the walls: gardens laid out in four beds round a basin, and cypresses wherever a corner is free (evergreens, so they are right in every season)
+  if (st !== 'yurt') {
+    let cn = [0, 4, 7, 10, 14][tier]; for (let t = 0; t < 160 && cn > 0; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * inn, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, .42) || !dryAt(x, z, .4) || gA.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) * d < 1.3)) continue; cn--; take(x, z, .4); cy(x, yAt(x, z) + (st === 'aul' ? Math.max(0, 1 - d / R) * 3.0 : 0) - .05, z, .75 + r() * .45); } }
   if (st === 'aul') { mb.cyl(0, 0, 0, R * .5, 2.4, 8, K_.earth, R * .28); }
-  if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
+  CT.wallSeed = p + 1; (CT.wp || (CT.wp = {}))[p] = fort && st !== 'yurt' && !(st === 'aul' && fort < 2) ? wallPts(st, R + 1.6, fort) : null; CT.ashlar = P.key === 'Derbent' || P.key === 'Baku'; if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
   // what the town covers goes into the registry: buildings, and the wall with its gate left open
-  const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (R + 1.6) * OS * (st === 'yurt' ? 1 : Math.cos(3.1416 / (fort >= 3 ? 10 : 8)))] : [P.x, P.y + (R + .4) * OS];
+  const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (st === 'yurt' ? R + 1.6 : wallAt(wallPts(st, R + 1.6, fort), 1.5708)) * OS] : [P.x, P.y + (R + .4) * OS];
   // harbour
   if (P.coast) {
     let best = null; for (let i = 0; i < 24 && !best; i++) for (let d = R + 3; d < R + 80; d += 3) { const a = i / 24 * 6.283, x = Math.cos(a) * d, z = Math.sin(a) * d; if (hAt(P.x + x * OS, P.y + z * OS) < -.5) { best = [a, d]; break; } }
-    if (best && best[1] < R + 70) { const [a, d] = best, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -hc / OS; if (b.port) { mb.at(x, y, z, -a + 1.571); mb.box(0, 0, 3, 1.6, .7, 9, K_.woodL); if (b.port >= 2) { mb.box(4, 0, 2, 1.6, .7, 7, K_.woodL); mb.box(2, 0, -2.5, 6, 1.6, 2.2, K_.mud2); } mb.at(0, 0, 0); }
+    if (best && best[1] < R + 70) { const [a, d] = best, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -hc / OS; { // the quay: a stone wall along the water with steps down to it, mooring posts, bales and barrels landed on it
+        let d0 = d; for (let q = d; q > R; q -= .5) { if (hAt(P.x + Math.cos(a) * q * OS, P.y + Math.sin(a) * q * OS) > .12) break; d0 = q; } const qx = Math.cos(a) * d0, qz = Math.sin(a) * d0;
+        if (d0 < R + 40 && !occHit(wx(qx), wz(qz), 3, OK_.bld | OK_.yard)) { mb.at(qx, y, qz, -a + 1.571); const QL = 10 + tier * 1.5;
+          mb.box(0, -1.2, .2, QL, 1.75, 2.2, K_.stone, shade(K_.stone, 1.07)); mb.box(0, .55, 1.2, QL, .16, .22, K_.stoneD); for (let k = 0; k < 4; k++) mb.box(-QL * .3, -1.2, 1.55 + k * .3, 1.6, 1.6 - k * .36, .3, K_.stoneD, K_.stone);
+          for (let k = -2; k <= 2; k++) mb.cyl(k * QL * .2, .55, .95, .11, .42, 6, K_.wood, .13); for (let k = 0; k < 3; k++) mb.cyl(QL * .3 + (k % 2) * .5, .55, -.3 + k * .34, .2, .45, 8, K_.woodL, .17, K_.wood); mb.box(QL * .12, .55, -.25, .7, .4, .5, [.7, .62, .44]); mb.box(QL * .12, .95, -.25, .6, .3, .44, [.62, .5, .36]); mb.box(-QL * .08, .55, -.3, .5, .34, .5, K_.woodL);
+          mb.box(QL * .42, -1.2, 3.4, 1.3, 1.7, 5.4, K_.woodL, K_.wood); for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) mb.box(QL * .42 + sd * .6, -1.3, 1.6 + k * 1.8, .16, 2.2, .16, K_.wood); mb.at(0, 0, 0); } } if (b.port) { mb.at(x, y, z, -a + 1.571); mb.box(0, 0, 3, 1.6, .7, 9, K_.woodL); if (b.port >= 2) { mb.box(4, 0, 2, 1.6, .7, 7, K_.woodL); mb.box(2, 0, -2.5, 6, 1.6, 2.2, K_.mud2); } mb.at(0, 0, 0); }
       const nb = (b.port || 0) + (P.res === 'fish' ? 2 : 1); for (let i = 0; i < nb; i++) boat(mb, x + Math.cos(a) * (5 + i * 2) + Math.cos(a + 1.57) * (i * 3 - 3), y + .05, z + Math.sin(a) * (5 + i * 2) + Math.sin(a + 1.57) * (i * 3 - 3), r() * 6.28); }
   }
   // the land's trade made visible
@@ -176,14 +189,35 @@ function initCities(scene) {
   CT.poleGeo = new THREE.CylinderGeometry(.13, .13, 1, 5); CT.poleGeo.translate(0, .5, 0); CT.poleMat = new THREE.MeshLambertMaterial({ color: 0x2a2018 }); CT.flagMat = {}; CT.poles = new THREE.InstancedMesh(CT.poleGeo, CT.poleMat, W.P.length); CT.poles.frustumCulled = false; CT.poles.matrixAutoUpdate = false; scene.add(CT.poles); CT.far = {}; CT.farDirty = {};
   const sc = mkCanvas(64, 128), x = sc.getContext('2d'); for (let i = 0; i < 9; i++) { const y = 118 - i * 13, rad = 7 + i * 2.6, g = x.createRadialGradient(32 + Math.sin(i * 1.3) * 5, y, 1, 32 + Math.sin(i * 1.3) * 5, y, rad); g.addColorStop(0, `rgba(30,26,24,${.7 - i * .055})`); g.addColorStop(1, 'rgba(30,26,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); }
   const fg = x.createRadialGradient(32, 122, 1, 32, 122, 9); fg.addColorStop(0, 'rgba(255,170,60,.95)'); fg.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = fg; x.fillRect(0, 100, 64, 28);
-  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; CT.smokeMat = new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: true });
-  const tm = new MB(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .3, x2 = Math.cos(a) * 1, z2 = Math.sin(a) * 1; tm.cone(x2 * (5 + (i % 3) * 1.6), 0, z2 * (5 + (i % 3) * 1.6), 1.15, 1.7, 6, i % 4 === 0 ? K_.cloth1 : K_.white); } CT.campGeo = tm.geo();
+  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; CT.smokeMat = paleMat(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: true }));
+
 }
 const FLAGU = { uT: { value: 0 } };
 function flagMatOf(f) { // cloth that moves in the wind: the fly end swings widest
   if (CT.flagMat[f]) return CT.flagMat[f]; const m = CT.flagMat[f] = new THREE.MeshLambertMaterial({ map: flagTexture(f), side: THREE.DoubleSide, alphaTest: .4 });
   m.onBeforeCompile = sh => { sh.uniforms.uT = FLAGU.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); { float fw = clamp(abs(position.x) / 9.0, 0.0, 1.0); float ph = uT * 3.4 - position.x * 0.8; transformed.z += (sin(ph + position.y * 0.35) * 0.55 + sin(ph * 1.9 + 1.0) * 0.16) * fw; transformed.y += sin(ph * 0.8 + 0.6) * 0.14 * fw; transformed.x -= (1.0 - cos(ph)) * 0.1 * fw; }'); };
   return m;
+}
+// a town under siege: the besiegers' tents in a half-ring beyond cannon shot, a saps' zigzag, gun batteries behind wicker gabions, pickets and cooking fires — each thing set on its own fair piece of ground
+function siegeGeo(p) {
+  const P = W.P[p], hc = hAt(P.x, P.y), r = srand(p * 7 + 3), mb = new MB(), R0 = wallMax(p) + 1.4, fires = [], done = [];
+  const spot = (a, d, rad) => { for (let k = 0; k < 9; k++) { const aa = a + (k % 2 ? 1 : -1) * ((k + 1) >> 1) * .16, x = P.x + Math.cos(aa) * (d + (k > 4 ? 2 : 0)), y = P.y + Math.sin(aa) * (d + (k > 4 ? 2 : 0)); if (!siteOK(x, y, rad, { slope: .5, river: .4, road: .5, dry: .5, mask: OK_.bld | OK_.yard | OK_.wall | OK_.field }) || treeHit(x, y, rad) || done.some(q => Math.hypot(q[0] - x, q[1] - y) < q[2] + rad)) continue; done.push([x, y, rad]); return [x, y, aa]; } return null; };
+  const at = (q, turn) => mb.at(q[0] - P.x, hAt(q[0], q[1]) - hc, q[1] - P.y, turn, OS * .86);
+  const base = .5 + r() * 2.2; // the side they have come from: toward the viewer, so that the camp is seen
+  // batteries: two or three guns side by side, trained on the wall
+  for (let b = 0; b < 2; b++) { const q = spot(base + (b ? .62 : -.55), R0 + 2.0, 1.9); if (!q) continue; at(q, Math.atan2(-Math.cos(q[2]), -Math.sin(q[2]))); mb.box(0, 0, 2.4, 7.4, .35, 1.4, K_.earth);
+    for (let i = -3; i <= 3; i++) { mb.cyl(i * 1.05, .3, 2.5, .5, 1.15, 9, i % 2 ? [.56, .44, .28] : [.5, .39, .24], .54, K_.earth); for (const h of [.6, 1.0]) mb.cyl(i * 1.05, .3 + h * .8, 2.5, .56, .06, 9, [.42, .32, .2], .56); }
+    for (const x of [-1.6, 1.6]) { cannonModel(mb, x, 0, .4, .62); mb.box(x + 1.0, 0, -1.2, .5, .4, .5, K_.woodL); for (let k = 0; k < 4; k++) mb.ball(x - 1.0 + (k % 2) * .24, .13 + (k >> 1) * .1, -1.2 + (k >> 1) * .2, .13, .13, .13, [.16, .16, .17], 5); } }
+  // the camp: round and ridged tents by turns, the commander's great tent with its standard in the middle
+  for (let i = 0; i < 15; i++) { const col = (i % 5) - 2, row = (i / 5) | 0, q = i === 7 ? spot(base, R0 + 8.6, 2.1) : spot(base + col * .19 + (row % 2) * .06, R0 + 6.2 + row * 2.7, 1.25); if (!q) continue; at(q, Math.atan2(-Math.cos(q[2]), -Math.sin(q[2])) + (r() - .5) * .5); const big = i === 7, k = big ? 1.6 : 1, c = big ? K_.cloth1 : [K_.white, K_.felt, [.82, .74, .58]][i % 3];
+    if (big || i % 3 !== 1) { mb.cyl(0, 0, 0, 1.35 * k, .95 * k, 12, c, 1.42 * k); mb.cone(0, .95 * k, 0, 1.56 * k, 1.5 * k, 12, shade(c, .93)); mb.cyl(0, .9 * k, 0, 1.5 * k, .14 * k, 12, big ? K_.gold : K_.cloth1, 1.56 * k); mb.box(0, 0, 1.36 * k, .62 * k, .9 * k, .08, K_.dark); mb.cone(0, 2.4 * k, 0, .07, .5, 5, K_.gold); for (let g = 0; g < 6; g++) { const a = g * 1.047 + .5; mb.bar([Math.cos(a) * 1.5 * k, .95 * k, Math.sin(a) * 1.5 * k], [Math.cos(a) * 2.1 * k, 0, Math.sin(a) * 2.1 * k], .025, K_.wood); } }
+    else { const w = 1.15, l = 1.6, h = 1.7; for (const sd of [-1, 1]) mb.quad([sd * w, 0, -l], [sd * w, 0, l], [0, h, l], [0, h, -l], sd > 0 ? c : shade(c, .9)); for (const z of [-l, l]) { mb.tri([-w, 0, z], [w, 0, z], [0, h, z], shade(c, .82)); } mb.box(0, 0, l + .02, .4, .9, .04, K_.dark); mb.box(0, h - .04, 0, .06, .08, l * 2 + .5, K_.wood); }
+    if (big) { mb.box(2.6, 0, .6, .1, 5.2, .1, K_.wood); mb.quad([2.65, 4.1, .6], [4.3, 4.3, .75], [4.3, 5.1, .75], [2.65, 5.1, .6], K_.cloth1); mb.quad([2.65, 5.1, .59], [4.3, 5.1, .74], [4.3, 4.3, .74], [2.65, 4.1, .59], K_.cloth1); } }
+  // fires with a kettle, stacked muskets
+  for (let i = 0; i < 4; i++) { const q = spot(base + (i - 1.5) * .26, R0 + 4.9 + (i % 2) * 5.6, .8); if (!q) continue; at(q, r() * 6.28); for (let k = 0; k < 3; k++) { const a = k * 2.09; mb.bar([Math.cos(a) * .7, 0, Math.sin(a) * .7], [0, 1.4, 0], .05, K_.wood); mb.bar([Math.cos(a) * .5, .1, Math.sin(a) * .5], [-Math.cos(a) * .3, .16, -Math.sin(a) * .3], .13, [.24, .17, .12]); } mb.ball(0, .7, 0, .3, .24, .3, [.12, .11, .11], 7); mb.ball(0, .24, 0, .26, .2, .26, [1, .5, .14], 6); for (let m = 0; m < 5; m++) { const a = m * 1.257; mb.bar([1.8 + Math.cos(a) * .4, 0, Math.sin(a) * .4], [1.8 - Math.cos(a) * .08, 1.75, -Math.sin(a) * .08], .045, K_.wood); } fires.push([q[0] - P.x, hAt(q[0], q[1]) - hc, q[1] - P.y]); }
+  // the zigzag trench creeping toward the wall
+  { const q0 = spot(base + .1, R0 + 3.2, .5); if (q0) { const a0 = q0[2]; for (let k = 0; k < 5; k++) { const d = R0 + 4.2 - k * .8, a = a0 + (k % 2 ? .05 : -.05), a2 = a0 + (k % 2 ? -.05 : .05), A = [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d], B = [P.x + Math.cos(a2) * (d - .8), P.y + Math.sin(a2) * (d - .8)], L = Math.hypot(B[0] - A[0], B[1] - A[1]) / OS / .86, mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; mb.at(mx - P.x, hAt(mx, my) - hc, my - P.y, -Math.atan2(B[1] - A[1], B[0] - A[0]), OS * .86); mb.box(0, 0, .38, L, .42 + k * .004, .5, K_.earth, shade(K_.earth, 1.1)); mb.box(0, 0, -.1, L, .05 + k * .004, .44, [.22, .17, .12]); } } }
+  mb.at(0, 0, 0); const g = mb.geo(); g.userData.fires = fires; return g;
 }
 // rebuild whatever changed (called after ownership / building changes)
 function refreshCities() {
@@ -198,7 +232,7 @@ function refreshCities() {
     if (fg.userData.o !== s.o) { fg.userData.o = s.o; fg.userData.fl.material = flagMatOf(s.o); }
     // siege camp
     let camp = CT.camp[p];
-    if (s.siege) { if (!camp) { camp = CT.camp[p] = new THREE.Mesh(CT.campGeo, GFX.pmat); const k2 = (CT.R[p] + 3.5) / 6; camp.scale.set(k2, .55, k2); camp.position.set(P.x, hc, P.y); camp.castShadow = true; CT.scene.add(camp); const sm = new THREE.Sprite(CT.smokeMat); sm.scale.set(5 / k2, 20, 1); sm.position.set(0, 12, 0); camp.add(sm); } camp.visible = true; }
+    if (s.siege) { if (!camp) { camp = CT.camp[p] = new THREE.Mesh(siegeGeo(p), GFX.pmat); camp.position.set(P.x, hc, P.y); camp.castShadow = true; camp.receiveShadow = true; CT.scene.add(camp); for (const q of camp.geometry.userData.fires) { const sm = new THREE.Sprite(CT.smokeMat); sm.scale.set(1.6, 5, 1); sm.position.set(q[0], q[1] + 2.6, q[2]); camp.add(sm); } } camp.visible = true; }
     else if (camp) camp.visible = false;
   }
   // smoke over wasted villages

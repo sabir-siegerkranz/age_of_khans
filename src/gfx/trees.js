@@ -78,7 +78,7 @@ function treeGeos() {
 }
 // the tree material: wind, leaf dapple, autumn and winter, and the shared circle that splits near from far shapes
 function treeMaterial(kind, hi) {
-  const U = PR.treeU || (PR.treeU = { uT: { value: 0 }, uFocus: { value: new THREE.Vector2(-9999, -9999) }, uR: { value: 0 }, uAut: { value: 0 }, uSnow: { value: 0 } });
+  const U = PR.treeU || (PR.treeU = { uT: { value: 0 }, uFocus: { value: new THREE.Vector2(-9999, -9999) }, uR: { value: 0 }, uAut: { value: 0 }, uSnow: { value: 0 }, uSpr: { value: 0 } });
   const dec = TREE_DECID[kind], m = new THREE.MeshLambertMaterial({ vertexColors: true, side: dec ? THREE.DoubleSide : THREE.FrontSide });
   const cull = 'if (' + (hi ? 'tDf > uR' : 'tDf <= uR') + ') gl_Position = vec4(2., 2., 2., 1.);';
   const head = 'attribute float leaf; uniform float uT, uR; uniform vec2 uFocus; varying float vLeaf, vNy, vSeed; varying vec3 vLp;\n';
@@ -86,9 +86,9 @@ function treeMaterial(kind, hi) {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = head + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 tIp = vec3(instanceMatrix[3]); float tDf = distance(tIp.xz, uFocus); vLeaf = leaf; vLp = position; vSeed = fract(tIp.x * .37 + tIp.z * .71); vNy = normalize(mat3(instanceMatrix) * normal).y;\n float tW = leaf * position.y * .016; transformed.x += sin(uT * 1.3 + tIp.x * .9 + position.y * .7) * tW; transformed.z += cos(uT * 1.05 + tIp.z * .8 + position.y * .6) * tW;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n ' + cull);
-    sh.fragmentShader = 'uniform float uAut, uSnow; varying float vLeaf, vNy, vSeed; varying vec3 vLp;\n float tH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n float tN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(tH(i), tH(i + vec3(1, 0, 0)), f.x), mix(tH(i + vec3(0, 1, 0)), tH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(tH(i + vec3(0, 0, 1)), tH(i + vec3(1, 0, 1)), f.x), mix(tH(i + vec3(0, 1, 1)), tH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform float uAut, uSnow, uSpr; varying float vLeaf, vNy, vSeed; varying vec3 vLp;\n float tH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\n float tN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(tH(i), tH(i + vec3(1, 0, 0)), f.x), mix(tH(i + vec3(0, 1, 0)), tH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(tH(i + vec3(0, 0, 1)), tH(i + vec3(1, 0, 1)), f.x), mix(tH(i + vec3(0, 1, 1)), tH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }\n' + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n { vec3 lc = diffuseColor.rgb; float dn = tN(vLp * 5.5 + vSeed * 31.), dn2 = tN(vLp * 13. + vSeed * 17.);\n' +
-        (dec ? '  float turn = step(.14, fract(vSeed * 3.17)) * uAut * vLeaf; vec3 au = mix(vec3(.62, .36, .04), vec3(.42, .09, .03), smoothstep(.35, .9, fract(vSeed * 7.31) + (dn - .5) * .5)); lc = mix(lc, au * (.55 + dot(lc, vec3(2.2))), turn);\n  float bare = uSnow * vLeaf; if (bare > .5 && dn2 * .6 + dn * .4 < .5) discard; lc = mix(lc, vec3(.13, .1, .085) * (.7 + dn), bare);\n' : '') +
+        (dec ? '  float turn = step(.14, fract(vSeed * 3.17)) * uAut * vLeaf; vec3 au = mix(vec3(.62, .36, .04), vec3(.42, .09, .03), smoothstep(.35, .9, fract(vSeed * 7.31) + (dn - .5) * .5)); lc = mix(lc, au * (.55 + dot(lc, vec3(2.2))), turn);\n  float blo = uSpr * vLeaf * step(fract(vSeed * 5.13), ' + (kind === 'broad' ? '.17' : '0.') + ') * smoothstep(.42, .56, tN(vLp * 8. + vSeed * 7.) * .6 + dn2 * .4); lc = mix(lc, mix(vec3(.86, .5, .56), vec3(.88, .8, .78), step(.5, fract(vSeed * 11.7))) * (.7 + dn * .5), blo);\n  float bare = uSnow * vLeaf; if (bare > .5 && dn2 * .6 + dn * .4 < .5) discard; lc = mix(lc, vec3(.13, .1, .085) * (.7 + dn), bare);\n' : '') +
         '  if (vLeaf < .5) { float bk = tN(vec3(vLp.x * 16., vLp.y * 2.2, vLp.z * 16.) + vSeed * 5.), bk2 = tN(vec3(vLp.x * 5., vLp.y * 9., vLp.z * 5.)); lc *= .62 + .62 * bk + .22 * bk2; } else { float lf = tN(vLp * 26. + vSeed * 9.); lc *= .86 + .3 * lf; lc += vec3(.05, .07, .01) * smoothstep(.72, .95, lf) * (1. - uSnow); }\n  lc *= 1. + (dn * .65 + dn2 * .35 - .5) * .62 * vLeaf; lc = mix(lc, vec3(.8, .84, .9), uSnow * smoothstep(' + (dec ? '.2, .7' : '.5, .85') + ', vNy + (dn - .5) * .5) * (vLeaf * ' + (dec ? '.55' : '.7') + ' + .1)); diffuseColor.rgb = lc; }');
   };
   m.customProgramCacheKey = () => 'tree' + kind + (hi ? 1 : 0);
@@ -136,4 +136,4 @@ function treesUpdate(now) {
   }
   U.uFocus.value.set(V.tx, V.tz); U.uR.value = Math.max(0, Math.min(want, F.R - Math.hypot(V.tx - F.x, V.tz - F.z) - 1));
 }
-function treesSeason(s) { const U = PR.treeU; if (U) { U.uAut.value = s === 2 ? 1 : 0; U.uSnow.value = s === 3 ? 1 : 0; } }
+function treesSeason(s) { const U = PR.treeU; if (U) { U.uAut.value = s === 2 ? 1 : 0; U.uSnow.value = s === 3 ? 1 : 0; U.uSpr.value = s === 0 ? 1 : 0; } }

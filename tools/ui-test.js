@@ -14,9 +14,10 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   await shot('01_menu');
   // --- menu: pick Şirvan by its banner, begin
   log('menu flags', await ev(`document.querySelectorAll('#menu img').length`));
-  log('pick Şirvan', await clickText('#menu div, #menu button, #menu span', 'Şirvan'));
+  log('new game', await clickText('#menu button', 'New game')); await sleep(1900); log('all realms', await clickText('#menu button', 'All')); await sleep(200); await ev(`[...document.querySelectorAll('.rrow')].find(e=>e.textContent.startsWith('Şirvan')).scrollIntoView();0`);
+  log('pick Şirvan', await clickText('#menu button', 'Şirvan'));
   await sleep(300); log('picked', await ev('pickF'));
-  log('begin', await clickText('button', 'Begin in the spring')); await sleep(2500); await shot('02_start');
+  log('begin', await clickText('button', 'Begin, spring')); await sleep(2500); await shot('02_start');
   log('intro modal', await ev(`document.getElementById('modal').style.display`)); log('close intro', await clickText('#mbtn button', 'Begin')); await sleep(600);
   // --- frame rate in real time with the living land
   const fps = await ev(`new Promise(res=>{let n=0,t0=performance.now();const g0=gfxRender;let rn=0;gfxRender=function(t){rn++;return g0(t);};const f=()=>{n++;if(performance.now()-t0<4000)requestAnimationFrame(f);else{gfxRender=g0;res('raf '+(n/4).toFixed(1)+'/s, scene renders '+(rn/4).toFixed(1)+'/s, life '+LF.list.length+', calls '+GFX.r.info.render.calls+', tris '+GFX.r.info.render.triangles);}};requestAnimationFrame(f);})`);
@@ -27,7 +28,8 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   await mouse('mouseMoved', a0.sx, a0.sy); await sleep(300); log('hover tip', await ev(`document.getElementById('tip').style.display+' | '+document.getElementById('tip').textContent.slice(0,60)`));
   await click(a0.sx, a0.sy); let a1 = await army(); log('left click selects', a1.sel === a0.id); await shot('03_selected');
   // left click on open ground must NOT move it
-  const gx = a0.sx + 170, gy = a0.sy + 120; await click(gx, gy); let a2 = await army(); log('left click on ground: moved?', (a2.x !== a0.x || a2.y !== a0.y) + ', selection now ' + a2.sel);
+  let gx = a0.sx + 170, gy = a0.sy + 120; for (const [dx, dy] of [[170, 120], [-170, 120], [170, -110], [-170, -110], [220, 10], [-220, 10]]) { const x = a0.sx + dx, y = a0.sy + dy; if (await ev(`(()=>{const e=document.elementFromPoint(${x},${y});return !!e&&/^(map|ov)$/.test(e.id)})()`)) { gx = x; gy = y; break; } } // open map, not a panel lying over it
+  await click(gx, gy); let a2 = await army(); log('left click on ground: moved?', (a2.x !== a0.x || a2.y !== a0.y) + ', selection now ' + a2.sel);
   await click(a0.sx, a0.sy); await sleep(200);
   await mouse('mouseMoved', gx, gy); await sleep(400); log('path preview', await ev(`!!V.path`));
   await click(gx, gy, 'right'); await sleep(260);
@@ -38,30 +40,30 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   const t0 = await ev('V.tx+","+V.tz'); await mouse('mouseMoved', 600, 400); await mouse('mousePressed', 600, 400, { button: 'left', buttons: 1, clickCount: 1 }); for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', 600 + i * 20, 400 + i * 10, { button: 'left', buttons: 1 }); await sleep(20); } await mouse('mouseReleased', 760, 480, { button: 'left' }); await sleep(400); log('drag pan', t0 + ' → ' + await ev('V.tx.toFixed(0)+","+V.tz.toFixed(0)'));
   await shot('06_zoomed');
   // --- panels and windows by real clicks
-  const win = async (label, check) => { const ok = await clickText('#hudr button', label); await sleep(700); const r = await ev(check); await shot('w_' + label.toLowerCase()); return ok + ' | ' + r; };
-  log('Realm', await win('Realm', `document.getElementById('mbody').textContent.includes('Pillars of the realm')+' estrows '+document.querySelectorAll('.estrow').length+' govsel '+document.querySelectorAll('select.gsel').length`));
-  // tooltip on an estate, change patronage through the real <select>
-  const er = await ev(`(()=>{const e=document.querySelector('.estrow .hov');const r=e.getBoundingClientRect();return [r.left+30,r.top+8];})()`); await mouse('mouseMoved', er[0], er[1]); await sleep(300); log('estate tooltip', await ev(`document.getElementById('tip').style.display+' | '+document.getElementById('tip').textContent.slice(0,50)`));
-  log('caravans button', await clickText('button', 'Caravans')); await sleep(600); await shot('w_caravans'); log('caravan window', await ev(`document.querySelectorAll('table.cvt button:not([disabled])').length+' send buttons'`));
+  const win = async (label, check) => { const ok = await clickText('.tnav button', label); await sleep(700); const r = await ev(check); await shot('w_' + label.toLowerCase()); return ok + ' | ' + r; };
+  log('Realm', await win('Realm', `!!document.getElementById('ledger')+' slider '+!!document.querySelector('.taxr input')`));
+  log('caravans button', await clickText('button', 'Fit out')); await sleep(600); await shot('w_caravans'); log('caravan window', await ev(`document.querySelectorAll('table.cvt button:not([disabled])').length+' send buttons'`));
   const g0 = await ev('F(G.player).gold'); log('send caravan', await clickSel('table.cvt button:not([disabled])', 0)); await sleep(600); log('gold after', Math.round(g0) + '→' + Math.round(await ev('F(G.player).gold')) + ', on road ' + await ev('(G.cv||[]).length'));
   await clickText('#mbtn button', 'Close'); await sleep(1500); await shot('07_caravan_leaves'); log('own caravan figures', await ev(`LF.list.filter(e=>e.own).length`));
-  log('Court', await win('Court', `document.querySelectorAll('.pcard img.port').length+' portraits'`));
-  log('open character page', await clickSel('.pcard img.port', 0)); await sleep(600); await shot('w_char'); log('char page', await ev(`!!document.querySelector('.cbig')+' '+document.querySelector('#mbody h2').textContent`)); await clickText('#mbtn button', 'Close'); await sleep(300);
-  log('Diplomacy', await win('Diplomacy', `document.querySelectorAll('.flist .row').length+' realms, portrait '+!!document.querySelector('.dhead img.port')`)); await clickText('#mbtn button', 'Close'); await sleep(300);
+  log('Court', await win('Court', `document.querySelectorAll('.man img').length+' portraits'`));
+  log('open character page', await clickSel('.man .ring', 0)); await sleep(600); await shot('w_char'); log('char page', await ev(`!!document.querySelector('.cbig')+' '+document.querySelector('#mbody h2').textContent`)); await clickText('#mbtn button', 'Close'); await sleep(300);
+  await clickText('.tnav button', 'Court'); await sleep(400); log('Estates', await clickText('.ftabs button', 'Estates')); await sleep(300); const er = await ev(`(()=>{const r=document.querySelector('.ebig').getBoundingClientRect();return [r.left+30,r.top+6];})()`); await mouse('mouseMoved', er[0], er[1]); await sleep(300); log('estate tooltip', await ev(`document.getElementById('tip').style.display+' | '+document.getElementById('tip').textContent.slice(0,50)`)); await clickText('#mbtn button', 'Close'); await sleep(300);
+  log('Diplomacy', await win('Diplomacy', `document.querySelectorAll('.dfr').length+' realms, portrait '+!!document.querySelector('.dpor')`)); await clickText('#mbtn button', 'Close'); await sleep(300);
   log('Knowledge', await win('Knowledge', `document.querySelectorAll('.tech').length+' arts, endless '+[...document.querySelectorAll('.tech')].filter(e=>/endless/.test(e.textContent)).length`));
   log('pick research', await clickSel('.tech.avail', 0)); await sleep(400); log('studying', await ev('F(G.player).res')); await clickText('#mbtn button', 'Close'); await sleep(300);
   log('Chronicle', await win('Chronicle', `document.getElementById('mbody').textContent.length+' chars'`)); await clickText('#mbtn button', 'Close'); await sleep(300);
   // --- a town: click it, build with the real button
-  const town = await ev(`(()=>{const p=F(G.player).cap,P=W.P[p];V.tx=P.x;V.tz=P.y;V.dist=70;camUpdate();draw();const q=proj(P.x,gAt(P.x,P.y)+2,P.y);const r=document.getElementById('map').getBoundingClientRect();return [q[0]+r.left,q[1]+r.top];})()`); await sleep(500); await click(town[0], town[1]); await sleep(500); log('town selected', await ev(`V.sel===F(G.player).cap`)); await shot('08_town');
-  const q0 = await ev(`!!G.prov[F(G.player).cap].q`); await ev('F(G.player).gold=900;refresh();0'); await sleep(200); log('build click', await clickText('#panel .bld button:not([disabled])', '▲')); await sleep(400); log('construction queued', q0 + '→' + await ev(`!!G.prov[F(G.player).cap].q`));
+  await ev('A.desel();0'); const town = await ev(`(()=>{const p=F(G.player).cap,P=W.P[p];V.tx=P.x;V.tz=P.y;V.dist=70;camUpdate();draw();const q=proj(P.x,gAt(P.x,P.y)+2,P.y);const r=document.getElementById('map').getBoundingClientRect();return [q[0]+r.left,q[1]+r.top];})()`); await sleep(500); await click(town[0], town[1]); await sleep(500); log('town selected', await ev(`V.sel===F(G.player).cap`)); await shot('08_town');
+  const q0 = await ev(`!!G.prov[F(G.player).cap].q`); await ev('F(G.player).gold=900;refresh();0'); await sleep(200); log('build click', await (async () => { await ev(`(()=>{const b=document.querySelector('#panel .bld button:not([disabled])');if(b)b.scrollIntoView({block:'center'});})();0`); await sleep(150); return clickSel('#panel .bld button:not([disabled])', 0); })()); await sleep(400); log('construction queued', q0 + '→' + await ev(`!!G.prov[F(G.player).cap].q`));
   // --- Esc, then end the season with the real button and answer what comes up
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300); log('Esc clears selection', await ev('V.sel==null&&V.army==null'));
-  for (let s = 0; s < 12; s++) { const t = await ev('G.turn'); await clickSel('button.endb', 0); await sleep(3000); let guard = 0; while (await ev(`document.getElementById('modal').style.display==='flex'`) && guard++ < 12) { const k = await ev(`(document.querySelector('#mbody h2')||{}).textContent`); const fl = await clickSel('.flopt button:not([disabled])', 0); if (!fl) await clickSel('#mbtn button', 0); await sleep(700); if (guard === 1) out.push('  season ' + s + ' window: ' + k); } log('season ' + s, t + '→' + await ev('G.turn') + ' ' + await ev('dateStr()')); }
+  for (let s = 0; s < 12; s++) { const t = await ev('G.turn'); await clickSel('button.endb', 0); for (let i = 0; i < 40; i++) { await sleep(150); if (await ev(`G.turn>${t}&&(document.getElementById('modal').style.display==='flex'||!Object.keys(anims).length)`)) break; } await sleep(350); // until the season has turned and the columns have come to rest
+    let guard = 0; while (await ev(`document.getElementById('modal').style.display==='flex'`) && guard++ < 12) { const k = await ev(`(document.querySelector('#mbody h2')||{}).textContent`); const fl = await clickSel('.flopt button:not([disabled])', 0); if (!fl) await clickSel('#mbtn button', 0); await sleep(350); if (guard === 1) out.push('  season ' + s + ' window: ' + k); } log('season ' + s, t + '→' + await ev('G.turn') + ' ' + await ev('dateStr()')); }
   await shot('09_after_seasons');
   log('errors', JSON.stringify(await ev('window.__errs')));
   log('saved', await ev(`!!localStorage.getItem('kh_save_auto')`));
   // --- reload and continue from the autosave through the real button
-  await cdp('Page.reload'); await sleep(3500); log('continue button', await clickText('button', 'Continue')); await sleep(2500); log('continued at', await ev('started+" turn "+G.turn+" "+dateStr()')); await shot('10_continued');
+  await ev('window.__old=1'); await cdp('Page.reload'); /* wait for the new page: the old one may still show a news window with a Continue button of its own */ for (let i = 0; i < 80; i++) { await sleep(500); try { if (await ev(`!window.__old&&document.readyState==='complete'&&typeof A==='object'&&!!Array.from(document.querySelectorAll('button')).find(b=>/^Continue/.test(b.textContent.trim()))`)) break; } catch (e) { } } await sleep(500); log('continue button', await clickText('button', 'Continue')); for (let i = 0; i < 60; i++) { await sleep(500); try { if (await ev('typeof started!=="undefined"&&started&&!!G&&GFX.on')) break; } catch (e) { } } await sleep(800); log('continued at', await ev('started+" turn "+G.turn+" "+dateStr()')); await shot('10_continued');
   const errs = (await ev('window.__errs') || []).concat(B.errs), bad = out.filter(l => /: (false|null|undefined)$/.test(l) || /: EXC/.test(l));
   fs.writeFileSync(path.join(OUT, 'report.txt'), out.join('\n')); await B.close();
   console.log(errs.length || bad.length ? `UI TEST: ${errs.length} JS errors, ${bad.length} failed steps: ` + bad.join(' | ') : 'UI TEST CLEAN: 0 JS errors, all steps done'); process.exit(errs.length || bad.length ? 1 : 0);
