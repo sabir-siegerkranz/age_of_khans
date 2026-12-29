@@ -157,3 +157,18 @@ table.wkt td:first-child,table.wkt th:first-child{width:22px}table.wkt tr.dim td
 .bld>span:last-child{white-space:nowrap}.keepr{margin:8px 0}.keepr span{display:block;margin-bottom:5px}
 .row.arm{flex-wrap:nowrap}.bhas{font-weight:600}.bhas:before{content:'';display:inline-block;width:6px;height:6px;background:var(--gold,#c9a14e);transform:rotate(45deg);margin:0 8px 2px 1px}.bld>.dim:first-child{padding-left:15px}
 .gnow .tag{align-self:flex-start}
+/* ---------- the army's window: a shield with the metal and the cloth of its own people ---------- */
+#armyw{padding:0;gap:0;width:392px;max-height:calc(100% - 54px - 88px);background:#1d1712;border:1px solid var(--gold);border-radius:5px;overflow:hidden;font-size:13px}
+#armyw:before{display:none}
+.awhead{padding:12px 14px;gap:14px;background:linear-gradient(90deg,var(--g1) 30%,color-mix(in srgb,var(--g1) 70%,transparent)),var(--orn);background-size:auto,40px 40px;border-bottom:2px solid var(--gold);color:var(--lite)}.awhead .xbtn{right:5px;top:5px}.awhead .xbtn .ic{color:var(--lite)}
+.awport{width:88px;height:110px;object-fit:cover;border:2px solid var(--gold);border-radius:3px;box-shadow:0 2px 8px #000;flex:none}.awflag{width:96px;height:64px;object-fit:contain;filter:drop-shadow(0 2px 4px #000);flex:none}
+#armyw .awtitle{font-size:19px;line-height:1.15;color:var(--lite);padding-right:22px}.awsub{opacity:.86;margin-bottom:5px}.awcmd{font-size:14px;margin-bottom:3px}.awcmd b{font-size:19px}.awcmd i{font-style:normal;margin-left:7px;padding:0 6px;border-radius:8px;background:rgba(0,0,0,.35)}#armyw .awcmd.bad{color:#ffd0bf}
+#armyw .tag{background:rgba(0,0,0,.35);border-color:var(--gold);color:var(--lite);margin:1px 3px 1px 0}.tag.mute{opacity:.6}
+.awbody{overflow-y:auto;padding:9px 14px 10px;min-height:0;flex:1 1 auto;display:flex;flex-direction:column;gap:8px}
+#armyw .awstats{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:0;border:0}.awstats div{text-align:center;border-right:1px solid #43362a}.awstats div:last-child{border:0}#armyw .awstats b{display:block;font-size:17px;line-height:1.2;color:#f4e3b5}#armyw .awstats b.bad{color:#f08a72}.awstats span{font-size:11.5px;color:#b3a58c}
+.awtabs{display:flex}.awtabs button{flex:1;border-radius:0;background:#2a2119;padding:5px;font-size:14px}.awtabs button.on{background:var(--g1);border-color:var(--gold);color:var(--lite)}
+#armyw .hcards{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;overflow:visible;min-height:0;flex:none;padding:0}#armyw .ucard{width:auto;height:60px;border-color:color-mix(in srgb,var(--gold) 55%,#000)}#armyw .ucard img{object-fit:cover}
+.hosts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.hosts button{display:flex;flex-direction:column;align-items:center;padding:6px 4px;line-height:1.2;border-color:var(--gold)}.hosts span{font-size:12px;color:#cdbd9c}
+.call{display:grid;grid-template-columns:34px 1fr auto auto auto;gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid #372b20}.call img{width:32px;height:41px;border:1px solid #6b5843}.call div{display:flex;flex-direction:column;line-height:1.25;min-width:0}.call span{font-size:11.5px;color:#b3a58c}.call button{padding:3px 8px}
+.awrec{border-left:3px solid #7cc0e6;padding:3px 9px;background:rgba(124,192,230,.1);font-size:12.5px}
+.awfoot{display:flex;gap:6px;align-items:center;padding:9px 14px 10px;border-top:1px solid color-mix(in srgb,var(--gold) 60%,#000);background:#17120d;flex:none}.awfoot .mpbar{flex:1;min-width:40px}.awfoot select{max-width:130px;font-size:12.5px}

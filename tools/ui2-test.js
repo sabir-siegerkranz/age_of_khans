@@ -37,7 +37,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui2');
   await click(500, 600); await sleep(200); ok('a click on the land lets the army go and opens nothing', await ev(`V.army===null&&V.sel===null&&document.getElementById('modal').style.display!=='flex'`));
   // army window with eighty units fits and scrolls inside
   await ev(`(()=>{const a=armiesOf(G.player)[0];while(a.units.length<80)a.units.push({t:a.units[0].t,men:100,xp:0});A.selArmy(a.id);})();0`); await sleep(300);
-  const fit = await ev(`(()=>{const w=document.getElementById('armyw').getBoundingClientRect(),c=document.querySelector('#armyw .hcards');return [w.bottom<=768-70,c.scrollHeight>c.clientHeight,Math.round(w.bottom)];})()`);
+  const fit = await ev(`(()=>{const w=document.getElementById('armyw').getBoundingClientRect(),c=document.querySelector('#armyw .awbody');return [w.bottom<=768-70,c.scrollHeight>c.clientHeight,Math.round(w.bottom)];})()`);
   ok('army window with 80 units stays on screen (bottom ' + fit[2] + ') and scrolls inside', fit[0] && fit[1]); await B.shot(path.join(OUT, 'army80.jpg'), { jpg: 1 });
   await key('Escape'); ok('Esc closes the army window', await ev(`document.getElementById('armyw').style.display`) === 'none');
   // the research warning appears once, then only the sign in the top bar

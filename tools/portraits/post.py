@@ -22,9 +22,9 @@ def oil(src, tint=(74, 58, 42), seed=1, side=-1, face=None):
     g = np.exp(-(((xx - w * gx) / (w * .5)) ** 2 + ((yy - h * .45) / (h * .5)) ** 2)); bg = np.array(tint)[None, None] * (.30 + 1.0 * g)[..., None] * (1 + .07 * n)[..., None]
     al = np.asarray(f.split()[3]).astype(float) / 255; sh = gaussian_filter(np.roll(al, (int(h * .01), int(-side * w * .04)), (0, 1)), w * .035); bg *= (1 - .5 * sh)[..., None]
     a = np.asarray(f.convert('RGB')).astype(float); a = a * al[..., None] + bg * (1 - al[..., None])
-    k = kuwa(a, 4); m = np.full((h, w), .5)
+    k = kuwa(a, max(2, round(w / 200))); m = np.full((h, w), .45)
     if face is not None:   # (cx, cy, rx, ry) in pixels: keep the face nearly untouched
-        m *= 1 - .8 * np.exp(-(((xx - face[0]) / face[2]) ** 2 + ((yy - face[1]) / face[3]) ** 2))
+        m *= 1 - .9 * np.exp(-(((xx - face[0]) / face[2]) ** 2 + ((yy - face[1]) / face[3]) ** 2))
     a = a * (1 - m[..., None]) + k * m[..., None]
     v = 1 - .45 * np.clip(np.hypot((xx - w * .5) / (w * .62), (yy - h * .44) / (h * .66)) - .55, 0, 1) ** 1.3; a *= v[..., None]
     cv = gaussian_filter(r.normal(0, 1, (h, w)), (.5, 1.6)) + gaussian_filter(r.normal(0, 1, (h, w)), (1.6, .5)); a += cv[..., None] * 1.6

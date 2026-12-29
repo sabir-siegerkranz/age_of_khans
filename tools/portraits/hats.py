@@ -76,15 +76,15 @@ def make(M, h):
         if k == 'papaq':   # karakul: cylinder, flared or tapering to a cone
             pr = [(-.03, 0), (.04, .03), (.06 + fl * .3 - tp * .2, H * .35), (.06 + fl * .6 - tp * .55, H * .7), (.05 + fl - tp * .85, H * .95), (-.02 + fl - tp, H), (-.4 - tp * .3, H + .04), (-.79, H + .05)]; top = H; nside = 5
         elif k == 'shaggy':  # big highland sheepskin
-            pr = [(-.02, 0), (.12, .02), (.2 + fl, H * .3), (.24 + fl, H * .6), (.16 + fl, H * .9), (-.1, H * 1.05), (-.79, H * 1.1)]; top = H * 1.02; nside = 6
+            pr = [(-.02, 0), (.05, .03), (.09 + fl, H * .3), (.11 + fl, H * .6), (.06 + fl, H * .88), (-.12, H * 1.04), (-.45, H * 1.12), (-.79, H * 1.14)]; top = H * 1.02; nside = 7
         else:   # steppe hat: fur brim, cloth crown
             Hd = h.get('h', 1.); pr = [(-.03, 0), (.13, .05), (.17, .22), (.11, .42), (.0, .45), (-.02, .5), (-.12, .5 + .4 * Hd), (-.35, .5 + .62 * Hd), (-.79, .5 + .7 * Hd)]; top = .43; nside = 4
             if k == 'kalmyk': pr = [(-.03, 0), (.12, .05), (.16, .2), (.1, .36), (.0, .4), (.02, .5), (.1, .5 + .25 * Hd), (.05, .5 + .45 * Hd), (-.4, .5 + .5 * Hd), (-.79, .5 + .52 * Hd)]
         o, hp = lathe(M, 'hat', pr, hz, tilt, sq=h.get('sq', .25 if k == 'kalmyk' else 0)); _subs(o)
         o.data.materials.append(M.mat('hm', [q * .45 for q in c], .85) if k in ('papaq', 'shaggy') else clothmat(M, 'hm', lin(h.get('top', '7d1c22')), .7, 5, .3, .04, .5))
-        Mn = int(h.get('n', 52000 if k != 'shaggy' else 60000)); a = rng.uniform(0, 2 * math.pi, Mn); P = np.array(pr); zmax = P[nside, 1] if k in ('papaq', 'shaggy') else top
+        Mn = int(h.get('n', 52000 if k != 'shaggy' else 46000)); a = rng.uniform(0, 2 * math.pi, Mn); P = np.array(pr); zmax = P[nside, 1] if k in ('papaq', 'shaggy') else top
         z = rng.uniform(0, zmax, Mn); rr = np.interp(z, P[:nside + 1, 1], P[:nside + 1, 0]); R = np.array([hp(a[i], rr[i], z[i]) for i in range(Mn)]); nn = np.stack([np.cos(a), np.sin(a), 0 * a + .05], 1); tg = np.stack([-np.sin(a), np.cos(a), 0 * a], 1)
-        if k in ('papaq', 'shaggy'):   # the flat top
+        if k == 'papaq':   # the flat top
             mt = Mn // 4; at = rng.uniform(0, 2 * math.pi, mt); rt = np.sqrt(rng.random(mt)); rtop = P[nside, 0]
             Rt = np.array([hp(at[i], (rtop + M.hrx) * rt[i] - M.hrx - .0, P[nside, 1] + .03 * (1 - rt[i])) for i in range(mt)]); R = np.concatenate([R, Rt]); nn = np.concatenate([nn, np.stack([np.cos(at) * .3, np.sin(at) * .3, 0 * at + 1], 1)]); tg = np.concatenate([tg, np.stack([-np.sin(at), np.cos(at), 0 * at], 1)])
             a = np.concatenate([a, at]); z = np.concatenate([z, rt * 3.1])
@@ -94,8 +94,8 @@ def make(M, h):
             M.hairs('wool', R, nn * .7 + tg * (np.cos(u * 6.28) * .8)[:, None] + np.array([0, 0, 1.]) * (np.sin(u * 6.28) * .8)[:, None], rng.uniform(.11, .19, len(R)), 10, .004, hmw, curl=.028 * np.ones(len(R)), jit=.14, freq=1.8, tip=.6, rigid=True)
             M.hat_top += .1
         elif k == 'shaggy':
-            M.hairs('wool', R, nn * .9 + np.array([0, 0, -.25]) + tg * rng.normal(0, .25, (len(R), 1)), rng.uniform(.25, .55, len(R)) * h.get('shag', 1.), 9, .0036, hmw, curl=.02 * np.ones(len(R)), grav=.16, jit=.25, freq=1.2, tip=.15, rigid=True)
-            M.hat_top += .15
+            M.hairs('wool', R, nn * .9 + np.array([0, 0, -.25]) + tg * rng.normal(0, .25, (len(R), 1)), rng.uniform(.16, .4, len(R)) * h.get('shag', 1.) * np.clip(.45 + z * 1.4, .45, 1), 9, .0038, hmw, curl=.02 * np.ones(len(R)), grav=.16, jit=.25, freq=1.2, tip=.15, rigid=True)
+            M.hat_top += .2
         else:
             M.hairs('wool', R, nn * .6 + tg * .5 + np.array([0, 0, -.35]), rng.uniform(.14, .26, Mn), 7, .0034, hmw, grav=.1, jit=.2, tip=.1, rigid=True)
             if k == 'kalmyk':

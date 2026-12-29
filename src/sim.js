@@ -192,7 +192,7 @@ function destroyArmy(a, why) {
   delete G.armies[a.id];
 }
 function mergeArmies(p, f) {
-  const as = armiesAt(p).filter(a => a.f === f && !a.tag); if (as.length < 2) return;
+  const as = armiesAt(p).filter(a => a.f === f && !a.tag && !a.join); if (as.length < 2) return;
   as.sort((x, y) => y.units.length - x.units.length); const main = as[0];
   for (let i = 1; i < as.length; i++) { const b = as[i]; if (main.units.length + b.units.length > armyMax(f)) { if (f === G.player && main.units.length < armyMax(f)) { main.units.push(...b.units.splice(0, armyMax(f) - main.units.length)); } continue; } main.units.push(...b.units); const g = b.gen && G.chars[b.gen]; if (g) { const mg = main.gen && G.chars[main.gen]; if (!mg || cst(g, 'cmd') > cst(mg, 'cmd')) setGeneral(g, main); else g.army = null; } main.mp = Math.min(main.mp, b.mp); delete G.armies[b.id]; }
 }
@@ -618,6 +618,7 @@ function unitCost(f, t, p) { const T = UNITS[t]; let c = T.cost; if (hasTech(f, 
 function canRecruit(p, t) {
   const s = G.prov[p], f = s.o, T = UNITS[t], cul = FACTIONS[f][3];
   if (!ROSTER[cul].includes(t) || T.special) return 'Not available';
+  if (!ownPeople(f, p)) return 'The people here will not serve us';
   if (T.b && (s.b[T.b[0]] || 0) < T.b[1]) return 'Requires ' + BUILD[T.b[0]].n[T.b[1] - 1];
   if (T.t && !hasTech(f, T.t)) return 'Requires ' + TECH[T.t].n;
   if (T.merc && !hasTech(f, 'merc') && !nearDagestan(p)) return 'Requires Highland Contracts (or a border with Dagestan)';
@@ -629,7 +630,7 @@ function canRecruit(p, t) {
 function nearDagestan(p) { const dg = q => FACTIONS[W.P[q].o0][3] === 'dg'; if (dg(p)) return true; for (const q of W.P[p].adj) { if (dg(q)) return true; } return false; }
 function recruit(p, t) {
   if (canRecruit(p, t)) return false; const s = G.prov[p], f = s.o; F(f).gold -= unitCost(f, t, p); s.rec++; s.pop -= .1;
-  let a = armiesAt(p).find(x => x.f === f && x.units.length < armyMax(f) && !x.tag); if (!a) { a = mkArmy(f, p, []); a.mp = 0; }
+  let a = armiesAt(p).find(x => x.f === f && x.units.length < armyMax(f) && !x.tag && !x.join); if (!a) { a = mkArmy(f, p, []); a.mp = 0; }
   a.units.push({ t, men: 100, xp: (s.b.barracks || 0) >= 3 ? 1 : 0 }); return true;
 }
 if (typeof module !== 'undefined') module.exports = {};

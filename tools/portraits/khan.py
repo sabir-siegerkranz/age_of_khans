@@ -143,7 +143,7 @@ class Man:
         gg = lambda x, z, rx, rz: np.exp(-((X - x) / rx) ** 2 - ((Z - z) / rz) ** 2) * fr
         fl = C.get('flush', 1.); tone = np.ones((n, 3))
         rd = .55 * gg(.42, nz + .08, .26, .2) + .5 * gg(0, nz + .02, .13, .12) + .3 * (X > .7) * sm(nz - .2, nz + .1, Z) * (Z < ez + .35)
-        tone *= 1 + np.clip(rd * fl, 0, 1)[:, None] * (np.array([1.06, .80, .78]) - 1)
+        tone *= 1 + np.clip(rd * fl, 0, 1)[:, None] * (np.array([1.04, .87, .85]) - 1)
         dk = .55 * gg(ex, ez - .13, .2, .07) * (.5 + age) + .28 * gg(ex, ez + .1, .22, .06) + .25 * gg(0, ez + .03, .06, .1) + np.clip(-d * 13, 0, .3)
         tone *= 1 + np.clip(dk, 0, 1)[:, None] * (np.array([.72, .62, .64]) - 1)
         zone = sm(ez + .1, ez + .5, Z)[:, None] * np.array([.03, .03, -.01]) + sm(nz - .1, nz - .5, Z)[:, None] * np.array([-.03, -.01, .0]); tone *= 1 + zone * fr[:, None]
@@ -273,7 +273,7 @@ class Man:
         g = N('ShaderNodeVectorMath'); g.operation = 'MULTIPLY'; g.inputs[1].default_value = tuple(gain); Lk(mx.outputs[2], g.inputs[0])
         a = N('ShaderNodeVertexColor'); a.layer_name = 'tone'; g2 = N('ShaderNodeVectorMath'); g2.operation = 'MULTIPLY'; Lk(g.outputs[0], g2.inputs[0]); Lk(a.outputs[0], g2.inputs[1])
         g3 = N('ShaderNodeVectorMath'); g3.operation = 'SCALE'; g3.inputs['Scale'].default_value = 2.0; Lk(g2.outputs[0], g3.inputs[0])
-        hs = N('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = C.get('skinsat', .92); Lk(g3.outputs[0], hs.inputs['Color']); Lk(hs.outputs[0], b.inputs['Base Color'])
+        hs = N('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = C.get('skinsat', .78); Lk(g3.outputs[0], hs.inputs['Color']); Lk(hs.outputs[0], b.inputs['Base Color'])
         b.inputs['Subsurface Weight'].default_value = .4; b.inputs['Subsurface Radius'].default_value = (.11, .042, .022); b.inputs['Subsurface Scale'].default_value = C.get('sss_scale', 1.0); b.inputs['Specular IOR Level'].default_value = .42
         tc = N('ShaderNodeTexCoord'); f = N('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = 26; f.inputs['Detail'].default_value = 6; Lk(tc.outputs['Object'], f.inputs['Vector'])
         vo = N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 260; Lk(tc.outputs['Object'], vo.inputs['Vector']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .22; bp.inputs['Distance'].default_value = .002; Lk(vo.outputs[0], bp.inputs['Height'])
@@ -314,8 +314,11 @@ class Man:
             o.location = (hx[0] + dist * math.sin(a) * math.cos(math.radians(elev)), -.45 - dist * math.cos(a) * math.cos(math.radians(elev)), ez + dist * math.sin(math.radians(elev)))
             o.rotation_euler = (Vector((hx[0], -.6, ez - .25)) - o.location).to_track_quat('-Z', 'Y').to_euler()
         s = Lg.get('side', -1); ke = Lg.get('key', 1500)
-        area(s * Lg.get('ka', 42), Lg.get('kel', 30), 10.5, ke, Lg.get('ksize', 5.2), Lg.get('kc', (1, .90, .78)))
-        area(-s * 38, 3, 11, ke * Lg.get('fill', .17), 8, Lg.get('fc', (.9, .92, 1.)))
+        area(s * Lg.get('ka', 36), Lg.get('kel', 30), 10.5, ke, Lg.get('ksize', 5.2), Lg.get('kc', (1, .90, .78)))
+        area(-s * 38, 3, 11, ke * Lg.get('fill', .26), 8, Lg.get('fc', (.9, .92, 1.)))
         area(-s * 150, 28, 8, ke * Lg.get('rim', .35), 3, Lg.get('rc', (1, .85, .68)))
         c = bpy.data.cameras.new('c'); c.sensor_fit = 'VERTICAL'; c.sensor_height = 36; c.lens = 36 * D / (top - bot); co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = co
         co.location = cp; co.rotation_euler = (aim - cp).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = path; bpy.ops.render.render(write_still=True)
+        from bpy_extras.object_utils import world_to_camera_view as w2c
+        bpy.context.view_layer.update(); fc = self.pose(np.array([[0, -1.2, ez - .25], [self.hrx, -.6, ez - .25], [0, -1.2, ez + .45]]), True); q = [w2c(sc, co, Vector(v)) for v in fc]
+        return (q[0].x * w, (1 - q[0].y) * h, max(abs(q[1].x - q[0].x) * w * 1.15, .1 * w), abs(q[2].y - q[0].y) * h * 1.25)

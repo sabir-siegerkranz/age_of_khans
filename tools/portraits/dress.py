@@ -111,13 +111,13 @@ def make(M, d):
         ro = shell('robe', .11, 6.72, 0, fold=.02, fseed=M.seed + 1); rm = clothmat(M, 'robe', lin(d.get('robe', '2a2622')), .7, 4, .4, .1, .3); cut(rm, .22, 0, 5.6); ro.data.materials.append(rm)
         co = shell('coat', .30, 6.5, .66, 30, fold=.03, fseed=M.seed + 2, pad=d.get('pad', .22)); c = lin(d.get('coat', '1c1917')); cm = clothmat(M, 'coat', [q * .6 for q in c], .95, 3, .6, .12, .5); cut(cm, .12, .25, 4.6); co.data.materials.append(cm)
         tc_ = tree(co); R = []; Dn = []
-        for _ in range(90000):
+        for _ in range(42000):
             x = rng.uniform(-2.6, 2.6); y = rng.uniform(-1.6, 1.2); h = tc_.ray_cast(Vector((x, y, 8)), Vector((0, 0, -1)))
             if h[0] and h[0].z > 4.6: R.append(h[0]); Dn.append(np.array(h[1]) * .5 + np.array([np.sign(x) * .15, -.1, -.8]))
-        for _ in range(50000):
+        for _ in range(24000):
             x = rng.uniform(-2.6, 2.6); z = rng.uniform(4.2, 6.4); h = tc_.ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
             if h[0] and abs(x) > .25 + .12 * max(0, z - 4.6): R.append(h[0]); Dn.append(np.array(h[1]) * .5 + np.array([0, 0, -.9]))
-        M.hairs('felt', np.array(R), np.array(Dn), rng.uniform(.18, .4, len(R)), 6, .004, M.hairmat('fl', c, .3, 0, .6), grav=.25, jit=.2, tip=.2, rigid=None)
+        M.hairs('felt', np.array(R), np.array(Dn), rng.uniform(.18, .4, len(R)), 6, .0055, M.hairmat('fl', c, .3, 0, .6), grav=.25, jit=.2, tip=.2, rigid=None)
         return
     # ---- inner robe
     neck_v = d.get('v', .30); vz = d.get('vz', 5.35); lap = d.get('lap', 0.)

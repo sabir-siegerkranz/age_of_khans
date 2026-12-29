@@ -81,7 +81,7 @@ function aiBuild(f) {
 function aiRecruit(f, inc, atw) {
   const fs = F(f), cul = FACTIONS[f][3], lim = (inc.gross + inc.tribIn) * (atw ? (GREAT[f] ? .75 : .7) : (GREAT[f] ? .3 : .42)) * (fs.gold > 1500 ? 1.25 : 1); let up = inc.up;
   const sc = p => (G.prov[p].b.barracks || 0) * 10 + (G.prov[p].b.stable || 0) * 3 + (fs.cap === p ? 5 : 0);
-  const ps = provsOf(f).filter(p => !G.prov[p].siege).sort((a, b) => sc(b) - sc(a)).slice(0, atw ? 2 : 1); if (!ps.length) return;
+  const ps = provsOf(f).filter(p => !G.prov[p].siege && ownPeople(f, p)).sort((a, b) => sc(b) - sc(a)).slice(0, atw ? 2 : 1); if (!ps.length) return;
   let art = 0, tot = 0; for (const a of armiesOf(f)) for (const u of a.units) { tot++; if (UNITS[u.t].c === 'art') art++; }
   for (let i = 0; i < 6 && fs.gold > (atw ? 40 : 160); i++) {
     const p = ps[i % ps.length];
@@ -244,7 +244,7 @@ function endTurn() {
       let bi = -1, bd = a.city != null ? 1e9 : 400; for (const vi of P.vill) { if (G.vill[vi].d) continue; const v = W.vill[vi], d = (v.x - a.x) * (v.x - a.x) + (v.y - a.y) * (v.y - a.y); if (d < bd) { bd = d; bi = vi; } }
       if (bi >= 0) { const loot = sackVillage(bi, a.f); if (g && ctr(g, 'loot')) F(a.f).gold += loot; } s.rd = G.turn;
     }
-    if (s.o === a.f && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + (a.city != null ? 10 + (s.b.barracks || 0) * 5 : 5));
+    if (s.o === a.f && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + Math.ceil((a.city != null ? 10 + (s.b.barracks || 0) * 5 : 5) * (ownPeople(a.f, a.p) ? 1 : .5))); // among a foreign people the gaps close slowly
     else if (friendly(s.o, a.f) && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + 4);
     a.units = a.units.filter(u => u.men >= 12); if (!a.units.length) { destroyArmy(a); continue; }
   }
@@ -328,13 +328,14 @@ function autoBuild() { // the naibs keep the towns building by the plan the diva
 function autoMove() { // the player's armies carry on with the orders left from earlier seasons (marches, and attacks the player ordered)
   const me = G.player;
   for (const a of armiesOf(me)) {
-    const d = a.dest; if (!d || !G.armies[a.id]) continue; if (a.mp < 6 || besiegedInside(a)) continue;
+    const d = a.dest; if (!d || a.join || !G.armies[a.id]) continue; if (a.mp < 6 || besiegedInside(a)) continue;
     if (d.city != null && a.city === d.city) { a.dest = null; continue; }
     if (d.army != null) { const b = G.armies[d.army]; if (!b || (b.f !== me && !atWar(me, b.f))) { a.dest = null; continue; } }
     const r = marchTo(a, d); if (!G.armies[a.id]) continue;
     if (r.fail || r.arrived || r.contact || r.merged || r.blocked) a.dest = null;
     if (d.vill != null && r.arrived && atWar(me, G.prov[W.vill[d.vill].p].o)) { sackVillage(d.vill, me); a.mp = 0; }
   }
+  recruitsMarch();
 }
 function runEvents() {
   for (const e of EVENTS) {

@@ -35,8 +35,8 @@ TRIO = {
               'LR:cheek/cheek-bones-incr': .9, 'LR:cheek/cheek-volume-decr': 1., 'head/head-scale-horiz-decr': .5, 'head/head-rectangular': .5, 'chin/chin-prominent-incr': .5, 'eyebrows/eyebrows-trans-forward': .8,
               'LR:eyes/eye-height2-decr': .3, 'forehead/forehead-temple-decr': .5, **EXPR['firm']},
               hair=dict(c='3a322c', grey=.75, len=.75, side=.22, mo=.3, curl=.025, cheek=-.02), brow=dict(thick=1.3, arch=.04, tilt=.05, z=.15), eye='brownlight',
-              hat=dict(k='shaggy', c='c9c2b2', h=1.0, grey=.2), dress=dict(k='burka', coat='1d1a18', robe='2c2824', shirt='b8ae98'),
-              pose=dict(yaw=-18, pitch=-3, cam=-30), light=dict(side=1, ka=50), tint=(60, 62, 60)),
+              hat=dict(k='shaggy', c='c9c2b2', h=1.0, grey=.2, z=.5), dress=dict(k='burka', coat='1d1a18', robe='2c2824', shirt='b8ae98'),
+              pose=dict(yaw=-18, pitch=-3, cam=-30), light=dict(side=1), tint=(60, 62, 60)),
     # heavy middle-aged Persianate khan
     'b': dict(age=.5, fam='cau', skin='c89a78', P={**macro({'caucasian': 1}, .4, 1., .4), 'head/head-round': .8, 'head/head-fat-incr': .7, 'LR:cheek/cheek-volume-incr': .8, 'neck/neck-double-incr': .8, 'nose/nose-volume-incr': .5, 'nose/nose-hump-incr': .4,
               'nose/nose-width2-incr': .4, 'LR:eyes/eye-scale-incr': .4, 'LR:eyes/eye-bag-incr': .5, 'mouth/mouth-lowerlip-volume-incr': .6, 'chin/chin-width-incr': .5, **EXPR['proud']},
@@ -54,8 +54,8 @@ TRIO = {
 
 def render(C, out, q='lo', seed=1):
     t = time.time(); M = Man(C, seed).build(); t1 = time.time()
-    M.shoot(out + '.png', *((420, 525, 32) if q == 'lo' else (600, 750, 72))); print('build %.0fs render %.0fs' % (t1 - t, time.time() - t1))
-    im = post.oil(out + '.png', C.get('tint', (74, 58, 42)), seed, C.get('light', {}).get('side', -1)); return im
+    fc = M.shoot(out + '.png', *((420, 525, 32) if q == 'lo' else (600, 750, 72))); print('build %.0fs render %.0fs' % (t1 - t, time.time() - t1))
+    im = post.oil(out + '.png', C.get('tint', (74, 58, 42)), seed, C.get('light', {}).get('side', -1), fc); return im
 
 
 if __name__ == '__main__':

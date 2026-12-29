@@ -1,5 +1,5 @@
 const fs=require('fs'),vm=require('vm');
-const src=['data','sim','move','turn','gov','story','estates','flavor','az'].map(f=>fs.readFileSync(__dirname+'/src/'+f+'.js','utf8')).join('\n');
+const src=['data','sim','move','turn','gov','muster','story','estates','flavor','az'].map(f=>fs.readFileSync(__dirname+'/src/'+f+'.js','utf8')).join('\n');
 const ctx={console,Date,Math,module:undefined};vm.createContext(ctx);
 vm.runInContext(src+`
 ;function bot(){const f=G.player;if(!alive(f))return;const en=enemiesOf(f),inc=income(f),fs=F(f);if(!fs.res){const av=availTech(f);if(av.length){fs.res=av[0];}}aiChars(f);aiBuild(f);aiBuild(f);aiRecruit(f,inc,true);aiArmies(f,en);}globalThis.T={buildMoveGrid,bot,buildWorld,newGame,endTurn,W,get G(){return G},FACTIONS,QUESTS,QUESTS_ALL,qCheck,nProv,alive,armiesOf,income,fStr,provsOf,EVENTS,evChoose,FLAVOR,flavorChoose,flavorOk,F,SEA,BSEA,LAKE,WASTE,MAP,score,vassalsOf,fname,UNITS,knowRate,pid,TECH,BUILD};`,ctx);
