@@ -3,7 +3,7 @@
 const TR = { uni: null, chunks: [] };
 function buildTerrain(scene) {
   const hw = HT.hw, hh = HT.hh, H = HT.H, CH = 8;
-  const gt = new THREE.CanvasTexture(groundCanvas()); gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8; gt.generateMipmaps = true; gt.minFilter = THREE.LinearMipmapLinearFilter;
+  const gt = new THREE.CanvasTexture(groundCanvas()); gt.flipY = false; gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8; gt.generateMipmaps = true; gt.minFilter = THREE.LinearMipmapLinearFilter;
   const gr = new THREE.CanvasTexture(grainCanvas()); gr.wrapS = gr.wrapT = THREE.RepeatWrapping; gr.anisotropy = 4;
   TR.polData = new Uint8Array(MAP.W * MAP.H * 4);
   const pol = TR.pol = new THREE.DataTexture(TR.polData, MAP.W, MAP.H, THREE.RGBAFormat); pol.colorSpace = THREE.SRGBColorSpace; pol.magFilter = pol.minFilter = THREE.LinearFilter; pol.needsUpdate = true;

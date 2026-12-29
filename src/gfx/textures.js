@@ -52,8 +52,8 @@ function groundCanvas() {
     }
   });
   // trodden ground under towns and villages
-  for (const P of W.P) { const r = 9 + Math.min(10, P.pop0 * .6); const gr = x.createRadialGradient(P.x, P.y, r * .3, P.x, P.y, r); gr.addColorStop(0, 'rgba(176,152,108,.9)'); gr.addColorStop(1, 'rgba(176,152,108,0)'); x.fillStyle = gr; x.beginPath(); x.arc(P.x, P.y, r, 0, 7); x.fill(); }
-  for (const v of W.vill) { const gr = x.createRadialGradient(v.x, v.y, 1, v.x, v.y, 5); gr.addColorStop(0, 'rgba(170,148,104,.8)'); gr.addColorStop(1, 'rgba(170,148,104,0)'); x.fillStyle = gr; x.beginPath(); x.arc(v.x, v.y, 5, 0, 7); x.fill(); }
+  for (const P of W.P) { const r = townReach(P) + 4; const gr = x.createRadialGradient(P.x, P.y, r * .3, P.x, P.y, r); gr.addColorStop(0, 'rgba(178,154,112,.96)'); gr.addColorStop(.68, 'rgba(176,152,108,.94)'); gr.addColorStop(1, 'rgba(176,152,108,0)'); x.fillStyle = gr; x.beginPath(); x.arc(P.x, P.y, r, 0, 7); x.fill(); }
+  for (const v of W.vill) { const gr = x.createRadialGradient(v.x, v.y, 1, v.x, v.y, 5); gr.addColorStop(0, 'rgba(170,148,104,.6)'); gr.addColorStop(1, 'rgba(170,148,104,0)'); x.fillStyle = gr; x.beginPath(); x.arc(v.x, v.y, 5, 0, 7); x.fill(); }
   return c;
 }
 
