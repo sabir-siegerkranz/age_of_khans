@@ -249,8 +249,8 @@ function citiesFar(far) {
   for (const k in CT.far) CT.far[k].visible = !!far; if (!far) return;
   for (const k in CT.farDirty) {
     const old = CT.far[k]; if (old) { CT.scene.remove(old); old.geometry.dispose(); delete CT.far[k]; } const p3 = [], n3 = [], c3 = [];
-    for (const p in CT.mesh) { const m = CT.mesh[p]; if (!m || cityRegion(p) !== +k) continue; const g = m.userData.g[1], P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, px = m.position.x, py = m.position.y, pz = m.position.z; for (let i = 0; i < P.length; i += 3) { p3.push(P[i] * OS + px, P[i + 1] * OS + py, P[i + 2] * OS + pz); n3.push(N[i], N[i + 1], N[i + 2]); c3.push(C[i], C[i + 1], C[i + 2]); } }
-    if (!p3.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n3, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c3, 3)); g.computeBoundingSphere();
+    for (const p in CT.mesh) { const m = CT.mesh[p]; if (!m || cityRegion(p) !== +k) continue; const g = m.userData.g[1], P = g.attributes.position.array, N = unpack3(g.attributes.normal), C = unpack3(g.attributes.color), px = m.position.x, py = m.position.y, pz = m.position.z; for (let i = 0; i < P.length; i += 3) { p3.push(P[i] * OS + px, P[i + 1] * OS + py, P[i + 2] * OS + pz); n3.push(N[i], N[i + 1], N[i + 2]); c3.push(C[i], C[i + 1], C[i + 2]); } }
+    if (!p3.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p3, 3)); g.setAttribute('normal', packN(n3)); g.setAttribute('color', packC(c3)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, GFX.pmat); m.receiveShadow = true; m.matrixAutoUpdate = false; CT.scene.add(m); CT.far[k] = m;
   }
   CT.farDirty = {};
