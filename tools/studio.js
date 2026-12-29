@@ -1,10 +1,11 @@
 // Close-up studio: a row of figures on open ground, at the detail levels the game really uses.
 //   node tools/studio.js OUT.jpg [fac=kar] [roles=lead_gen,bear,inf,cav,gun] [dist=13] [yaw=0.5] [life=kind1,kind2] [mv=0]
 const { open } = require('./cdp');
+// as=<realm> dresses the soldiers as another realm's (the great powers cannot be played)
 const a = Object.fromEntries(process.argv.slice(3).map(x => { const i = x.indexOf('='); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 1)]; }));
 (async () => {
   const B = await open(); await B.load(); await B.start(a.fac || 'kar');
-  const r = await B.ev(`(()=>{const roles=${JSON.stringify((a.roles || 'lead_gen,bear,inf,cav,gun').split(','))},life=${JSON.stringify(a.life ? a.life.split(',') : [])},f=G.player,P=W.P[F(f).cap];
+  const r = await B.ev(`(()=>{const roles=${JSON.stringify((a.roles || 'lead_gen,bear,inf,cav,gun').split(','))},life=${JSON.stringify(a.life ? a.life.split(',') : [])},P=W.P[F(G.player).cap],f=${JSON.stringify(a.as || '')}||G.player;
     let s=null;for(let d=20;d<160&&!s;d+=4)for(let k=0;k<12&&!s;k++){const x=P.x+Math.cos(k*.52)*d,y=P.y+Math.sin(k*.52)*d;if(slopeAt(x,y,7)<.05&&hAt(x,y)>1&&!occHit(x,y,13,255)&&!treeHit(x,y,9)&&roadD(x,y)>6&&!W.vill.some(v=>Math.hypot(v.x-x,v.y-y)<16))s=[x,y];}
     if(!s)s=[P.x+30,P.y+30];lifeUpdate=function(){};for(let i=LF.list.length-1;i>=0;i--)lifeDrop(i);for(const id in AR.g)AR.g[id].visible=false;
     const n=roles.length+life.length,out=[];LF.geo=LF.geo||lifeGeos();
