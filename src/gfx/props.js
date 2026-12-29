@@ -1,0 +1,168 @@
+'use strict';
+// ===================== WOODS, ROADS, RIVERS, FIELDS, VILLAGES =====================
+const PR = { mats: {}, vh: [], vkey: [], inst: {} };
+// what each kind of village keeps around it
+const YARD = { grain: [2, 1.1, 3.3], wine: [0, -.25, 5.4], fruit: [-.1, 1.4, 4.8], silk: [-1.5, -.4, 6.3], wool: [0, 0, 3.9], horses: [0, 0, 5.1], timber: [1.5, 0, 4.8], iron: [2, 2.5, 6.2], copper: [2, 2.5, 6.2], salt: [.4, 1.2, 4.6], oil: [2.4, 2.2, 4.8], fish: [1, 1, 4.8], rice: [3.2, 1.4, 5.6], cotton: [3.3, 1.45, 5.7], madder: [3.3, 1.45, 5.7], saffron: [3.3, 1.45, 5.7], _: [0, 1.5, 4.3] };
+function villProps(mb, v, r, put, Y) { // Y: the yard the layout found for it {x, y, a}
+  const res = v.res, yd = YARD[res] || YARD._, ca = Math.cos(Y.a), sa = Math.sin(Y.a), wp = (dx, dz) => { dx -= yd[0]; dz -= yd[1]; return [Y.x + (dx * ca + dz * sa) * OS, Y.y + (-dx * sa + dz * ca) * OS]; };
+  const at = (dx, dz, ang) => { const q = wp(dx, dz); mb.at(q[0], hAt(q[0], q[1]), q[1], (ang || 0) + Y.a, OS); }, a0 = 0, cx = 0, cz = 0; r();
+  if (res === 'grain') for (let i = 0; i < 5; i++) { at(cx + (i % 3) * 2, cz + ((i / 3) | 0) * 2.2); mb.cone(0, 0, 0, .95, 1.5, 6, [.84, .72, .32]); }
+  else if (res === 'wine') for (let i = 0; i < 6; i++) { at(cx, cz - 4 + i * 1.5, a0); mb.box(0, 0, 0, 7, .75, .5, [.28, .48, .2]); mb.box(-3.5, 0, 0, .14, 1, .14, K_.wood); mb.box(3.5, 0, 0, .14, 1, .14, K_.wood); }
+  else if (res === 'fruit' || res === 'silk') { for (let i = 0; i < 8; i++) { const q = wp((i % 4) * 2.6 - 4, ((i / 4) | 0) * 2.8); put('broad', q[0], q[1], .55 + r() * .15, 1); } if (res === 'silk') for (let i = 0; i < 3; i++) { at(cx - 6 + i * 2.2, cz - 3); mb.box(0, 0, 0, 1.8, .12, 1.2, [.94, .92, .84]); mb.box(0, .12, 0, 1.6, .5, 1, [.96, .95, .9]); } }
+  else if (res === 'wool') { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, a2 = (i + 1) / 12 * 6.283; at(Math.cos(a) * 3.4, Math.sin(a) * 3.4); mb.box(0, 0, 0, .16, .9, .16, K_.wood); if (i === 3) continue; at(0, 0); for (const hy of [.4, .72]) mb.bar([Math.cos(a) * 3.4, hy, Math.sin(a) * 3.4], [Math.cos(a2) * 3.4, hy, Math.sin(a2) * 3.4], .07, K_.woodL); } }
+  else if (res === 'horses') { for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; at(cx + Math.cos(a) * 4.6, cz + Math.sin(a) * 4.6); mb.box(0, 0, 0, .18, 1.1, .18, K_.wood); } for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, a2 = (i + 1) / 16 * 6.283; if (i === 4) continue; at(0, 0); mb.bar([Math.cos(a) * 4.6, .75, Math.sin(a) * 4.6], [Math.cos(a2) * 4.6, .75, Math.sin(a2) * 4.6], .09, K_.wood); } at(-1.5, 1); mb.box(0, 0, 0, 2.2, .5, .7, K_.woodL, K_.wood); }
+  else if (res === 'timber') { for (let i = 0; i < 7; i++) { at(cx, cz + (i % 4) * .6 - .9, a0); mb.bar([-2.4, .3 + ((i / 4) | 0) * .55, 0], [2.4, .3 + ((i / 4) | 0) * .55, 0], .55, [.5, .36, .22]); } for (let i = 0; i < 4; i++) { at(cx + 3 + r() * 3, cz + r() * 4 - 2); mb.cyl(0, 0, 0, .35, .4, 6, [.55, .42, .28]); } }
+  else if (res === 'iron' || res === 'copper') { at(cx, cz, a0); mb.cone(0, 0, 0, 3.6, 2.8, 7, [.42, .4, .37]); mb.box(0, 0, 3.1, 1.5, 1.5, .5, K_.dark); mb.box(-1, 0, 3.2, .2, 1.7, .2, K_.wood); mb.box(1, 0, 3.2, .2, 1.7, .2, K_.wood); mb.box(0, 1.6, 3.2, 2.3, .2, .2, K_.wood); const oc = res === 'iron' ? [.52, .3, .2] : [.28, .5, .42]; for (let i = 0; i < 4; i++) mb.cone(3 + i * 1.3, 0, 4 + (i % 2), .8, .9, 6, oc); mb.box(-3, .3, 5, 1.4, .7, .9, K_.woodL); }
+  else if (res === 'salt') { for (let i = 0; i < 4; i++) { at(cx + (i % 2) * 3.4, cz + ((i / 2) | 0) * 2.8); mb.box(0, 0, 0, 3, .08, 2.4, [.9, .92, .93]); } for (let i = 0; i < 5; i++) { at(cx - 3, cz - 3 + i * 1.6); mb.cone(0, 0, 0, .85, 1.1, 6, K_.white); } }
+  else if (res === 'oil') for (let i = 0; i < 4; i++) { at(cx + (i % 2) * 4, cz + ((i / 2) | 0) * 4); mb.bar([-1, 0, -1], [0, 3.6, 0], .2, K_.wood); mb.bar([1, 0, -1], [0, 3.6, 0], .2, K_.wood); mb.bar([0, 0, 1.2], [0, 3.6, 0], .2, K_.wood); mb.cyl(0, 0, 0, .8, .45, 8, K_.stoneD, .8, K_.dark); mb.box(1.8, 0, .5, 1.6, .06, 1.2, [.06, .05, .05]); }
+  else if (res === 'fish') { for (let i = 0; i < 3; i++) { at(cx + i * 2.4, cz, a0); mb.box(-.9, 0, 0, .14, 1.6, .14, K_.wood); mb.box(.9, 0, 0, .14, 1.6, .14, K_.wood); mb.box(0, 1.5, 0, 2, .12, .12, K_.wood); for (let k = 0; k < 4; k++) mb.box(-.6 + k * .4, .9, 0, .12, .6, .05, [.7, .72, .76]); } at(cx - 3, cz + 2.4, a0 + .8); mb.box(0, 0, 0, 1.1, .45, 3.2, K_.wood, K_.woodL); }
+  else if (res === 'rice') for (let i = 0; i < 6; i++) { at(cx + (i % 3) * 3.2, cz + ((i / 3) | 0) * 2.8); mb.box(0, 0, 0, 2.9, .07, 2.5, i % 2 ? [.36, .52, .36] : [.3, .46, .5]); }
+  else if (res === 'cotton' || res === 'madder' || res === 'saffron') { const fc = res === 'cotton' ? [.86, .86, .78] : res === 'madder' ? [.56, .26, .2] : [.56, .4, .66]; for (let i = 0; i < 6; i++) { at(cx + (i % 3) * 3.3, cz + ((i / 3) | 0) * 2.9); mb.box(0, 0, 0, 3, .09, 2.6, i % 2 ? fc : shade(fc, .85)); } }
+  else { at(cx, cz, a0); mb.box(0, 0, 0, 4, 1.4, 2, K_.mud2, K_.woodL); for (let i = 0; i < 5; i++) mb.box(-3 + i * 1.5, 0, 2.6, 1.2, .06, 1.8, [K_.cloth1, K_.cloth2, K_.cloth3, [.5, .2, .4], [.2, .45, .3]][i]); }
+  mb.at(0, 0, 0);
+}
+function buildProps(scene) {
+  const dens = QUAL[GFX.q].trees, GX = 6, GZ = 7, cells = {}, Wd = MAP.W, Hd = MAP.H, g = W.grid;
+  let sd = 20261; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const reach = W.P.map(townReach); OCC.tg = new Map();
+  const put = (type, x, z, s, own) => { if (x < 2 || z < 2 || x > Wd - 2 || z > Hd - 2) return; const y = hAt(x, z); if (y < .5) return; if (riverD(x, z) < .3 || roadD(x, z) < 1.2) return; const pv = g[(z | 0) * Wd + (x | 0)]; if (pv < W.P.length && (Math.hypot(x - W.P[pv].x, z - W.P[pv].y) < reach[pv] || onMarket(W.P[pv], x, z))) return; if (occHit(x, z, type === 'bush' ? .35 : .6, own ? OK_.bld | OK_.wall : OK_.bld | OK_.wall | OK_.yard)) return; treeAdd(x, z, type === 'bush' ? .34 * s : .2 * s); const k = type + '|' + Math.min(GX - 1, (x / Wd * GX) | 0) + '|' + Math.min(GZ - 1, (z / Hd * GZ) | 0); (cells[k] || (cells[k] = [])).push(x, y - .06, z, s * OS, rr() * 6.28, .82 + rr() * .36); };
+  const slopeAt = (x, z) => Math.abs(hAt(x + 2, z) - hAt(x - 2, z)) + Math.abs(hAt(x, z + 2) - hAt(x, z - 2));
+  // villages: static props (merged by map quarter) + instanced houses that can be burnt and rebuilt
+  const vb = {}, cnt = {}, late = [], hbox = {};
+  W.vill.forEach((v, vi) => {
+    const k = ((v.x / Wd * 4) | 0) + '|' + ((v.y / Hd * 4) | 0), mb = vb[k] || (vb[k] = new MB()), P = W.P[v.p], st = styleOf(P), r = srand(vi * 13 + 5), t = P.ter, tag = 'v' + vi, hs = PR.vh[vi] = [];
+    const build = { slope: .75, river: .35, road: 1.7, mask: OK_.bld | OK_.yard | OK_.wall }; let ext = 2;
+    if (st !== 'yurt') { const q = siteNear(v.x, v.y, 1.65, 4, build); if (q) { occAdd(q[0], q[1], 1.65, OK_.bld, tag); mb.at(q[0], hAt(q[0], q[1]), q[1], r() * 6.28, OS * .9); mb.box(0, -.9, 0, 4.5, .9, 4.5, K_.mud3); if (P.rel === 'ch' || P.rel === 'ar') church(mb, 0, 0, 0, 1, P.rel, st); else if (P.rel !== 'bu') mosque(mb, 0, 0, 0, 1, st); mb.at(0, 0, 0); } }
+    for (let h = 0, n = 0; n < 9 && h < 160; h++) { const a = h * 2.4 + vi, d = 1.3 + Math.sqrt(h) * .92, x = v.x + Math.cos(a) * d, z = v.y + Math.sin(a) * d, sc = OS * (1.2 + r() * .3), rad = 1.02 * sc; if (!siteOK(x, z, rad + .14, build)) continue; occAdd(x, z, rad, OK_.bld, tag); const key = st + (n % 2) + '@' + ((x / Wd * 4) | 0) + ((z / Hd * 4) | 0); cnt[key] = (cnt[key] || 0) + 1; { const b = hbox[key] || (hbox[key] = [1e9, 1e9, -1e9, -1e9, 0]); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); b[4] = Math.max(b[4], hAt(x, z)); } hs.push([key, cnt[key] - 1, x, hAt(x, z) - .03, z, -a + 1.571 + (r() - .5) * .5, sc]); ext = Math.max(ext, d + rad); n++; }
+    // the yard of its trade, on the first fair ground beyond the houses
+    const yd = YARD[v.res] || YARD._, yr = yd[2] * OS, a0 = r() * 6.28; let Y = null;
+    for (let k = 0; k < 260 && !Y; k++) { const a = a0 + (k % 10) * .6283 + (k / 10 | 0) * .3, d = ext + yr + .5 + ((k / 10) | 0) * 1.1, x = v.x + Math.cos(a) * d, y = v.y + Math.sin(a) * d; if (siteOK(x, y, yr, { slope: (/salt|rice|cotton|madder|saffron/.test(v.res) ? .3 : .45) + (k >= 160 ? 1 : k >= 80 ? .35 : 0), river: k >= 160 ? .2 : .5, road: 1.5, dry: k >= 160 ? .75 : 1, mask: OK_.bld | OK_.yard | OK_.wall }) && g[(y | 0) * Wd + (x | 0)] < W.P.length && Math.hypot(x - P.x, y - P.y) > reach[v.p] + yr) Y = { x, y, a: -a }; }
+    if (Y) { occAdd(Y.x, Y.y, yr, OK_.yard, tag); v.yard = [Y.x, Y.y, yr]; villProps(mb, v, r, put, Y); } else v.yard = null;
+    v.ext = ext; if (t !== 's' && t !== 'd') late.push(() => { for (let i = 0; i < 3; i++) { const a = r() * 6.28; put(r() < .6 ? 'poplar' : 'broad', v.x + Math.cos(a) * (ext + .6 + r() * 1.5), v.y + Math.sin(a) * (ext + .6 + r() * 1.5), .7 + r() * .3); } });
+  });
+  for (const P of W.P) {
+    const t = P.ter, wet = P.lon > 48.2 && P.lat < 39.2 && t === 'f' || P.lon < 43.2 && P.lat > 41.3 || (P.lat < 37.6 && P.lon > 48.5 && t === 'f');
+    const cnt = Math.round((t === 'f' ? Math.min(3200, P.cells / 5.5) : t === 'm' ? Math.min(800, P.cells / 30) : t === 'h' ? Math.min(480, P.cells / 48) : t === 'p' ? Math.min(220, P.cells / 120) : Math.min(50, P.cells / 500)) * dens), rad = Math.sqrt(P.cells) / 1.25;
+    for (let k = 0; k < cnt; k++) for (let tr = 0; tr < 4; tr++) {
+      const x = P.x + (rr() * 2 - 1) * rad, z = P.y + (rr() * 2 - 1) * rad; if (x < 4 || z < 4 || x >= Wd - 4 || z >= Hd - 4 || g[(z | 0) * Wd + (x | 0)] !== P.id) continue;
+      if (MV.road[cellAt(x, z)] && rr() < .7) continue; const h = hAt(x, z); if (h > 38 || slopeAt(x, z) > 7) continue;
+      if (t !== 'f' && fbm(x / 26, z / 26, 2) < .5) continue; // woods grow in clumps
+      const q = rr(); let type;
+      if (t === 'f') type = wet ? (q < .85 ? 'broad' : 'conifer') : (q < .5 ? 'conifer' : 'broad'); else if (t === 'm') type = h > 24 || q < .75 ? 'conifer' : 'broad'; else if (t === 'h') type = q < .4 ? 'conifer' : q < .85 ? 'broad' : 'bush'; else if (t === 'p') type = q < .55 ? 'broad' : q < .85 ? 'poplar' : 'bush'; else type = 'bush';
+      put(type, x, z, (type === 'bush' ? .8 : 1) * (.8 + rr() * .7)); break;
+    }
+    const np = t === 'm' ? 3 : t === 's' || t === 'd' ? 4 : 10; for (let k = 0; k < np; k++) { const a = rr() * 6.28, d = reach[P.id] + .6 + rr() * 5; put(t === 's' ? 'bush' : rr() < .7 ? 'poplar' : 'broad', P.x + Math.cos(a) * d, P.y + Math.sin(a) * d, .9 + rr() * .5); }
+  }
+  for (const f of late) f();
+  PR.yardMB = Object.values(vb);
+  const hgeo = {}; for (const key in cnt) { const gk = key.split('@')[0]; if (!hgeo[gk]) { const mb = new MB(), r = srand(gk.charCodeAt(0) + gk.charCodeAt(gk.length - 1)); mb.box(0, -.9, 0, 1.94, .9, 1.64, K_.mud3); house(mb, gk.slice(0, -1), 0, 0, 0, 1.9, 1.6, 1.5, r); const g = mb.geo(); hgeo[gk] = [g, geoFar(g, .16)]; } const im = new THREE.InstancedMesh(hgeo[gk][0], GFX.pmat, cnt[key]), hb = hbox[key]; im.castShadow = true; im.receiveShadow = true; im.boundingSphere = new THREE.Sphere(new THREE.Vector3((hb[0] + hb[2]) / 2, hb[4] / 2, (hb[1] + hb[3]) / 2), Math.hypot(hb[2] - hb[0], hb[3] - hb[1], hb[4]) / 2 + 4); im.matrixAutoUpdate = false; im.userData.g = hgeo[gk]; scene.add(im); PR.inst[key] = im; }
+  buildTrees(scene, cells); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+  buildRibbons(scene, rr); buildClutter(scene);
+}
+// roads, rivers and ploughed fields as real surfaces lying on the ground
+function buildRibbons(scene, rr) {
+  const mat = PR.ribMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const strip = (mb, pts, w, lift, c1, c2) => {
+    let pl = null, pr = null;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      const lx = p[0] - dz * w, lz = p[1] + dx * w, rx = p[0] + dz * w, rz = p[1] - dx * w, L = [lx, gAt(lx, lz) + lift, lz], R = [rx, gAt(rx, rz) + lift, rz];
+      if (pl) mb.quad(pl, pr, R, L, i % 2 ? c1 : c2); pl = L; pr = R;
+    }
+  };
+  const resamp = (pts, step) => { const out = [pts[0]]; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)); for (let k = 1; k <= n; k++) out.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return out; };
+  const smooth = pts => { let p = pts; for (let it = 0; it < 2; it++) { const q = [p[0]]; for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q.push(p[p.length - 1]); p = q; } return p; };
+  const quads = [new MB(), new MB(), new MB(), new MB()], qi = (x, z) => (x > MAP.W / 2 ? 1 : 0) + (z > MAP.H / 2 ? 2 : 0);
+  const C1 = [.74, .64, .46], C2 = [.7, .6, .43];
+  for (let ri = 0; ri < W.roads.length; ri++) { const pts = resamp(roadLine(ri), 1.6); const mbq = quads[qi(pts[0][0], pts[0][1])]; strip(mbq, pts, .62, .12, [.56, .47, .32], [.56, .47, .32]); strip(mbq, pts, .4, .17, [.78, .68, .5], [.78, .68, .5]); }
+  // a stone bridge wherever a road crosses a river: the deck a little above the water, a parapet on each side
+  OCC.bridges = []; { const bm = new MB(), stone = [.62, .58, .5], dk = [.5, .46, .4];
+    for (let ri = 0; ri < W.roads.length; ri++) { const pts = resamp(roadLine(ri), .5); let st = -1; for (let i = 0; i <= pts.length; i++) { const wet = i < pts.length && riverD(pts[i][0], pts[i][1]) < 1.9; if (wet && st < 0) st = i; else if (!wet && st >= 0) { const a = pts[Math.max(0, st - 2)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); st = -1; if (L < 1.5 || L > 16) continue; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, y0 = (gAt(a[0], a[1]) + gAt(b[0], b[1])) / 2 + .03, ang = -Math.atan2(b[1] - a[1], b[0] - a[0]), W2 = 1.1; if (OCC.bridges.some(q => Math.hypot(q[0] - mx, q[1] - mz) < 2.5)) continue;
+      bm.at(mx, y0, mz, ang, 1); const N = 8, np2 = v => Math.max(v, -.9); for (let k = 0; k < N; k++) { const u0 = k / N - .5, u1 = (k + 1) / N - .5, h0 = .34 * Math.cos(u0 * 3.1416), h1 = .34 * Math.cos(u1 * 3.1416); bm.quad([u0 * L, h0, -W2], [u0 * L, h0, W2], [u1 * L, h1, W2], [u1 * L, h1, -W2], k % 2 ? stone : shade(stone, .95)); for (const sd of [-1, 1]) { { const ar = -.25 - .95 * Math.sin((u0 + .5) * 3.1416), ar1 = -.25 - .95 * Math.sin((u1 + .5) * 3.1416); bm.quad([u0 * L, h0 + .3, sd * W2], [u1 * L, h1 + .3, sd * W2], [u1 * L, np2(ar1), sd * W2], [u0 * L, np2(ar), sd * W2], dk); } bm.quad([u0 * L, h0 + .3, sd * (W2 - .14)], [u1 * L, h1 + .3, sd * (W2 - .14)], [u1 * L, h1, sd * (W2 - .14)], [u0 * L, h0, sd * (W2 - .14)], stone); bm.quad([u0 * L, h0 + .3, sd * W2], [u0 * L, h0 + .3, sd * (W2 - .14)], [u1 * L, h1 + .3, sd * (W2 - .14)], [u1 * L, h1 + .3, sd * W2], shade(stone, 1.06)); } }
+      for (const sd of [-1, 1]) for (const e of [-.5, .5]) bm.box(e * L, -1.6, sd * (W2 - .07), .34, 2.35, .34, dk); const np = L > 7 ? 2 : 1; for (let q = 1; q <= np; q++) bm.box((q / (np + 1) - .5) * L, -2.4, 0, .7, 2.5, W2 * 2 - .1, dk); bm.at(0, 0, 0); OCC.bridges.push([mx, mz, L / 2 + .3, y0, ang, L]); } } }
+    PR.yards = cutMeshes(scene, PR.yardMB, GFX.pmat, 200, 1); cutMeshes(scene, [bm], GFX.pmat, 400, 1); PR.yardMB = null; }
+  buildRivers(scene);
+  cutMeshes(scene, quads, mat, 400, 0);
+  const fm = PR.fieldMat = fieldMaterial(), fb = [new MB(), new MB(), new MB(), new MB()]; for (const m of fb) m.x = [];
+  const FCOL = [[.72, .66, .34], [.46, .58, .26], [.6, .5, .3], [.56, .64, .32], [.76, .7, .44], [.4, .52, .24], [.52, .42, .26]];
+  const field = (cx, cz, r0, r1, n) => {
+    for (let k = 0; k < n; k++) {
+      const an = rr() * 6.283, d = r0 + rr() * (r1 - r0), x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d; if (x < 3 || z < 3 || x > MAP.W - 3 || z > MAP.H - 3) continue; const h0 = hAt(x, z); if (h0 < .7 || h0 > 26) continue;
+      const w = 1.1 + rr() * 1.6, l = .8 + rr() * 1.2, a = rr() * 3.14, ca = Math.cos(a), sa = Math.sin(a), c = FCOL[(rr() * FCOL.length) | 0], cor = [[-w, -l], [w, -l], [w, l], [-w, l]].map(q => { const px = x + q[0] * ca - q[1] * sa, pz = z + q[0] * sa + q[1] * ca; return [px, hAt(px, pz) + .1, pz]; });
+      if (Math.max(...cor.map(q => q[1])) - Math.min(...cor.map(q => q[1])) > .9) continue; const fr = Math.hypot(w, l); if (cor.some(q => q[1] < .8 || riverD(q[0], q[2]) < .3 || roadD(q[0], q[2]) < .25) || riverD(x, z) < fr * .6 || roadD(x, z) < fr * .5 || occHit(x, z, fr * .8, OK_.bld | OK_.yard | OK_.wall | OK_.field)) continue; const pv = W.grid[(z | 0) * MAP.W + (x | 0)]; if (pv < W.P.length && (Math.hypot(x - W.P[pv].x, z - W.P[pv].y) < townReach(W.P[pv]) + fr || onMarket(W.P[pv], x, z))) continue; occAdd(x, z, fr * .8, OK_.field, 'f');
+      const mb = fb[qi(x, z)], crop = (rr() * 4) | 0, tone = .82 + rr() * .36, G3 = 3, gp = [];
+      for (let j = 0; j <= G3; j++) for (let i = 0; i <= G3; i++) { const u = (i / G3 * 2 - 1) * w, v = (j / G3 * 2 - 1) * l, px = x + u * ca - v * sa, pz = z + u * sa + v * ca; gp.push([px, hAt(px, pz) + .07, pz, u, v]); }
+      for (let j = 0; j < G3; j++) for (let i = 0; i < G3; i++) for (const q of [gp[j * (G3 + 1) + i], gp[(j + 1) * (G3 + 1) + i], gp[j * (G3 + 1) + i + 1], gp[j * (G3 + 1) + i + 1], gp[(j + 1) * (G3 + 1) + i], gp[(j + 1) * (G3 + 1) + i + 1]]) { mb.p.push(q[0], q[1], q[2]); mb.n.push(0, 1, 0); mb.c.push(tone, w, l); mb.x.push(q[3], q[4], crop); }
+    }
+  };
+  const fert = { p: 1, f: .8, h: .6, s: .3, d: .25, m: .2 };
+  for (const P of W.P) field(P.x, P.y, townReach(P) + 1, townReach(P) + 8 + P.pop0 * .3, Math.round((16 + P.pop0 * 2.5) * fert[P.ter]));
+  for (const v of W.vill) field(v.x, v.y, (v.ext || 3) + .8, (v.ext || 3) + 6, Math.round(12 * fert[W.P[v.p].ter]));
+  PR.fields = cutMeshes(scene, fb, fm, 400, 0);
+}
+// burnt villages blacken, improved ones grow
+function refreshVillages() {
+  if (!G || !G.vill) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), touched = {};
+  for (let vi = 0; vi < W.vill.length; vi++) {
+    const st = G.vill[vi], key = st.l + '|' + (st.d ? 1 : 0); if (PR.vkey[vi] === key) continue; PR.vkey[vi] = key; const show = 3 + st.l * 2;
+    PR.vh[vi].forEach((h, i) => { const im = PR.inst[h[0]], sc = i < show ? h[6] : 0; Pv.set(h[2], h[3], h[4]); Q.setFromAxisAngle(up, h[5]); S.set(sc, st.d ? sc * .55 : sc, sc); M.compose(Pv, Q, S); im.setMatrixAt(h[1], M); if (st.d) col.setRGB(.16, .13, .12); else col.setRGB(1, 1, 1); im.setColorAt(h[1], col); touched[h[0]] = 1; });
+  }
+  for (const k in touched) { PR.inst[k].instanceMatrix.needsUpdate = true; if (PR.inst[k].instanceColor) PR.inst[k].instanceColor.needsUpdate = true; }
+}
+function propsSeason(s) {
+  treesSeason(s);
+  if (PR.fieldU) PR.fieldU.uSeas.value = s;
+}
+
+// the rivers: a surface of moving water lying level in each valley; the land itself makes the shore where it rises out of it
+function buildRivers(scene) {
+  const pos = [], uv = [], idx = []; let nv = 0;
+  (OCC.beds || []).forEach((bed, ri) => { if (bed.length < 3) return; const wh = riverW(ri) + 1.5; let len = 0, first = true;
+    for (let i = 0; i < bed.length; i++) { const p = bed[i], a = bed[Math.max(0, i - 1)], b = bed[Math.min(bed.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) len += Math.hypot(p[0] - bed[i - 1][0], p[1] - bed[i - 1][1]);
+      if (p[2] < -.3) { first = true; continue; } const y = Math.max(.02, p[2] + .3); pos.push(p[0] - dz * wh, y, p[1] + dx * wh, p[0] + dz * wh, y, p[1] - dx * wh); uv.push(-1, len, 1, len); if (!first) idx.push(nv - 2, nv, nv - 1, nv - 1, nv, nv + 1); first = false; nv += 2; } });
+  if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+    fragmentShader: `uniform float uTime; uniform vec3 uSunDir, uTint; varying vec2 vUv; varying vec3 vWp;
+#include <common>
+#include <fog_pars_fragment>
+float rh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float rn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(rh(i), rh(i + vec2(1.0, 0.0)), f.x), mix(rh(i + vec2(0.0, 1.0)), rh(i + vec2(1.0, 1.0)), f.x), f.y); }
+float wav(vec2 p) { return rn(p) * 0.6 + rn(p * 2.3 + 7.1) * 0.3 + rn(p * 5.1 + 3.3) * 0.1; }
+void main() {
+  float e = abs(vUv.x), t = uTime * 0.55; vec2 p = vec2(vUv.x * 1.6, vUv.y * 0.55 - t * (1.0 - e * e * 0.55)); // the stream runs fastest in mid-channel
+  float h0 = wav(p * 2.2), hx = wav(p * 2.2 + vec2(0.18, 0.0)), hy = wav(p * 2.2 + vec2(0.0, 0.18));
+  vec3 n = normalize(vec3((h0 - hx) * 1.6, 1.0, (h0 - hy) * 1.6)), v = normalize(cameraPosition - vWp);
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0), spec = pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 60.0);
+  vec3 col = mix(vec3(0.035, 0.16, 0.2), vec3(0.11, 0.3, 0.3), smoothstep(0.25, 0.95, e)) * uTint; // deep mid-stream, shallows over the gravel
+  col = mix(col, vec3(0.55, 0.68, 0.78) * uTint, fres * 0.55) + vec3(1.0, 0.95, 0.8) * spec * 0.9;
+  col += smoothstep(0.66, 0.9, wav(vec2(vUv.x * 3.0, vUv.y * 1.4 - t * 1.6))) * 0.1 * (0.4 + e); // ripples catching the light
+  gl_FragColor = vec4(col, 0.9 - 0.3 * smoothstep(0.55, 1.0, e));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}` }));
+  m.renderOrder = 2; m.matrixAutoUpdate = false; scene.add(m);
+}
+// tilled land: rows of a crop on soil, a ridge round the edge, and the year going round — shoots, ripe grain, stubble and plough, snow
+function fieldMaterial() {
+  const U = PR.fieldU = { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color;');
+    sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+  { float crop = floor(vFx.z + .5), tone = vFc.r, edge = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y));
+    float rw = vFx.y * (crop < 1.5 ? 17. : 11.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
+    vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz), c;
+    vec3 grain = uSeas < .5 ? vec3(.2, .42, .1) : uSeas < 1.5 ? vec3(.72, .52, .14) : vec3(.56, .46, .24);
+    vec3 green = uSeas < 1.5 ? vec3(.13, .36, .09) : vec3(.3, .32, .1);
+    float cover = crop < .5 ? (uSeas < .5 ? .5 : uSeas < 1.5 ? .97 : .55) : crop < 1.5 ? (uSeas < 1.5 ? .8 : .5) : crop < 2.5 ? .06 : .9;
+    vec3 plant = crop < .5 ? grain : crop < 1.5 ? green : crop < 2.5 ? green : (uSeas < 1.5 ? vec3(.3, .4, .12) : vec3(.5, .42, .2));
+    c = mix(soil * (.75 + .35 * row), plant * (.82 + .3 * nz) * (.86 + .2 * row), clamp(cover * (crop > 2.5 ? 1. : (.45 + .75 * row)), 0., 1.));
+    c = mix(c, soil * .62, smoothstep(.2, .07, edge));
+    if (uSeas > 2.5) c = mix(vec3(.6, .63, .69) * (.9 + .16 * nz), soil * .8, (1. - row) * .22 * fade + .04);
+    diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .09, edge) * .96; }`);
+  };
+  return m;
+}

@@ -1,0 +1,62 @@
+'use strict';
+// ===================== WHAT STANDS WHERE =====================
+// One registry of everything that takes up ground: buildings, walls, yards, stalls, rivers, roads.
+// Whoever places a thing asks here first; the audit (audit.js) asks here afterwards.
+const OK_ = { bld: 1, wall: 2, yard: 4, still: 8, tree: 16, field: 32, town: 64 };
+const OCC = { cs: 4, map: new Map(), wet: null, road: null, n: 0 };
+// the river's drawn course: the same curve for the bed, the water and the registry
+function riverLine(R) {
+  const raw = []; R.forEach((p, i) => { const x = LX(p[0]), y = LY(p[1]); if (!i) raw.push([x, y]); else { const q = R[i - 1], ax = raw[raw.length - 1][0], ay = raw[raw.length - 1][1], cx = LX(q[0]), cy = LY(q[1]), ex = i === R.length - 1 ? x : (cx + x) / 2, ey = i === R.length - 1 ? y : (cy + y) / 2; for (let t = 1; t <= 8; t++) { const u = t / 8; raw.push([(1 - u) * (1 - u) * ax + 2 * u * (1 - u) * cx + u * u * ex, (1 - u) * (1 - u) * ay + 2 * u * (1 - u) * cy + u * u * ey]); } } });
+  return raw;
+}
+const riverW = ri => ri < 2 || ri === 3 ? 1.15 : .75; // half-width of the water
+// distance fields (in tenths of a unit, capped) to the nearest river bank and the nearest road edge
+function occRaster() {
+  const w = MAP.W, h = MAP.H, wet = OCC.wet = new Uint8Array(w * h).fill(255), road = OCC.road = new Uint8Array(w * h).fill(255);
+  const stamp = (A, pts, half, rad, K) => { K = K || 20; for (let s = 0; s + 1 < pts.length; s++) { const a = pts[s], b = pts[s + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / .5)); for (let t = 0; t <= n; t++) { const x = a[0] + (b[0] - a[0]) * t / n, y = a[1] + (b[1] - a[1]) * t / n, i0 = Math.floor(x), j0 = Math.floor(y); for (let j = j0 - rad; j <= j0 + rad; j++) for (let i = i0 - rad; i <= i0 + rad; i++) { if (i < 0 || j < 0 || i >= w || j >= h) continue; const d = Math.max(0, Math.hypot(i + .5 - x, j + .5 - y) - half), v = Math.min(254, Math.round(d * K)), k = j * w + i; if (v < A[k]) A[k] = v; } } } };
+  RIVERS.forEach((R, ri) => stamp(wet, riverLine(R), riverW(ri) + .35, 25, 10));
+  OCC.stamp = stamp;
+}
+// roads are stamped once the towns have taken their final places
+function occRoads() { OCC.rl = []; for (let i = 0; i < W.roads.length; i++) OCC.stamp(OCC.road, roadLine(i), .62, 4); }
+// a road as everything sees it: the same rounded line for the ribbon, the travellers, the grading and the registry; it runs on to a town that has stepped aside from its river
+function roadLine(i) { const c = OCC.rl || (OCC.rl = []); if (c[i]) return c[i]; let p = W.roads[i].map(q => [cellX(q), cellY(q)]); const ext = e => { for (const P of W.P) if (P.x0 != null && Math.hypot(P.x0 - e[0], P.y0 - e[1]) < 4.5) return [P.x, P.y]; return null; }, a = ext(p[0]), b = ext(p[p.length - 1]);
+  // the road turns off to the town's new place from where it passes nearest to it (it does not run on to the old site and double back)
+  const turn = (q, T) => { let bi = 0, bd = 1e9, run = 0; for (let k = 0; k < q.length && run < 45; k++) { if (k) run += Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]); const d = Math.hypot(q[k][0] - T[0], q[k][1] - T[1]); if (d < bd) { bd = d; bi = k; } } return [T].concat(q.slice(Math.min(bi + 1, q.length - 1))); };
+  if (a) p = turn(p, a); if (b) p = turn(p.slice().reverse(), b).reverse();
+  for (let it = 0; it < 3; it++) { const q = [p[0]]; for (let k = 0; k + 1 < p.length; k++) { const u = p[k], v = p[k + 1]; q.push([u[0] * .75 + v[0] * .25, u[1] * .75 + v[1] * .25], [u[0] * .25 + v[0] * .75, u[1] * .25 + v[1] * .75]); } q.push(p[p.length - 1]); p = q; }
+  // no corner tighter than a loaded camel can turn: the line is stepped out evenly and its bends are eased
+  { const r = [p[0]]; let acc = 0; for (let k = 1; k < p.length; k++) { const u = p[k - 1], v = p[k], L = Math.hypot(v[0] - u[0], v[1] - u[1]); let t = 1 - acc; while (t <= L) { r.push([u[0] + (v[0] - u[0]) * t / L, u[1] + (v[1] - u[1]) * t / L]); t += 1; } acc = (acc + L) % 1; } r.push(p[p.length - 1]); for (let it = 0; it < 16; it++) { const q = r.map(v => v.slice()); for (let k = 1; k + 1 < r.length; k++) { q[k][0] = (r[k - 1][0] + r[k][0] * 2 + r[k + 1][0]) / 4; q[k][1] = (r[k - 1][1] + r[k][1] * 2 + r[k + 1][1]) / 4; } for (let k = 1; k + 1 < r.length; k++) r[k] = q[k]; } p = r; }
+  return c[i] = p; }
+// distance from a point to the river bank / road edge (0 = on it; ~12 = far away)
+const fieldAt = (A, x, y, K) => { if (!A) return 12; const w = MAP.W, h = MAP.H, fx = clamp(x - .5, 0, w - 1.001), fy = clamp(y - .5, 0, h - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * w + i; return (A[k] * (1 - u) * (1 - v) + A[k + 1] * u * (1 - v) + A[k + w] * (1 - u) * v + A[k + w + 1] * u * v) / (K || 20); };
+const riverD = (x, y) => fieldAt(OCC.wet, x, y, 10), roadD = (x, y) => fieldAt(OCC.road, x, y);
+function occAdd(x, y, r, k, tag) { const o = { x, y, r, k, tag }, c = OCC.cs; for (let j = Math.floor((y - r) / c); j <= Math.floor((y + r) / c); j++) for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) { const key = j * 4096 + i; let a = OCC.map.get(key); if (!a) OCC.map.set(key, a = []); a.push(o); } OCC.n++; return o; }
+function occDrop(tag) { for (const [key, a] of OCC.map) { let n = 0; for (let i = 0; i < a.length; i++) if (a[i].tag !== tag) a[n++] = a[i]; if (n !== a.length) { a.length = n; if (!n) OCC.map.delete(key); } } }
+function occRemove(o) { const c = OCC.cs; for (let j = Math.floor((o.y - o.r) / c); j <= Math.floor((o.y + o.r) / c); j++) for (let i = Math.floor((o.x - o.r) / c); i <= Math.floor((o.x + o.r) / c); i++) { const a = OCC.map.get(j * 4096 + i); if (a) { const k = a.indexOf(o); if (k >= 0) a.splice(k, 1); } } }
+// the first registered thing of the given kinds that a circle touches (pad shrinks or widens the test)
+function occHit(x, y, r, mask, skip) { const c = OCC.cs; for (let j = Math.floor((y - r) / c); j <= Math.floor((y + r) / c); j++) for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) { const a = OCC.map.get(j * 4096 + i); if (!a) continue; for (const o of a) if ((o.k & mask) && o !== skip && o.tag !== skip && (o.x - x) * (o.x - x) + (o.y - y) * (o.y - y) < (o.r + r) * (o.r + r)) return o; } return null; }
+// steepest rise across a circle
+function slopeAt(x, y, r) { const h0 = hAt(x, y); let m = 0; for (let k = 0; k < 6; k++) { const a = k * 1.0472, d = Math.abs(hAt(x + Math.cos(a) * r, y + Math.sin(a) * r) - h0); if (d > m) m = d; } return m / Math.max(.3, r); }
+// may a thing of radius r stand here? o: {mask, water (min height), slope, river, road, skip}
+function siteOK(x, y, r, o) {
+  o = o || {}; if (x < 4 || y < 4 || x > MAP.W - 4 || y > MAP.H - 4) return false;
+  const dry = o.dry != null ? o.dry : .7; if (hAt(x, y) < dry) return false; for (let k = 0; k < 4; k++) { const a = k * 1.5708 + .6; if (hAt(x + Math.cos(a) * r, y + Math.sin(a) * r) < dry) return false; }
+  if (o.slope != null && slopeAt(x, y, r) > o.slope) return false;
+  if (o.river !== false && riverD(x, y) < r + (o.river || .15)) return false;
+  if (o.road && roadD(x, y) < r + (o.road === true ? .1 : o.road)) return false;
+  return !occHit(x, y, r, o.mask != null ? o.mask : 0xff, o.skip);
+}
+// search outward on a spiral for the nearest spot that will do
+function siteNear(x, y, r, maxD, o, test) { if (siteOK(x, y, r, o) && (!test || test(x, y))) return [x, y]; for (let d = .8; d <= maxD; d += .8) { const n = Math.max(6, Math.round(d * 5)), a0 = nhash(Math.round(x * 3), Math.round(y * 3) + Math.round(d * 10)) * 6.283; for (let k = 0; k < n; k++) { const a = a0 + k / n * 6.283, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (siteOK(X, Y, r, o) && (!test || test(X, Y))) return [X, Y]; } } return null; }
+// the largest ground a town can ever cover (walls of the greatest size, with its monuments)
+// (a town may grow one size beyond what it was in 1748; the ground is kept for that and no more)
+function townRoom(P) { const ns = ((typeof SIGHTS !== 'undefined' && SIGHTS[P.key]) || []).length, t0 = P.pop0 >= 14 ? 4 : P.pop0 >= 9 ? 3 : P.pop0 >= 5 ? 2 : 1, t1 = Math.min(4, t0 + 1); return [0, 7, 9.5, 12, 14.5][t1] + (t1 >= 3 ? 1.5 : .8) + ns * 2.2; } // the widest its walls may ever stand (model units)
+function townReach(P) { return (townRoom(P) + 1.6 + 2.8) * OS; }
+// the market ground before a town's south gate: kept clear of trees, fields, yards and camps
+const onMarket = (P, x, y) => Math.abs(x - P.x) < 9 && y > P.y && y < P.y + townReach(P) + 10;
+// the height of a bridge deck under a point, or 0 when there is no bridge there
+function bridgeAt(x, y) { const B = OCC.bridges; if (!B) return 0; for (const b of B) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy > b[2] * b[2]) continue; const ca = Math.cos(b[4]), sa = Math.sin(b[4]), u = (dx * ca - dy * sa) / b[5]; return b[3] + .34 * Math.cos(clamp(u, -.5, .5) * 3.1416); } return 0; }
+// trees: where each trunk stands (a coarse grid of exact positions)
+function treeAdd(x, y, r) { const t = OCC.tg || (OCC.tg = new Map()), k = (y >> 2) * 1024 + (x >> 2); let a = t.get(k); if (!a) t.set(k, a = []); a.push(x, y, r); }
+function treeHit(x, y, r) { const t = OCC.tg; if (!t) return false; for (let j = ((y - r - .6) >> 2); j <= ((y + r + .6) >> 2); j++) for (let i = ((x - r - .6) >> 2); i <= ((x + r + .6) >> 2); i++) { const a = t.get(j * 1024 + i); if (!a) continue; for (let q = 0; q < a.length; q += 3) { const rr = r + a[q + 2]; if ((a[q] - x) * (a[q] - x) + (a[q + 1] - y) * (a[q + 1] - y) < rr * rr) return true; } } return false; }

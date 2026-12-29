@@ -1,0 +1,69 @@
+'use strict';
+// ===================== SCENE, CAMERA, PICKING =====================
+const GFX = { on: false, q: 1, anim: true };
+const QUAL = [{ n: 'Light', dpr: 1, shadow: 0, trees: .45 }, { n: 'Balanced', dpr: 1.5, shadow: 2048, trees: .75 }, { n: 'Rich', dpr: 2, shadow: 4096, trees: 1 }];
+const SUN_DIR = new THREE.Vector3(-.62, .5, .44).normalize();
+function gfxInit(canvas) {
+  try { const q = +localStorage.getItem('kh_q'); if (q >= 0 && q <= 2 && localStorage.getItem('kh_q') != null) GFX.q = q; GFX.anim = localStorage.getItem('kh_anim') !== '0'; } catch (e) { }
+  const Q = QUAL[GFX.q];
+  const r = GFX.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.22; r.shadowMap.enabled = Q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+  const scene = GFX.scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c4dc); scene.fog = new THREE.Fog(0xa9c4dc, 600, 3000);
+  GFX.cam = new THREE.PerspectiveCamera(36, 1.6, 1.5, 9000);
+  GFX.hemi = new THREE.HemisphereLight(0xdfeeff, 0x8a7458, 1.5); scene.add(GFX.hemi);
+  const sun = GFX.sun = new THREE.DirectionalLight(0xfff0d8, 3.1); scene.add(sun); scene.add(sun.target);
+  if (Q.shadow) { sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -.0006; sun.shadow.normalBias = .6; }
+  GFX.pmat = townMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  postInit(); GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
+  buildTerrain(scene); buildProps(scene); initCities(scene); initArmies(scene);
+  GFX.on = true; gfxSeason(0); gfxAnim();
+}
+function gfxAnim() { clearInterval(GFX.timer); if (GFX.anim) GFX.timer = setInterval(() => { if (typeof started !== 'undefined' && started && !document.hidden) reqDraw(); }, 34); }
+function gfxSeason(s) { // 0 spring 1 summer 2 autumn 3 winter
+  if (!GFX.on) return; const u = TR.uni; u.uSnow.value = s === 3 ? 1 : 0; u.uDry.value = s === 2 ? .55 : s === 1 ? .2 : 0;
+  const sky = [0xa9c4dc, 0xb4cde0, 0xc9c4b4, 0xc6d0da][s]; GFX.scene.background.setHex(sky); GFX.scene.fog.color.setHex(sky);
+  GFX.sun.intensity = [5.3, 5.6, 5.1, 3.9][s]; GFX.sun.color.setHex([0xffe8c4, 0xffecc8, 0xffd9a4, 0xf4f0f4][s]); GFX.hemi.intensity = [1.15, 1.1, 1.1, 1.6][s]; GFX.hemi.color.setHex([0xcfe2ff, 0xd4e4ff, 0xd8dcec, 0xdfe8ff][s]);
+  if (POST.on) { const u = POST.mOut.uniforms; u.uHaze.value.set(...[[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s]); u.uTone.value.set(...[[1.05, 1, .93], [1.07, 1, .9], [1.09, .99, .88], [1, 1, 1.02]][s]); POST.cloud = [.5, .3, .55, .6][s]; }
+  TR.waterU.uTint.value.set(...(s === 3 ? [.8, .88, .95] : s === 2 ? [.95, .95, .92] : [1, 1, 1])); if (PR.riverU) PR.riverU.uTint.value.copy(TR.waterU.uTint.value); if (typeof propsSeason === 'function') propsSeason(s);
+}
+// ground height averaged over a wide ring: the camera rides this, so it glides over ridges instead of jumping
+function hSmooth(x, y, r) { let t = Math.max(gAt(x, y), 0) * 2; for (let i = 0; i < 8; i++) { const a = i * .7854; t += gAt(clamp(x + Math.cos(a) * r, 0, MAP.W - 1), clamp(y + Math.sin(a) * r, 0, MAP.H - 1)) + gAt(clamp(x + Math.cos(a + .39) * r * .5, 0, MAP.W - 1), clamp(y + Math.sin(a + .39) * r * .5, 0, MAP.H - 1)); } return t / 18; }
+function camUpdate() {
+  const cam = GFX.cam, d = V.dist, p = clamp(.74 + (d - 60) / 1500 * .44, .7, 1.2), ty = hSmooth(V.tx, V.tz, 30 + d * .25); V.pitch = p; V.ty = ty;
+  const ex = V.tx + Math.sin(V.yaw) * Math.cos(p) * d, ez = V.tz + Math.cos(V.yaw) * Math.cos(p) * d; let ey = ty + Math.sin(p) * d;
+  const gh = hSmooth(clamp(ex, 0, MAP.W - 1), clamp(ez, 0, MAP.H - 1), 14) + 6; if (ey < gh) ey += (gh - ey) * .9;
+  cam.position.set(ex, ey, ez); cam.lookAt(V.tx, ty, V.tz); cam.updateMatrixWorld();
+  const f = GFX.scene.fog; f.near = d * 1.25 + 120; f.far = d * 4.4 + 900;
+  const sun = GFX.sun, sx = V.tx - Math.sin(V.yaw) * d * .16, sz = V.tz - Math.cos(V.yaw) * d * .16; sun.position.set(sx + SUN_DIR.x * 1200, ty + SUN_DIR.y * 1200, sz + SUN_DIR.z * 1200); sun.target.position.set(sx, ty, sz); sun.target.updateMatrixWorld();
+  if (sun.castShadow) { const s2 = clamp(d * .86, 80, 1500), sc = sun.shadow.camera; sc.left = -s2; sc.right = s2; sc.top = s2; sc.bottom = -s2; sc.near = 200; sc.far = 2600; sc.updateProjectionMatrix(); }
+}
+function gfxResize(w, h, dprCap) {
+  const pr = Math.min(QUAL[GFX.q].dpr, dprCap); GFX.r.setPixelRatio(pr); GFX.r.setSize(w, h, false); GFX.cam.aspect = w / h; GFX.cam.updateProjectionMatrix(); GFX.w = w; GFX.h = h; postResize(Math.round(w * pr), Math.round(h * pr));
+}
+const _v3 = new THREE.Vector3();
+function proj(x, y, z) { _v3.set(x, y, z).project(GFX.cam); if (_v3.z > 1 || _v3.z < -1) return null; return [(_v3.x * .5 + .5) * GFX.w, (-_v3.y * .5 + .5) * GFX.h, _v3.z]; }
+// pixels per world unit at a world point (for sizing labels and hit areas)
+function pxPerUnit(x, y, z) { const d = GFX.cam.position.distanceTo(_v3.set(x, y, z)); return GFX.h / (2 * Math.tan(GFX.cam.fov * Math.PI / 360) * d); }
+// screen point -> point on the ground (map x,y)
+function pickGround(sx, sy) {
+  const cam = GFX.cam, o = cam.position, dir = _v3.set(sx / GFX.w * 2 - 1, -(sy / GFX.h) * 2 + 1, .5).unproject(cam).sub(o).normalize(), dx = dir.x, dy = dir.y, dz = dir.z;
+  if (dy > -.01) return null; let t0 = 0, t1 = 0, hit = false; const tmax = Math.min(9000, (o.y + 12) / -dy);
+  for (let t = Math.max(0, (o.y - 95) / -dy); t <= tmax; t += 3) { const px = o.x + dx * t, py = o.y + dy * t, pz = o.z + dz * t; if (py <= gAt(px, pz)) { t1 = t; hit = true; break; } t0 = t; }
+  if (!hit) return null;
+  for (let i = 0; i < 7; i++) { const tm = (t0 + t1) / 2, py = o.y + dy * tm; if (py <= gAt(o.x + dx * tm, o.z + dz * tm)) t1 = tm; else t0 = tm; }
+  return [o.x + dx * t1, o.z + dz * t1];
+}
+// ray against a horizontal plane (used to drag the ground under the cursor)
+function pickPlane(sx, sy, y) { const cam = GFX.cam, o = cam.position, dir = _v3.set(sx / GFX.w * 2 - 1, -(sy / GFX.h) * 2 + 1, .5).unproject(cam).sub(o).normalize(); if (dir.y > -.02) return null; const t = (y - o.y) / dir.y; return [o.x + dir.x * t, o.z + dir.z * t]; }
+// what throws a shadow depends on how high the view is: from far above only the land does, nearer the towns join, close to the ground everything
+function shadowLOD() {
+  if (!GFX.sun.castShadow) return; const lv = V.dist < 185 ? 0 : V.dist < 400 ? 1 : 2; GFX.slN = (GFX.slN || 0) + 1; if (lv === GFX.sl && (lv === 0 || GFX.slN % 90)) return; GFX.sl = lv; if (RG.blobMat) RG.blobMat.visible = lv > 0;
+  GFX.scene.traverse(o => { if (!o.isMesh) return; const u = o.userData; if (u.cs === undefined) u.cs = o.castShadow; if (u.cs) o.castShadow = lv === 0 || !!u.land || (lv === 1 && !u.tree && o.material !== GFX.fmat); });
+}
+// from high above, towns and villages are drawn with only their larger faces
+function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) im.geometry = im.userData.g[far]; } }
+function gfxRender(now) {
+  if (!GFX.on) return; camUpdate(); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
+  landOrder(); farLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
+  postRender(now);
+}

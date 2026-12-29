@@ -1,0 +1,144 @@
+'use strict';
+// ===================== TERRAIN, WATER, GROUND SHADER =====================
+const TR = { uni: null, chunks: [] };
+function buildTerrain(scene) {
+  const hw = HT.hw, hh = HT.hh, H = HT.H, CH = 8;
+  const gt = new THREE.CanvasTexture(groundCanvas()); gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8; gt.generateMipmaps = true; gt.minFilter = THREE.LinearMipmapLinearFilter;
+  const gr = new THREE.CanvasTexture(grainCanvas()); gr.wrapS = gr.wrapT = THREE.RepeatWrapping; gr.anisotropy = 4;
+  TR.polData = new Uint8Array(MAP.W * MAP.H * 4);
+  const pol = TR.pol = new THREE.DataTexture(TR.polData, MAP.W, MAP.H, THREE.RGBAFormat); pol.colorSpace = THREE.SRGBColorSpace; pol.magFilter = pol.minFilter = THREE.LinearFilter; pol.needsUpdate = true;
+  TR.reachData = new Uint8Array(MV.cw * MV.ch * 4);
+  const rch = TR.reach = new THREE.DataTexture(TR.reachData, MV.cw, MV.ch, THREE.RGBAFormat); rch.magFilter = rch.minFilter = THREE.LinearFilter; rch.needsUpdate = true;
+  const uni = TR.uni = { tGround: { value: gt }, tGrain: { value: gr }, tPol: { value: pol }, uBord: { value: 1 }, tReach: { value: rch }, uSize: { value: new THREE.Vector2(MAP.W, MAP.H) }, uCell: { value: new THREE.Vector2(MV.cw * CS, MV.ch * CS) }, uSnow: { value: 0 }, uTint: { value: 0 }, uDry: { value: 0 }, uGT: { value: 0 }, uGM: { value: [0, 1, 2].map(() => new THREE.Vector3(.5, .5, .5)) } };
+  // photographed ground (CC0, Poly Haven): meadow, steppe, bare earth, rock, sand, crag — they give the map's own colours a real surface
+  { const names = ['meadow', 'steppe', 'dirt', 'rock', 'sand', 'crag'], blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true; let left = 0; for (const nm of names) { uni['tG_' + nm] = { value: blank }; const src = typeof TEXS !== 'undefined' && GFX.q > 0 && TEXS['g_' + nm]; if (!src) continue; left++; const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; uni['tG_' + nm].value = t; { const mi = ['meadow', 'steppe', 'dirt'].indexOf(nm); if (mi >= 0) { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0; for (let k = 0; k < 256; k += 4) { r += Math.pow(d[k] / 255, 2.2); g += Math.pow(d[k + 1] / 255, 2.2); b += Math.pow(d[k + 2] / 255, 2.2); } uni.uGM.value[mi].set(r / 64 + .004, g / 64 + .004, b / 64 + .004); } } if (--left === 0) { uni.uGT.value = 1; if (typeof reqDraw === 'function') reqDraw(); } }; im.src = src; } }
+  const mat = TR.mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, uni);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWp; varying vec3 vWn;
+uniform sampler2D tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uGM[3];
+// a photographed surface at two sizes (fine near the eye, broad far off), as light and shade about its own mean colour
+vec3 gSurf(sampler2D t, vec2 p, vec2 dx, vec2 dy, float far, vec3 mean) { vec3 a = vec3(0.0), b = vec3(0.0); if (far < 0.995) a = textureGrad(t, p * 0.19, dx * 0.19, dy * 0.19).rgb; if (far > 0.005) b = textureGrad(t, p * 0.043 + 0.37, dx * 0.043, dy * 0.043).rgb; return mix(a, b, far) / mean; }
+vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z); return textureGrad(t, p.zy * k, dx.zy * k, dy.zy * k).rgb * w.x + textureGrad(t, p.xz * k, dx.xz * k, dy.xz * k).rgb * w.y + textureGrad(t, p.xy * k, dx.xy * k, dy.xy * k).rgb * w.z; }`).replace('#include <map_fragment>', `
+  vec2 guv = vec2(vWp.x / uSize.x, vWp.z / uSize.y);
+  vec3 g = texture2D(tGround, guv).rgb, g0 = g; float cdist = distance(cameraPosition, vWp), far = smoothstep(50.0, 240.0, cdist);
+  float gr1 = texture2D(tGrain, vWp.xz * 0.07).r, gr2 = texture2D(tGrain, vWp.xz * 0.015).g, gr3 = texture2D(tGrain, vWp.xz * 0.0035).b;
+  vec3 wn = normalize(vWn); float slope = 1.0 - wn.y; vec3 wdx = dFdx(vWp), wdy = dFdy(vWp);
+  float rockW = smoothstep(0.17, 0.42, slope + (gr2 - 0.5) * 0.08), sandW = smoothstep(1.5, 0.45, vWp.y) * 0.85;
+  if (uGT > 0.5) { // the land's own colour, carried by a real surface chosen by what the map says grows there; each surface is read only where it shows
+    float green = clamp((g0.g - max(g0.r, g0.b)) * 9.0 + 0.3, 0.0, 1.0), arid = clamp((g0.r - g0.g) * 7.0 + 0.15, 0.0, 1.0) * 0.8;
+    if (rockW < 0.995) {
+      vec3 det = vec3(1.0);
+      if (green < 0.995) { det = gSurf(tG_steppe, vWp.xz, wdx.xz, wdy.xz, far, uGM[1]); if (arid > 0.005) det = mix(det, gSurf(tG_dirt, vWp.xz, wdx.xz, wdy.xz, far, uGM[2]), arid); }
+      if (green > 0.005) { vec3 md = gSurf(tG_meadow, vWp.xz, wdx.xz, wdy.xz, far, uGM[0]); det = mix(det, md, green); }
+      g = g0 * (0.9 + 0.2 * gr2) * (0.88 + 0.24 * gr3) * mix(vec3(1.0), det, 0.82 - 0.25 * far);
+      if (green > 0.005 && far < 0.995) g = mix(g, textureGrad(tG_meadow, vWp.xz * 0.19, wdx.xz * 0.19, wdy.xz * 0.19).rgb * 1.2, green * 0.16 * (1.0 - far));
+      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.22) * 1.05; g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
+      float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
+      if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
+    }
+    if (rockW > 0.004) { vec3 rk = gTri(tG_rock, vWp, wdx, wdy, wn, 0.021); if (cdist < 420.0) rk = mix(gTri(tG_rock, vWp, wdx, wdy, wn, 0.085) * 0.6 + rk * 0.4, rk, smoothstep(300.0, 420.0, cdist)); rk = mix(rk, vec3(dot(rk, vec3(0.3, 0.59, 0.11))), 0.45) * vec3(1.75, 1.7, 1.62) * (0.8 + 0.4 * gr2); g = mix(g, rk, rockW * 0.94); }
+    if (sandW > 0.004) g = mix(g, textureGrad(tG_sand, vWp.xz * 0.13, wdx.xz * 0.13, wdy.xz * 0.13).rgb * vec3(1.25, 1.2, 1.05), sandW);
+  } else { // no pictures (Light): the old painted grain
+    float gr0 = texture2D(tGrain, vWp.xz * 0.37).r; g *= (0.66 + 0.68 * gr1) * (0.8 + 0.4 * gr2) * (0.86 + 0.28 * gr3) * (0.82 + 0.36 * gr0);
+    float dd = clamp(1.0 - cdist / 300.0, 0.0, 1.0);
+    float s1 = texture2D(tGrain, vWp.xz * vec2(1.1, 0.42)).r, s2 = texture2D(tGrain, vWp.zx * vec2(1.6, 0.6) + 0.37).g, s3 = texture2D(tGrain, vWp.xz * 2.3).r;
+    g *= mix(1.0, (0.62 + 0.5 * s1 + 0.3 * s3) * (0.9 + 0.2 * s2), dd * 0.85); g += (s2 - 0.5) * vec3(0.012, 0.03, 0.0) * dd;
+    g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
+    vec3 rock = mix(vec3(0.115, 0.1, 0.085), vec3(0.26, 0.235, 0.2), gr2) * (0.65 + 0.7 * gr1); g = mix(g, rock, rockW * 0.85);
+    g = mix(g, vec3(0.36, 0.3, 0.19) * (0.7 + 0.6 * gr1), sandW);
+  }
+  g = mix(g, vec3(0.02, 0.045, 0.06), smoothstep(-0.4, -7.5, vWp.y));
+  float line = mix(52.0, 1.5, uSnow) + (gr2 - 0.5) * 16.0 + (gr3 - 0.5) * 12.0;
+  float sn = smoothstep(line, line + 8.0, vWp.y) * (1.0 - smoothstep(0.32, 0.55, slope) * 0.8) * step(0.5, vWp.y);
+  g = mix(g, vec3(dot(g, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 1.0, 0.86), uSnow * 0.6 * step(0.5, vWp.y));
+  g = mix(g, vec3(0.6, 0.63, 0.69) * (0.86 + 0.28 * gr1) * (0.94 + 0.12 * gr3), sn * 0.96);
+  vec4 pol = texture2D(tPol, guv);
+  g = mix(g, pol.rgb, max(smoothstep(0.5, 0.85, pol.a) * 0.92 * uBord, uTint * step(0.08, pol.a)));
+  vec4 rc = texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y));
+  float re = smoothstep(0.36, 0.5, rc.r) * (1.0 - smoothstep(0.5, 0.64, rc.r));
+  g = mix(g, g * 1.3 + vec3(0.014, 0.034, 0.008), rc.r * 0.7); g = mix(g, vec3(0.3, 1.0, 0.15), re * 0.85);
+  float se = smoothstep(0.38, 0.5, rc.g) * (1.0 - smoothstep(0.5, 0.62, rc.g)); g = mix(g, vec3(1.0, 0.78, 0.15), se * 0.9);
+  diffuseColor.rgb = g;`);
+  };
+  const nrm = (i, j, out, o) => { const il = Math.max(i - 1, 0), ir = Math.min(i + 1, hw - 1), ju = Math.max(j - 1, 0), jd = Math.min(j + 1, hh - 1); let nx = (H[j * hw + il] - H[j * hw + ir]) / ((ir - il) * HS), nz = (H[ju * hw + i] - H[jd * hw + i]) / ((jd - ju) * HS), l = Math.hypot(nx, 1, nz); out[o] = nx / l; out[o + 1] = 1 / l; out[o + 2] = nz / l; };
+  const si = Math.ceil((hw - 1) / CH), sj = Math.ceil((hh - 1) / CH);
+  for (let b = 0; b < CH; b++) for (let a = 0; a < CH; a++) {
+    const i0 = a * si, i1 = Math.min(hw - 1, i0 + si), j0 = b * sj, j1 = Math.min(hh - 1, j0 + sj); if (i0 >= i1 || j0 >= j1) continue;
+    const w = i1 - i0 + 1, h = j1 - j0 + 1, pos = new Float32Array(w * h * 3), nor = new Float32Array(w * h * 3), idx = new Uint32Array((w - 1) * (h - 1) * 6);
+    for (let j = j0, k = 0; j <= j1; j++) for (let i = i0; i <= i1; i++, k += 3) { pos[k] = i * HS; pos[k + 1] = H[j * hw + i]; pos[k + 2] = j * HS; nrm(i, j, nor, k); }
+    for (let j = 0, k = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++, k += 6) { const p = j * w + i; idx[k] = p; idx[k + 1] = p + w; idx[k + 2] = p + 1; idx[k + 3] = p + 1; idx[k + 4] = p + w; idx[k + 5] = p + w + 1; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; m.userData.c = [g.boundingSphere.center.x, g.boundingSphere.center.z]; scene.add(m); TR.chunks.push(m);
+  }
+  // the shadow of the land is thrown by a coarse copy of it (every third point, each set at the lowest ground around it, so the copy never stands above the land and never shades it falsely)
+  { const st = 3, sw = Math.floor((hw - 1) / st) + 1, sh2 = Math.floor((hh - 1) / st) + 1, CS2 = 4, ci = Math.ceil((sw - 1) / CS2), cj = Math.ceil((sh2 - 1) / CS2), sm = new THREE.MeshBasicMaterial(); sm.visible = false; TR.shade = [];
+    for (let b = 0; b < CS2; b++) for (let a2 = 0; a2 < CS2; a2++) { const i0 = a2 * ci, i1 = Math.min(sw - 1, i0 + ci), j0 = b * cj, j1 = Math.min(sh2 - 1, j0 + cj); if (i0 >= i1 || j0 >= j1) continue; const w = i1 - i0 + 1, h = j1 - j0 + 1, pos = new Float32Array(w * h * 3), idx = new Uint32Array((w - 1) * (h - 1) * 6);
+      for (let j = j0, k = 0; j <= j1; j++) for (let i = i0; i <= i1; i++, k += 3) { const gi = Math.min(hw - 1, i * st), gj = Math.min(hh - 1, j * st); let lo = 1e9; for (let b2 = Math.max(0, gj - st); b2 <= Math.min(hh - 1, gj + st); b2++) for (let a3 = Math.max(0, gi - st); a3 <= Math.min(hw - 1, gi + st); a3++) lo = Math.min(lo, H[b2 * hw + a3]); pos[k] = gi * HS; pos[k + 1] = lo - .1; pos[k + 2] = gj * HS; }
+      for (let j = 0, k = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++, k += 6) { const q = j * w + i; idx[k] = q; idx[k + 1] = q + w; idx[k + 2] = q + 1; idx[k + 3] = q + 1; idx[k + 4] = q + w; idx[k + 5] = q + w + 1; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, sm); m.castShadow = true; m.matrixAutoUpdate = false; m.userData.land = 1; scene.add(m); TR.shade.push(m); } }
+  // water
+  const wg = new THREE.PlaneGeometry(MAP.W + 6000, MAP.H + 6000, 1, 1); wg.rotateX(-Math.PI / 2);
+  const dd = new Uint8Array(hw * hh); for (let k = 0; k < hw * hh; k++) dd[k] = H[k] >= 0 ? 0 : Math.min(255, -H[k] / 3 * 255);
+  const dt = new THREE.DataTexture(dd, hw, hh, THREE.RedFormat); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.needsUpdate = true;
+  const wu = TR.waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tD: { value: null }, uSize: { value: new THREE.Vector2((hw - 1) * HS, (hh - 1) * HS) }, uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]); wu.tD.value = dt;
+  const wm = TR.waterMat = new THREE.ShaderMaterial({ uniforms: wu, transparent: true, depthWrite: false, fog: true,
+    vertexShader: 'varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vWp=(modelMatrix*vec4(position,1.0)).xyz; vec4 mvPosition=viewMatrix*vec4(vWp,1.0); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+    fragmentShader: `uniform sampler2D tD; uniform vec2 uSize; uniform float uTime; uniform vec3 uSunDir; uniform vec3 uTint; varying vec3 vWp;
+#include <common>
+#include <fog_pars_fragment>
+float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
+// the sea surface at three sizes: long swell, chop, ripples; each drifts its own way
+float wv(vec2 p, float t, float near){ float h = wn(p * 0.05 + t * vec2(0.035, 0.02)) * 3.2 + wn(p * 0.13 - t * vec2(0.05, 0.07)) * 1.5; h += (wn(p * 0.42 + t * vec2(0.16, -0.11)) * 0.62 + wn(p * 1.15 - t * vec2(0.25, 0.2)) * 0.28) * near; return h; }
+void main(){
+  vec2 uv = vWp.xz / uSize; float d = texture2D(tD, uv).r; if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) d = 1.0; if (d < 0.004) discard;
+  float dist = distance(cameraPosition, vWp), near = clamp(1.25 - dist / 420.0, 0.0, 1.0), e = 0.35 + dist * 0.004;
+  float h0 = wv(vWp.xz, uTime, near), hx = wv(vWp.xz + vec2(e, 0.0), uTime, near), hz = wv(vWp.xz + vec2(0.0, e), uTime, near);
+  float calm = smoothstep(0.0, 0.25, d) * 0.75 + 0.25; vec3 n = normalize(vec3((h0 - hx) / e * 0.42 * calm, 1.0, (h0 - hz) / e * 0.42 * calm)); vec3 v = normalize(cameraPosition - vWp);
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  vec3 shallow = vec3(0.10, 0.42, 0.42), mid = vec3(0.03, 0.2, 0.3), deep = vec3(0.012, 0.075, 0.16);
+  vec3 col = mix(mix(shallow, mid, smoothstep(0.02, 0.3, d)), deep, smoothstep(0.25, 0.95, d)) * uTint;
+  col *= 0.86 + 0.28 * clamp(dot(n, uSunDir) * 1.6 - 0.3, 0.0, 1.0) + (h0 - 2.6) * 0.035;
+  col = mix(col, vec3(0.46, 0.62, 0.8) * uTint, fres * 0.5);
+  float sp = max(dot(reflect(-uSunDir, n), v), 0.0); col += vec3(1.0, 0.9, 0.72) * (pow(sp, 260.0) * 0.8 + pow(sp, 40.0) * 0.03);
+  // surf: bands of foam running in to the shore and breaking up, and a thin lace of foam at the very edge
+  float brk = wn(vWp.xz * 0.35 + uTime * 0.05), run = fract(d * 9.0 + uTime * 0.11 + brk * 0.6);
+  float band = smoothstep(0.0, 0.12, run) * smoothstep(0.5, 0.2, run) * smoothstep(0.2, 0.03, d) * smoothstep(0.35, 0.6, wn(vWp.xz * 1.3 - uTime * 0.2) + brk * 0.4);
+  float edge = smoothstep(0.035, 0.008, d) * (0.55 + 0.45 * wn(vWp.xz * 2.1 + uTime * 0.3));
+  col = mix(col, vec3(0.9, 0.95, 0.97) * (0.75 + 0.25 * uTint), clamp(band * 0.7 + edge, 0.0, 1.0));
+  gl_FragColor = vec4(col, mix(0.15, 0.97, smoothstep(0.0, 0.2, d)));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}` });
+  const water = TR.water = new THREE.Mesh(wg, wm); water.position.set(MAP.W / 2, 0, MAP.H / 2); water.renderOrder = 1; water.receiveShadow = true; scene.add(water);
+  // the land beyond the edge of the map
+  const eg = new THREE.PlaneGeometry(MAP.W + 6000, MAP.H + 6000); eg.rotateX(-Math.PI / 2); const em = new THREE.Mesh(eg, new THREE.MeshLambertMaterial({ color: 0x1a2a33 })); em.position.set(MAP.W / 2, -11, MAP.H / 2); scene.add(em);
+}
+// frontier bands and faint realm tint. `colors` = Uint8Array(NP*3)
+function paintPolitics(colors) {
+  const g = W.grid, n = g.length, d = TR.polData, Wd = MAP.W, ow = G.prov, NP = W.P.length;
+  for (let i = 0, j = 0; i < n; i++, j += 4) { const id = g[i]; if (id >= 0xFFF0) { d[j + 3] = 0; continue; } const k = id * 3; d[j] = colors[k]; d[j + 1] = colors[k + 1]; d[j + 2] = colors[k + 2]; d[j + 3] = 48; }
+  for (let p = 0; p < NP; p++) {
+    const bl = W.border[p], o = ow[p].o;
+    for (let q = 0; q < bl.length; q++) {
+      const i = bl[q]; let strong = false;
+      for (let s = 0; s < 4; s++) { const nb = s === 0 ? i + 1 : s === 1 ? i - 1 : s === 2 ? i + Wd : i - Wd; if (nb < 0 || nb >= n) continue; const id = g[nb]; if (id !== p && id < 0xFFF0 && ow[id].o !== o) { strong = true; break; } }
+      if (!strong) continue; d[i * 4 + 3] = 255;
+      for (let s = 0; s < 8; s++) { const nb = i + (s === 0 ? 1 : s === 1 ? -1 : s === 2 ? Wd : s === 3 ? -Wd : s === 4 ? 2 : s === 5 ? -2 : s === 6 ? 2 * Wd : -2 * Wd); if (nb >= 0 && nb < n && g[nb] === p) { const j = nb * 4 + 3; if (d[j] < (s < 4 ? 255 : 200)) d[j] = s < 4 ? 255 : 200; } }
+    }
+  }
+  TR.pol.needsUpdate = true;
+}
+// movement range (R) and selected district outline (G), per pathfinding cell
+function paintReach(cells, selProv) {
+  const d = TR.reachData; d.fill(0);
+  if (cells) { const cw = MV.cw, ch = MV.ch, m = new Uint8Array(cw * ch); for (const c of cells) m[c] = 1; for (let y = 1; y < ch - 1; y++) for (let x = 1; x < cw - 1; x++) { const c = y * cw + x; d[c * 4] = (m[c] * 4 + (m[c - 1] + m[c + 1] + m[c - cw] + m[c + cw]) * 2 + m[c - cw - 1] + m[c - cw + 1] + m[c + cw - 1] + m[c + cw + 1]) * 255 / 16; } }
+  if (selProv != null) { const cp = MV.cprov; for (let c = 0; c < cp.length; c++) if (cp[c] === selProv) d[c * 4 + 1] = 255; }
+  TR.reach.needsUpdate = true;
+}
+// the land goes first and nearest first: what lies behind a ridge is then never shaded at all
+function landOrder() { const c = GFX.cam.position, L = TR.chunks; for (const m of L) m.userData.d = (m.userData.c[0] - c.x) * (m.userData.c[0] - c.x) + (m.userData.c[1] - c.z) * (m.userData.c[1] - c.z); if (!TR.ord) TR.ord = L.slice(); TR.ord.sort((a, b) => a.userData.d - b.userData.d); for (let i = 0; i < TR.ord.length; i++) TR.ord[i].renderOrder = i - 1000; }

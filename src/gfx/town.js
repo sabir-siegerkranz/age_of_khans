@@ -1,0 +1,111 @@
+'use strict';
+// ===================== TOWNS AND VILLAGES: round forms made round, walls given a surface =====================
+{
+  const P = MB.prototype, cyl0 = P.cyl;
+  // anything with six or more sides is a round thing: shade it smoothly
+  P.cyl = function (x, y, z, r, h, n, col, r2, top) {
+    if (n < 6 || this.flat) return cyl0.call(this, x, y, z, r, h, n, col, r2, top);
+    if (r2 == null) r2 = r; const y1 = y + h, sl = (r - r2) / (h || 1), nl = Math.hypot(1, sl) || 1, ny = sl / nl, nr = 1 / nl;
+    for (let i = 0; i < n; i++) {
+      const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832, c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1), N0 = [c0 * nr, ny, s0 * nr], N1 = [c1 * nr, ny, s1 * nr];
+      const A = [x + c0 * r, y, z + s0 * r], B = [x + c1 * r, y, z + s1 * r], C = [x + c1 * r2, y1, z + s1 * r2], D = [x + c0 * r2, y1, z + s0 * r2];
+      if (r2 > .001) { this.tri3(B, A, D, N1, N0, N0, col); this.tri3(B, D, C, N1, N0, N1, col); this.tri(D, [x, y1, z], C, top || col); } else this.tri3(B, A, [x, y1, z], N1, N0, [(N0[0] + N1[0]) / 2, ny, (N0[2] + N1[2]) / 2], col);
+    }
+  };
+  P.dome = function (x, y, z, r, n, col, sq, rings) {
+    sq = sq || 1; const big = r * this.k > 1.2, R = big ? 5 : Math.max(3, Math.min(4, rings || 3)), N = big ? Math.max(12, n) : Math.max(7, Math.min(n, 8)), rs = []; for (let k = 0; k <= R; k++) { const a = k / R * 1.5708; rs.push({ c: [x, y + Math.sin(a) * r * sq, z], ru: Math.max(.02, Math.cos(a) * r), u: [1, 0, 0], v: [0, 0, 1] }); }
+    this.loft(rs, col, { n: N, open: 1 });
+  };
+  // a pointed (four-centred) dome, as on a shrine or a great mosque; ribs optional
+  P.ogee = function (x, y, z, r, h, col, n, ribs, col2) {
+    const rs = [], K = r * this.k > 1.2 ? 9 : 5; for (let k = 0; k <= K; k++) { const t = k / K, rr = r * (t < .12 ? 1 + t * .5 : Math.pow(Math.max(0, Math.cos((t - .12) / .88 * 1.5707)), .72) * 1.06); rs.push({ c: [x, y + h * t, z], ru: Math.max(.02, rr), u: [1, 0, 0], v: [0, 0, 1], col: ribs && k % 2 === 0 && col2 ? col2 : null, f: ribs ? th => 1 + .03 * Math.cos(th * ribs) : null }); }
+    this.loft(rs, col, { n: n || 16, open: 1 }); this.cone(x, y + h - .02, z, r * .05, r * .5, 6, K_.gold); this.ell && this.ell(x, y + h + r * .2, z, r * .09, r * .09, r * .09, K_.gold, 6, 3);
+  };
+}
+// a slender minaret: tapering shaft, banded, a balcony on corbels, a lantern and its cap
+function minaret(mb, x, y, z, h, col, cap, r) {
+  r = r || .42; const c2 = shade(col, .86), c3 = shade(col, 1.1), pencil = cap === 'pencil';
+  mb.cyl(x, y, z, r * 1.5, .5, 8, c2, r * 1.15); mb.cyl(x, y + .5, z, r * 1.1, h - .5, 8, col, r * .78);
+  for (const t of [.3, .62]) mb.cyl(x, y + h * t, z, r * (1.1 - .32 * t) * 1.08, .16, 8, pencil ? c2 : K_.teal, r * (1.1 - .32 * t) * 1.08);
+  mb.cyl(x, y + h - .45, z, r * .8, .45, 8, c3, r * 1.55); mb.cyl(x, y + h, z, r * 1.6, .14, 8, c2); // the corbelled balcony
+  mb.cyl(x, y + h + .14, z, r * 1.5, .34, 8, c3, r * 1.5);
+  mb.cyl(x, y + h + .14, z, r * .62, 1.05, 8, col, r * .56); mb.cyl(x, y + h + 1.19, z, r * .8, .1, 8, c2);
+  if (pencil) { mb.cone(x, y + h + 1.29, z, r * .78, 2.6, 10, K_.lead); mb.cone(x, y + h + 3.8, z, .05, .5, 4, K_.gold); }
+  else { mb.ogee(x, y + h + 1.29, z, r * .72, r * 1.7, K_.teal, 8); }
+}
+function mosque(mb, x, y, z, lvl, st) {
+  const ott = st === 'ott', wall = ott ? K_.stone : lvl >= 3 ? K_.brick : K_.mud3, w2 = shade(wall, .88), dome = ott ? K_.lead : lvl >= 2 ? K_.teal : K_.mud3, tile = [.16, .32, .62], s = 1 + (lvl - 1) * .28, W2 = 2.2 * s;
+  mb.box(x, y, z, 4.4 * s, 2.7 * s, 4.4 * s, wall, w2); mb.box(x, y + 2.7 * s, z, 4.6 * s, .16, 4.6 * s, w2);
+  // blind arches along the walls
+  for (const sd of [-1, 1]) for (let i = -1; i <= 1; i++) { mb.box(x + sd * (W2 + .02), y + .3, z + i * 1.3 * s, .05, 1.5 * s, .7 * s, shade(wall, .7)); mb.box(x + i * 1.3 * s, y + .3, z - W2 - .02, .7 * s, 1.5 * s, .05, shade(wall, .7)); }
+  // the drum with its windows, and the dome
+  mb.cyl(x, y + 2.86 * s, z, 1.95 * s, .9 * s, 14, wall); for (let i = 0; i < 8; i++) { const a = i * .7854 + .39; mb.box(x + Math.cos(a) * 1.93 * s, y + 3.05 * s, z + Math.sin(a) * 1.93 * s, .22, .5 * s, .22, K_.dark); }
+  mb.cyl(x, y + 3.76 * s, z, 2.02 * s, .1, 14, lvl >= 2 && !ott ? tile : w2);
+  if (ott) { mb.dome(x, y + 3.86 * s, z, 1.95 * s, 16, dome, .9); mb.cone(x, y + 5.6 * s, z, .1, .9, 5, K_.gold); } else mb.ogee(x, y + 3.86 * s, z, 1.9 * s, (lvl >= 2 ? 2.7 : 2.0) * s, dome, 18, lvl >= 2 ? 16 : 0);
+  if (lvl >= 2) for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.dome(x + sx * 1.55 * s, y + 2.86 * s, z + sz * 1.55 * s, .55 * s, 10, ott ? K_.lead : shade(dome, 1.08), .9);
+  // the portal: a tall frame of tile about a pointed arch
+  const pw = 2.3 * s, ph = 3.7 * s, pz = z + W2 + .3; mb.box(x, y, pz, pw, ph, .6, lvl >= 2 && !ott ? tile : wall, w2); mb.box(x, y + ph, pz, pw + .2, .14, .7, lvl >= 2 && !ott ? K_.teal : w2);
+  { const aw = pw * .56, ah = ph * .78, zf = pz + .31, N = 7; mb.box(x, y, zf, aw, ah * .62, .04, K_.dark); for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N, w0 = aw / 2 * Math.cos(t0 * 1.5708), w1 = aw / 2 * Math.cos(t1 * 1.5708), y0 = y + ah * (.62 + .38 * Math.sin(t0 * 1.5708)), y1 = y + ah * (.62 + .38 * Math.sin(t1 * 1.5708)); mb.quad([x - w0, y0, zf + .02], [x + w0, y0, zf + .02], [x + w1, y1, zf + .02], [x - w1, y1, zf + .02], K_.dark); }
+    mb.box(x, y, zf + .03, aw * .5, ah * .5, .03, K_.wood); for (const q of [-1, 1]) mb.box(x + q * (pw / 2 - .12), y, pz + .32, .16, ph, .05, lvl >= 2 && !ott ? K_.teal : w2); }
+  const mh = (5.5 + lvl * 1.3) * (ott ? 1.25 : 1), mp = [[2.5, 2.5], [-2.5, 2.5], [2.5, -2.5], [-2.5, -2.5]], n = lvl === 1 ? 1 : lvl === 2 ? 2 : 4;
+  for (let i = 0; i < n; i++) minaret(mb, x + mp[i][0] * s, y, z + mp[i][1] * s, mh, ott ? K_.stone : lvl >= 2 ? K_.brick : K_.mud3, ott ? 'pencil' : 'dome');
+  if (lvl >= 3) { mb.box(x - 5.2 * s, y, z, 3.4, 2, 3.8, wall, w2); mb.dome(x - 5.2 * s, y + 2, z, 1.3, 12, dome, .9); for (let i = -1; i <= 1; i++) mb.box(x - 5.2 * s + i * 1.0, y + .2, z + 1.92, .5, 1.2, .05, K_.dark); }
+}
+// walls with a batter, round towers crowned with merlons, and a gate between two of them
+function walls(mb, st, R, fort, r, ox, oz, oy) {
+  if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; mb.box(ox + Math.cos(a) * R, oy, oz + Math.sin(a) * R, .5, 1.9 + (i % 2) * .3, .5, K_.wood); } return; }
+  if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.cyl(x, oy, z, 1.25, 6.5 + fort, 4, K_.stoneD, .85); mb.pyr(x, oy + 6.5 + fort, z, 2, 2, 1.1, K_.stone); for (let k = 0; k < 3; k++) mb.box(x, oy + 2 + k * 1.7, z + 1.0 - k * .06, .25, .5, .06, K_.dark); } if (fort < 2) return; }
+  const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
+  const col = rus ? K_.earth : st === 'pers' ? (fort >= 3 ? K_.brick : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07), pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)
+    mb.at(ox + mx, oy, oz + mz, ang); const gate = !rus && Math.abs(mx) < R * .3 && mz > 0;
+    if (rus) mb.box(0, 0, 0, L, h, th, col, cd);
+    else { // a curtain that leans back from a wider foot, with a walk and a parapet on top
+      const t0 = th * .72, t1 = th * .5; for (const q of [-1, 1]) mb.quad([-L / 2, 0, q * t0], [L / 2, 0, q * t0], [L / 2, h, q * t1], [-L / 2, h, q * t1], q > 0 ? col : cd); mb.box(0, h - .02, 0, L, .04, t1 * 2, cd);
+      mb.box(0, h, t1 - .085, L, .34, .2, col, cd); const m = Math.max(2, Math.floor(L / 1.1)); for (let k = 0; k < m; k++) mb.box(-L / 2 + (k + .5) * L / m, h + .34, t1 - .085, L / m * .52, .4, .2, col, cl);
+      for (let k = 1; k < Math.floor(L / 3); k++) mb.box(-L / 2 + k * 3, h * .45, t0 * .86 + .02, .12, h * .22, .05, K_.dark); }
+    if (gate) { const gh = h + 1.9, gw = 3.4; mb.box(0, 0, 0, gw, gh, th + 1.0, cl, cd); mb.box(0, gh, 0, gw + .3, .2, th + 1.2, cd); for (let k = 0; k < 4; k++) mb.box(-gw / 2 + .45 + k * (gw - .9) / 3, gh + .2, th / 2 + .35, .5, .45, .25, col);
+      const zf = th / 2 + .51, aw = 1.7, ah = h * 1.15 + .5, N = 6; mb.box(0, 0, zf, aw, ah * .6, .04, K_.dark); for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, w0 = aw / 2 * Math.cos(u0 * 1.5708), w1 = aw / 2 * Math.cos(u1 * 1.5708), y0 = ah * (.6 + .4 * Math.sin(u0 * 1.5708)), y1 = ah * (.6 + .4 * Math.sin(u1 * 1.5708)); mb.quad([-w0, y0, zf + .02], [w0, y0, zf + .02], [w1, y1, zf + .02], [-w1, y1, zf + .02], K_.dark); }
+      for (const q of [-1, 1]) { mb.box(q * aw * .24, 0, zf + .03, aw * .44, ah * .58, .03, K_.wood); for (let k = 0; k < 3; k++) mb.box(q * aw * .24, .25 + k * ah * .18, zf + .05, aw * .4, .05, .02, K_.dark); mb.cyl(q * (gw / 2 + .2), 0, th / 2 + .2, .75, gh + .9, 10, col, .62); mb.cyl(q * (gw / 2 + .2), gh + .9, th / 2 + .2, .78, .12, 10, cd, .78); for (let k = 0; k < 6; k++) mb.box(q * (gw / 2 + .2) + Math.cos(k * 1.047) * .62, gh + 1.02, th / 2 + .2 + Math.sin(k * 1.047) * .62, .26, .34, .26, col); } }
+    mb.at(0, 0, 0);
+    if (rus) { if (i % 2 === 0) mb.cyl(ox + a[0], oy, oz + a[1], 1.5, h + .5, 4, col, 1.1); }
+    else { const tr = .95 + fort * .22, tx = ox + a[0], tz = oz + a[1], th2 = h + 1.5;
+      mb.cyl(tx, oy, tz, tr * 1.18, th2 * .3, 9, cd, tr); mb.cyl(tx, oy + th2 * .3, tz, tr, th2 * .7, 9, col, tr * .9); mb.cyl(tx, oy + th2, tz, tr * 1.04, .14, 9, cd, tr * 1.04);
+      for (let k = 0; k < 3; k++) { const an = k * 2.09 + i; mb.box(tx + Math.cos(an) * tr * .95, oy + th2 * .55, tz + Math.sin(an) * tr * .95, .14, .42, .14, K_.dark); }
+      if (st === 'geo' || st === 'ott') mb.cone(tx, oy + th2 + .14, tz, tr * 1.2, 1.7, 12, st === 'geo' ? K_.tile : K_.lead);
+      else for (let k = 0; k < 8; k++) mb.box(tx + Math.cos(k * .7854) * tr * .84, oy + th2 + .14, tz + Math.sin(k * .7854) * tr * .84, .34, .42, .34, col, cl); }
+  }
+}
+// ---------- the surface of built things: plaster that is not one flat colour, courses of brick, tiles on a roof ----------
+function townMaterial(m) {
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        vWp = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+      #else
+        vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);
+      #endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vWp; varying vec3 vWn;
+      float twH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float twN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(twH(i), twH(i + vec3(1,0,0)), f.x), mix(twH(i + vec3(0,1,0)), twH(i + vec3(1,1,0)), f.x), f.y), mix(mix(twH(i + vec3(0,0,1)), twH(i + vec3(1,0,1)), f.x), mix(twH(i + vec3(0,1,1)), twH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 q = vWp; float up = abs(vWn.y), big = twN(q * 1.3), mid = twN(q * 4.5), fine = twN(q * 15.0), g = 1.0; vec3 c = diffuseColor.rgb;
+        float lum = dot(c, vec3(0.3, 0.59, 0.11)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+        float redish = step(0.07, c.r - c.g * 1.45) * step(0.12, c.r);               // fired brick and roof tile
+        float dark = step(lum, 0.03);                                               // doors and windows: leave them be
+        if (up < 0.55) { g = 0.87 + big * 0.16 + mid * 0.08 + fine * 0.05;            // a wall: blotched plaster, a little grain
+          float row = fract(q.y * 2.6), brick = fract(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5);
+          float joint = max(smoothstep(0.86, 0.96, row), smoothstep(0.9, 0.98, brick)); g -= joint * (0.05 + redish * 0.12 + step(sat, 0.08) * step(0.12, lum) * 0.07);   // courses: plain on brick and ashlar, faint on mud
+          g -= smoothstep(0.55, 0.9, twN(vec3(q.x * 3.0, q.y * 0.35, q.z * 3.0))) * 0.07;                                                                         // rain streaks
+        } else { g = 0.9 + big * 0.12 + fine * 0.07;                                  // a roof or a yard
+          if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.84 + 0.26 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0; }   // pantiles in rows
+          else g -= smoothstep(0.6, 0.9, mid) * 0.06; }
+        diffuseColor.rgb = mix(c * g, c, dark);
+        diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`);
+  };
+  return m;
+}

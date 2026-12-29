@@ -1,0 +1,165 @@
+'use strict';
+// ===================== SETTLEMENTS =====================
+const CT = { mesh: {}, key: {}, flag: {}, camp: {}, R: [], H: [], smoke: [], gate: [] };
+const K_ = {
+  mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.68, .3, .2], tileD: [.56, .25, .18],
+  wood: [.42, .3, .2], woodL: [.58, .44, .3], thatch: [.66, .56, .32], teal: [.16, .56, .62], blue: [.2, .38, .7], gold: [.88, .7, .24], felt: [.84, .8, .72], feltD: [.66, .62, .55], green: [.24, .46, .3], slate: [.36, .38, .43],
+  brick: [.7, .44, .33], dark: [.14, .11, .09], earth: [.48, .44, .3], sand: [.78, .7, .52], red: [.7, .16, .14], yellow: [.9, .78, .42], lead: [.5, .53, .57], water: [.2, .45, .6], cloth1: [.75, .2, .18], cloth2: [.2, .36, .62], cloth3: [.85, .72, .3], bronze: [.5, .4, .18],
+};
+function srand(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function styleOf(P) {
+  if (P.o0 === 'ind') return P.rel === 'ch' ? 'geo' : P.ter === 's' ? 'yurt' : P.lat < 38.6 ? (P.lon < 45.2 ? 'ott' : 'pers') : 'aul';
+  return { az: 'pers', ir: 'pers', ku: 'pers', ge: 'geo', dg: 'aul', nc: 'aul', st: 'yurt', ru: 'rus', ot: 'ott' }[FACTIONS[P.o0][3]];
+}
+// ---------- building blocks ----------
+function house(mb, st, x, y, z, w, d, h, r) {
+  if (st !== 'yurt') houseDetail(mb, st, x, y, z, w, d, h);
+  if (st === 'pers') { const c = [K_.mud, K_.mud2, K_.mud3, K_.white][(r() * 4) | 0]; mb.box(x, y, z, w, h, d, c, shade(c, .86)); const q = r(); if (q < .3) mb.box(x - w * .2, y + h, z + d * .15, w * .45, h * .5, d * .5, c, shade(c, .86)); else if (q < .42) mb.dome(x, y + h, z, Math.min(w, d) * .36, 6, shade(c, 1.05), .8, 2); mb.box(x, y, z + d / 2 + .02, w * .22, h * .55, .06, K_.dark); }
+  else if (st === 'ott') { const c = [K_.white, K_.mud3, K_.stone][(r() * 3) | 0]; mb.box(x, y, z, w, h, d, c); mb.pyr(x, y + h, z, w * 1.12, d * 1.12, h * .42, r() < .7 ? K_.tile : K_.tileD); }
+  else if (st === 'geo') { const c = [K_.stone, K_.white, K_.stoneD][(r() * 3) | 0]; mb.box(x, y, z, w, h, d, c); mb.gable(x, y + h, z, w * 1.1, d * 1.1, h * .55, r() < .75 ? K_.tile : K_.tileD, c); if (r() < .35) mb.box(x, y + h * .5, z + d / 2 + .25, w * .9, .12, .5, K_.wood); }
+  else if (st === 'rus') { const c = r() < .7 ? K_.woodL : K_.white; mb.box(x, y, z, w, h, d, c); mb.gable(x, y + h, z, w * 1.12, d * 1.12, h * .7, r() < .5 ? K_.thatch : K_.slate, c); }
+  else if (st === 'aul') { const c = [K_.stone, K_.stoneD, K_.mud2][(r() * 3) | 0]; mb.box(x, y, z, w, h, d, c, shade(c, .82)); mb.box(x, y + h * .35, z + d / 2 + .02, w * .2, h * .4, .06, K_.dark); }
+  else { const rr = Math.min(w, d) * .55; mb.cyl(x, y, z, rr, h * .55, 8, r() < .5 ? K_.felt : K_.feltD); mb.cyl(x, y + h * .55, z, rr, h * .5, 8, K_.feltD, rr * .22); mb.box(x, y, z + rr, .5, h * .45, .08, K_.wood); }
+}
+function church(mb, x, y, z, lvl, rel, st) {
+  const s = 1 + (lvl - 1) * .25;
+  if (st === 'rus') { const w = K_.white; mb.box(x, y, z, 3 * s, 2.8 * s, 5 * s, w); mb.gable(x, y + 2.8 * s, z, 3.2 * s, 5.2 * s, 1 * s, K_.green, w); mb.cyl(x, y + 3.2 * s, z - .6 * s, .8 * s, 1.5 * s, 8, w); mb.blob(x, y + 4.6 * s, z - .6 * s, 1.05 * s, 1.9 * s, K_.gold, 8); mb.box(x, y, z + 3.1 * s, 1.7 * s, 5.2 * s, 1.7 * s, w); mb.pyr(x, y + 5.2 * s, z + 3.1 * s, 1.9 * s, 1.9 * s, 2.6 * s, K_.green); cross(mb, x, y + 6.5 * s, z - .6 * s); return; }
+  const w = rel === 'ar' ? K_.tuff : K_.stone, rf = rel === 'ar' ? shade(K_.tuff, .85) : K_.tile;
+  mb.box(x, y, z, 2.4 * s, 3 * s, 5.4 * s, w); mb.gable(x, y + 3 * s, z, 2.6 * s, 5.6 * s, 1 * s, rf, w); mb.box(x, y, z, 5 * s, 2.7 * s, 2.3 * s, w); mb.gable(x, y + 2.7 * s, z, 5.2 * s, 2.5 * s, .9 * s, rf, w);
+  mb.cyl(x, y + 3.3 * s, z, 1.15 * s, 1.9 * s, 8, w); mb.cone(x, y + 5.2 * s, z, 1.35 * s, 2.4 * s, 8, rf); cross(mb, x, y + 7.6 * s, z);
+  if (lvl >= 2) { mb.box(x + 3.6 * s, y, z + 2 * s, 1.5, 4.6, 1.5, w); mb.pyr(x + 3.6 * s, y + 4.6, z + 2 * s, 1.8, 1.8, 1.6, rf); }
+}
+function cross(mb, x, y, z) { mb.box(x, y, z, .16, 1.3, .16, K_.gold); mb.box(x, y + .75, z, .75, .16, .16, K_.gold); }
+function khurul(mb, x, y, z, lvl) { const s = 1 + (lvl - 1) * .25; mb.box(x, y, z, 4.4 * s, 1.9 * s, 3.6 * s, K_.white); mb.pyr(x, y + 1.9 * s, z, 5.6 * s, 4.8 * s, .9 * s, K_.red); mb.box(x, y + 2.5 * s, z, 2.6 * s, 1.3 * s, 2.2 * s, K_.white); mb.pyr(x, y + 3.8 * s, z, 3.6 * s, 3.2 * s, 1.1 * s, K_.red); mb.cone(x, y + 4.9 * s, z, .2, 1.1, 4, K_.gold); }
+function palace(mb, x, y, z, lvl, st) {
+  const s = 1 + (lvl - 1) * .22;
+  if (st === 'yurt') { mb.cyl(x, y, z, 2.6 * s, 1.7 * s, 10, K_.white); mb.cyl(x, y + 1.7 * s, z, 2.6 * s, 1.5 * s, 10, K_.felt, .6); mb.cone(x, y + 3.2 * s, z, .6, .8, 6, K_.gold); return; }
+  if (st === 'rus') { const w = K_.yellow; mb.box(x, y, z, 6 * s, 2.8 * s, 3.2 * s, w); mb.gable(x, y + 2.8 * s, z, 6.2 * s, 3.4 * s, .9 * s, K_.slate, w); for (let i = -2; i <= 2; i++) mb.cyl(x + i * 1.1 * s, y, z + 1.9 * s, .16, 2.6 * s, 5, K_.white); mb.box(x, y + 2.6 * s, z + 1.9 * s, 5 * s, .3, .6, K_.white); return; }
+  const w = st === 'geo' ? K_.stone : K_.white, rf = st === 'geo' || st === 'ott' ? K_.tile : shade(K_.white, .82);
+  mb.box(x, y, z, 6 * s, 2.2 * s, 3.4 * s, w, rf); mb.box(x, y + 2.2 * s, z - .4 * s, 4.4 * s, 1.7 * s, 2.4 * s, w, rf);
+  for (let i = -2; i <= 2; i++) mb.cyl(x + i * 1.2 * s, y, z + 2.2 * s, .14, 2.2 * s, 5, K_.woodL); mb.box(x, y + 2.2 * s, z + 2.1 * s, 5.6 * s, .22, 1, st === 'geo' ? K_.wood : K_.blue);
+  if (st === 'geo' || st === 'ott') mb.pyr(x, y + 3.9 * s, z - .4 * s, 4.8 * s, 2.8 * s, .8 * s, K_.tile); else { mb.dome(x - 1.4 * s, y + 3.9 * s, z - .4 * s, .8 * s, 6, K_.teal, .9, 2); mb.dome(x + 1.4 * s, y + 3.9 * s, z - .4 * s, .8 * s, 6, K_.teal, .9, 2); }
+  if (lvl >= 3) { mb.box(x, y + .02, z + 4.6 * s, 3.4 * s, .12, 1.5 * s, K_.water); mb.box(x - 4.3 * s, y, z, 2.2, 2, 2.8, w, rf); mb.box(x + 4.3 * s, y, z, 2.2, 2, 2.8, w, rf); }
+}
+function bazaar(mb, x, y, z, lvl, st, r) {
+  if (st === 'yurt') { for (let i = 0; i < 2 + lvl; i++) house(mb, 'yurt', x + (i - 1.5) * 2.6, y, z, 2.2, 2.2, 2, r); return; }
+  const w = st === 'geo' || st === 'rus' ? K_.stone : K_.mud;
+  for (let i = 0; i < 3 + lvl; i++) { const sx = x + (i - (2 + lvl) / 2) * 1.5, c = [K_.cloth1, K_.cloth2, K_.cloth3, K_.white][i % 4]; mb.quad([sx - .6, y + 1.5, z + 3.1], [sx + .6, y + 1.5, z + 3.1], [sx + .6, y + 1.05, z + 4.1], [sx - .6, y + 1.05, z + 4.1], c); mb.box(sx, y, z + 3.6, .9, .5, .7, K_.woodL); }
+  if (lvl >= 2) { mb.box(x, y, z - 2.4, 6.6, 1.9, 1.3, w, shade(w, .85)); mb.box(x, y, z + 2.4, 6.6, 1.9, 1.3, w, shade(w, .85)); mb.box(x - 2.65, y, z, 1.3, 1.9, 3.5, w, shade(w, .85)); mb.box(x + 2.65, y, z, 1.3, 1.9, 3.5, w, shade(w, .85)); mb.box(x, y, z + 3.08, 1.5, 2.5, .2, shade(w, 1.08)); mb.box(x, y, z + 3.2, .8, 1.5, .06, K_.dark); }
+  if (lvl >= 3) { mb.box(x + 6.2, y, z, 2.3, 1.5, 7, w); for (let i = -2; i <= 2; i++) mb.dome(x + 6.2, y + 1.5, z + i * 1.4, .85, 6, st === 'pers' ? K_.mud3 : K_.lead, .8, 2); }
+}
+function barracks(mb, x, y, z, lvl, st) {
+  const w = st === 'rus' ? K_.white : st === 'geo' ? K_.stone : K_.mud2; mb.box(x, y, z, 6, 1.8, 2.2, w, shade(w, .85)); if (st === 'rus' || st === 'geo' || st === 'ott') mb.gable(x, y + 1.8, z, 6.3, 2.5, .8, st === 'rus' ? K_.green : K_.tile, w);
+  if (lvl >= 2) { mb.box(x, y, z + 3.3, 6, 1.8, 2.2, w, shade(w, .85)); mb.box(x - 3.6, y, z + 1.6, .25, 3.6, .25, K_.wood); }
+  if (lvl >= 3) { for (const dx of [-1.3, 1.3]) cannonModel(mb, x + dx, y, z - 2.6, .5); mb.cyl(x + 4.4, y, z, 1.1, 2.6, 8, w); mb.cone(x + 4.4, y + 2.6, z, 1.25, 1.2, 8, K_.slate); }
+}
+function cannonModel(mb, x, y, z, s) { mb.box(x - .7 * s, y, z, .3 * s, 1.9 * s, 1.9 * s, K_.wood); mb.box(x + .7 * s, y, z, .3 * s, 1.9 * s, 1.9 * s, K_.wood); mb.bar([x, y + 1.1 * s, z - 1.4 * s], [x, y + 1.7 * s, z + 2.4 * s], .7 * s, K_.bronze); mb.bar([x, y + 1 * s, z - .6 * s], [x, y + .15 * s, z - 3.4 * s], .45 * s, K_.wood); }
+function boat(mb, x, y, z, ang) { mb.at(x, y, z, ang); mb.box(0, 0, 0, 1.2, .5, 3.6, K_.wood, K_.woodL); mb.box(0, .5, .3, .14, 3.2, .14, K_.wood); mb.tri([.07, 1, .3], [.07, 3.6, .3], [.07, 1, 2.1], K_.white); mb.at(0, 0, 0); }
+// ---------- a whole town ----------
+// the wall as a chain of circles (local units), the gateway on the south side left free
+function wallRing(st, R, fort) {
+  const out = []; if (st === 'yurt') { for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283; if (Math.abs(a - 1.571) < .2) continue; out.push([Math.cos(a) * R, Math.sin(a) * R, .5]); } return out; }
+  if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6; out.push([Math.cos(a) * R * .9, Math.sin(a) * R * .9, 1.4]); } if (fort < 2) return out; }
+  const rus = st === 'rus', n = rus ? 10 : fort >= 3 ? 10 : 8, th = rus ? 2.2 : .8 + fort * .12, pts = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (rus ? 0 : 3.1416 / n), rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R; pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+  for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), gate = !rus && Math.abs(mx) < R * .3 && mz > 0, m = Math.max(2, Math.ceil(L / (th * 1.1))); for (let k = 0; k <= m; k++) { const u = k / m; out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, k === 0 ? th * 1.25 : th * .62]); } }
+  return out;
+}
+function cityGeometry(p) {
+  const P = W.P[p], s = G.prov[p], st = styleOf(P), b = s.b, fort = b.fort || 0, tier = s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1, cap = s.o !== 'ind' && F(s.o).cap === p, r = srand(p + 11), mb = new MB();
+  const sights = (typeof SIGHTS !== 'undefined' && SIGHTS[P.key]) || [], hc = hAt(P.x, P.y), yAt = (x, z) => Math.max(0, (hAt(P.x + x * OS, P.y + z * OS) - hc) / OS), used = [];
+  const wx = x => P.x + x * OS, wz = z => P.y + z * OS, dryAt = (x, z, rad) => hAt(wx(x), wz(z)) > .7 && riverD(wx(x), wz(z)) > rad * OS + .25;
+  const free = (x, z, rad) => { for (const u of used) if (Math.hypot(u[0] - x, u[1] - z) < u[2] + rad) return false; return true; }, take = (x, z, rad) => used.push([x, z, rad]);
+  const Rmax = townRoom(P); let top = 6, R = Math.min(Rmax, [0, 7, 9.5, 12, 14.5][tier] + (cap ? 1.5 : 0) + sights.length * 2.2);
+  // faith in the middle
+  const fl = b.faith || 0, fk = P.rel === 'bu' ? 'bu' : (P.rel === 'ch' || P.rel === 'ar') ? 'ch' : 'mo';
+  // a place for a building of the given radius: as near the wished bearing and distance as dry, free ground inside the walls allows; if the town is full, the walls move out
+  const slot = (ang, d, rad) => { rad = rad || 3.4; for (let grow = 0; grow < 5; grow++) { const lim = (st === 'rus' ? R * .66 : R + 1) - rad * .8; let best = null, bs = 1e9, wetB = null, ws = 1e9; for (let ri = 0; ri < 9; ri++) for (let k = 0; k < 28; k++) { const a = ang + ((k + 1) >> 1) * .2244 * (k % 2 ? 1 : -1), dd = d * R + ((ri + 1) >> 1) * 1.6 * (ri % 2 ? -1 : 1); if (dd < 0 || dd > lim) continue; const x = Math.cos(a) * dd, z = Math.sin(a) * dd, sc = ((k + 1) >> 1) * .5 + ((ri + 1) >> 1) * .9; if (!free(x, z, rad) || hAt(wx(x), wz(z)) < .7) continue; if (sc < bs && dryAt(x, z, rad * .8)) { bs = sc; best = [x, z]; } else if (sc < ws) { ws = sc; wetB = [x, z]; } } if (best) return best; if ((grow === 4 || R >= Rmax + (st === 'rus' ? 6.5 : 2.2)) && wetB) return wetB; R = Math.min(Rmax + (st === 'rus' ? 6.5 : 2.2), R + 1.1); } return [Math.cos(ang) * R * d, Math.sin(ang) * R * d]; };
+  if (fl || tier >= 2) { const l = Math.max(1, fl), [x, z] = dryAt(0, 0, 3.6 + l) ? [0, 0] : slot(0, .25, 3.6 + l), y = yAt(x, z); if (fk === 'mo') mosque(mb, x, y, z, l, st); else if (fk === 'ch') church(mb, x, y, z, l, P.rel, st); else khurul(mb, x, y, z, l); take(x, z, 3.6 + l); top = 8 + l * 1.6; }
+  let seaAng = null; if (P.coast) for (let d = R; d < R + 90 && seaAng == null; d += 3) for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283; if (hAt(P.x + Math.cos(a) * d * OS, P.y + Math.sin(a) * d * OS) < -.4) { seaAng = a; break; } }
+  sights.forEach((k, i) => { const [x, z] = k === 'maiden' && seaAng != null ? slot(seaAng, .74, 4.6) : slot((seaAng != null ? seaAng + 2.2 : 3.95) + i * 1.5, k === 'rock' || k === 'naryn' ? .7 : .6, k === 'rock' || k === 'naryn' || k === 'kremlin' ? 6.5 : 4.6); sight(mb, k, x, yAt(x, z), z, P); take(x, z, k === 'rock' || k === 'naryn' || k === 'kremlin' ? 6.5 : 4.6); top = Math.max(top, 10); });
+  if (b.court) { const [x, z] = slot(-2.2, .58, 4.6 + b.court * .5); palace(mb, x, yAt(x, z), z, b.court, st); take(x, z, 4.6 + b.court * .5); }
+  if (b.market) { const [x, z] = slot(1.2, .52, 3.6 + b.market); bazaar(mb, x, yAt(x, z), z, b.market, st, r); take(x, z, 3.6 + b.market); }
+  if (b.barracks) { const [x, z] = slot(-.55, .6, 3.8 + b.barracks * .4); barracks(mb, x, yAt(x, z), z, b.barracks, st); take(x, z, 3.8 + b.barracks * .4); }
+  if (b.works) { const [x, z] = slot(2.6, .6, 2.8), y = yAt(x, z); mb.box(x, y, z, 3.4, 1.5, 2.4, K_.mud2, K_.wood); mb.cyl(x + 1.2, y, z - .5, .4, 3 + b.works * .5, 6, K_.brick); for (let i = 0; i < 2 + b.works; i++) mb.box(x - 1.6 + i * .8, y, z + 1.8, .6, .5 + (i % 2) * .3, .6, [K_.cloth1, K_.cloth3, K_.woodL][i % 3]); take(x, z, 2.8); }
+  if (b.stable) { const [x, z] = slot(.2, .62, 3.6), y = yAt(x, z); mb.box(x, y, z, 3, 1.3, 1.6, K_.woodL); mb.gable(x, y + 1.3, z, 3.2, 1.8, .6, K_.thatch, K_.woodL); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; mb.box(x + Math.cos(a) * 2.6, y, z + 2.8 + Math.sin(a) * 1.6, .16, .8, .16, K_.wood); } take(x, z + 1.4, 3.2); }
+  if (b.school) { const [x, z] = slot(1.95, .47, 3.4 + (b.school || 0) * .5), y = yAt(x, z), l = b.school, w = st === 'geo' || st === 'rus' ? K_.stone : K_.brick, sz = 3.2 + l * .7; mb.box(x, y, z - sz / 2, sz, 1.6, .9, w); mb.box(x, y, z + sz / 2, sz, 1.6, .9, w); mb.box(x - sz / 2, y, z, .9, 1.63, sz, w); mb.box(x + sz / 2, y, z, .9, 1.63, sz, w); mb.box(x, y, z + sz / 2 + .24, 1.5, 2.6, .5, K_.blue); mb.box(x, y, z + sz / 2 + .51, .7, 1.7, .06, K_.dark); if (l >= 2) { mb.dome(x - sz / 2, y + 1.6, z - sz / 2, .75, 6, K_.teal, .9, 2); mb.dome(x + sz / 2, y + 1.6, z - sz / 2, .75, 6, K_.teal, .9, 2); } if (l >= 3) minaret(mb, x + sz / 2 + .6, y, z + sz / 2, 5, K_.brick, 'dome'); take(x, z, sz * .75); }
+  if (b.mint) { const [x, z] = slot(-1.4, .36, 1.8), y = yAt(x, z); mb.box(x, y, z, 2, 2.2, 2, K_.stone); mb.dome(x, y + 2.2, z, .95, 6, K_.gold, .8, 2); take(x, z, 1.8); }
+  if (b.mission) { const [x, z] = slot(3.4, .42, 2.2), y = yAt(x, z); mb.box(x, y, z, 2.8, 2.4, 2.2, K_.white); mb.gable(x, y + 2.4, z, 3, 2.4, 1.1, K_.tile, K_.white); mb.box(x + .9, y + 2.6, z, .4, 1.5, .4, K_.brick); take(x, z, 2.2); }
+  if (fort >= 3 && st !== 'yurt' && st !== 'rus') { const [x, z] = slot(-1.2, .55, 3.2), y = yAt(x, z), c = st === 'pers' ? K_.brick : K_.stone; mb.box(x, y, z, 4.6, 1.4, 4.6, shade(c, .9)); mb.cyl(x, y + 1.4, z, 1.7, 5, 8, c, 1.5); for (let k = 0; k < 6; k++) mb.box(x + Math.cos(k * 1.047) * 1.3, y + 6.4, z + Math.sin(k * 1.047) * 1.3, .5, .5, .5, c); take(x, z, 3.2); top = Math.max(top, 9); }
+  // houses
+  const want = [0, 8, 14, 22, 30][tier]; let placed = 0;
+  for (let t = 0; t < want * 14 && placed < want; t++) {
+    const a = r() * 6.283, d = Math.sqrt(r()) * R * (st === 'rus' && fort ? .6 : fort ? .86 : 1.05), x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.4 + r() * 1.3, dd = 1.3 + r() * 1.2;
+    if (!free(x, z, Math.max(w, dd) * .62) || !dryAt(x, z, Math.max(w, dd) * .6)) continue;
+    let y = yAt(x, z), h = 1.2 + r() * 1.1; if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; // an aul climbs its own hill
+    house(mb, st, x, y, z, w, dd, h, r); take(x, z, Math.max(w, dd) * .56); placed++;
+  }
+  if (st === 'aul') { mb.cyl(0, 0, 0, R * .5, 2.4, 8, K_.earth, R * .28); }
+  if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0);
+  // what the town covers goes into the registry: buildings, and the wall with its gate left open
+  const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (R + 1.6) * OS * (st === 'yurt' ? 1 : Math.cos(3.1416 / (fort >= 3 ? 10 : 8)))] : [P.x, P.y + (R + .4) * OS];
+  // harbour
+  if (P.coast) {
+    let best = null; for (let i = 0; i < 24 && !best; i++) for (let d = R + 3; d < R + 80; d += 3) { const a = i / 24 * 6.283, x = Math.cos(a) * d, z = Math.sin(a) * d; if (hAt(P.x + x * OS, P.y + z * OS) < -.5) { best = [a, d]; break; } }
+    if (best && best[1] < R + 70) { const [a, d] = best, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -hc / OS; if (b.port) { mb.at(x, y, z, -a + 1.571); mb.box(0, 0, 3, 1.6, .7, 9, K_.woodL); if (b.port >= 2) { mb.box(4, 0, 2, 1.6, .7, 7, K_.woodL); mb.box(2, 0, -2.5, 6, 1.6, 2.2, K_.mud2); } mb.at(0, 0, 0); }
+      const nb = (b.port || 0) + (P.res === 'fish' ? 2 : 1); for (let i = 0; i < nb; i++) boat(mb, x + Math.cos(a) * (5 + i * 2) + Math.cos(a + 1.57) * (i * 3 - 3), y + .05, z + Math.sin(a) * (5 + i * 2) + Math.sin(a + 1.57) * (i * 3 - 3), r() * 6.28); }
+  }
+  // the land's trade made visible
+  if (P.res === 'oil') for (let i = 0; i < 3 + (b.works || 0); i++) { const a = 2 + i * .9, x = Math.cos(a) * (R + 7 + i), z = Math.sin(a) * (R + 7 + i), y = yAt(x, z); mb.bar([x - 1, y, z - 1], [x, y + 3.6, z], .2, K_.wood); mb.bar([x + 1, y, z - 1], [x, y + 3.6, z], .2, K_.wood); mb.bar([x, y, z + 1.2], [x, y + 3.6, z], .2, K_.wood); mb.cyl(x, y, z, .8, .5, 8, K_.stoneD, .8, K_.dark); }
+  if (P.res === 'salt') for (let i = 0; i < 4; i++) { const a = 4 + i * .5, x = Math.cos(a) * (R + 6), z = Math.sin(a) * (R + 6); mb.cone(x, yAt(x, z), z, 1, 1, 6, K_.white); }
+  CT.R[p] = R * OS; CT.H[p] = top * OS; return mb.geo();
+}
+function cityKey(p) { const s = G.prov[p], b = s.b; return (s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1) + '|' + (s.o !== 'ind' && F(s.o).cap === p ? 1 : 0) + '|' + Object.keys(b).sort().map(k => k + b[k]).join(','); }
+function initCities(scene) {
+  CT.scene = scene; CT.flagGeo = new THREE.PlaneGeometry(5.6, 3.7, 6, 1); CT.flagGeo.translate(2.8, 0, 0);
+  const pos = CT.flagGeo.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 1.1) * .32); CT.flagGeo.computeVertexNormals();
+  CT.poleGeo = new THREE.CylinderGeometry(.13, .13, 1, 5); CT.poleGeo.translate(0, .5, 0); CT.poleMat = new THREE.MeshLambertMaterial({ color: 0x2a2018 }); CT.flagMat = {}; CT.poles = new THREE.InstancedMesh(CT.poleGeo, CT.poleMat, W.P.length); CT.poles.frustumCulled = false; CT.poles.matrixAutoUpdate = false; scene.add(CT.poles); CT.far = {}; CT.farDirty = {};
+  const sc = mkCanvas(64, 128), x = sc.getContext('2d'); for (let i = 0; i < 9; i++) { const y = 118 - i * 13, rad = 7 + i * 2.6, g = x.createRadialGradient(32 + Math.sin(i * 1.3) * 5, y, 1, 32 + Math.sin(i * 1.3) * 5, y, rad); g.addColorStop(0, `rgba(30,26,24,${.7 - i * .055})`); g.addColorStop(1, 'rgba(30,26,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); }
+  const fg = x.createRadialGradient(32, 122, 1, 32, 122, 9); fg.addColorStop(0, 'rgba(255,170,60,.95)'); fg.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = fg; x.fillRect(0, 100, 64, 28);
+  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; CT.smokeMat = new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: true });
+  const tm = new MB(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .3, x2 = Math.cos(a) * 1, z2 = Math.sin(a) * 1; tm.cone(x2 * (5 + (i % 3) * 1.6), 0, z2 * (5 + (i % 3) * 1.6), 1.15, 1.7, 6, i % 4 === 0 ? K_.cloth1 : K_.white); } CT.campGeo = tm.geo();
+}
+const FLAGU = { uT: { value: 0 } };
+function flagMatOf(f) { // cloth that moves in the wind: the fly end swings widest
+  if (CT.flagMat[f]) return CT.flagMat[f]; const m = CT.flagMat[f] = new THREE.MeshLambertMaterial({ map: flagTexture(f), side: THREE.DoubleSide, alphaTest: .4 });
+  m.onBeforeCompile = sh => { sh.uniforms.uT = FLAGU.uT; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position); { float fw = clamp(abs(position.x) / 9.0, 0.0, 1.0); float ph = uT * 3.4 - position.x * 0.8; transformed.z += (sin(ph + position.y * 0.35) * 0.55 + sin(ph * 1.9 + 1.0) * 0.16) * fw; transformed.y += sin(ph * 0.8 + 0.6) * 0.14 * fw; transformed.x -= (1.0 - cos(ph)) * 0.1 * fw; }'); };
+  return m;
+}
+// rebuild whatever changed (called after ownership / building changes)
+function refreshCities() {
+  if (!GFX.on || !G) return;
+  for (let p = 0; p < W.P.length; p++) {
+    const P = W.P[p], s = G.prov[p], k = cityKey(p), hc = hAt(P.x, P.y);
+    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) g.dispose(); } const cg = cityGeometry(p), m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [cg, geoFar(cg, .3)]; m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); CT.scene.add(m); CT.mesh[p] = m; }
+    let fg = CT.flag[p];
+    if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
+    const cap = s.o !== 'ind' && F(s.o).cap === p, ph = CT.H[p] + (cap ? 3.6 : 2.3), sc = cap ? .78 : .55;
+    fg.position.set(P.x, hc, P.y); CT.poles.setMatrixAt(p, _cm.makeScale(.55, ph + 3.9 * sc * .5, .55).setPosition(P.x, hc, P.y)); CT.poles.instanceMatrix.needsUpdate = true; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc);
+    if (fg.userData.o !== s.o) { fg.userData.o = s.o; fg.userData.fl.material = flagMatOf(s.o); }
+    // siege camp
+    let camp = CT.camp[p];
+    if (s.siege) { if (!camp) { camp = CT.camp[p] = new THREE.Mesh(CT.campGeo, GFX.pmat); const k2 = (CT.R[p] + 3.5) / 6; camp.scale.set(k2, .55, k2); camp.position.set(P.x, hc, P.y); camp.castShadow = true; CT.scene.add(camp); const sm = new THREE.Sprite(CT.smokeMat); sm.scale.set(5 / k2, 20, 1); sm.position.set(0, 12, 0); camp.add(sm); } camp.visible = true; }
+    else if (camp) camp.visible = false;
+  }
+  // smoke over wasted villages
+  let i = 0;
+  refreshVillages();
+  for (let vi = 0; vi < W.vill.length; vi++) { const v = W.vill[vi], dv = G.vill[vi].d; if (!dv) continue; let sp = CT.smoke[i]; if (!sp) { sp = CT.smoke[i] = new THREE.Sprite(CT.smokeMat); CT.scene.add(sp); } const h = 3 + dv * .7; sp.scale.set(h * .5, h, 1); sp.position.set(v.x, hAt(v.x, v.y) + h / 2, v.y); sp.visible = true; i++; }
+  for (; i < CT.smoke.length; i++) CT.smoke[i].visible = false;
+}
+const _cm = new THREE.Matrix4();
+// from high above, the towns of a quarter of the map are drawn as one thing (their larger faces only)
+function cityRegion(p) { const P = W.P[p]; return Math.min(3, (P.x / MAP.W * 4) | 0) + Math.min(3, (P.y / MAP.H * 4) | 0) * 4; }
+function citiesFar(far) {
+  for (const p in CT.mesh) if (CT.mesh[p]) CT.mesh[p].visible = !far;
+  for (const k in CT.far) CT.far[k].visible = !!far; if (!far) return;
+  for (const k in CT.farDirty) {
+    const old = CT.far[k]; if (old) { CT.scene.remove(old); old.geometry.dispose(); delete CT.far[k]; } const p3 = [], n3 = [], c3 = [];
+    for (const p in CT.mesh) { const m = CT.mesh[p]; if (!m || cityRegion(p) !== +k) continue; const g = m.userData.g[1], P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, px = m.position.x, py = m.position.y, pz = m.position.z; for (let i = 0; i < P.length; i += 3) { p3.push(P[i] * OS + px, P[i + 1] * OS + py, P[i + 2] * OS + pz); n3.push(N[i], N[i + 1], N[i + 2]); c3.push(C[i], C[i + 1], C[i + 2]); } }
+    if (!p3.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p3, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n3, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c3, 3)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, GFX.pmat); m.receiveShadow = true; m.matrixAutoUpdate = false; CT.scene.add(m); CT.far[k] = m;
+  }
+  CT.farDirty = {};
+}
+function updateCities(now) { const yaw = V.yaw, an = GFX.anim; for (const p in CT.flag) { const f = CT.flag[p]; f.rotation.y = yaw + (an ? Math.sin(now / 520 + p * 1.7) * .16 : 0); } }

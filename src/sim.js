@@ -1,0 +1,635 @@
+'use strict';
+// ===================== WORLD (static, built once) =====================
+const W = { P: [], byName: {}, grid: null, border: [] };
+const SEA = 0xFFFF, WASTE = 0xFFFE, LAKE = 0xFFFD, BSEA = 0xFFFC;
+let G = null;
+const UI = { on: false, hook() { } }; // overwritten by ui.js
+
+function fillPoly(g, pts, val) {
+  const n = pts.length, Wd = MAP.W, Hd = MAP.H; let y0 = 1e9, y1 = -1e9;
+  for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(Hd - 1, Math.ceil(y1));
+  for (let y = y0; y <= y1; y++) {
+    const xs = [], yc = y + .5;
+    for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; if ((a[1] <= yc && b[1] > yc) || (b[1] <= yc && a[1] > yc)) xs.push(a[0] + (yc - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+    xs.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < xs.length; k += 2) { const xa = Math.max(0, Math.ceil(xs[k] - .5)), xb = Math.min(Wd - 1, Math.floor(xs[k + 1] - .5)); for (let x = xa; x <= xb; x++) g[y * Wd + x] = val; }
+  }
+}
+function buildWorld() {
+  const P = W.P; P.length = 0;
+  PROV_TXT.trim().split('\n').forEach((l, i) => {
+    const a = l.split('|');
+    P.push({ id: i, key: a[0], name: (typeof AZP !== 'undefined' && AZP[a[0]]) || a[0], lon: +a[1], lat: +a[2], x: LX(+a[1]), y: LY(+a[2]), o0: a[3], ter: a[4], pop0: +a[5], res: a[6], rel: a[7] || FACTIONS[a[3]][2], adj: [], coast: 0, cells: 0 });
+    W.byName[a[0]] = i;
+  });
+  const Wd = MAP.W, Hd = MAP.H, N = P.length, grid = new Uint16Array(Wd * Hd);
+  // --- nearest-city partition with warped coordinates ---
+  let seed = 12345; const lr = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const mkLat = per => { const w = Math.ceil(Wd / per) + 2, h = Math.ceil(Hd / per) + 2, a = new Float32Array(w * h * 2); for (let i = 0; i < a.length; i++) a[i] = lr() * 2 - 1; return { per, w, a }; };
+  const L1 = mkLat(30), L2 = mkLat(10);
+  const samp = (L, x, y, c) => { const fx = x / L.per, fy = y / L.per, ix = fx | 0, iy = fy | 0, u = fx - ix, v = fy - iy, a = L.a, w = L.w, i = (iy * w + ix) * 2 + c; const p = a[i], q = a[i + 2], r = a[i + w * 2], s = a[i + w * 2 + 2]; return p + (q - p) * u + (r - p) * v + (p - q - r + s) * u * v; };
+  const B = 32, cand = [];
+  for (let by = 0; by < Hd; by += B) for (let bx = 0; bx < Wd; bx += B) {
+    const cx = bx + B / 2, cy = by + B / 2; let dm = 1e9; const ds = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const d = Math.hypot(P[i].x - cx, P[i].y - cy); ds[i] = d; if (d < dm) dm = d; }
+    cand.length = 0; for (let i = 0; i < N; i++) if (ds[i] <= dm + 72) cand.push(i);
+    const ye = Math.min(Hd, by + B), xe = Math.min(Wd, bx + B), nc = cand.length;
+    for (let y = by; y < ye; y++) for (let x = bx; x < xe; x++) {
+      const wx = x + samp(L1, x, y, 0) * 9 + samp(L2, x, y, 0) * 2.5, wy = y + samp(L1, x, y, 1) * 9 + samp(L2, x, y, 1) * 2.5;
+      let best = 0, bd = 1e18;
+      for (let k = 0; k < nc; k++) { const p = P[cand[k]], dx = p.x - wx, dy = p.y - wy, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = cand[k]; } }
+      grid[y * Wd + x] = best;
+    }
+  }
+  // --- wasteland, seas, lakes ---
+  const xw = LX(51.0) | 0, yw = LY(37.45) | 0, xd = LX(52.0) | 0, yd = LY(34.9) | 0;
+  for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) if ((x > xw && y < yw) || (x > xd && y > yd)) grid[y * Wd + x] = WASTE;
+  fillPoly(grid, SEA_CASPIAN.map(p => [LX(p[0]), LY(p[1])]), SEA);
+  fillPoly(grid, SEA_BLACK.map(p => [LX(p[0]), LY(p[1])]), BSEA);
+  for (const L of LAKES) { const pts = []; for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; pts.push([LX(L[0] + Math.cos(t) * L[2] * (1 + .12 * Math.sin(t * 3))), LY(L[1] + Math.sin(t) * L[3] * (1 + .1 * Math.cos(t * 2)))]); } fillPoly(grid, pts, LAKE); }
+  // make sure every city sits on its own land cell
+  for (const p of P) { const x = p.x | 0, y = p.y | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (y + dy) * Wd + x + dx; if (grid[i] < 0xFFF0) grid[i] = p.id; } }
+  // --- adjacency, coast, borders ---
+  const cnt = new Map(), border = P.map(() => []);
+  for (let y = 0; y < Hd; y++) for (let x = 0; x < Wd; x++) {
+    const i = y * Wd + x, a = grid[i]; if (a >= 0xFFF0) continue; P[a].cells++;
+    let isB = false;
+    const chk = j => { const b = grid[j]; if (b === a) return; isB = true; if (b === SEA) P[a].coast |= 1; else if (b === BSEA) P[a].coast |= 2; else if (b < 0xFFF0) { const k = a < b ? a * 1000 + b : b * 1000 + a; cnt.set(k, (cnt.get(k) || 0) + 1); } };
+    if (x + 1 < Wd) chk(i + 1); if (y + 1 < Hd) chk(i + Wd); if (x > 0) chk(i - 1); if (y > 0) chk(i - Wd);
+    if (isB) border[a].push(i);
+  }
+  cnt.forEach((c, k) => { if (c >= 8) { const a = (k / 1000) | 0, b = k % 1000; P[a].adj.push(b); P[b].adj.push(a); } });
+  W.grid = grid; W.border = border;
+}
+const pid = name => { if (typeof name === 'number') return name; const i = W.byName[name]; if (i === undefined) throw new Error('No province ' + name); return i; };
+
+// ===================== HELPERS =====================
+function rnd() { let t = G.seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const pick = arr => arr[Math.floor(rnd() * arr.length)];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const K = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+const F = id => G.fac[id];
+const fname = id => FACTIONS[id][0];
+const alive = id => !!(G.fac[id] && G.fac[id].alive);
+const isAI = id => id !== G.player;
+const yt = (y, s) => (y - 1748) * 4 + (s || 0);
+const dateStr = () => SEASONS[G.season] + ' ' + G.year;
+const owner = name => G.prov[pid(name)].o;
+const owns = (f, name) => G.prov[pid(name)].o === f;
+function provsOf(f) { const r = []; for (let i = 0; i < G.prov.length; i++) if (G.prov[i].o === f) r.push(i); return r; }
+function nProv(f) { let n = 0; for (const s of G.prov) if (s.o === f) n++; return n; }
+function armiesOf(f) { const r = []; for (const id in G.armies) if (G.armies[id].f === f) r.push(G.armies[id]); return r; }
+function armiesAt(p) { const r = []; for (const id in G.armies) if (G.armies[id].city === p) r.push(G.armies[id]); return r; }
+const hasTech = (f, t) => !!(G.fac[f] && G.fac[f].tech[t]);
+const rel = (a, b) => G.rel[K(a, b)] || 0;
+function addRel(a, b, v) { if (a === b || a === 'ind' || b === 'ind') return; const k = K(a, b); G.rel[k] = clamp((G.rel[k] || 0) + v, -100, 100); }
+const atWar = (a, b) => a !== b && (a === 'ind' || b === 'ind' || G.war[K(a, b)] !== undefined);
+const allied = (a, b) => !!G.ally[K(a, b)];
+const trading = (a, b) => !!G.trade[K(a, b)];
+const vassalOf = (v, o) => G.fac[v] && G.fac[v].over === o;
+const friendly = (a, b) => a === b || allied(a, b) || vassalOf(a, b) || vassalOf(b, a);
+function vassalsOf(o) { const r = []; for (const id in G.fac) if (G.fac[id].alive && G.fac[id].over === o) r.push(id); return r; }
+function partners(f) { let n = 0; for (const k in G.trade) { const [a, b] = k.split('|'); if ((a === f && alive(b)) || (b === f && alive(a))) n++; } return Math.min(n, 10); }
+function log(msg, f, cls) { G.log.push({ t: G.turn, m: msg, c: cls || '' }); if (G.log.length > 400) G.log.splice(0, 100); }
+function plog(msg, cls) { log(msg, G.player, cls); G.notes.push({ m: msg, c: cls || '' }); }
+function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'); if (major) G.pend.push({ k: 'news', t: title, x: text, id: id || null }); else G.notes.push({ m: '<b>' + title + '.</b> ' + text, c: 'hist' }); }
+
+// --- characters ---
+function cst(c, k) { let v = c[k] || 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } if (k === 'cmd' && hasTech(c.f, 'staff')) v += 1; return clamp(v, 0, 10); }
+function ctr(c, k) { let v = 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } return v; }
+function rndName(f) { const N = NAMES[FACTIONS[f][3]]; return pick(N[0]) + ' ' + pick(N[1]); }
+function mkChar(f, o) {
+  o = o || {}; const id = 'c' + (G.nid++);
+  const c = { id, n: o.n || rndName(f), f, born: o.born || G.year - ri(22, 45), cmd: o.cmd != null ? o.cmd : ri(2, 6), adm: o.adm != null ? o.adm : ri(2, 6), cun: o.cun != null ? o.cun : ri(2, 6), tr: (o.tr || []).slice(), role: o.role || 'court', loy: o.fam ? 85 : ri(45, 80), xp: 0, lvl: 1, alive: true, fam: !!o.fam, army: null, gov: null, mis: null };
+  if (!o.tr && rnd() < .5) c.tr.push(pick(['just', 'pious', 'greedy', 'drunk', 'schemer', 'cavm', 'mtnfox', 'defend', 'raider', 'ambit', 'loyal', 'merchant', 'cruel', 'builder']));
+  G.chars[id] = c; return c;
+}
+function charsOf(f) { const r = []; for (const id in G.chars) { const c = G.chars[id]; if (c.f === f && c.alive) r.push(c); } return r; }
+const ruler = f => G.chars[G.fac[f].ruler];
+const age = c => G.year - c.born;
+function freeChar(c) { if (c.army && G.armies[c.army]) G.armies[c.army].gen = null; c.army = null; if (c.gov != null && G.prov[c.gov].gov === c.id) G.prov[c.gov].gov = null; c.gov = null; c.mis = null; }
+function setGeneral(c, a) { if (a.gen && G.chars[a.gen]) G.chars[a.gen].army = null; freeChar(c); a.gen = c.id; c.army = a.id; }
+function setGovernor(c, p) { const s = G.prov[p]; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; freeChar(c); s.gov = c.id; c.gov = p; }
+function killChar(c, why) {
+  if (!c || !c.alive) return; c.alive = false; const f = c.f, fs = G.fac[f]; freeChar(c);
+  if (f === G.player) plog(`${c.n} ${why || 'has died'}.`, 'bad');
+  if (fs && fs.alive && fs.ruler === c.id) succession(f, c);
+  if (fs && fs.heir === c.id) fs.heir = null;
+}
+function succession(f, old) {
+  const fs = G.fac[f]; let cs = charsOf(f).filter(c => age(c) >= 15), h = fs.heir && G.chars[fs.heir] && G.chars[fs.heir].alive ? G.chars[fs.heir] : null;
+  if (!h) { const fam = cs.filter(c => c.fam); h = (fam.length ? fam : cs).sort((a, b) => (b.cmd + b.adm + b.cun) - (a.cmd + a.adm + a.cun))[0]; }
+  let crisis = false;
+  if (!h) { h = mkChar(f, { fam: 1 }); crisis = true; }
+  else if (!h.fam) { crisis = true; h.fam = true; }
+  fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; }
+  const nh = charsOf(f).filter(c => c.fam && c.id !== h.id).sort((a, b) => a.born - b.born)[0]; if (nh) fs.heir = nh.id;
+  if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);
+  for (const c of charsOf(f)) if (!c.fam) c.loy = clamp(c.loy - (crisis ? 20 : 8) + cst(h, 'cun'), 0, 100);
+  const msg = `${old ? old.n + ' is dead. ' : ''}${h.n} is the new ${FACTIONS[f][5]} of ${fname(f)}${crisis ? ' — the succession is disputed!' : ''}.`;
+  if (f === G.player) G.pend.push({ k: 'news', t: 'A New Ruler', x: msg }); else log(msg);
+}
+
+// ===================== NEW GAME =====================
+function newGame(player, diff, seed) {
+  G = { v: 3, vill: W.vill.map(() => ({ l: 1, d: 0 })), turn: 0, year: 1748, season: 0, player, diff: diff == null ? 1 : diff, seed: seed || (Date.now() & 0x7fffffff), nid: 1, prov: [], fac: {}, chars: {}, armies: {}, rel: {}, war: {}, swar: {}, ally: {}, trade: {}, truce: {}, sq: {}, ws: {}, log: [], notes: [], pend: [], reports: [], ev: {}, flags: {}, over: null };
+  for (const id in FACTIONS) {
+    const Fd = FACTIONS[id];
+    G.fac[id] = { id, alive: id !== 'azd', gold: 0, know: 0, pres: 0, tech: {}, tp: {}, res: null, tax: 1, ruler: null, heir: null, over: null, cap: Fd[4] ? pid(Fd[4]) : -1, spec: -1, q: {}, st: { wins: 0, losses: 0, vs: {}, taken: 0 }, lastWar: -99, marr: {} };
+    for (const t of (START_TECH[Fd[3]] || [])) G.fac[id].tech[t] = 1;
+  }
+  G.fac.ind.cap = -1;
+  W.P.forEach((P, i) => {
+    const b = {}, f = P.o0, cap = G.fac[f].cap === i;
+    if (FORT0[P.key]) b.fort = FORT0[P.key];
+    if (cap) { b.fort = Math.max(b.fort || 0, 1); b.market = 1; b.faith = 1; b.barracks = 1; b.court = 1; }
+    if (P.pop0 >= 9) b.market = Math.max(b.market || 0, 1);
+    if (P.pop0 >= 12) { b.faith = 1; b.barracks = Math.max(b.barracks || 0, 1); b.works = 1; }
+    if (P.pop0 >= 18) b.market = 2;
+    if (P.pop0 >= 14) b.school = 1;
+    if (GREAT[f] && (cap || b.fort >= 2)) { b.barracks = 2; b.stable = 1; }
+    G.prov.push({ o: f, pop: P.pop0, order: 65, b, q: null, siege: null, gov: null, conq: 0, prevO: null, gdm: 0, rec: 0 });
+  });
+  for (const r of REL0) G.rel[K(r[0], r[1])] = r[2];
+  for (const id in FACTIONS) {
+    if (id === 'ind' || id === 'azd') continue;
+    const fs = G.fac[id], Fd = FACTIONS[id], ps = provsOf(id), tp = ps.reduce((s, p) => s + G.prov[p].pop, 0);
+    fs.gold = Math.round(150 + tp * 3);
+    const R = RULERS[id], rc = mkChar(id, { n: R[0], born: R[1], cmd: R[2], adm: R[3], cun: R[4], tr: R[5], role: 'ruler', fam: 1 }); fs.ruler = rc.id; rc.loy = 100;
+    let n = clamp(Math.round(tp / 9) + 2, 3, 13); if (GREAT[id]) n = 9;
+    const a = mkArmy(id, fs.cap, START_ARMY[Fd[3]].slice(0, n)); setGeneral(rc, a);
+    if (id === 'rus') { mkArmy('rus', pid('Kizlyar'), ['line', 'cossack', 'cossack', 'line', 'fart']); mkArmy('rus', pid('Cherkassk'), ['cossack', 'cossack', 'cossack', 'line']); }
+    if (id === 'ott') { mkArmy('ott', pid('Kars'), ['jan', 'levend', 'sipahi', 'levend', 'ocan']); mkArmy('ott', pid('Akhaltsikhe'), ['jan', 'levend', 'sipahi', 'levend']); mkArmy('ott', pid('Van'), ['levend', 'kurd', 'kurd', 'jan']); mkArmy('ott', pid('Mosul'), ['levend', 'kurd', 'sipahi', 'jan']); mkArmy('ott', pid('Trabzon'), ['levend', 'jan', 'levend']); }
+    if (n >= 9 && !GREAT[id]) mkChar(id, {});
+  }
+  if (player && G.diff === 0) F(player).gold += 300;
+  scriptChars();
+  return G;
+}
+function scriptChars() {
+  for (const s of CHAR_SCRIPT) {
+    if (s[0] !== G.year) continue; const f = s[1], fs = G.fac[f]; if (!fs.alive) continue;
+    const c = mkChar(f, { n: s[2], born: s[3], cmd: s[4], adm: s[5], cun: s[6], tr: s[7], fam: s[8] === 'heir' });
+    if (s[8] === 'heir') fs.heir = c.id; else c.loy = 90;
+    if (f === G.player && G.turn > 0) plog(`${c.n} joins your court${s[8] === 'heir' ? ' as heir' : ''}.`, 'good');
+  }
+}
+
+// ===================== ARMIES =====================
+function mkArmy(f, p, types) {
+  const id = 'a' + (G.nid++), a = { id, f, p, units: types.map(t => ({ t, men: 100, xp: 0 })), gen: null, mp: 0, st: 0, dest: null, tag: null, x: W.P[p].x, y: W.P[p].y, city: p };
+  a.mp = armyMP(a); G.armies[id] = a; return a;
+}
+function armyMP(a) {
+  if (!a.units.length) return 0; let allCav = true, art = false; for (const u of a.units) { const c = UNITS[u.t].c; if (c !== 'cav') allCav = false; if (c === 'art') art = true; }
+  const g = a.gen && G.chars[a.gen]; let mp = (allCav ? 120 : 82) - (art ? 8 : 0) + (hasTech(a.f, 'staff') ? 10 : 0) + (g && ctr(g, 'logis') ? 12 : 0);
+  return Math.round(mp * (G.season === 3 ? .85 : 1));
+}
+function destroyArmy(a, why) {
+  const g = a.gen && G.chars[a.gen]; if (g) { g.army = null; if (why === 'captured' && rnd() < .4) killChar(g, 'was captured and put to death'); }
+  delete G.armies[a.id];
+}
+function mergeArmies(p, f) {
+  const as = armiesAt(p).filter(a => a.f === f && !a.tag); if (as.length < 2) return;
+  as.sort((x, y) => y.units.length - x.units.length); const main = as[0];
+  for (let i = 1; i < as.length; i++) { const b = as[i]; if (main.units.length + b.units.length > armyMax(f)) { if (f === G.player && main.units.length < armyMax(f)) { main.units.push(...b.units.splice(0, armyMax(f) - main.units.length)); } continue; } main.units.push(...b.units); const g = b.gen && G.chars[b.gen]; if (g) { const mg = main.gen && G.chars[main.gen]; if (!mg || cst(g, 'cmd') > cst(mg, 'cmd')) setGeneral(g, main); else g.army = null; } main.mp = Math.min(main.mp, b.mp); delete G.armies[b.id]; }
+}
+function uStr(u) { const T = UNITS[u.t]; return u.men / 100 * (T.m + T.f * .9 + T.ch * .3 + T.d * .8) * (1 + .05 * (u.xp || 0)); }
+function aStr(a) { let s = 0; for (const u of a.units) s += uStr(u); const g = a.gen && G.chars[a.gen]; return s * (1 + (g ? cst(g, 'cmd') : 2) * .05); }
+function fStr(f) { let s = 0; for (const a of armiesOf(f)) s += aStr(a); return s + nProv(f) * 2.5 + clamp(F(f).gold, 0, 600) / 60; }
+function garrison(p) {
+  const s = G.prov[p], P = W.P[p], fort = s.b.fort || 0, cul = FACTIONS[s.o === 'ind' ? P.o0 : s.o][3], us = [];
+  const base = { dg: 'high', nc: 'high', ge: 'mount', st: 'kalm', ru: 'line', ot: 'levend' }[cul] || 'levy';
+  const n = 1 + Math.floor(s.pop / 7) + fort + (s.o === 'ind' ? 1 : 0), men = Math.round(100 * (1 - s.gdm) * clamp(s.order / 60, .5, 1));
+  for (let i = 0; i < n; i++) us.push({ t: i % 3 === 2 && fort ? (cul === 'ru' ? 'line' : cul === 'ot' ? 'jan' : 'tuf') : base, men, xp: 0, gar: 1 });
+  if (fort >= 3) us.push({ t: cul === 'ru' ? 'fart' : cul === 'ot' ? 'ocan' : 'zam', men, xp: 0, gar: 1 });
+  return us;
+}
+function wallMul(p, sgp) { const s = G.prov[p], fort = s.b.fort || 0; if (!fort) return 1; let w = (1.35 + .45 * fort) * (hasTech(s.o, 'bastion') ? 1.2 : 1); return Math.max(1.15, w - sgp * .05); }
+function defStr(p, vs) { // estimated strength an attacker must beat
+  const s = G.prov[p]; let g = 0; for (const u of garrison(p)) g += uStr(u);
+  let st = g * wallMul(p, 0) * 1.1;
+  for (const a of armiesAt(p)) if (a.f !== vs && (a.f === s.o || friendly(a.f, s.o)) && atWar(a.f, vs)) st += aStr(a) * (s.b.fort ? 1.3 : 1);
+  return st;
+}
+function hasPass(a, b) { return !!G.pass && G.pass[K(a, b)] > G.turn; } // a paid right of passage through a neighbour's land
+function canEnter(f, p) { const o = G.prov[p].o; return o === f || atWar(f, o) || friendly(f, o) || hasPass(f, o); }
+function hostileTo(f, p) { return atWar(f, G.prov[p].o); }
+
+// ---- battle ----
+function mkSide(f, armies, extra) {
+  const units = []; let gen = null;
+  for (const a of armies) { for (const u of a.units) units.push(u); const g = a.gen && G.chars[a.gen]; if (g && (!gen || cst(g, 'cmd') > cst(gen, 'cmd'))) gen = g; }
+  if (extra) units.push(...extra);
+  return { f, armies, units, gen, men0: units.reduce((s, u) => s + u.men, 0), st: armies[0] ? armies[0].st : 0 };
+}
+function battle(A, D, p, o) {
+  o = o || {}; const P = W.P[p], ter = P.ter, s = G.prov[p], winter = G.season === 3;
+  let sgp = 0; for (const u of A.units) sgp += (UNITS[u.t].sg || 0) * u.men / 100;
+  const wall = o.assault ? wallMul(p, sgp + (A.gen ? ctr(A.gen, 'siege') * 2 : 0)) : 1;
+  const sideMul = (S, att) => {
+    const g = S.gen, cmd = g ? cst(g, 'cmd') : 2; let m = 1 + cmd * .05;
+    if (g) { if (att) m += ctr(g, 'atk'); else m += ctr(g, 'def'); if (ter === 'm' || ter === 'h') m += ctr(g, 'mtn'); if (o.assault && att && ctr(g, 'siege')) m += .2; }
+    if (att && winter && ter === 'm') m -= .15;
+    if (S.st === 1) m += .12; if (S.st === 2) m -= .08;
+    m += advLvl(S.f, 'a_arms') * .03;
+    return m;
+  };
+  const mA = sideMul(A, true), mD = sideMul(D, false);
+  const terCav = { m: .6, h: .85, f: .7, s: 1.2, p: 1.05, d: 1 }[ter], terDef = { m: 1.25, h: 1.12, f: 1.1, s: 1, p: 1, d: 1 }[ter];
+  const dmgOf = (S, att, r) => {
+    const g = S.gen; let tot = 0; const fl = hasTech(S.f, 'flint') ? 1.1 : 1, dr = hasTech(S.f, 'drill') ? 1.15 : 1;
+    for (const u of S.units) {
+      if (u.men <= 0) continue; const T = UNITS[u.t], n = u.men / 100, xm = 1 + .05 * (u.xp || 0);
+      let fire = T.f * n * xm, mel = (T.m + (r === 0 ? T.ch : 0)) * n * xm;
+      if (T.c === 'cav') { let c = terCav * (o.assault ? (att ? .35 : .6) : 1) * (1 + (g ? ctr(g, 'cav') : 0)); fire *= c; mel *= c; }
+      else if (T.c === 'art') { fire *= (ter === 'm' ? .75 : 1) * (1 + (g ? ctr(g, 'art') : 0)) * (o.assault && !att ? 1.2 : 1); mel *= .3; }
+      else { fire *= fl * dr * (1 + (g ? ctr(g, 'fire') : 0)); }
+      tot += fire * (r === 0 ? 1.1 : .75) + mel * (r === 0 ? .6 : 1);
+    }
+    return tot * (att ? mA : mD) * (.85 + rnd() * .3) * (r === 0 && g ? 1 + ctr(g, 'night') : 1);
+  };
+  const avgDef = S => { let d = 0, m = 0; for (const u of S.units) { d += UNITS[u.t].d * u.men; m += u.men; } return m ? d / m : 1; };
+  const menOf = S => S.units.reduce((t, u) => t + Math.max(0, u.men), 0);
+  const hit = (S, cas) => { const tm = S.units.reduce((t, u) => t + u.men * (UNITS[u.t].c === 'art' ? .4 : UNITS[u.t].c === 'inf' ? 1.2 : 1), 0); if (tm <= 0) return; for (const u of S.units) { const w = u.men * (UNITS[u.t].c === 'art' ? .4 : UNITS[u.t].c === 'inf' ? 1.2 : 1); u.men = Math.max(0, Math.round(u.men - cas * w / tm)); } };
+  const mor = (S, E, def) => {
+    let m = 0, n = 0; for (const u of S.units) { m += UNITS[u.t].mo * u.men; n += u.men; } m = n ? m / n : 3;
+    if (S.gen) m += ctr(S.gen, 'mor'); if (E.gen) m -= ctr(E.gen, 'dread'); if (hasTech(S.f, 'drill')) m += 1;
+    return .1 + m * .04 + (S.gen ? cst(S.gen, 'cmd') : 2) * .01 + (def && s.o === S.f ? .03 : 0) + (def && o.assault ? .15 : 0) + (S.st === 2 ? .04 : 0);
+  };
+  const before = S => S.units.map(u => ({ t: u.t, men: u.men, gar: u.gar }));
+  const bA = before(A), bD = before(D), a0 = menOf(A), d0 = menOf(D), tA = mor(A, D, false), tD = mor(D, A, true);
+  let win = null, rounds = 0;
+  for (let r = 0; r < 8 && !win; r++) {
+    rounds++; const da = dmgOf(A, true, r), dd = dmgOf(D, false, r);
+    hit(D, da * 3.2 / (avgDef(D) * wall * terDef * (D.st === 2 ? 1.12 : D.st === 1 ? .92 : 1)));
+    hit(A, dd * 3.2 / (avgDef(A) * (A.st === 2 ? 1.1 : A.st === 1 ? .92 : 1)));
+    const la = 1 - menOf(A) / a0, ld = 1 - menOf(D) / d0, ba = la >= tA, bd = ld >= tD;
+    if (ba && bd) win = la / tA > ld / tD ? 'D' : 'A'; else if (ba) win = 'D'; else if (bd) win = 'A';
+  }
+  if (!win) win = (1 - menOf(A) / a0) / tA > (1 - menOf(D) / d0) / tD ? 'D' : 'A';
+  const Wn = win === 'A' ? A : D, Ls = win === 'A' ? D : A;
+  let cav = 0; for (const u of Wn.units) if (UNITS[u.t].c === 'cav') cav += u.men;
+  hit(Ls, Math.min(menOf(Ls) * .35, cav * .25 * (ter === 'm' || o.assault ? .4 : 1)));
+  for (const u of Ls.units) if (UNITS[u.t].c === 'art') u.men = Math.round(u.men * .5);
+  const lostA = a0 - menOf(A), lostD = d0 - menOf(D);
+  // xp, cleanup
+  const fin = (S, won) => {
+    const dx = S.gen && ctr(S.gen, 'xp') ? 2 : 1;
+    for (const u of S.units) if (u.men > 0 && (won || rnd() < .5)) u.xp = Math.min(6, (u.xp || 0) + dx);
+    for (const a of S.armies) { a.units = a.units.filter(u => u.men >= 12); }
+    const g = S.gen; if (g) {
+      g.xp += won ? 3 + (S.men0 < (S === A ? d0 : a0) ? 2 : 0) : 1;
+      if (rnd() < (won ? .03 : .11) * (ctr(g, 'risk') ? 1.8 : 1)) { S.genDied = g.n; killChar(g, 'fell in battle at ' + P.name); }
+      else { if (won && rnd() < .12 && !g.tr.includes('vict') && G.fac[g.f].st.wins >= 3) g.tr.push('vict'); if (!won && rnd() < .08 && !g.tr.includes('scar')) g.tr.push('scar'); levelUp(g); }
+    }
+  };
+  fin(A, win === 'A'); fin(D, win === 'D');
+  const wf = Wn.f, lf = Ls.f;
+  if (G.fac[wf] && wf !== 'ind') { const st = G.fac[wf].st; st.wins++; st.vs[lf] = (st.vs[lf] || 0) + 1; G.fac[wf].pres += 1 + Math.floor(Ls.men0 / 600); }
+  if (G.fac[lf] && lf !== 'ind') G.fac[lf].st.losses++;
+  if (wf !== 'ind' && lf !== 'ind') { const k = wf + '>' + lf; G.ws[k] = (G.ws[k] || 0) + (win === 'A' ? lostD : lostA) / 100 + 2; captureKnowhow(wf, lf); }
+  const rep = { p, t: G.turn, date: dateStr(), assault: !!o.assault, win, rounds, A: { f: A.f, gen: A.gen ? A.gen.n : null, cmd: A.gen ? cst(A.gen, 'cmd') : 0, died: A.genDied, b: bA, a: A.units.map(u => u.men), m0: a0, lost: lostA }, D: { f: D.f, gen: D.gen ? D.gen.n : null, cmd: D.gen ? cst(D.gen, 'cmd') : 0, died: D.genDied, b: bD, a: D.units.map(u => u.men), m0: d0, lost: lostD }, wall };
+  if (A.f === G.player || D.f === G.player) G.reports.push(rep);
+  log(`Battle of ${P.name}: ${fname(wf)} defeated ${fname(lf)} (${a0} vs ${d0} men).`, null, 'war');
+  return rep;
+}
+function captureKnowhow(wf, lf) {
+  const a = G.fac[wf], b = G.fac[lf]; if (!a || !b) return; const c = Object.keys(b.tech).filter(t => !a.tech[t] && TECH[t].br === 'mil' && reqOk(wf, t)); if (!c.length) return;
+  const t = pick(c); a.tp[t] = (a.tp[t] || 0) + TECH[t].cost * .12; if (wf === G.player) plog(`Captured arms and prisoners teach us something of ${TECH[t].n}.`, 'good'); checkTech(wf, t);
+}
+function levelUp(g) {
+  while (g.xp >= g.lvl * 4 && g.lvl < 8) {
+    g.xp -= g.lvl * 4; g.lvl++;
+    const opts = SKILL_POOL.filter(t => !g.tr.includes(t)).sort(() => rnd() - .5).slice(0, 3);
+    if (g.f === G.player) G.pend.push({ k: 'skill', c: g.id, opts });
+    else { if (rnd() < .5 && opts.length) g.tr.push(opts[0]); else g.cmd = Math.min(10, g.cmd + 1); }
+  }
+}
+function retreat(a) { // fall back to the nearest friendly town
+  if (!a.units.length) { destroyArmy(a); return false; }
+  const here = a.city; let best = -1, bd = 1e9;
+  for (let q = 0; q < G.prov.length; q++) {
+    if (q === here) continue; const o = G.prov[q].o; if (o !== a.f && !friendly(o, a.f)) continue;
+    const d = Math.hypot(W.P[q].x - a.x, W.P[q].y - a.y) * (o === a.f ? 1 : 1.5); if (d >= bd) continue;
+    if (armiesAt(q).some(b => atWar(b.f, a.f))) continue; bd = d; best = q;
+  }
+  if (best < 0 || bd > 420) { if (here != null && G.prov[here].o === a.f && (G.prov[here].b.fort || 0) > 0) return true; destroyArmy(a, 'captured'); return false; }
+  place(a, best); a.mp = 0; a.dest = null; return true;
+}
+// army `a` has just arrived in province p (or wants to act there)
+function resolveProvince(a) {
+  const p = a.city; if (p == null || !G.armies[a.id]) return; const s = G.prov[p], f = a.f;
+  const mine = () => armiesAt(p).filter(b => b.f === f || (friendly(b.f, f) && atWar(b.f, s.o) && hostileTo(f, p)));
+  if (!hostileTo(f, p)) {
+    // friendly ground: fight any enemy besiegers present
+    const foes = armiesAt(p).filter(b => atWar(b.f, f)); if (!foes.length) { mergeArmies(p, f); return; }
+    const ff = foes[0].f, D = mkSide(ff, foes.filter(b => b.f === ff)), A = mkSide(f, armiesAt(p).filter(b => b.f === f || (b.f === s.o && atWar(b.f, ff))), s.o === f || friendly(f, s.o) ? null : null);
+    const rep = battle(A, D, p, {});
+    if (rep.win === 'A') { for (const b of D.armies) if (G.armies[b.id]) retreat(b); if (!armiesAt(p).some(b => s.siege && b.f === s.siege.f)) s.siege = null; mergeArmies(p, f); }
+    else { for (const b of A.armies) if (G.armies[b.id] && b.id === a.id) retreat(b); }
+    return;
+  }
+  // hostile province. third-party enemies first
+  const third = armiesAt(p).filter(b => b.f !== s.o && atWar(b.f, f) && !friendly(b.f, s.o));
+  if (third.length) {
+    const tf = third[0].f, rep = battle(mkSide(f, mine()), mkSide(tf, third.filter(b => b.f === tf)), p, {});
+    if (rep.win === 'A') { for (const b of third) if (G.armies[b.id] && b.f === tf) retreat(b); if (s.siege && s.siege.f === tf) s.siege = null; }
+    else { if (G.armies[a.id]) retreat(a); return; }
+    if (!G.armies[a.id]) return;
+  }
+  const defs = armiesAt(p).filter(b => (b.f === s.o || friendly(b.f, s.o)) && atWar(b.f, f) && b.f !== 'ind');
+  const fort = s.b.fort || 0, atk = mine(); if (!atk.length) return;
+  const aS = atk.reduce((t, b) => t + aStr(b), 0), dS = defs.reduce((t, b) => t + aStr(b), 0);
+  if (s.siege && s.siege.f === f) { mergeArmies(p, f); return; } // already besieging: joined
+  const hold = fort > 0 && (dS === 0 || dS < aS * .8 || defs[0].st === 2);
+  if (!hold) {
+    const D = mkSide(s.o, defs, fort ? null : garrison(p)); if (!D.units.length) { capture(p, f, 'occupied'); return; }
+    const m0 = D.units.filter(u => u.gar).reduce((t, u) => t + u.men, 0);
+    const rep = battle(mkSide(f, atk), D, p, {});
+    if (!fort) { const m1 = D.units.filter(u => u.gar).reduce((t, u) => t + u.men, 0); s.gdm = clamp(1 - (1 - s.gdm) * (m0 ? m1 / m0 : 1), 0, .9); }
+    if (rep.win !== 'A') { for (const b of atk) if (G.armies[b.id]) retreat(b); return; }
+    for (const b of defs) if (G.armies[b.id]) retreat(b);
+    if (!fort) { capture(p, f, 'stormed'); return; }
+  }
+  if (!armiesAt(p).some(b => b.f === f)) return;
+  if (s.siege && s.siege.f !== f && armiesAt(p).some(b => b.f === s.siege.f)) return; // someone else already besieges
+  s.siege = { f, t: 0 }; mergeArmies(p, f);
+  if (s.o === G.player) plog(`${fname(f)} has laid siege to ${W.P[p].name}!`, 'bad');
+  if (f === G.player) plog(`We have laid siege to ${W.P[p].name}.`, 'war');
+}
+function siegeNeed(p) {
+  const s = G.prov[p], f = s.siege.f; let n = 2 + (s.b.fort || 0) * 2, art = 0, g = null;
+  for (const a of armiesAt(p)) if (a.f === f) { for (const u of a.units) if (UNITS[u.t].sg >= 4) art++; const c = a.gen && G.chars[a.gen]; if (c && ctr(c, 'siege')) g = c; }
+  n -= Math.min(2, Math.floor(art / 2)); if (hasTech(f, 'mining')) n -= 2; if (g) n -= 2; if (hasTech(s.o, 'bastion')) n += 1;
+  return Math.max(2, n);
+}
+function assault(p) {
+  const s = G.prov[p]; if (!s.siege) return null; const f = s.siege.f, atk = armiesAt(p).filter(a => a.f === f); if (!atk.length) return null;
+  const defs = armiesAt(p).filter(b => (b.f === s.o || friendly(b.f, s.o)) && atWar(b.f, f) && b.f !== 'ind');
+  const gar = garrison(p), D = mkSide(s.o, defs, gar), m0 = gar.reduce((t, u) => t + u.men, 0);
+  const rep = battle(mkSide(f, atk), D, p, { assault: true });
+  const m1 = gar.reduce((t, u) => t + u.men, 0); s.gdm = clamp(1 - (1 - s.gdm) * (m0 ? m1 / m0 : 1), 0, .9);
+  if (rep.win === 'A') capture(p, f, 'stormed');
+  else { let left = false; for (const b of atk) if (G.armies[b.id]) { if (b.units.reduce((t, u) => t + u.men, 0) < 60 * b.units.length) retreat(b); else left = true; b.mp = 0; } if (!left || !armiesAt(p).some(b => b.f === f)) s.siege = null; }
+  return rep;
+}
+function sally(p) {
+  const s = G.prov[p]; if (!s.siege) return null; const f = s.siege.f, bes = armiesAt(p).filter(a => a.f === f), defs = armiesAt(p).filter(b => b.f === s.o);
+  if (!bes.length || !defs.length) return null;
+  const rep = battle(mkSide(s.o, defs), mkSide(f, bes), p, {});
+  if (rep.win === 'A') { for (const b of bes) if (G.armies[b.id]) retreat(b); s.siege = null; }
+  return rep;
+}
+function capture(p, by, how) {
+  const s = G.prov[p], old = s.o, P = W.P[p];
+  for (const a of armiesAt(p)) if (a.f === old && old !== 'ind') destroyArmy(a, 'captured');
+  let g = null; for (const a of armiesAt(p)) if (a.f === by && a.gen) g = G.chars[a.gen];
+  if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null;
+  s.prevO = old; s.o = by; s.capT = G.turn; s.siege = null; s.conq = 12; s.order = Math.min(s.order, 35); s.pop = Math.max(1, s.pop * .94); s.gov = null; s.q = null; s.gdm = .6;
+  if (how === 'stormed') for (const b in s.b) if (rnd() < .2 && b !== 'fort') { s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; }
+  const loot = Math.round(s.pop * 3 * (g && ctr(g, 'loot') ? 2 : 1));
+  if (by !== 'ind') { const fb = F(by); if (fb.cap < 0 || G.prov[fb.cap].o !== by) fb.cap = p; fb.gold += loot; fb.pres += 2; fb.st.taken++; if (G.flags.zubov && by === 'rus') (G.flags.zubovCap = G.flags.zubovCap || []).push(p); }
+  if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10); }
+  log(`${fname(by)} has taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
+  if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
+  if (old === G.player) plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad');
+  if (old !== 'ind' && G.fac[old].alive) {
+    const fo = G.fac[old], ps = provsOf(old);
+    if (!ps.length) destroyFaction(old, by);
+    else if (fo.cap === p) { fo.cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; if (old === G.player) plog(`Our court flees to ${W.P[fo.cap].name}.`, 'bad'); }
+  }
+  UI.hook('map');
+}
+function destroyFaction(f, by) {
+  const fs = G.fac[f]; if (!fs.alive) return; fs.alive = false;
+  for (const a of armiesOf(f)) delete G.armies[a.id];
+  for (const c of charsOf(f)) { c.alive = false; c.army = null; c.gov = null; }
+  for (const k of Object.keys(G.war)) if (k.split('|').includes(f)) { delete G.war[k]; delete G.swar[k]; }
+  for (const d of [G.ally, G.trade, G.truce]) for (const k of Object.keys(d)) if (k.split('|').includes(f)) delete d[k];
+  for (const v of vassalsOf(f)) G.fac[v].over = null; fs.over = null;
+  for (const s of G.prov) if (s.siege && s.siege.f === f) s.siege = null;
+  const m = `${fname(f)} is no more${by && by !== 'ind' ? ' — destroyed by ' + fname(by) : ''}.`;
+  log(m, null, 'hist'); if (f !== G.player) G.notes.push({ m, c: 'hist' });
+  if (f === G.player) G.over = 'lost';
+}
+function annex(v, by, quiet) {
+  if (!alive(v) || !alive(by)) return;
+  for (const p of provsOf(v)) { const s = G.prov[p]; s.prevO = v; s.o = by; s.siege = null; s.conq = 6; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; }
+  destroyFaction(v, quiet ? null : by); UI.hook('map');
+}
+function transfer(name, to) { const p = pid(name), s = G.prov[p], old = s.o; if (old === to) return; for (const a of armiesAt(p)) if (a.f === old) { const fo = G.fac[old]; if (old !== 'ind' && fo.cap >= 0 && fo.cap !== p) place(a, fo.cap); else delete G.armies[a.id]; } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = old; s.o = to; s.siege = null; s.conq = 4; if (old !== 'ind' && alive(old)) { const ps = provsOf(old); if (!ps.length) destroyFaction(old, to); else if (G.fac[old].cap === p) G.fac[old].cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; } UI.hook('map'); }
+function spawnArmy(f, where, types, gen, tag) {
+  let p = typeof where === 'number' ? where : pid(where);
+  const a = mkArmy(f, p, types); a.tag = tag || null; for (const u of a.units) u.xp = 2;
+  if (gen) { const c = mkChar(f, { n: gen[0], cmd: gen[1], adm: 4, cun: 5, tr: gen[2] || [], born: G.year - 40 }); c.loy = 100; setGeneral(c, a); }
+  a.mp = 0; resolveProvince(a); return a;
+}
+function respawn(f, name, types) {
+  const p = pid(name), fs = G.fac[f]; if (fs.alive) return; fs.alive = true; fs.over = null; fs.cap = p; fs.gold = 300;
+  const s = G.prov[p]; for (const a of armiesAt(p)) if (a.f === s.o) retreat(a);
+  s.prevO = s.o; s.o = f; s.siege = null; s.order = 70; s.conq = 0;
+  const c = mkChar(f, { fam: 1, cmd: ri(5, 7) }); c.role = 'ruler'; fs.ruler = c.id; const a = mkArmy(f, p, types); setGeneral(c, a); UI.hook('map');
+}
+
+// ===================== DIPLOMACY STATE =====================
+function declareWar(a, b, o) {
+  o = o || {}; if (a === b || a === 'ind' || b === 'ind' || !alive(a) || !alive(b)) return; const k = K(a, b);
+  if (G.war[k] === undefined) {
+    G.war[k] = G.turn; delete G.ally[k]; delete G.trade[k]; delete G.truce[k]; if (G.pass) delete G.pass[k];
+    if (F(a).over === b) F(a).over = null; if (F(b).over === a) F(b).over = null;
+    addRel(a, b, -40); F(a).lastWar = F(b).lastWar = G.turn;
+    log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
+    if (b === G.player) G.pend.push({ k: 'news', t: 'War!', x: `${fname(a)} has declared war on us.` });
+    else if (a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} declares war on ${fname(b)}.`, c: 'war' });
+    if (!o.noCall) {
+      const ob = F(b).over; if (ob && ob !== a && alive(ob)) declareWar(a, ob, { noCall: 1, script: o.script, sq: o.sq });
+      for (const v of vassalsOf(b)) if (v !== a) declareWar(a, v, { noCall: 1, script: o.script, sq: o.sq });
+      for (const v of vassalsOf(a)) if (v !== b) declareWar(v, b, { noCall: 1, script: o.script, sq: o.sq });
+      for (const id in G.fac) if (alive(id) && id !== a && id !== b && allied(id, b) && !friendly(id, a)) {
+        if (id === G.player) G.pend.push({ k: 'call', ally: b, foe: a }); else if (rel(id, b) > 15 && !GREAT[id]) declareWar(id, a, { noCall: 1 });
+      }
+    }
+    UI.hook('diplo');
+  }
+  if (o.script && (!G.swar[k] || G.swar[k] < o.script)) G.swar[k] = o.script;
+  if (o.sq || a === 'ott' || b === 'ott') G.sq[k] = 1;
+}
+function makePeace(a, b, truce) {
+  const k = K(a, b); if (G.war[k] === undefined) return; const w0 = G.war[k]; delete G.war[k]; delete G.swar[k]; G.truce[k] = G.turn + (truce || 12);
+  if (G.sq[k]) { // status quo ante: conquests made during this war are handed back (the player keeps his own)
+    delete G.sq[k];
+    for (let p = 0; p < G.prov.length; p++) { const s = G.prov[p]; if (s.capT >= w0 && ((s.o === a && s.prevO === b) || (s.o === b && s.prevO === a)) && s.o !== G.player) { const back = s.prevO; for (const ar of armiesAt(p)) if (ar.f === s.o) { if (F(ar.f).cap >= 0 && F(ar.f).cap !== p) place(ar, F(ar.f).cap); } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = s.o; s.o = back; s.siege = null; s.conq = 0; s.capT = -1; } }
+    for (const x of [a, b]) { const fx = F(x); if (fx.cap < 0 || G.prov[fx.cap].o !== x) { const ps = provsOf(x); if (ps.length) { const home = FACTIONS[x][4] ? pid(FACTIONS[x][4]) : -1; fx.cap = home >= 0 && G.prov[home].o === x ? home : ps.sort((u, v) => G.prov[v].pop - G.prov[u].pop)[0]; } } else { const home = FACTIONS[x][4] ? pid(FACTIONS[x][4]) : -1; if (home >= 0 && G.prov[home].o === x) fx.cap = home; } }
+  }
+  delete G.ws[a + '>' + b]; delete G.ws[b + '>' + a];
+  for (let p = 0; p < G.prov.length; p++) { const s = G.prov[p]; if (s.siege && ((s.siege.f === a && s.o === b) || (s.siege.f === b && s.o === a))) s.siege = null; }
+  for (const [x, y] of [[a, b], [b, a]]) for (const ar of armiesOf(x)) { const o = G.prov[ar.p].o; if (o !== x && !canEnter(x, ar.p)) { if (F(x).cap >= 0) { place(ar, F(x).cap); ar.dest = null; } else delete G.armies[ar.id]; } }
+  log(`${fname(a)} and ${fname(b)} make peace.`, null, 'hist');
+  if (a === G.player || b === G.player) plog(`Peace with ${fname(a === G.player ? b : a)}.`, 'good');
+  for (const [o, e] of [[a, b], [b, a]]) for (const v of vassalsOf(o)) makePeace(v, e, truce);
+  UI.hook('diplo');
+}
+function setVassal(v, o) {
+  if (!alive(v) || !alive(o) || v === o) return; makePeace(v, o, 8); for (const x of vassalsOf(v)) F(x).over = null;
+  if (F(o).over === v) F(o).over = null;
+  F(v).over = o; delete G.ally[K(v, o)]; addRel(v, o, 15);
+  log(`${fname(v)} becomes a vassal of ${fname(o)}.`, null, 'hist');
+  if (o === G.player) plog(`${fname(v)} is now our vassal.`, 'good');
+  // inherit the overlord's wars
+  for (const id in G.fac) if (alive(id) && atWar(o, id) && id !== 'ind' && id !== v) declareWar(v, id, { noCall: 1, script: G.swar[K(o, id)] });
+  for (const id in G.fac) if (alive(id) && id !== 'ind' && atWar(v, id) && !atWar(o, id) && id !== o) makePeace(v, id, 8);
+  UI.hook('diplo');
+}
+function freeVassal(v) { if (F(v).over) { log(`${fname(v)} is free of ${fname(F(v).over)}.`, null, 'hist'); F(v).over = null; } }
+
+// ===================== ECONOMY =====================
+const TAXN = ['Light', 'Customary', 'Heavy', 'Extortionate'], TAXM = [.7, 1, 1.3, 1.6], TAXO = [8, 0, -10, -24], TAXG = [.3, 0, -.4, -1];
+function adminCap(f) { if (GREAT[f]) return 999; const fs = F(f), r = ruler(f), cs = G.prov[fs.cap] ? (G.prov[fs.cap].b.court || 0) : 0; return 7 + (fs.tech.divan ? 2 : 0) + (fs.tech.naibs ? 5 : 0) + (fs.tech.reform ? 6 : 0) + cs * 2 + advLvl(f, 'a_adm') * 2 + (r ? Math.floor(cst(r, 'adm') / 2) : 0) + (f !== G.player ? 6 : 0); }
+function corruption(f) { const over = nProv(f) - adminCap(f); return over <= 0 ? 0 : Math.min(.5, over * .025 * (hasTech(f, 'reform') ? .85 : 1)); }
+function slots(p) { const s = G.prov[p]; return Math.min(10, 3 + Math.floor(s.pop / 7) + (F(s.o) && F(s.o).cap === p ? 2 : 0)); }
+function razedShare(p) { const vs = W.P[p].vill; if (!vs.length) return 0; let n = 0; for (const i of vs) if (G.vill[i].d) n++; return n / vs.length; }
+function provIncome(p, np) {
+  const s = G.prov[p], P = W.P[p], f = s.o; if (f === 'ind') return { tax: 0, res: 0, trade: 0 };
+  const fs = F(f), T = fs.tech, ord = (s.order < 30 ? .5 : s.order < 50 ? .8 : 1) * (s.siege ? .3 : 1) * (1 - .2 * razedShare(p)), g = s.gov && G.chars[s.gov], r = ruler(f), capCourt = fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0;
+  let tax = s.pop * 1.1 * TAXM[fs.tax] * (1 + .08 * (s.b.farm || 0)) * ord;
+  tax *= 1 + (T.survey ? .12 : 0) + (T.taxcode ? .08 : 0) + advLvl(f, 'a_land') * .03 + modSum(f, 'tax') + compactBonus(f) * .02 + capCourt * .04 + (g ? cst(g, 'adm') * .04 + ctr(g, 'taxg') : 0) + (r ? cst(r, 'adm') * .015 : 0);
+  const rk = P.res; let rm = 1; if (T.seri && (rk === 'silk' || rk === 'cotton' || rk === 'madder')) rm += .3; if (T.naphtha && (rk === 'oil' || rk === 'salt' || rk === 'copper' || rk === 'iron')) rm += .4;
+  let res = 0; for (const vi of P.vill) res += villOut(vi); res *= ord;
+  if (np == null) np = partners(f);
+  let trade = (s.b.market || 0) * (2.2 + np * .55 * (T.charter ? 1.4 : 1)) * (1 + (T.caravan ? .2 : 0) + (T.bank ? .15 : 0) + advLvl(f, 'a_trade') * .04 + modSum(f, 'trade') + estTrade(f) + (g ? ctr(g, 'trade') : 0));
+  if (s.b.port) trade += s.b.port * (3 + (trading(f, 'rus') || f === 'rus' ? 3 : 0)) * (T.ship ? 1.5 : 1);
+  return { tax, res, trade: trade * ord };
+}
+function unitUpkeep(f) {
+  let up = 0; const g10 = hasTech(f, 'guard') ? .9 : 1;
+  for (const a of armiesOf(f)) { const g = a.gen && G.chars[a.gen], m = g && ctr(g, 'logis') ? .85 : 1; for (const u of a.units) up += UNITS[u.t].up * m * (.5 + .5 * u.men / 100); }
+  return up * g10;
+}
+function income(f) {
+  const fs = F(f), np = partners(f); let tax = 0, res = 0, trade = 0;
+  for (const p of provsOf(f)) { const i = provIncome(p, np); tax += i.tax; res += i.res; trade += i.trade; }
+  const cor = corruption(f), mint = fs.cap >= 0 && G.prov[fs.cap].b.mint && G.prov[fs.cap].o === f ? .12 : 0;
+  let base = 12; if (f === 'rus') base = 260 + (G.year - 1748) * 2; if (f === 'ott') base = 230;
+  let gross = (tax + res + trade) * (1 - cor) * (1 + mint) + base;
+  if (f === G.player) gross *= [1.25, 1, .9][G.diff]; else gross *= [1, 1.1, 1.25][G.diff];
+  let tribIn = 0; for (const v of vassalsOf(f)) tribIn += vassalDue(v);
+  const tribOut = fs.over && alive(fs.over) ? vassalDue(f, gross) : 0;
+  const up = unitUpkeep(f), sal = charsOf(f).filter(c => c.role !== 'ruler' && !c.fam).length * 4;
+  const est = estCost(f);
+  return { tax, res, trade, cor, base, gross, tribIn, tribOut, up, sal, est, net: gross + tribIn - tribOut - up - sal - est };
+}
+function vassalDue(v, gross) { if (gross == null) { const fs = F(v), np = partners(v); let t = 0; for (const p of provsOf(v)) { const i = provIncome(p, np); t += i.tax + i.res + i.trade; } gross = t; } return gross * .15; }
+function knowParts(f) { // where Knowledge comes from, as [label, amount]
+  const fs = F(f), r = ruler(f), out = [['Scribes and ulema', 2]]; if (r) out.push([r.n + "'s Cunning", cst(r, 'cun') / 4]);
+  let sch = 0, court = 0, mis = 0; for (const p of provsOf(f)) { const b = G.prov[p].b; if (b.school) sch += [0, 1.2, 2.6, 4.5][b.school]; if (fs.cap === p) { court = (b.court || 0) * .8; mis = b.mission ? 3 : 0; } }
+  if (sch) out.push(['Schools', sch]); { const es = estSchool(f); if (sch && es) out.push([es > 0 ? 'Ulema teaching in the schools' : 'The ulema neglect the schools', sch * es]); const ek = estKnow(f); if (ek) out.push(['A brilliant court draws the learned', ek]); } if (court) out.push(['The court', court]); if (mis) out.push(['Foreign Quarter', mis]);
+  let n = 0; const mine = Object.keys(fs.tech).length; for (const kx in G.trade) { const [a, b] = kx.split('|'); const o = a === f ? b : b === f ? a : null; if (o && alive(o) && Object.keys(F(o).tech).length > mine) n++; }
+  if (n) out.push([`Trade with ${n} more learned realm${n > 1 ? 's' : ''}`, n * .5]);
+  if (fs.over && GREAT[fs.over]) out.push(['Protection of ' + fname(fs.over), 2]); if (fs.tech.press) out.push(['Printing Press', 3]); if (fs.spec > G.turn) out.push(['Foreign military mission', 3]);
+  for (const m of modList(f, 'know')) out.push([m.n, m.v]);
+  let c = 0; for (const ch of charsOf(f)) if (ch.tr.includes('poet') || ch.tr.includes('wise')) c++; if (c) out.push(['Poets and wise men at court', c * .5]);
+  return out;
+}
+function knowRate(f) { let k = 0; for (const p of knowParts(f)) k += p[1]; return k * (f === G.player ? 1 : .6); }
+function hasSource(f, t) {
+  const fs = F(f); if (fs.spec > G.turn) return true; if (fs.cap >= 0 && G.prov[fs.cap].b.mission) return true;
+  if (fs.over && hasTech(fs.over, t)) return true;
+  for (const d of [G.trade, G.ally]) for (const k in d) { const [a, b] = k.split('|'); const o = a === f ? b : b === f ? a : null; if (o && alive(o) && hasTech(o, t)) return true; }
+  for (const v of vassalsOf(f)) if (hasTech(v, t)) return true;
+  return false;
+}
+// endless studies: when the borrowed arts are exhausted there is still something to refine
+const ADV = { a_arms: { n: 'Art of War', br: 'mil', d: 'Drill, discipline and the lessons of our own campaigns. +3% to our soldiers in every battle, each time it is completed.' }, a_trade: { n: 'Commerce', br: 'eco', d: 'Better weights, safer roads, wider credit. +4% trade income each time.' }, a_land: { n: 'Husbandry', br: 'eco', d: 'Canals cleared, registers kept, fallow land sown. +3% tax and room for 8% more people in every town, each time.' }, a_adm: { n: 'Administration', br: 'sta', d: 'More scribes, better registers, trusted naibs. +2 administrative reach each time: less corruption.' } };
+function advLvl(f, k) { const fs = G.fac[f]; return fs && fs.adv ? fs.adv[k] || 0 : 0; }
+function advCost(f, k) { return Math.round(300 * Math.pow(1.3, advLvl(f, k))); }
+function techSpeed(f, t) { if (ADV[t]) return 1; const tier = TECH[t].tier; if (tier === 1 || GREAT[f]) return 1; return hasSource(f, t) ? 1 : tier === 2 ? .6 : .25; }
+function reqOk(f, t) { const r = TECH[t].req; if (!r) return true; for (const x of r) if (!hasTech(f, x)) return false; return true; }
+function availTech(f) { const r = []; for (const t in TECH) if (!hasTech(f, t) && reqOk(f, t)) r.push(t); return r; }
+function checkTech(f, t) {
+  const fs = F(f);
+  if (ADV[t]) { let got = false; while ((fs.tp[t] || 0) >= advCost(f, t)) { fs.tp[t] -= advCost(f, t); if (!fs.adv) fs.adv = {}; fs.adv[t] = (fs.adv[t] || 0) + 1; got = true; if (f === G.player) plog(`Our ${ADV[t].n} is refined (level ${fs.adv[t]}).`, 'good'); } return got; }
+  if (fs.tech[t] || (fs.tp[t] || 0) < TECH[t].cost) return false;
+  fs.tech[t] = 1; delete fs.tp[t]; if (fs.res === t) fs.res = null; fs.pres += 2;
+  if (f === G.player) { plog(`We have mastered <b>${TECH[t].n}</b>.`, 'good'); G.pend.push({ k: 'news', t: 'New Knowledge: ' + TECH[t].n, x: TECH[t].d }); }
+  return true;
+}
+function orderParts(p) { // everything that pushes public order up or down, as [label, amount]
+  const s = G.prov[p], P = W.P[p], f = s.o, out = [['Custom and habit', 60]]; if (f === 'ind') return out; const fs = F(f), T = fs.tech, g = s.gov && G.chars[s.gov], r = ruler(f);
+  if (s.b.faith) out.push([BUILD.faith.n[s.b.faith - 1], s.b.faith * 7]);
+  if (TAXO[fs.tax]) out.push([TAXN[fs.tax] + ' taxes', TAXO[fs.tax]]);
+  if (T.tribal) out.push(['Tribal Diplomacy', 5]); if (T.courts) out.push(['Courts of Law', 5]); if (T.taxcode) out.push(['Codified Taxation', 5]);
+  if (fs.cap === p) out.push(['Seat of the court', 8 + (s.b.court || 0) * 3]);
+  for (const m of modList(f, 'order')) out.push([m.n, m.v]);
+  { const eo = estOrder(f); if (eo) out.push([eo > 0 ? 'The ulema preach obedience' : 'The ulema preach against the court', eo]); const cb = compactBonus(f); if (cb) out.push(['A realm the divan can truly govern', cb]); }
+  if (g) out.push(['Governor ' + g.n, ctr(g, 'order') + cst(g, 'adm')]); if (r && ctr(r, 'order')) out.push(['The ruler\'s character', Math.floor(ctr(r, 'order') / 2)]);
+  const fr = FACTIONS[f][2]; if (P.rel !== fr && !T.toler) out.push([REL_NAME[P.rel] + ' people under a ' + REL_NAME[fr] + ' ruler', -(((P.rel === 'sh' && fr === 'su') || (P.rel === 'su' && fr === 'sh')) ? 6 : 12)]);
+  if (s.conq) out.push(['Newly conquered (' + s.conq + ' seasons left)', -s.conq * 2.5]); if (s.siege) out.push(['Under siege', -10]);
+  const rz = razedShare(p); if (rz) out.push(['Burnt villages', -rz * 14]);
+  const over = nProv(f) - adminCap(f); if (over > 0) out.push(['Realm too large to govern (' + nProv(f) + ' of ' + adminCap(f) + ')', -Math.min(20, over)]);
+  if (armiesAt(p).some(a => a.f === f)) out.push(['Army in the town', 6]);
+  if (f === G.player) { const dv = [8, 0, -5][G.diff]; if (dv) out.push(['Difficulty', dv]); } else out.push(['(computer realm)', 12]);
+  if (fs.ob) out.push(['Deeds and events', fs.ob]);
+  return out;
+}
+function orderTarget(p) { let o = 0; for (const x of orderParts(p)) o += x[1]; return clamp(o, 0, 100); }
+// lasting effects of decisions and events: G.mods = [{ f, k, v, until, n }]
+function addMod(f, k, v, seasons, n) { if (!G.mods) G.mods = []; G.mods.push({ f, k, v, until: G.turn + seasons, n }); }
+function modList(f, k) { const out = []; if (G.mods) for (const m of G.mods) if (m.f === f && m.k === k && m.until > G.turn) out.push(m); return out; }
+function modSum(f, k) { let v = 0; for (const m of modList(f, k)) v += m.v; return v; }
+function growthParts(p) { // seasonal growth in percent of the population, as [label, percent]; the last entries are multipliers
+  const s = G.prov[p], fs = F(s.o), out = [['Natural increase', .4]]; if (s.b.farm) out.push(['Irrigation', .15 * s.b.farm]); if (TAXG[fs.tax]) out.push([TAXN[fs.tax] + ' taxes', TAXG[fs.tax] * .2]);
+  let base = 0; for (const x of out) base += x[1]; const mul = [];
+  if (fs.tech.kahriz) mul.push(['Kahriz engineering', .15]); if (fs.tech.medic) mul.push(['Quarantine & Medicine', .1]); for (const m of modList(s.o, 'growth')) mul.push([m.n, m.v]);
+  let k = 1; for (const x of mul) k += x[1]; return { add: out, mul, rate: Math.max(0, base * k / 100) };
+}
+function popCapParts(p) { // what the land around a town can carry, as multiples of its starting population
+  const s = G.prov[p], P = W.P[p], f = s.o, fs = f !== 'ind' ? F(f) : null, out = [['The land itself', 1.6]];
+  if (s.b.farm) out.push(['Irrigation', .4 * s.b.farm]); if (s.b.market) out.push(['Bazaar: settlers and craftsmen', .15 * s.b.market]); if (s.b.port) out.push(['Harbour', .15 * s.b.port]); if (s.b.works) out.push(['Workshops', .1 * s.b.works]);
+  let vl = 0; for (const i of P.vill) if (!G.vill[i].d) vl += G.vill[i].l - 1; if (vl) out.push(['Improved villages', .08 * vl]);
+  if (fs) { if (fs.cap === p) out.push(['Seat of the court', .5]); if (fs.tech.medic) out.push(['Quarantine & Medicine', .2]); if (fs.tech.kahriz) out.push(['Kahriz engineering', .1]); const h = advLvl(f, 'a_land'); if (h) out.push(['Husbandry (level ' + h + ')', .08 * h]); }
+  return out;
+}
+function popCap(p) { let m = 0; for (const x of popCapParts(p)) m += x[1]; return W.P[p].pop0 * m; }
+function growthInfo(p) { // population: seasonal growth, ceiling, and what holds it back
+  const s = G.prov[p], P = W.P[p], fs = F(s.o), cap = popCap(p); let rate = 0, why = '';
+  if (s.siege) why = 'no growth under siege'; else if (s.order <= 35) why = 'no growth while order is 35 or lower'; else if (s.pop >= cap) why = 'at its ceiling'; else rate = growthParts(p).rate;
+  return { cap, rate, why, next: (Math.floor(s.pop / 7) + 1) * 7 };
+}
+function buildCost(f, b, lvl, p) { let c = BUILD[b].cost[lvl - 1]; if (hasTech(f, 'bank')) c *= .9; const g = p != null && G.prov[p].gov && G.chars[G.prov[p].gov]; if (g && ctr(g, 'build')) c *= .8; const r = ruler(f); if (r && ctr(r, 'build')) c *= .9; return Math.round(c); }
+function canBuild(p, b) { // returns null if ok else reason
+  const s = G.prov[p], f = s.o, B = BUILD[b], lvl = (s.b[b] || 0) + 1;
+  if (lvl > B.n.length) return 'Fully developed'; if (s.q) return 'Already building';
+  if (B.cap && F(f).cap !== p) return 'Capital only'; if (B.coast && !W.P[p].coast) return 'Coastal only';
+  const t = B.t[lvl - 1]; if (t && !hasTech(f, t)) return 'Requires ' + TECH[t].n;
+  if (!s.b[b] && Object.keys(s.b).length >= slots(p)) return 'No free building slot';
+  if (F(f).gold < buildCost(f, b, lvl, p)) return 'Not enough gold';
+  if (s.siege) return 'Under siege';
+  return null;
+}
+function startBuild(p, b) { if (canBuild(p, b)) return false; const s = G.prov[p], lvl = (s.b[b] || 0) + 1; F(s.o).gold -= buildCost(s.o, b, lvl, p); s.q = { b, t: BUILD[b].time[lvl - 1] }; return true; }
+function supplyOf(p, f) { const s = G.prov[p], P = W.P[p]; return Math.floor((6 + s.pop / 2 + (s.b.farm || 0) * 2) * (s.o === f ? 1.6 : .8) * (G.season === 3 && P.ter === 'm' && s.o !== f ? .5 : 1)); }
+function unitsIn(p, f) { let n = 0; for (const id in G.armies) { const b = G.armies[id]; if (b.f === f && b.p === p) n += b.units.length; } return n; }
+function demolishRefund(p, b) { const lvl = G.prov[p].b[b] || 0; let c = 0; for (let l = 1; l <= lvl; l++) c += BUILD[b].cost[l - 1]; return Math.round(c * .2); }
+function demolish(p, b) { const s = G.prov[p]; if (!s.b[b] || (s.q && s.q.b === b) || s.siege) return false; F(s.o).gold += demolishRefund(p, b); delete s.b[b]; UI.hook('map'); return true; }
+function unitCost(f, t, p) { const T = UNITS[t]; let c = T.cost; if (hasTech(f, 'levies')) c *= .9; if (T.merc && hasTech(f, 'merc')) c *= .7; if (T.c === 'cav' && p != null && (G.prov[p].b.stable || W.P[p].res === 'horses')) c *= .85; return Math.round(c); }
+function canRecruit(p, t) {
+  const s = G.prov[p], f = s.o, T = UNITS[t], cul = FACTIONS[f][3];
+  if (!ROSTER[cul].includes(t) || T.special) return 'Not available';
+  if (T.b && (s.b[T.b[0]] || 0) < T.b[1]) return 'Requires ' + BUILD[T.b[0]].n[T.b[1] - 1];
+  if (T.t && !hasTech(f, T.t)) return 'Requires ' + TECH[T.t].n;
+  if (T.merc && !hasTech(f, 'merc') && !nearDagestan(p)) return 'Requires Highland Contracts (or a border with Dagestan)';
+  if (s.rec >= 1 + (s.b.barracks || 0)) return 'No more recruits this season';
+  if (s.pop < 1.5) return 'Too few people'; if (s.siege) return 'Under siege';
+  if (F(f).gold < unitCost(f, t, p)) return 'Not enough gold';
+  return null;
+}
+function nearDagestan(p) { const dg = q => FACTIONS[W.P[q].o0][3] === 'dg'; if (dg(p)) return true; for (const q of W.P[p].adj) { if (dg(q)) return true; } return false; }
+function recruit(p, t) {
+  if (canRecruit(p, t)) return false; const s = G.prov[p], f = s.o; F(f).gold -= unitCost(f, t, p); s.rec++; s.pop -= .1;
+  let a = armiesAt(p).find(x => x.f === f && x.units.length < armyMax(f) && !x.tag); if (!a) { a = mkArmy(f, p, []); a.mp = 0; }
+  a.units.push({ t, men: 100, xp: (s.b.barracks || 0) >= 3 ? 1 : 0 }); return true;
+}
+if (typeof module !== 'undefined') module.exports = {};

@@ -1,0 +1,152 @@
+'use strict';
+// ===================== FREE MOVEMENT ON THE CAMPAIGN MAP =====================
+const VILL_NAME = { silk: 'silk farms', oil: 'naphtha wells', salt: 'salt pans', saffron: 'saffron fields', grain: 'grain fields', cotton: 'cotton fields', horses: 'horse herds', copper: 'copper mines', iron: 'iron mines', wine: 'vineyards', fish: 'fisheries', carpets: 'weaving villages', madder: 'madder fields', rice: 'rice paddies', timber: 'woodcutters', wool: 'sheep pastures', fruit: 'orchards', crafts: 'craft villages' };
+const VILL_OUT = [0, 1, 1.6, 2.3], VILL_COST = [0, 110, 240];
+const CS = 6, ZOC = 13, MV = { cw: 0, ch: 0 };
+const DX8 = [1, -1, 0, 0, 1, 1, -1, -1], DY8 = [0, 0, 1, -1, 1, -1, 1, -1];
+const cellAt = (x, y) => ((y / CS) | 0) * MV.cw + ((x / CS) | 0);
+const cellX = c => (c % MV.cw) * CS + 3, cellY = c => ((c / MV.cw) | 0) * CS + 3;
+const HK = [], HV = [];
+function hpush(k, v) { let i = HK.length; HK.push(k); HV.push(v); while (i > 0) { const p = (i - 1) >> 1; if (HK[p] <= k) break; HK[i] = HK[p]; HV[i] = HV[p]; i = p; } HK[i] = k; HV[i] = v; }
+function hpop() { const v = HV[0], n = HK.length - 1, k = HK[n], vv = HV[n]; HK.length = n; HV.length = n; if (n > 0) { let i = 0; for (; ;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && HK[c + 1] < HK[c]) c++; if (HK[c] >= k) break; HK[i] = HK[c]; HV[i] = HV[c]; i = c; } HK[i] = k; HV[i] = vv; } return v; }
+
+function buildMoveGrid() {
+  const cw = MV.cw = Math.ceil(MAP.W / CS), ch = MV.ch = Math.ceil(MAP.H / CS), n = cw * ch;
+  const cp = MV.cprov = new Uint16Array(n), cc = MV.ccost = new Float32Array(n); MV.road = new Uint8Array(n);
+  MV.g = new Float32Array(n); MV.from = new Int32Array(n); MV.st = new Uint32Array(n); MV.stamp = 0;
+  const TCOST = { p: 1, s: .9, h: 1.45, f: 1.5, m: 2.3, d: 1.15 };
+  for (let cy = 0, i = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++, i++) {
+    const x = Math.min(MAP.W - 1, cx * CS + 3), y = Math.min(MAP.H - 1, cy * CS + 3), id = W.grid[y * MAP.W + x];
+    cp[i] = id < 0xFFF0 ? id : 0xFFFF; cc[i] = id < 0xFFF0 ? TCOST[W.P[id].ter] : 99;
+  }
+  for (const P of W.P) { const i = cellAt(P.x, P.y); cp[i] = P.id; cc[i] = TCOST[P.ter]; }
+  // roads: cheapest track between each city and its nearest neighbours
+  W.roads = []; const done = {}, ok = new Uint8Array(W.P.length);
+  for (const P of W.P) {
+    const near = P.adj.slice().sort((a, b) => Math.hypot(W.P[a].x - P.x, W.P[a].y - P.y) - Math.hypot(W.P[b].x - P.x, W.P[b].y - P.y)).slice(0, 3);
+    for (const q of near) {
+      const k = P.id < q ? P.id * 1000 + q : q * 1000 + P.id; if (done[k]) continue; done[k] = 1;
+      ok[P.id] = ok[q] = 1; const path = astar(cellAt(P.x, P.y), cellAt(W.P[q].x, W.P[q].y), ok, 30000); ok[P.id] = ok[q] = 0;
+      if (path) W.roads.push(path);
+    }
+  }
+  for (const r of W.roads) for (const c of r) if (!MV.road[c]) { MV.road[c] = 1; cc[c] *= .55; }
+  // villages: every district has several, each with its own trade
+  let sd = 4242; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647; W.vill = [];
+  const SEC = { p: ['grain', 'cotton', 'fruit', 'grain', 'wool'], h: ['fruit', 'wool', 'wine', 'grain', 'timber'], m: ['wool', 'timber', 'iron', 'wool', 'fruit'], s: ['horses', 'wool', 'grain', 'horses', 'salt'], f: ['timber', 'rice', 'fruit', 'fish', 'timber'], d: ['wool', 'salt', 'grain', 'wool', 'fruit'] };
+  for (const P of W.P) {
+    const cnt = clamp(1 + Math.floor(P.pop0 / 3), 2, 6), rad = Math.sqrt(P.cells) / 1.6; P.vill = [];
+    for (let k = 0; k < cnt; k++) for (let t = 0; t < 30; t++) {
+      const x = P.x + (rr() * 2 - 1) * rad, y = P.y + (rr() * 2 - 1) * rad;
+      if (x < 8 || y < 8 || x >= MAP.W - 8 || y >= MAP.H - 8 || W.grid[(y | 0) * MAP.W + (x | 0)] !== P.id || Math.hypot(x - P.x, y - P.y) < 13) continue;
+      if (W.vill.some(v => Math.hypot(v.x - x, v.y - y) < 10)) continue;
+      let res = k === 0 ? P.res : SEC[P.ter][(k - 1 + P.id) % 5]; if (res === 'crafts' || res === 'carpets') res = k === 0 ? res : 'wool';
+      if (k > 0 && P.coast && k === 1) res = 'fish';
+      const same = P.vill.filter(i => W.vill[i].res === res).length, dir = Math.abs(y - P.y) > Math.abs(x - P.x) ? (y < P.y ? 'northern' : 'southern') : (x < P.x ? 'western' : 'eastern');
+      const real = typeof VNAMES !== 'undefined' && VNAMES[P.key] && VNAMES[P.key][k];
+      P.vill.push(W.vill.length); W.vill.push({ x, y, p: P.id, k: (rr() * 4) | 0, res, real: !!real, name: real || P.name + (same ? ' ' + dir : '') + ' ' + VILL_NAME[res] }); break;
+    }
+  }
+}
+// A* over the cell grid. ok[province] = may be entered. Returns list of cells or null.
+function astar(sc, tc, ok, maxExp) {
+  const cw = MV.cw, ch = MV.ch, cp = MV.cprov, cc = MV.ccost, g = MV.g, from = MV.from, st = MV.st, stamp = ++MV.stamp, tx = tc % cw, ty = (tc / cw) | 0;
+  HK.length = 0; HV.length = 0; g[sc] = 0; from[sc] = -1; st[sc] = stamp; hpush(0, sc); let exp = 0;
+  while (HK.length) {
+    const c = hpop(); if (c === tc) break; if (++exp > maxExp) return null;
+    const cx = c % cw, cy = (c / cw) | 0, gc = g[c];
+    for (let k = 0; k < 8; k++) {
+      const nx = cx + DX8[k], ny = cy + DY8[k]; if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+      const nc = ny * cw + nx, pr = cp[nc]; if (nc !== tc && (pr === 0xFFFF || !ok[pr])) continue;
+      const ng = gc + (k < 4 ? CS : CS * 1.414) * (cc[c] + cc[nc]) * .5; if (st[nc] === stamp && g[nc] <= ng) continue;
+      g[nc] = ng; from[nc] = c; st[nc] = stamp; const hx = Math.abs(nx - tx), hy = Math.abs(ny - ty);
+      hpush(ng + (Math.max(hx, hy) + .414 * Math.min(hx, hy)) * CS * .5, nc);
+    }
+  }
+  if (st[tc] !== stamp) return null; const path = []; for (let c = tc; c !== -1; c = from[c]) path.push(c); path.reverse(); return path;
+}
+function okMask(f) { const ok = new Uint8Array(W.P.length); for (let p = 0; p < ok.length; p++) ok[p] = canEnter(f, p) ? 1 : 0; return ok; }
+// every cell the army can still reach this season
+function reach(a) {
+  const cw = MV.cw, ch = MV.ch, cp = MV.cprov, cc = MV.ccost, g = MV.g, st = MV.st, stamp = ++MV.stamp, ok = okMask(a.f), sc = cellAt(a.x, a.y), out = [], mp = a.mp;
+  HK.length = 0; HV.length = 0; g[sc] = 0; st[sc] = stamp; hpush(0, sc);
+  while (HK.length) {
+    const c = hpop(), gc = g[c]; out.push(c); const cx = c % cw, cy = (c / cw) | 0;
+    for (let k = 0; k < 8; k++) {
+      const nx = cx + DX8[k], ny = cy + DY8[k]; if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+      const nc = ny * cw + nx, pr = cp[nc]; if (pr === 0xFFFF || !ok[pr]) continue;
+      const ng = gc + (k < 4 ? CS : CS * 1.414) * (cc[c] + cc[nc]) * .5; if (ng > mp || (st[nc] === stamp && g[nc] <= ng)) continue;
+      g[nc] = ng; st[nc] = stamp; hpush(ng, nc);
+    }
+  }
+  return Array.from(new Set(out));
+}
+function villOut(i) { const v = W.vill[i], st = G.vill[i]; if (st.d) return 0; const f = G.prov[v.p].o, T = F(f) ? F(f).tech : {}, r = v.res; let rm = 1; if (T.seri && (r === 'silk' || r === 'cotton' || r === 'madder')) rm += .3; if (T.naphtha && (r === 'oil' || r === 'salt' || r === 'copper' || r === 'iron')) rm += .4; return RES[r][1] * .36 * VILL_OUT[st.l] * rm * (1 + .3 * (G.prov[v.p].b.works || 0)); }
+function sackVillage(i, by) { const v = W.vill[i], st = G.vill[i], s = G.prov[v.p]; if (st.d) return 0; const loot = Math.round(12 + RES[v.res][1] * 4 * st.l); st.d = 8; s.rd = G.turn; if (by !== 'ind' && F(by)) F(by).gold += loot; const vn = (v.real ? '' : 'the ') + v.name; if (by === G.player) plog(`Our men sack ${vn} (+${loot} gold).`, 'war'); if (s.o === G.player) plog(`${fname(by)} has burned ${vn}!`, 'bad'); UI.hook('map'); return loot; }
+function improveVillage(i) { const v = W.vill[i], st = G.vill[i], f = G.prov[v.p].o; if (st.d || st.l >= 3 || F(f).gold < VILL_COST[st.l]) return false; F(f).gold -= VILL_COST[st.l]; st.l++; UI.hook('map'); return true; }
+function repairVillage(i) { const v = W.vill[i], st = G.vill[i], f = G.prov[v.p].o; if (!st.d || F(f).gold < 50) return false; F(f).gold -= 50; st.d = 0; UI.hook('map'); return true; }
+function place(a, p) { a.x = W.P[p].x; a.y = W.P[p].y; a.city = p; a.p = p; }
+const ARMY_MAX = 80; // the player's armies; the others keep to 20
+function armyMax(f) { return f === G.player ? ARMY_MAX : 20; }
+function mergeInto(main, b) { // as many units as fit join `main`; the rest stay where they are
+  if (main.tag || b.tag) return false; const room = armyMax(main.f) - main.units.length; if (room <= 0) return false;
+  main.units.push(...b.units.splice(0, room)); main.mp = Math.min(main.mp, b.mp);
+  if (!b.units.length) { const g = b.gen && G.chars[b.gen]; if (g) { const mg = main.gen && G.chars[main.gen]; if (!mg || cst(g, 'cmd') > cst(mg, 'cmd')) setGeneral(g, main); else g.army = null; } delete G.armies[b.id]; }
+  return true;
+}
+// walk along a cell path, paying movement; stops at enemy zones of control
+function walkPath(a, cells, o) {
+  const cw = MV.cw, cc = MV.ccost, foes = [], near0 = {}, trail = [[a.x, a.y]], res = { arrived: false, contact: false, blocked: null, trail, moved: false };
+  for (const id in G.armies) { const b = G.armies[id]; if (b !== a && atWar(b.f, a.f)) { foes.push(b); if (Math.hypot(b.x - a.x, b.y - a.y) < ZOC) near0[b.id] = 1; } }
+  if (o.target && Math.hypot(o.target.x - a.x, o.target.y - a.y) < ZOC) { res.contact = true; return res; }
+  if (cells.length <= 1) { res.arrived = true; return res; }
+  for (let i = 1; i < cells.length; i++) {
+    const c0 = cells[i - 1], c = cells[i], diag = (c0 % cw !== c % cw) && (((c0 / cw) | 0) !== ((c / cw) | 0)), step = (diag ? CS * 1.414 : CS) * (cc[c0] + cc[c]) * .5;
+    if (a.mp < step) break;
+    a.mp -= step; a.x = cellX(c); a.y = cellY(c); trail.push([a.x, a.y]); res.moved = true;
+    let hit = null;
+    for (const b of foes) if (Math.hypot(b.x - a.x, b.y - a.y) < ZOC) {
+      if (o.target && b.id === o.target.id) { res.contact = true; hit = b; break; }
+      if (o.city != null && b.city === o.city) { res.arrived = true; hit = b; break; }
+      if (!near0[b.id]) { res.blocked = b; hit = b; break; }
+    }
+    if (hit) break;
+    if (i === cells.length - 1) res.arrived = true;
+  }
+  return res;
+}
+// order an army toward a city, an army or a point. Fights whatever it was sent against.
+function marchTo(a, tgt) {
+  if (!G.armies[a.id]) return { fail: 'gone' };
+  if (besiegedInside(a)) return { fail: 'inside' };
+  let tx, ty, tb = null, tcity = null;
+  if (tgt.army != null) { tb = G.armies[tgt.army]; if (!tb) return { fail: 'gone' }; if (tb.city != null) { tcity = tb.city; tb = null; } else { tx = tb.x; ty = tb.y; } }
+  if (tgt.city != null) tcity = tgt.city;
+  if (tcity != null) { if (a.city === tcity) return { arrived: true, trail: [[a.x, a.y]] }; tx = W.P[tcity].x; ty = W.P[tcity].y; }
+  if (tx == null) { tx = tgt.x; ty = tgt.y; }
+  const sc = cellAt(a.x, a.y), tc = cellAt(tx, ty), cells = sc === tc ? [sc] : astar(sc, tc, okMask(a.f), tgt.maxExp || 80000);
+  if (!cells) return { fail: 'nopath' };
+  const from = a.city, r = walkPath(a, cells, { target: tb, city: tcity });
+  if (r.moved) {
+    a.city = null; const pr = MV.cprov[cellAt(a.x, a.y)]; if (pr !== 0xFFFF) a.p = pr;
+    if (from != null) { const s = G.prov[from]; if (s.siege && s.siege.f === a.f && !armiesAt(from).some(b => b.f === a.f)) s.siege = null; }
+  }
+  if (r.arrived && tcity != null) { place(a, tcity); r.trail.push([a.x, a.y]); resolveProvince(a); }
+  else if (tb && G.armies[tb.id]) {
+    if (r.contact && atWar(a.f, tb.f)) fieldBattle(a, tb);
+    else if (r.arrived && tb.f === a.f) { if (mergeInto(tb, a)) r.merged = tb.id; }
+  }
+  UI.hook('map'); return r;
+}
+function fieldBattle(a, b) {
+  const R = 26, fa = a.f, fb = b.f, As = [a], Ds = [b];
+  for (const id in G.armies) {
+    const c = G.armies[id]; if (c === a || c === b || c.city != null || Math.hypot(c.x - b.x, c.y - b.y) > R) continue;
+    if (c.f === fa || (friendly(c.f, fa) && atWar(c.f, fb))) As.push(c); else if (c.f === fb || (friendly(c.f, fb) && atWar(c.f, fa))) Ds.push(c);
+  }
+  const rep = battle(mkSide(fa, As), mkSide(fb, Ds), b.p, {});
+  for (const c of (rep.win === 'A' ? Ds : As)) if (G.armies[c.id]) retreat(c);
+  for (const c of As.concat(Ds)) if (G.armies[c.id] && !c.units.length) destroyArmy(c);
+  return rep;
+}
+if (typeof module !== 'undefined') module.exports = {};

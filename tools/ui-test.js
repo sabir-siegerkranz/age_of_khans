@@ -1,0 +1,68 @@
+// T3. Drives the real page with real mouse, wheel and key events, in real time: menu → orders → every window → seasons → save → reload → continue.
+//   node tools/ui-test.js [outdir]
+const fs = require('fs'), path = require('path'), { open } = require('./cdp');
+const OUT = process.argv[2] || '/private/tmp/claude-501/kh-ui'; fs.mkdirSync(OUT, { recursive: true });
+(async () => {
+  const B = await open(), cdp = B.cdp, sleep = B.sleep, mouse = B.mouse, click = B.click; await B.load();
+  const ev = async expr => { try { return await B.ev(expr); } catch (e) { return 'EXC ' + e.message; } };
+  const shot = name => B.shot(path.join(OUT, name + '.jpg'), { jpg: 1 });
+  const clickSel = async (sel, nth) => { const p = await ev(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(sel)})].filter(e=>e.offsetParent!==null)[${nth || 0}];if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`); if (!p) return false; await click(p[0], p[1]); return true; };
+  const clickText = async (tag, text) => { const p = await ev(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(tag)})].filter(e=>e.offsetParent!==null&&e.textContent.trim().startsWith(${JSON.stringify(text)}))[0];if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`); if (!p) return false; await click(p[0], p[1]); return true; };
+  const out = [], log = (k, v) => { out.push(k + ': ' + v); console.log(k + ': ' + v); };
+  await ev('localStorage.clear();0'); await cdp('Page.reload'); await sleep(3500);
+  await ev(`window.__errs=[];window.addEventListener('error',e=>window.__errs.push(e.message+' @'+e.lineno));window.addEventListener('unhandledrejection',e=>window.__errs.push('rej '+e.reason));0`);
+  await shot('01_menu');
+  // --- menu: pick Şirvan by its banner, begin
+  log('menu flags', await ev(`document.querySelectorAll('#menu img').length`));
+  log('pick Şirvan', await clickText('#menu div, #menu button, #menu span', 'Şirvan'));
+  await sleep(300); log('picked', await ev('pickF'));
+  log('begin', await clickText('button', 'Begin in the spring')); await sleep(2500); await shot('02_start');
+  log('intro modal', await ev(`document.getElementById('modal').style.display`)); log('close intro', await clickText('#mbtn button', 'Begin')); await sleep(600);
+  // --- frame rate in real time with the living land
+  const fps = await ev(`new Promise(res=>{let n=0,t0=performance.now();const g0=gfxRender;let rn=0;gfxRender=function(t){rn++;return g0(t);};const f=()=>{n++;if(performance.now()-t0<4000)requestAnimationFrame(f);else{gfxRender=g0;res('raf '+(n/4).toFixed(1)+'/s, scene renders '+(rn/4).toFixed(1)+'/s, life '+LF.list.length+', calls '+GFX.r.info.render.calls+', tris '+GFX.r.info.render.triangles);}};requestAnimationFrame(f);})`);
+  log('frame rate', fps);
+  // --- select our army with a left click, order a march with a right click
+  const army = async () => JSON.parse(await ev(`(()=>{const a=Object.values(G.armies).find(a=>a.f===G.player);const p=AR.pos[a.id];const q=proj(p[0],p[1]+4*AR.k,p[2]);const r=document.getElementById('map').getBoundingClientRect();return JSON.stringify({id:a.id,x:a.x,y:a.y,mp:a.mp,sx:q[0]+r.left,sy:q[1]+r.top,sel:V.army});})()`));
+  let a0 = await army(); log('army on screen', Math.round(a0.sx) + ',' + Math.round(a0.sy));
+  await mouse('mouseMoved', a0.sx, a0.sy); await sleep(300); log('hover tip', await ev(`document.getElementById('tip').style.display+' | '+document.getElementById('tip').textContent.slice(0,60)`));
+  await click(a0.sx, a0.sy); let a1 = await army(); log('left click selects', a1.sel === a0.id); await shot('03_selected');
+  // left click on open ground must NOT move it
+  const gx = a0.sx + 170, gy = a0.sy + 120; await click(gx, gy); let a2 = await army(); log('left click on ground: moved?', (a2.x !== a0.x || a2.y !== a0.y) + ', selection now ' + a2.sel);
+  await click(a0.sx, a0.sy); await sleep(200);
+  await mouse('mouseMoved', gx, gy); await sleep(400); log('path preview', await ev(`!!V.path`));
+  await click(gx, gy, 'right'); await sleep(260);
+  const mv = await ev(`(()=>{const a=Object.values(G.armies).find(a=>a.f===G.player),U=AR.g[a.id].userData;return 'anim '+!!anims[a.id]+' mv '+U.mv.toFixed(2)+' ranks '+U.ranks.filter(m=>m.visible).length+' dust '+DUST.sp.filter(s=>s.visible).length;})()`); log('during march', mv); log('march animates', /anim true/.test(mv)); await shot('04_march_a'); await sleep(400); await shot('04_march_b');
+  await sleep(3500); let a3 = await army(); log('right click marched', (Math.hypot(a3.x - a0.x, a3.y - a0.y)).toFixed(1) + ' units, mp ' + Math.round(a0.mp) + '→' + Math.round(a3.mp)); await shot('05_arrived');
+  // --- camera: wheel zoom, drag pan, keyboard
+  const d0 = await ev('V.dist'); await mouse('mouseWheel', 700, 400, { deltaX: 0, deltaY: -400 }); await sleep(700); const d1 = await ev('V.dist'); log('wheel zoom', Math.round(d0) + '→' + Math.round(d1));
+  const t0 = await ev('V.tx+","+V.tz'); await mouse('mouseMoved', 600, 400); await mouse('mousePressed', 600, 400, { button: 'left', buttons: 1, clickCount: 1 }); for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', 600 + i * 20, 400 + i * 10, { button: 'left', buttons: 1 }); await sleep(20); } await mouse('mouseReleased', 760, 480, { button: 'left' }); await sleep(400); log('drag pan', t0 + ' → ' + await ev('V.tx.toFixed(0)+","+V.tz.toFixed(0)'));
+  await shot('06_zoomed');
+  // --- panels and windows by real clicks
+  const win = async (label, check) => { const ok = await clickText('#hudr button', label); await sleep(700); const r = await ev(check); await shot('w_' + label.toLowerCase()); return ok + ' | ' + r; };
+  log('Realm', await win('Realm', `document.getElementById('mbody').textContent.includes('Pillars of the realm')+' estrows '+document.querySelectorAll('.estrow').length+' govsel '+document.querySelectorAll('select.gsel').length`));
+  // tooltip on an estate, change patronage through the real <select>
+  const er = await ev(`(()=>{const e=document.querySelector('.estrow .hov');const r=e.getBoundingClientRect();return [r.left+30,r.top+8];})()`); await mouse('mouseMoved', er[0], er[1]); await sleep(300); log('estate tooltip', await ev(`document.getElementById('tip').style.display+' | '+document.getElementById('tip').textContent.slice(0,50)`));
+  log('caravans button', await clickText('button', 'Caravans')); await sleep(600); await shot('w_caravans'); log('caravan window', await ev(`document.querySelectorAll('table.cvt button:not([disabled])').length+' send buttons'`));
+  const g0 = await ev('F(G.player).gold'); log('send caravan', await clickSel('table.cvt button:not([disabled])', 0)); await sleep(600); log('gold after', Math.round(g0) + '→' + Math.round(await ev('F(G.player).gold')) + ', on road ' + await ev('(G.cv||[]).length'));
+  await clickText('#mbtn button', 'Close'); await sleep(1500); await shot('07_caravan_leaves'); log('own caravan figures', await ev(`LF.list.filter(e=>e.own).length`));
+  log('Court', await win('Court', `document.querySelectorAll('.pcard img.port').length+' portraits'`));
+  log('open character page', await clickSel('.pcard img.port', 0)); await sleep(600); await shot('w_char'); log('char page', await ev(`!!document.querySelector('.cbig')+' '+document.querySelector('#mbody h2').textContent`)); await clickText('#mbtn button', 'Close'); await sleep(300);
+  log('Diplomacy', await win('Diplomacy', `document.querySelectorAll('.flist .row').length+' realms, portrait '+!!document.querySelector('.dhead img.port')`)); await clickText('#mbtn button', 'Close'); await sleep(300);
+  log('Knowledge', await win('Knowledge', `document.querySelectorAll('.tech').length+' arts, endless '+[...document.querySelectorAll('.tech')].filter(e=>/endless/.test(e.textContent)).length`));
+  log('pick research', await clickSel('.tech.avail', 0)); await sleep(400); log('studying', await ev('F(G.player).res')); await clickText('#mbtn button', 'Close'); await sleep(300);
+  log('Chronicle', await win('Chronicle', `document.getElementById('mbody').textContent.length+' chars'`)); await clickText('#mbtn button', 'Close'); await sleep(300);
+  // --- a town: click it, build with the real button
+  const town = await ev(`(()=>{const p=F(G.player).cap,P=W.P[p];V.tx=P.x;V.tz=P.y;V.dist=70;camUpdate();draw();const q=proj(P.x,gAt(P.x,P.y)+2,P.y);const r=document.getElementById('map').getBoundingClientRect();return [q[0]+r.left,q[1]+r.top];})()`); await sleep(500); await click(town[0], town[1]); await sleep(500); log('town selected', await ev(`V.sel===F(G.player).cap`)); await shot('08_town');
+  const q0 = await ev(`!!G.prov[F(G.player).cap].q`); await ev('F(G.player).gold=900;refresh();0'); await sleep(200); log('build click', await clickText('#panel .bld button:not([disabled])', '▲')); await sleep(400); log('construction queued', q0 + '→' + await ev(`!!G.prov[F(G.player).cap].q`));
+  // --- Esc, then end the season with the real button and answer what comes up
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(300); log('Esc clears selection', await ev('V.sel==null&&V.army==null'));
+  for (let s = 0; s < 12; s++) { const t = await ev('G.turn'); await clickSel('button.endb', 0); await sleep(3000); let guard = 0; while (await ev(`document.getElementById('modal').style.display==='flex'`) && guard++ < 12) { const k = await ev(`(document.querySelector('#mbody h2')||{}).textContent`); const fl = await clickSel('.flopt button:not([disabled])', 0); if (!fl) await clickSel('#mbtn button', 0); await sleep(700); if (guard === 1) out.push('  season ' + s + ' window: ' + k); } log('season ' + s, t + '→' + await ev('G.turn') + ' ' + await ev('dateStr()')); }
+  await shot('09_after_seasons');
+  log('errors', JSON.stringify(await ev('window.__errs')));
+  log('saved', await ev(`!!localStorage.getItem('kh_save_auto')`));
+  // --- reload and continue from the autosave through the real button
+  await cdp('Page.reload'); await sleep(3500); log('continue button', await clickText('button', 'Continue')); await sleep(2500); log('continued at', await ev('started+" turn "+G.turn+" "+dateStr()')); await shot('10_continued');
+  const errs = (await ev('window.__errs') || []).concat(B.errs), bad = out.filter(l => /: (false|null|undefined)$/.test(l) || /: EXC/.test(l));
+  fs.writeFileSync(path.join(OUT, 'report.txt'), out.join('\n')); await B.close();
+  console.log(errs.length || bad.length ? `UI TEST: ${errs.length} JS errors, ${bad.length} failed steps: ` + bad.join(' | ') : 'UI TEST CLEAN: 0 JS errors, all steps done'); process.exit(errs.length || bad.length ? 1 : 0);
+})().catch(e => { console.log('DRIVER ERROR', e); process.exit(2); });
