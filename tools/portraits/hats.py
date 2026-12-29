@@ -1,0 +1,158 @@
+# Headgear. Every hat is built around the measured ellipse of the head at the hat line,
+# in the un-posed head frame, and moved with the head by M.pose(..., rigid=True).
+import math
+import numpy as np
+import bpy
+from mh import *
+
+
+def _subs(o, lv=2):
+    q = o.modifiers.new('s', 'SUBSURF'); q.levels = q.render_levels = lv
+
+
+def lathe(M, name, prof, hz, tilt, n=128, dr=0., sq=0., mod=None):
+    """prof: [(radial offset, height)]. sq>0 squares the section. mod(a, j) -> extra radius."""
+    cy = M.hcy; rx = M.hrx + .035 + dr; ry = M.hry + .035 + dr
+
+    def hp(a, rr, z):
+        ca, sa = math.cos(a), math.sin(a)
+        if sq: k = (abs(ca) ** (2 + sq * 6) + abs(sa) ** (2 + sq * 6)) ** (-1 / (2 + sq * 6)); ca, sa = ca * k, sa * k
+        x = (rx + rr) * ca; y = (ry + rr) * sa
+        return np.array([x, cy + y * math.cos(tilt) - z * math.sin(tilt), hz + y * math.sin(tilt) + z * math.cos(tilt)])
+    v = [hp(i / n * 2 * math.pi, r + (mod(i / n * 2 * math.pi, j) if mod else 0), z) for j, (r, z) in enumerate(prof) for i in range(n)]
+    f = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(prof) - 1) for i in range(n)]
+    v = M.pose(np.array(v), True); o, _ = mesh(name, v, f); M.hat_top = max(getattr(M, 'hat_top', 0), v[:, 2].max()); return o, hp
+
+
+def clothmat(M, name, c, rough=.8, scale=7, st=.5, dist=.05, sheen=.3, **k):
+    m = M.mat(name, c, rough, Sheen_Weight=sheen, **k); nt = m.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale; nz.inputs['Detail'].default_value = 5
+    w = nt.nodes.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 90
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = st; bp.inputs['Distance'].default_value = dist; b2 = nt.nodes.new('ShaderNodeBump'); b2.inputs['Strength'].default_value = .15; b2.inputs['Distance'].default_value = .008
+    nt.links.new(tc.outputs['Object'], nz.inputs['Vector']); nt.links.new(tc.outputs['Object'], w.inputs['Vector']); nt.links.new(nz.outputs[0], bp.inputs['Height']); nt.links.new(w.outputs[0], b2.inputs['Height'])
+    nt.links.new(bp.outputs[0], b2.inputs['Normal']); nt.links.new(b2.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal']); return m
+
+
+def tube(M, P, r, material, cyclic=False, radii=None, res=4, rigid=True):
+    P = M.pose(np.array(P), rigid) if rigid is not None else np.array(P)
+    cu = bpy.data.curves.new('t', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = res; cu.use_fill_caps = True; sp = cu.splines.new('POLY'); sp.points.add(len(P) - 1); sp.use_cyclic_u = cyclic
+    for i, pp in enumerate(P): sp.points[i].co = (*pp, 1); sp.points[i].radius = 1 if radii is None else radii[i]
+    ob = bpy.data.objects.new('t', cu); cu.materials.append(material); M.sc.collection.objects.link(ob); return ob
+
+
+def ball(M, c, r, material, scale=(1, 1, 1), rigid=True):
+    import bmesh
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=r); me = bpy.data.meshes.new('b'); bm.to_mesh(me); bm.free()
+    v = get_co(me) * np.array(scale) + np.array(c); set_co(me, M.pose(v, True) if rigid is not None else v); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new('b', me); me.materials.append(material); M.sc.collection.objects.link(o); return o
+
+
+def wrap(M, h, hz, tilt, c, turns, lev0=.08, lev1=.7, bulk=1., thick=(.1, .135), sl=(.10, .2), dr=0.):
+    """Turban: crossed bands, each a flattened tube with its own slant."""
+    rng = M.rng; cl = clothmat(M, 'wrap', c, .78, 7, .5, .05, .4); ct, st = math.cos(tilt), math.sin(tilt); n = 90; cy = M.hcy; rx = M.hrx + .035 + dr; ry = M.hry + .035 + dr
+    for j in range(turns):
+        s = (-1) ** j; lev = lev0 + (lev1 - lev0) * j / max(1, turns - 1); slj = s * rng.uniform(*sl); ph = rng.uniform(-.3, .3); R0 = .06 + .13 * math.sin(math.pi * (j + 1) / (turns + 1)) * bulk; P = []; rad = []
+        for i in range(n):
+            a = i / n * 2 * math.pi; x = (rx + R0) * math.cos(a); y = (ry + R0) * math.sin(a); z = lev + slj * math.cos(a + ph) + .02 * math.sin(5 * a + j); P.append((x, cy + y * ct - z * st, hz + y * st + z * ct)); rad.append(1 + .16 * math.sin(3 * a + j * 1.7))
+        o = tube(M, P, rng.uniform(*thick), cl, True, rad, 5); M.hat_top = max(M.hat_top, np.array(M.pose(np.array(P), True))[:, 2].max() + .12)
+    return cl
+
+
+def jiqqa(M, hp, z, gem='8a1220', plume='e8e2d2', size=1.):
+    """Jewelled aigrette on the front of the hat: the mark of a ruler."""
+    a = -math.pi / 2; c = hp(a, .03, z); gold = M.mat('jg', lin('c99a3a'), .3, Metallic=.9)
+    ball(M, c, .085 * size, gold, (1, .5, 1.25)); ball(M, c + np.array([0, -.035, 0]), .05 * size, M.mat('gem', lin(gem), .08, Coat_Weight=1.), (1, .6, 1.3))
+    for k in (-1, 1): ball(M, c + np.array([k * .1 * size, -.01, -.02]), .028 * size, M.mat('pearl', (.85, .82, .75), .25), (1, .7, 1))
+    if plume:
+        m = 900; R = c + np.array([0, -.02, .08 * size]) + M.rng.normal(0, .012, (m, 3)); d = np.stack([M.rng.normal(0, .22, m), -.25 + M.rng.normal(0, .08, m), np.ones(m)], 1)
+        M.hairs('plume', R, d, M.rng.uniform(.35, .75, m) * size, 9, .0035, M.hairmat('pl', lin(plume), .15, 0, .5), grav=-.02, jit=.05, tip=.2, rigid=True)
+        M.hat_top = max(M.hat_top, M.pose(np.array([c]), True)[0][2] + .8 * size)
+
+
+def make(M, h):
+    k = h.get('k', 'none'); M.hat_top = M.pose(np.array([[0, M.hcy, M.top]]), True)[0][2]
+    if k == 'none': return
+    rng = M.rng; ez = M.ez; tilt = math.radians(h.get('tilt', -7)); hz = ez + h.get('z', .40); c = lin(h.get('c', '1a1512')); hp = None
+    if k in ('papaq', 'shaggy', 'furhat', 'kalmyk'):
+        H = h.get('h', 1.); fl = h.get('fl', .08); tp = h.get('taper', 0.)
+        if k == 'papaq':   # karakul: cylinder, flared or tapering to a cone
+            pr = [(-.03, 0), (.04, .03), (.06 + fl * .3 - tp * .2, H * .35), (.06 + fl * .6 - tp * .55, H * .7), (.05 + fl - tp * .85, H * .95), (-.02 + fl - tp, H), (-.4 - tp * .3, H + .04), (-.79, H + .05)]; top = H; nside = 5
+        elif k == 'shaggy':  # big highland sheepskin
+            pr = [(-.02, 0), (.12, .02), (.2 + fl, H * .3), (.24 + fl, H * .6), (.16 + fl, H * .9), (-.1, H * 1.05), (-.79, H * 1.1)]; top = H * 1.02; nside = 6
+        else:   # steppe hat: fur brim, cloth crown
+            Hd = h.get('h', 1.); pr = [(-.03, 0), (.13, .05), (.17, .22), (.11, .42), (.0, .45), (-.02, .5), (-.12, .5 + .4 * Hd), (-.35, .5 + .62 * Hd), (-.79, .5 + .7 * Hd)]; top = .43; nside = 4
+            if k == 'kalmyk': pr = [(-.03, 0), (.12, .05), (.16, .2), (.1, .36), (.0, .4), (.02, .5), (.1, .5 + .25 * Hd), (.05, .5 + .45 * Hd), (-.4, .5 + .5 * Hd), (-.79, .5 + .52 * Hd)]
+        o, hp = lathe(M, 'hat', pr, hz, tilt, sq=h.get('sq', .25 if k == 'kalmyk' else 0)); _subs(o)
+        o.data.materials.append(M.mat('hm', [q * .45 for q in c], .85) if k in ('papaq', 'shaggy') else clothmat(M, 'hm', lin(h.get('top', '7d1c22')), .7, 5, .3, .04, .5))
+        Mn = int(h.get('n', 52000 if k != 'shaggy' else 60000)); a = rng.uniform(0, 2 * math.pi, Mn); P = np.array(pr); zmax = P[nside, 1] if k in ('papaq', 'shaggy') else top
+        z = rng.uniform(0, zmax, Mn); rr = np.interp(z, P[:nside + 1, 1], P[:nside + 1, 0]); R = np.array([hp(a[i], rr[i], z[i]) for i in range(Mn)]); nn = np.stack([np.cos(a), np.sin(a), 0 * a + .05], 1); tg = np.stack([-np.sin(a), np.cos(a), 0 * a], 1)
+        if k in ('papaq', 'shaggy'):   # the flat top
+            mt = Mn // 4; at = rng.uniform(0, 2 * math.pi, mt); rt = np.sqrt(rng.random(mt)); rtop = P[nside, 0]
+            Rt = np.array([hp(at[i], (rtop + M.hrx) * rt[i] - M.hrx - .0, P[nside, 1] + .03 * (1 - rt[i])) for i in range(mt)]); R = np.concatenate([R, Rt]); nn = np.concatenate([nn, np.stack([np.cos(at) * .3, np.sin(at) * .3, 0 * at + 1], 1)]); tg = np.concatenate([tg, np.stack([-np.sin(at), np.cos(at), 0 * at], 1)])
+            a = np.concatenate([a, at]); z = np.concatenate([z, rt * 3.1])
+        hmw = M.hairmat('w', c, .4, h.get('grey', 0), .38)
+        if k == 'papaq':
+            cell = np.stack([np.round(a * 11), np.round(z * 8)], 1); u = np.sin(cell @ np.array([91.7, 47.3])) * 43758.5; u -= np.floor(u)
+            M.hairs('wool', R, nn * .7 + tg * (np.cos(u * 6.28) * .8)[:, None] + np.array([0, 0, 1.]) * (np.sin(u * 6.28) * .8)[:, None], rng.uniform(.11, .19, len(R)), 10, .004, hmw, curl=.028 * np.ones(len(R)), jit=.14, freq=1.8, tip=.6, rigid=True)
+            M.hat_top += .1
+        elif k == 'shaggy':
+            M.hairs('wool', R, nn * .9 + np.array([0, 0, -.25]) + tg * rng.normal(0, .25, (len(R), 1)), rng.uniform(.25, .55, len(R)) * h.get('shag', 1.), 9, .0036, hmw, curl=.02 * np.ones(len(R)), grav=.16, jit=.25, freq=1.2, tip=.15, rigid=True)
+            M.hat_top += .15
+        else:
+            M.hairs('wool', R, nn * .6 + tg * .5 + np.array([0, 0, -.35]), rng.uniform(.14, .26, Mn), 7, .0034, hmw, grav=.1, jit=.2, tip=.1, rigid=True)
+            if k == 'kalmyk':
+                tz = pr[-1][1]; ball(M, hp(0, -M.hrx - .035, tz + .05), .09, M.mat('knob', lin('b3202a'), .5)); m = 500
+                M.hairs('tassel', np.tile(hp(0, -M.hrx - .035, tz + .05), (m, 1)) + rng.normal(0, .02, (m, 3)), np.stack([rng.normal(0, .5, m), rng.normal(.3, .5, m), -np.ones(m) * .3], 1), rng.uniform(.4, .6, m), 8, .004, M.hairmat('ts', lin('b3202a'), .1, 0, .5), grav=.35, jit=.1, rigid=True)
+    elif k in ('turban', 'kulah', 'kavuk', 'skull'):
+        cap = {'turban': [(-.05, .0), (-.02, .3), (-.05, .6), (-.2, .9), (-.45, 1.1), (-.79, 1.18)],
+               'kulah': [(-.03, 0), (0, .3), (-.04, .8), (-.14, 1.3), (-.36, 1.62), (-.79, 1.72)],
+               'kavuk': [(-.03, 0), (.05, .3), (.14, .8), (.14, 1.25), (-.05, 1.6), (-.45, 1.75), (-.79, 1.78)],
+               'skull': [(-.02, 0), (.0, .15), (-.03, .42), (-.2, .66), (-.5, .8), (-.79, .84)]}[k]
+        Hs = h.get('h', 1.); cap = [(r, z * Hs) for r, z in cap]
+        rib = (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None
+        o, hp = lathe(M, 'cap', cap, hz, tilt, mod=rib, sq=h.get('sq', 0)); _subs(o); o.data.materials.append(clothmat(M, 'capm', lin(h.get('top', '6d1f1f')), .75, 9, .25, .03, .4))
+        if k == 'skull' and h.get('band'):
+            P = [hp(i / 60 * 2 * math.pi, .012, .1) for i in range(60)]; tube(M, P, .035, M.mat('bandm', lin(h['band']), .5, Metallic=.6), True)
+        if k != 'skull' or h.get('t'):
+            t = h.get('t', {'turban': 9, 'kulah': 5, 'kavuk': 6}.get(k, 4))
+            wrap(M, h, hz, tilt, c, t, .08, .08 + .62 * h.get('hh', {'turban': 1., 'kulah': .6, 'kavuk': .75}.get(k, .5)), h.get('bulk', {'turban': 1., 'kulah': .7, 'kavuk': 1.25}.get(k, .6)))
+    elif k == 'crown':   # Georgian royal crown: gold circlet with fleurons, velvet cap, cross
+        gold = M.mat('gold', lin(h.get('gold', 'c8973a')), .28, Metallic=.95); nfl = 8
+        o, hp = lathe(M, 'cap', [(-.02, 0), (.0, .3), (-.06, .62), (-.3, .86), (-.79, .92)], hz, tilt); _subs(o); o.data.materials.append(clothmat(M, 'vel', lin(h.get('top', '6a1420')), .9, 12, .2, .02, .8))
+        o2, hp2 = lathe(M, 'band', [(.0, .0), (.04, .0), (.045, .2), (.04, .34), (.0, .34)], hz, tilt, mod=lambda a, j: 0); o2.data.materials.append(gold)
+        for i in range(nfl):
+            a = i / nfl * 2 * math.pi + math.pi / nfl - math.pi / 2; base = hp2(a, .03, .34)
+            for dz, r_ in ((.06, .05), (.15, .065), (.25, .04)): ball(M, hp2(a, .03 - dz * .12, .34 + dz), r_, gold, (1, .5, 1.2))
+            ball(M, hp2(a, .06, .17), .042, M.mat('gem%d' % (i % 3), lin(['7a1020', '1d4a7a', '1f6a3a'][i % 3]), .08, Coat_Weight=1.), (1, .6, 1))
+        for i in range(48): ball(M, hp2(i / 48 * 2 * math.pi, .05, .02), .02, M.mat('pearl', (.85, .82, .75), .25))
+        top = hp(0, -M.hrx - .035, .98); ball(M, top, .07, gold)
+        tube(M, [top + np.array([0, 0, .04]), top + np.array([0, 0, .36])], .022, gold); tube(M, [top + np.array([-.1, 0, .25]), top + np.array([.1, 0, .25])], .022, gold); M.hat_top = max(M.hat_top, M.pose(np.array([top]), True)[0][2] + .4)
+    elif k == 'tricorne':
+        o, hp = lathe(M, 'crown', [(.0, 0), (.02, .25), (-.03, .5), (-.25, .68), (-.79, .72)], hz, tilt); _subs(o); felt = clothmat(M, 'felt', c, .9, 14, .15, .02, .6); o.data.materials.append(felt)
+        n = 96; rings = 7; v = []; f = []
+        for j in range(rings):
+            t = j / (rings - 1)
+            for i in range(n):
+                a = i / n * 2 * math.pi; cor = (1 + math.cos(3 * (a + math.pi / 2))) / 2   # 1 at the three corners (one in front)
+                r = .0 + t * (.42 + .42 * cor); z = .02 + (1 - cor) ** 1.2 * .62 * t ** 1.3 - .04 * t * cor; rin = -(1 - cor) * .30 * t ** 2
+                v.append(hp(a, r + rin, z))
+        f = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(rings - 1) for i in range(n)]
+        vp = M.pose(np.array(v), True); ob, _ = mesh('brim', vp, f); s_ = ob.modifiers.new('so', 'SOLIDIFY'); s_.thickness = .03; ob.data.materials.append(felt)
+        tube(M, v[(rings - 1) * n:], .022, M.mat('lace', lin(h.get('lace', 'c9a24a')), .35, Metallic=.8), True); M.hat_top = max(M.hat_top, vp[:, 2].max() + .05)
+    elif k == 'helmet':  # misyurka / kulah-khud: steel bowl, spike, mail aventail
+        steel = M.mat('steel', lin(h.get('c', '8a8a86')), .32, Metallic=1.); nt = steel.node_tree; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 5; mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[3].default_value = .22; mr.inputs[4].default_value = .5
+        nt.links.new(nz.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Roughness'])
+        o, hp = lathe(M, 'bowl', [(.02, 0), (.03, .1), (.0, .45), (-.14, .78), (-.42, 1.0), (-.72, 1.1), (-.79, 1.12)], hz, tilt); _subs(o); o.data.materials.append(steel)
+        gold = M.mat('gold', lin('b88a3a'), .35, Metallic=.9); tube(M, [hp(i / 60 * 2 * math.pi, .035, .06) for i in range(60)], .04, gold, True)
+        top = hp(0, -M.hrx - .035, 1.12); tube(M, [top, top + np.array([0, .02, .5])], .035, steel, radii=[1.3, .25]); M.hat_top = max(M.hat_top, M.pose(np.array([top]), True)[0][2] + .55)
+        if h.get('nasal', 1): tube(M, [hp(-math.pi / 2, .05, .12), hp(-math.pi / 2, .08, -.5) + np.array([0, -.25, 0])], .028, steel, radii=[1, 1.6])
+        # aventail: a skirt of mail hanging from the rim, open in front
+        n = 96; rings = 12; v = []; f = []; op = math.radians(h.get('open', 62))
+        for j in range(rings):
+            t = j / (rings - 1)
+            for i in range(n + 1):
+                a = -math.pi / 2 + op + (2 * math.pi - 2 * op) * i / n; v.append(hp(a, .03 + .32 * t ** 1.4 + .03 * math.sin(a * 9 + j) * t, .04 - 1.75 * t))
+        f = [[j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i] for j in range(rings - 1) for i in range(n)]
+        ob, _ = mesh('mail', M.pose(np.array(v), True), f); _subs(ob, 1); mm = M.mat('mailm', lin('6e6e6a'), .4, Metallic=1.); nt = mm.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 42
+        bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.; bp.inputs['Distance'].default_value = .03; nt.links.new(tc.outputs['Object'], vo.inputs['Vector']); nt.links.new(vo.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal'])
+        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .0; mr.inputs[2].default_value = .25; mr.inputs[3].default_value = .15; mr.inputs[4].default_value = 1.; nt.links.new(vo.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); ob.data.materials.append(mm)
+    if h.get('jiqqa') and hp is not None:
+        j = h['jiqqa'] if isinstance(h['jiqqa'], dict) else {}; jiqqa(M, hp, j.get('z', .45), j.get('gem', '8a1220'), j.get('plume', 'e8e2d2'), j.get('size', 1.))

@@ -16,7 +16,7 @@ function neighborsOf(f) { const set = {}; for (const p of provsOf(f)) for (const
 function aiTurn(f) {
   const fs = F(f); if (!fs.alive || f === 'ind') return;
   const inc = income(f), en = enemiesOf(f);
-  fs.tax = fs.gold < 0 ? 2 : 1;
+  fs.tax = fs.gold < 0 ? 75 : 50;
   if (!fs.res) { const av = availTech(f); if (av.length) { av.sort((a, b) => TECH[a].cost / techSpeed(f, a) - TECH[b].cost / techSpeed(f, b)); fs.res = av[Math.min(av.length - 1, ri(0, 2))]; } }
   aiChars(f); aiDiplo(f, en); aiBuild(f); if (fs.gold > 900) { aiBuild(f); aiBuild(f); } aiRecruit(f, inc, en.length > 0); aiArmies(f, enemiesOf(f));
 }
@@ -24,9 +24,9 @@ function aiChars(f) {
   const fs = F(f), cs = charsOf(f).filter(c => age(c) >= 16 && !c.mis);
   for (const a of armiesOf(f).sort((x, y) => y.units.length - x.units.length)) {
     if (a.gen && G.chars[a.gen] && G.chars[a.gen].alive) continue; a.gen = null;
-    const fr = cs.filter(c => !c.army).sort((x, y) => cst(y, 'cmd') - cst(x, 'cmd'))[0]; if (fr && a.units.length >= 3) setGeneral(fr, a);
+    const fr = cs.filter(c => !c.army && !c.bey).sort((x, y) => cst(y, 'cmd') - cst(x, 'cmd'))[0]; if (fr && a.units.length >= 3) setGeneral(fr, a);
   }
-  const free = cs.filter(c => !c.army && c.gov == null && c.role !== 'ruler'), ps = provsOf(f).filter(p => !G.prov[p].gov).sort((a, b) => G.prov[b].pop - G.prov[a].pop);
+  const free = cs.filter(c => !c.army && c.gov == null && !c.bey && c.role !== 'ruler'), ps = provsOf(f).filter(p => !G.prov[p].gov && !inBey(p)).sort((a, b) => G.prov[b].pop - G.prov[a].pop);
   free.forEach((c, i) => { if (ps[i] != null) setGovernor(c, ps[i]); });
   if (cs.length < 2 + nProv(f) / 6 && fs.gold > 350 && rnd() < .1) { fs.gold -= 150; mkChar(f, {}); }
 }
@@ -210,7 +210,7 @@ function endTurn() {
   // economy & research
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind') continue;
-    const inc = income(f); fs.gold += inc.net;
+    const inc = income(f); fs.gold += inc.net; for (const b of beysOf(f)) { const R = inc.rows[b.id]; if (R) { b.fund += R.kept; b.sentY += R.sent; b.stolenY = (b.stolenY || 0) + R.lost; } }
     if (fs.gold < -150) { const as = armiesOf(f).filter(a => a.units.length); if (as.length) { const a = pick(as); a.units.splice(ri(0, a.units.length - 1), 1); if (f === G.player) plog('Unpaid soldiers are deserting!', 'bad'); } fs.gold = Math.max(fs.gold, -400); }
     const kr = knowRate(f);
     if (fs.res && !fs.tech[fs.res]) { fs.tp[fs.res] = (fs.tp[fs.res] || 0) + kr * techSpeed(f, fs.res); checkTech(f, fs.res); } else { fs.res = null; fs.know = Math.min(80, fs.know + kr); }
@@ -224,12 +224,14 @@ function endTurn() {
     }
     if (s.o === 'ind') { s.order = 60; continue; }
     const fs = F(s.o);
-    if (s.q && !s.siege && --s.q.t <= 0) { s.b[s.q.b] = (s.b[s.q.b] || 0) + 1; fs.pres += 1; if (s.o === G.player) plog(`${BUILD[s.q.b].n[s.b[s.q.b] - 1]} completed in ${P.name}.`, 'good'); s.q = null; }
+    const late = s.q && !s.siege ? overload(s.o) : 0; if (s.q && !s.siege && !(late > 0 && rnd() < Math.min(.5, late * .04)) && --s.q.t <= 0) { s.b[s.q.b] = (s.b[s.q.b] || 0) + 1; fs.pres += 1; if (s.o === G.player) plog(`${BUILD[s.q.b].n[s.b[s.q.b] - 1]} completed in ${P.name}.`, 'good'); s.q = null; }
+    if (!s.q && s.qq) queueNext(p);
     const cap = popCap(p);
     if (s.order > 35 && !s.siege && s.pop < cap && s.o !== 'ind') s.pop += s.pop * growthParts(p).rate; else if (s.order > 35 && !s.siege && s.pop < cap) s.pop += s.pop * .004;
     s.order += (orderTarget(p) - s.order) * .3;
     if (s.order < 22 && !s.siege && rnd() < .15) revolt(p);
   }
+  beyTick();
   // armies
   for (const id in G.armies) {
     const a = G.armies[id];
@@ -284,6 +286,7 @@ function yearly() {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind' || f === 'azd') continue; const r = ruler(f);
     fs.pres += nProv(f) / 6 + (fs.tech.poets ? 2 : 0) + (fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0) + estPres(f);
     if (fs.ob) fs.ob = Math.round(fs.ob * .6);
+    rankYear(f); beyYear(f); if (!fs.alive) continue;
     const cs = charsOf(f);
     for (const c of cs) {
       const a = age(c); fs.pres += ctr(c, 'pres') / 2;
@@ -291,7 +294,7 @@ function yearly() {
       const dc = a < 50 ? .004 : a < 60 ? .03 : a < 70 ? .07 : .16; if (a >= 16 && rnd() < dc) { killChar(c, 'has died of ' + pick(['a fever', 'old age', 'an illness', 'a fall from his horse'])); continue; }
       if (c.gov != null && rnd() < .15 && c.adm < 9) c.adm++;
       if (!c.fam && c.role !== 'ruler' && r) {
-        const tgt = 50 + estLoy(f) + cst(r, 'cun') * 2 + ctr(c, 'loy') + (c.army || c.gov != null ? 8 : -5) + Math.min(15, fs.pres / 40); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
+        const tgt = 50 + estLoy(f) + cst(r, 'cun') * 2 + ctr(c, 'loy') + (c.army || c.gov != null || c.bey ? 8 : -5) + Math.min(15, fs.pres / 40); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
         if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.` }); delete G.armies[ar.id]; c.alive = false; }
       }
     }
@@ -312,9 +315,10 @@ function randomEvent() {
 }
 const AUTO_PLANS = { bal: ['farm', 'market', 'faith', 'works', 'school', 'barracks', 'fort', 'port'], eco: ['farm', 'market', 'works', 'port', 'school', 'faith'], ord: ['faith', 'farm', 'fort', 'market'], mil: ['barracks', 'fort', 'stable', 'farm', 'faith'] };
 function autoBuild() { // the naibs keep the towns building by the plan the divan gave them, and never touch the reserve
-  const me = G.player, au = G.auto; if (!au || !au.plan || !AUTO_PLANS[au.plan]) return; const fs = F(me), plan = AUTO_PLANS[au.plan]; let n = 0, spent = 0;
+  const me = G.player, au = G.auto; if (!au) return; const fs = F(me); if (au.vill) { const v = naibVillages(me, au.keep == null ? 500 : au.keep); if (v[0]) plog(`The naibs have seen to ${v[0]} village${v[0] > 1 ? 's' : ''} (${v[1]} gold).`, 'good'); }
+  if (!au.plan || !AUTO_PLANS[au.plan]) return; const plan = AUTO_PLANS[au.plan]; let n = 0, spent = 0;
   for (const p of provsOf(me).sort((a, b) => G.prov[b].pop - G.prov[a].pop)) {
-    const s = G.prov[p]; if (s.q || s.siege) continue; let best = null, bl = 99;
+    const s = G.prov[p]; if (s.q || s.siege || inBey(p) || queued(p).length) continue; let best = null, bl = 99;
     const list = s.order < 45 && plan.includes('faith') ? ['faith'].concat(plan) : plan;
     for (const b of list) { const lvl = s.b[b] || 0; if (lvl >= bl || lvl >= BUILD[b].n.length) continue; const why = canBuild(p, b); if (why) continue; if (fs.gold - buildCost(me, b, lvl + 1, p) < (au.keep || 0)) continue; if (!lvl && Object.keys(s.b).length >= slots(p) - (au.plan === 'bal' ? 0 : 0)) continue; best = b; bl = lvl; if (b === 'faith' && s.order < 45) break; }
     if (best) { const c = buildCost(me, best, bl + 1, p); if (startBuild(p, best)) { n++; spent += c; } }

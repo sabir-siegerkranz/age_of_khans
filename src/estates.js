@@ -15,7 +15,7 @@ function estTargetParts(k) {
   const me = G.player, e = estAll(), fs = F(me), out = [['Custom', 20]]; if (e[k].pay) out.push([EST_PAY[e[k].pay] + ' patronage', EST_PAYT[e[k].pay]]);
   const top = provsOf(me).sort((a, b) => G.prov[b].pop - G.prov[a].pop).slice(0, 5); let b = 0;
   if (k === 'ulema') { for (const p of top) b += (G.prov[p].b.faith || 0) * 2 + (G.prov[p].b.school || 0); if (b) out.push(['Mosques and madrasas of the great towns', Math.min(30, b)]); const r = ruler(me); if (r && (r.tr.includes('pious') || r.tr.includes('mystic'))) out.push(['A God-fearing ruler', 8]); if (r && r.tr.includes('drunk')) out.push(['A ruler who drinks', -10]); if (e.arts.v > 70) out.push(['The court is given to frivolity', -6]); }
-  if (k === 'bazaar') { for (const p of top) b += (G.prov[p].b.market || 0) * 2 + (G.prov[p].b.port || 0) + (G.prov[p].b.works || 0); if (b) out.push(['Bazaars, harbours and workshops', Math.min(30, b)]); const tx = [6, 0, -8, -18][fs.tax]; if (tx) out.push([TAXN[fs.tax] + ' taxes', tx]); if (enemiesOf(me).length) out.push(['War closes the roads', -6]); if (fs.cap >= 0 && G.prov[fs.cap].b.mint) out.push(['Our own coin', 5]); }
+  if (k === 'bazaar') { for (const p of top) b += (G.prov[p].b.market || 0) * 2 + (G.prov[p].b.port || 0) + (G.prov[p].b.works || 0); if (b) out.push(['Bazaars, harbours and workshops', Math.min(30, b)]); const tx = Math.round(taxAt(TAX_B, fs.tax)); if (tx) out.push([taxName(fs.tax) + ' taxes', tx]); if (enemiesOf(me).length) out.push(['War closes the roads', -6]); if (fs.cap >= 0 && G.prov[fs.cap].b.mint) out.push(['Our own coin', 5]); }
   if (k === 'arts') { b = (fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) * 5 : 0); for (const p of top) b += (G.prov[p].b.school || 0); if (b) out.push(['The court and the madrasas', Math.min(30, b)]); let po = 0; for (const c of charsOf(me)) if (c.tr.includes('poet') || c.tr.includes('learned')) po++; if (po) out.push(['Poets and learned men at court', Math.min(15, po * 4)]); if (e.ulema.v > 75) out.push(['The ulema frown on poets and painters', -5]); }
   for (const m of modList(me, 'est_' + k)) out.push([m.n, m.v]);
   return out;
@@ -30,7 +30,7 @@ function estKnow(f) { return estOn(f) ? Math.max(0, (estV('arts') - 40) / 25) : 
 function estPres(f) { return estOn(f) ? Math.max(0, (estV('arts') - 30) / 8) : 0; }
 function estLoy(f) { return estOn(f) ? (estV('arts') - 40) / 5 : 0; }
 // a realm no larger than its divan can govern is governed well
-function compactBonus(f) { if (GREAT[f] || f === 'ind') return 0; return clamp(adminCap(f) - nProv(f), 0, 6); }
+function compactBonus(f) { if (GREAT[f] || f === 'ind') return 0; return clamp(Math.floor(adminCap(f) - adminLoad(f)), 0, 6); }
 // ---------- caravans ----------
 const CARAVAN = [ // name, destination province, seasons there and back, profit low, profit high, bazaar favour needed, what it carries
   ['Tiflis', 'Tiflis', 2, .16, .30, 0, 'silk and dyes for Georgian wine and Russian cloth'],

@@ -71,7 +71,7 @@ const pick = arr => arr[Math.floor(rnd() * arr.length)];
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const K = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const F = id => G.fac[id];
-const fname = id => FACTIONS[id][0];
+const fname = id => (G && G.fac[id] && G.fac[id].rname) || FACTIONS[id][0]; // a realm that took a new rank carries a new name
 const alive = id => !!(G.fac[id] && G.fac[id].alive);
 const isAI = id => id !== G.player;
 const yt = (y, s) => (y - 1748) * 4 + (s || 0);
@@ -109,7 +109,7 @@ function mkChar(f, o) {
 function charsOf(f) { const r = []; for (const id in G.chars) { const c = G.chars[id]; if (c.f === f && c.alive) r.push(c); } return r; }
 const ruler = f => G.chars[G.fac[f].ruler];
 const age = c => G.year - c.born;
-function freeChar(c) { if (c.army && G.armies[c.army]) G.armies[c.army].gen = null; c.army = null; if (c.gov != null && G.prov[c.gov].gov === c.id) G.prov[c.gov].gov = null; c.gov = null; c.mis = null; }
+function freeChar(c) { if (c.army && G.armies[c.army]) G.armies[c.army].gen = null; c.army = null; if (c.gov != null && G.prov[c.gov].gov === c.id) G.prov[c.gov].gov = null; c.gov = null; c.mis = null; if (c.bey) { const b = beyById(c.bey); if (b && b.gov === c.id) b.gov = null; c.bey = null; } }
 function setGeneral(c, a) { if (a.gen && G.chars[a.gen]) G.chars[a.gen].army = null; freeChar(c); a.gen = c.id; c.army = a.id; }
 function setGovernor(c, p) { const s = G.prov[p]; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; freeChar(c); s.gov = c.id; c.gov = p; }
 function killChar(c, why) {
@@ -124,11 +124,11 @@ function succession(f, old) {
   let crisis = false;
   if (!h) { h = mkChar(f, { fam: 1 }); crisis = true; }
   else if (!h.fam) { crisis = true; h.fam = true; }
-  fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; }
+  fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; if (h.bey) { const b = beyById(h.bey); if (b) b.gov = null; h.bey = null; } if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; }
   const nh = charsOf(f).filter(c => c.fam && c.id !== h.id).sort((a, b) => a.born - b.born)[0]; if (nh) fs.heir = nh.id;
   if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);
   for (const c of charsOf(f)) if (!c.fam) c.loy = clamp(c.loy - (crisis ? 20 : 8) + cst(h, 'cun'), 0, 100);
-  const msg = `${old ? old.n + ' is dead. ' : ''}${h.n} is the new ${FACTIONS[f][5]} of ${fname(f)}${crisis ? ' — the succession is disputed!' : ''}.`;
+  const msg = `${old ? old.n + ' is dead. ' : ''}${h.n} is the new ${titleOf(f)} of ${fname(f)}${crisis ? ' — the succession is disputed!' : ''}.`;
   if (f === G.player) G.pend.push({ k: 'news', t: 'A New Ruler', x: msg }); else log(msg);
 }
 
@@ -137,7 +137,7 @@ function newGame(player, diff, seed) {
   G = { v: 3, vill: W.vill.map(() => ({ l: 1, d: 0 })), turn: 0, year: 1748, season: 0, player, diff: diff == null ? 1 : diff, seed: seed || (Date.now() & 0x7fffffff), nid: 1, prov: [], fac: {}, chars: {}, armies: {}, rel: {}, war: {}, swar: {}, ally: {}, trade: {}, truce: {}, sq: {}, ws: {}, log: [], notes: [], pend: [], reports: [], ev: {}, flags: {}, over: null };
   for (const id in FACTIONS) {
     const Fd = FACTIONS[id];
-    G.fac[id] = { id, alive: id !== 'azd', gold: 0, know: 0, pres: 0, tech: {}, tp: {}, res: null, tax: 1, ruler: null, heir: null, over: null, cap: Fd[4] ? pid(Fd[4]) : -1, spec: -1, q: {}, st: { wins: 0, losses: 0, vs: {}, taken: 0 }, lastWar: -99, marr: {} };
+    G.fac[id] = { id, alive: id !== 'azd', gold: 0, know: 0, pres: 0, tech: {}, tp: {}, res: null, tax: 50, ruler: null, heir: null, over: null, cap: Fd[4] ? pid(Fd[4]) : -1, spec: -1, q: {}, st: { wins: 0, losses: 0, vs: {}, taken: 0 }, lastWar: -99, marr: {} };
     for (const t of (START_TECH[Fd[3]] || [])) G.fac[id].tech[t] = 1;
   }
   G.fac.ind.cap = -1;
@@ -165,7 +165,7 @@ function newGame(player, diff, seed) {
     if (n >= 9 && !GREAT[id]) mkChar(id, {});
   }
   if (player && G.diff === 0) F(player).gold += 300;
-  scriptChars();
+  scriptChars(); govInit();
   return G;
 }
 function scriptChars() {
@@ -486,15 +486,14 @@ function setVassal(v, o) {
 function freeVassal(v) { if (F(v).over) { log(`${fname(v)} is free of ${fname(F(v).over)}.`, null, 'hist'); F(v).over = null; } }
 
 // ===================== ECONOMY =====================
-const TAXN = ['Light', 'Customary', 'Heavy', 'Extortionate'], TAXM = [.7, 1, 1.3, 1.6], TAXO = [8, 0, -10, -24], TAXG = [.3, 0, -.4, -1];
-function adminCap(f) { if (GREAT[f]) return 999; const fs = F(f), r = ruler(f), cs = G.prov[fs.cap] ? (G.prov[fs.cap].b.court || 0) : 0; return 7 + (fs.tech.divan ? 2 : 0) + (fs.tech.naibs ? 5 : 0) + (fs.tech.reform ? 6 : 0) + cs * 2 + advLvl(f, 'a_adm') * 2 + (r ? Math.floor(cst(r, 'adm') / 2) : 0) + (f !== G.player ? 6 : 0); }
-function corruption(f) { const over = nProv(f) - adminCap(f); return over <= 0 ? 0 : Math.min(.5, over * .025 * (hasTech(f, 'reform') ? .85 : 1)); }
+function adminCap(f) { if (GREAT[f]) return 999; const fs = F(f), r = ruler(f), cs = G.prov[fs.cap] ? (G.prov[fs.cap].b.court || 0) : 0; return 7 + (fs.tech.divan ? 2 : 0) + (fs.tech.naibs ? 5 : 0) + (fs.tech.reform ? 6 : 0) + cs * 2 + advLvl(f, 'a_adm') * 2 + (r ? Math.floor(cst(r, 'adm') / 2) : 0) + [0, 1, 5][rankOf(f)] + (f !== G.player ? 6 : 0); }
+function provCor(p) { const b = inBey(p); return b ? b.cor * (hasTech(b.f, 'reform') ? .85 : 1) : 0; } // theft lives where there is a level between the ruler and the land
 function slots(p) { const s = G.prov[p]; return Math.min(10, 3 + Math.floor(s.pop / 7) + (F(s.o) && F(s.o).cap === p ? 2 : 0)); }
 function razedShare(p) { const vs = W.P[p].vill; if (!vs.length) return 0; let n = 0; for (const i of vs) if (G.vill[i].d) n++; return n / vs.length; }
 function provIncome(p, np) {
   const s = G.prov[p], P = W.P[p], f = s.o; if (f === 'ind') return { tax: 0, res: 0, trade: 0 };
-  const fs = F(f), T = fs.tech, ord = (s.order < 30 ? .5 : s.order < 50 ? .8 : 1) * (s.siege ? .3 : 1) * (1 - .2 * razedShare(p)), g = s.gov && G.chars[s.gov], r = ruler(f), capCourt = fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0;
-  let tax = s.pop * 1.1 * TAXM[fs.tax] * (1 + .08 * (s.b.farm || 0)) * ord;
+  const fs = F(f), T = fs.tech, ord = (s.order < 30 ? .5 : s.order < 50 ? .8 : 1) * (s.siege ? .3 : 1) * (1 - .2 * razedShare(p)), g = govOf(p), r = ruler(f), capCourt = fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0;
+  let tax = s.pop * 1.1 * taxAt(TAX_M, fs.tax) * (1 + .08 * (s.b.farm || 0)) * ord;
   tax *= 1 + (T.survey ? .12 : 0) + (T.taxcode ? .08 : 0) + advLvl(f, 'a_land') * .03 + modSum(f, 'tax') + compactBonus(f) * .02 + capCourt * .04 + (g ? cst(g, 'adm') * .04 + ctr(g, 'taxg') : 0) + (r ? cst(r, 'adm') * .015 : 0);
   const rk = P.res; let rm = 1; if (T.seri && (rk === 'silk' || rk === 'cotton' || rk === 'madder')) rm += .3; if (T.naphtha && (rk === 'oil' || rk === 'salt' || rk === 'copper' || rk === 'iron')) rm += .4;
   let res = 0; for (const vi of P.vill) res += villOut(vi); res *= ord;
@@ -509,17 +508,17 @@ function unitUpkeep(f) {
   return up * g10;
 }
 function income(f) {
-  const fs = F(f), np = partners(f); let tax = 0, res = 0, trade = 0;
-  for (const p of provsOf(f)) { const i = provIncome(p, np); tax += i.tax; res += i.res; trade += i.trade; }
-  const cor = corruption(f), mint = fs.cap >= 0 && G.prov[fs.cap].b.mint && G.prov[fs.cap].o === f ? .12 : 0;
+  const fs = F(f), np = partners(f), rows = {}; let tax = 0, res = 0, trade = 0, lost = 0;
+  for (const p of provsOf(f)) { const i = provIncome(p, np), t = i.tax + i.res + i.trade, b = inBey(p); tax += i.tax; res += i.res; trade += i.trade; const l = b ? t * provCor(p) : 0; lost += l; const k = b ? b.id : '_', R = rows[k] || (rows[k] = { got: 0, lost: 0, kept: 0, sent: 0, n: 0 }); R.got += t; R.lost += l; R.n++; }
+  const mint = fs.cap >= 0 && G.prov[fs.cap].b.mint && G.prov[fs.cap].o === f ? .12 : 0;
   let base = 12; if (f === 'rus') base = 260 + (G.year - 1748) * 2; if (f === 'ott') base = 230;
-  let gross = (tax + res + trade) * (1 - cor) * (1 + mint) + base;
-  if (f === G.player) gross *= [1.25, 1, .9][G.diff]; else gross *= [1, 1.1, 1.25][G.diff];
+  const dm = f === G.player ? [1.25, 1, .9][G.diff] : [1, 1.1, 1.25][G.diff]; let kept = 0; const gross = ((tax + res + trade - lost) * (1 + mint) + base) * dm;
+  for (const k in rows) { const R = rows[k], b = k !== '_' && beyById(k), m = (1 + mint) * dm; R.kept = b ? (R.got - R.lost) * m * b.keep : 0; R.sent = (R.got - R.lost) * m - R.kept; kept += R.kept; }
   let tribIn = 0; for (const v of vassalsOf(f)) tribIn += vassalDue(v);
   const tribOut = fs.over && alive(fs.over) ? vassalDue(f, gross) : 0;
   const up = unitUpkeep(f), sal = charsOf(f).filter(c => c.role !== 'ruler' && !c.fam).length * 4;
   const est = estCost(f);
-  return { tax, res, trade, cor, base, gross, tribIn, tribOut, up, sal, est, net: gross + tribIn - tribOut - up - sal - est };
+  return { tax, res, trade, lost, kept, rows, base, gross, tribIn, tribOut, up, sal, est, net: gross - kept + tribIn - tribOut - up - sal - est };
 }
 function vassalDue(v, gross) { if (gross == null) { const fs = F(v), np = partners(v); let t = 0; for (const p of provsOf(v)) { const i = provIncome(p, np); t += i.tax + i.res + i.trade; } gross = t; } return gross * .15; }
 function knowParts(f) { // where Knowledge comes from, as [label, amount]
@@ -557,18 +556,19 @@ function checkTech(f, t) {
   return true;
 }
 function orderParts(p) { // everything that pushes public order up or down, as [label, amount]
-  const s = G.prov[p], P = W.P[p], f = s.o, out = [['Custom and habit', 60]]; if (f === 'ind') return out; const fs = F(f), T = fs.tech, g = s.gov && G.chars[s.gov], r = ruler(f);
+  const s = G.prov[p], P = W.P[p], f = s.o, out = [['Custom and habit', 60]]; if (f === 'ind') return out; const fs = F(f), T = fs.tech, bb = inBey(p), g = govOf(p), r = ruler(f);
   if (s.b.faith) out.push([BUILD.faith.n[s.b.faith - 1], s.b.faith * 7]);
-  if (TAXO[fs.tax]) out.push([TAXN[fs.tax] + ' taxes', TAXO[fs.tax]]);
+  { const to = Math.round(taxAt(TAX_O, fs.tax)); if (to) out.push([taxName(fs.tax) + ' taxes (' + Math.round(fs.tax) + '%)', to]); }
   if (T.tribal) out.push(['Tribal Diplomacy', 5]); if (T.courts) out.push(['Courts of Law', 5]); if (T.taxcode) out.push(['Codified Taxation', 5]);
   if (fs.cap === p) out.push(['Seat of the court', 8 + (s.b.court || 0) * 3]);
   for (const m of modList(f, 'order')) out.push([m.n, m.v]);
   { const eo = estOrder(f); if (eo) out.push([eo > 0 ? 'The ulema preach obedience' : 'The ulema preach against the court', eo]); const cb = compactBonus(f); if (cb) out.push(['A realm the divan can truly govern', cb]); }
-  if (g) out.push(['Governor ' + g.n, ctr(g, 'order') + cst(g, 'adm')]); if (r && ctr(r, 'order')) out.push(['The ruler\'s character', Math.floor(ctr(r, 'order') / 2)]);
+  if (g) out.push([(bb ? 'Beylerbey ' : 'Governor ') + g.n, ctr(g, 'order') + cst(g, 'adm')]); if (r && ctr(r, 'order')) out.push(['The ruler\'s character', Math.floor(ctr(r, 'order') / 2)]);
   const fr = FACTIONS[f][2]; if (P.rel !== fr && !T.toler) out.push([REL_NAME[P.rel] + ' people under a ' + REL_NAME[fr] + ' ruler', -(((P.rel === 'sh' && fr === 'su') || (P.rel === 'su' && fr === 'sh')) ? 6 : 12)]);
   if (s.conq) out.push(['Newly conquered (' + s.conq + ' seasons left)', -s.conq * 2.5]); if (s.siege) out.push(['Under siege', -10]);
   const rz = razedShare(p); if (rz) out.push(['Burnt villages', -rz * 14]);
-  const over = nProv(f) - adminCap(f); if (over > 0) out.push(['Realm too large to govern (' + nProv(f) + ' of ' + adminCap(f) + ')', -Math.min(20, over)]);
+  if (bb) { if (bb.calm > G.turn) out.push(['The son sits in his father\'s place', 6]); if (bb.grudge > G.turn) out.push(['The old beylerbey\'s kin nurse a grudge', -4]); if (bb.chief > G.turn) out.push(['One of their own governs', 6]); }
+  const over = overload(f); if (over > 0) out.push(['Overextension: more land than the divan can handle (' + adminLoad(f).toFixed(1).replace('.0', '') + ' of ' + adminCap(f) + ')', -Math.min(24, Math.ceil(over * 1.4))]);
   if (armiesAt(p).some(a => a.f === f)) out.push(['Army in the town', 6]);
   if (f === G.player) { const dv = [8, 0, -5][G.diff]; if (dv) out.push(['Difficulty', dv]); } else out.push(['(computer realm)', 12]);
   if (fs.ob) out.push(['Deeds and events', fs.ob]);
@@ -580,7 +580,7 @@ function addMod(f, k, v, seasons, n) { if (!G.mods) G.mods = []; G.mods.push({ f
 function modList(f, k) { const out = []; if (G.mods) for (const m of G.mods) if (m.f === f && m.k === k && m.until > G.turn) out.push(m); return out; }
 function modSum(f, k) { let v = 0; for (const m of modList(f, k)) v += m.v; return v; }
 function growthParts(p) { // seasonal growth in percent of the population, as [label, percent]; the last entries are multipliers
-  const s = G.prov[p], fs = F(s.o), out = [['Natural increase', .4]]; if (s.b.farm) out.push(['Irrigation', .15 * s.b.farm]); if (TAXG[fs.tax]) out.push([TAXN[fs.tax] + ' taxes', TAXG[fs.tax] * .2]);
+  const s = G.prov[p], fs = F(s.o), out = [['Natural increase', .4]]; if (s.b.farm) out.push(['Irrigation', .15 * s.b.farm]); { const tg = taxAt(TAX_G, fs.tax) * .2; if (Math.abs(tg) > .004) out.push([taxName(fs.tax) + ' taxes', tg]); }
   let base = 0; for (const x of out) base += x[1]; const mul = [];
   if (fs.tech.kahriz) mul.push(['Kahriz engineering', .15]); if (fs.tech.medic) mul.push(['Quarantine & Medicine', .1]); for (const m of modList(s.o, 'growth')) mul.push([m.n, m.v]);
   let k = 1; for (const x of mul) k += x[1]; return { add: out, mul, rate: Math.max(0, base * k / 100) };
@@ -598,7 +598,7 @@ function growthInfo(p) { // population: seasonal growth, ceiling, and what holds
   if (s.siege) why = 'no growth under siege'; else if (s.order <= 35) why = 'no growth while order is 35 or lower'; else if (s.pop >= cap) why = 'at its ceiling'; else rate = growthParts(p).rate;
   return { cap, rate, why, next: (Math.floor(s.pop / 7) + 1) * 7 };
 }
-function buildCost(f, b, lvl, p) { let c = BUILD[b].cost[lvl - 1]; if (hasTech(f, 'bank')) c *= .9; const g = p != null && G.prov[p].gov && G.chars[G.prov[p].gov]; if (g && ctr(g, 'build')) c *= .8; const r = ruler(f); if (r && ctr(r, 'build')) c *= .9; return Math.round(c); }
+function buildCost(f, b, lvl, p) { let c = BUILD[b].cost[lvl - 1]; if (hasTech(f, 'bank')) c *= .9; const g = p != null && govOf(p); if (g && ctr(g, 'build')) c *= .8; const r = ruler(f); if (r && ctr(r, 'build')) c *= .9; return Math.round(c); }
 function canBuild(p, b) { // returns null if ok else reason
   const s = G.prov[p], f = s.o, B = BUILD[b], lvl = (s.b[b] || 0) + 1;
   if (lvl > B.n.length) return 'Fully developed'; if (s.q) return 'Already building';

@@ -1,0 +1,35 @@
+// The government window by real clicks: node tools/ui-realm-test.js [outdir]
+process.env.KH_PORT = process.env.KH_PORT || '9446'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-9446');
+const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-realm');
+(async () => {
+  const B = await open({ w: 1366, h: 768 }); try {
+  const { ev, click, sleep, cdp, mouse } = B; let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + n + (x != null ? ' — ' + x : '')); };
+  await B.load(); await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await B.start('kar');
+  let clicks = 0; const at = async sel => ev(`(()=>{const e=${sel};if(!e)return null;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return e.disabled||!(t===e||e.contains(t))?null:[x,y];})()`);
+  const hit = async sel => { const p = await at(sel); if (!p) return false; clicks++; await click(p[0], p[1]); await sleep(120); return true; }; const btn = (root, t) => `[...document.querySelectorAll('${root} button')].find(b=>b.textContent.trim().startsWith('${t}')&&!b.disabled)`;
+  await ev(`F(G.player).gold=3000;mkChar(G.player,{adm:8,tr:[]});mkChar(G.player,{adm:5,tr:[]});refresh();0`);
+  // governor + building + village in one province
+  const a = await hit(btn('.tnav', 'Realm')), b = await hit(btn('.ftabs', 'Provinces')), c = await hit(btn('.pdet', 'Find the best')), d = await hit(btn('.pdet', 'Build')), e = await hit(btn('.pdet', 'Improve'));
+  const st = await ev(`(()=>{const s=G.prov[F(G.player).cap];return [!!s.gov,!!s.q,W.P[F(G.player).cap].vill.some(i=>G.vill[i].l>1),realmOpen()];})()`);
+  ok(`governor, building and village in ${clicks} clicks, the window still open`, a && b && c && d && e && st.every(Boolean) && clicks <= 6, [a, b, c, d, e].join() + ' ' + st.join());
+  ok('a second building goes into the queue', await hit(btn('.pdet', 'Queue')) && await ev(`queued(F(G.player).cap).length`) === 1);
+  // the same tips in every row as on the province's own page
+  const tips = await ev(`(()=>{const out=[];for(const k of ['pop','order','income'])for(const p of provsOf(G.player)){const td=document.querySelector('.pt [data-tipf="'+k+':'+p+'"]');out.push(!!td&&liveTip(k+':'+p).length>40);}return out.every(Boolean);})()`); ok('people, order and income explain themselves in every row', tips);
+  const cell = await at(`document.querySelectorAll('.pt [data-tipf^="order"]')[3]`); await mouse('mouseMoved', cell[0], cell[1]); await sleep(150); const tip = await ev(`(()=>{const t=document.getElementById('tip'),r=t.getBoundingClientRect();return [t.style.display,/Public order/.test(t.textContent),r.right<=1366&&r.bottom<=768&&r.top>=0];})()`); ok('the tip opens on hover and stays on the screen', tip[0] === 'block' && tip[1] && tip[2], tip.join()); await B.shot(path.join(OUT, 'tip.jpg'), { jpg: 1 });
+  // sorting, filters, marks
+  await hit(`[...document.querySelectorAll('.pt th')].find(t=>t.textContent.startsWith('Income'))`); ok('sorting by a column', await ev(`(()=>{const v=[...document.querySelectorAll('.pt tbody td[data-tipf^="income"]')].map(t=>parseInt(t.textContent));return v.every((x,i)=>!i||x<=v[i-1]);})()`));
+  await hit(btn('.chips', 'No governor')); ok('filter: only provinces without a governor', await ev(`document.querySelectorAll('.pt tbody tr').length===provsOf(G.player).filter(p=>!govOf(p)).length`)); await hit(btn('.chips', 'All'));
+  for (let i = 1; i < 4; i++) await hit(`document.querySelectorAll('.pt tbody input')[${i}]`); const g0 = await ev(`F(G.player).gold`), pr = await ev(`bulkBuild(marked()).reduce((t,x)=>t+x[1],0)`), shown = await ev(`document.getElementById('bulk').textContent.includes(String(Math.round(${pr})))`);
+  ok('one order builds in all marked towns at the price shown', shown && await hit(btn('#bulk', 'Build in')) && Math.abs(g0 - pr - await ev(`F(G.player).gold`)) < .01);
+  // taxes
+  await hit(btn('.ftabs', 'Finances')); const r = await ev(`(()=>{const r=document.querySelector('.taxr input').getBoundingClientRect();return [r.left,r.top+r.height/2,r.width];})()`), X = t => r[0] + 8 + (r[2] - 16) * t;
+  await mouse('mouseMoved', X(.5), r[1]); await mouse('mousePressed', X(.5), r[1], { button: 'left', buttons: 1, clickCount: 1 }); for (let t = .5; t <= .9; t += .1) await mouse('mouseMoved', X(t), r[1], { button: 'left', buttons: 1 }); await sleep(100);
+  const mid = await ev(`[F(G.player).tax,document.getElementById('taxv').textContent,document.getElementById('taxf').textContent]`); await mouse('mouseReleased', X(.9), r[1], { button: 'left', buttons: 0, clickCount: 1 }); await sleep(150); const end = await ev(`F(G.player).tax`);
+  ok('the forecast moves with the slider, the rate changes when it is let go', mid[0] === 50 && mid[1] !== '50%' && end > 80, `${mid[0]} → ${mid[1]} → ${end}`); await B.shot(path.join(OUT, 'tax.jpg'), { jpg: 1 });
+  // a great realm: a hundred provinces, beylerbeyliks
+  const ms = await ev(`(()=>{const f=G.player;for(let i=0;i<G.prov.length&&nProv(f)<100;i++)if(G.prov[i].o!==f)G.prov[i].o=f;F(f).rank=2;F(f).gold=5000;const c=F(f).cap,ps=provsOf(f).filter(p=>p!==c),s=[ps[0]];for(const x of s)for(const q of W.P[x].adj)if(s.length<4&&ps.includes(q)&&!s.includes(q))s.push(q);const b=createBey(f,s);setBey(b,mkChar(f,{adm:7}),'app');b.fund=300;A.realm('prov','');const t=performance.now();A.realm('prov');const m=performance.now()-t;RV.bey=b.id;A.realm();return Math.round(m);})()`);
+  ok('a hundred provinces are drawn in ' + ms + ' ms', ms < 400); await sleep(150); await B.shot(path.join(OUT, 'bey.jpg'), { jpg: 1 }); await hit(btn('.ftabs', 'Finances')); ok('finances show what each land sends', await ev(`document.querySelectorAll('.beyt tr').length`) === 3); await B.shot(path.join(OUT, 'fin.jpg'), { jpg: 1 });
+  await ev(`G.pend=[{k:'beysucc',id:G.bey[0].id,old:'Old man'}];G.bey[0].lastGov=G.bey[0].gov;closeModal();pump();0`); await sleep(150); ok('the succession of a beylerbey offers a choice', await ev(`document.querySelectorAll('#mbtn button').length`) >= 3); await B.shot(path.join(OUT, 'succ.jpg'), { jpg: 1 });
+  ok('no page errors', !B.errs.length, B.errs.slice(0, 2).join(' | ')); console.log(bad ? 'REALM TEST: ' + bad + ' FAILED' : 'REALM TEST CLEAN'); process.exitCode = bad ? 1 : 0;
+  } finally { await B.close(); }
+})().catch(e => { console.log(String(e).slice(0, 400)); process.exit(1); });
