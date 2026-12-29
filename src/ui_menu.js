@@ -68,8 +68,11 @@ function enter(fresh) {
 }
 let flagsT = 0;
 function flagsLoaded(f) { delete TX['fu_' + f]; clearTimeout(flagsT); flagsT = setTimeout(() => { if (started) refresh(); else if (MN.scr) showMenu(); }, 60); }
-window.addEventListener('load', () => {
+window.addEventListener('load', () => { // the title first, then the long work of raising the mountains
+  const o = ornURL('nomad'); $('menu').innerHTML = `<div class="splash"><h1>Khanates</h1><p>The land is being drawn</p><i style='background-image:${o}'></i></div>`; requestAnimationFrame(() => setTimeout(boot, 30));
+});
+function boot() {
   cv = $('map'); ov = $('ovl'); cx = ov.getContext('2d');
   try { initMap(); } catch (e) { console.error(e); const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (x) { return false; } })(); $('menu').innerHTML = `<div class="nogl"><h1>Khanates</h1><p>${gl ? 'The map could not be drawn, so the game cannot start.' : 'This browser cannot draw the map: it has no WebGL 2, or it is switched off.'}</p><p>Try a current Chrome, Edge, Firefox or Safari and turn on hardware acceleration in its settings.</p><p class="dim">${esc(String(e.message || e)).slice(0, 160)}</p></div>`; return; }
   for (const f in FACTIONS) if (f !== 'ind') flagCanvas(f); initInput(); $('menu').addEventListener('mousemove', e => tipFrom(e)); showMenu('main');
-});
+}
