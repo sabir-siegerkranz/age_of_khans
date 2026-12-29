@@ -47,13 +47,17 @@ function groundCanvas() {
   RIVERS.forEach((R, ri) => {
     const wd = ri < 2 || ri === 3 ? 2.6 : 1.7;
     for (const pass of [0, 1, 2]) {
-      x.beginPath(); R.forEach((p, i) => { const px = LX(p[0]), py = LY(p[1]); if (!i) x.moveTo(px, py); else { const q = R[i - 1]; x.quadraticCurveTo(LX(q[0]), LY(q[1]), (LX(q[0]) + px) / 2, (LY(q[1]) + py) / 2); if (i === R.length - 1) x.lineTo(px, py); } });
+      x.beginPath(); riverLine(R).forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
       x.strokeStyle = ['rgba(120,110,70,.55)', '#2f6a86', '#5a9ab2'][pass]; x.lineWidth = [wd + 1.6, wd, wd * .45][pass]; x.stroke();
     }
   });
   // trodden ground under towns and villages
-  for (const P of W.P) { const r = townReach(P) + 4; const gr = x.createRadialGradient(P.x, P.y, r * .3, P.x, P.y, r); gr.addColorStop(0, 'rgba(178,154,112,.96)'); gr.addColorStop(.68, 'rgba(176,152,108,.94)'); gr.addColorStop(1, 'rgba(176,152,108,0)'); x.fillStyle = gr; x.beginPath(); x.arc(P.x, P.y, r, 0, 7); x.fill(); }
-  for (const v of W.vill) { const gr = x.createRadialGradient(v.x, v.y, 1, v.x, v.y, 5); gr.addColorStop(0, 'rgba(170,148,104,.6)'); gr.addColorStop(1, 'rgba(170,148,104,0)'); x.fillStyle = gr; x.beginPath(); x.arc(v.x, v.y, 5, 0, 7); x.fill(); }
+  // not a disc: a ragged patch, worn widest where the town works, with tongues running out along its roads
+  const soft = (px, py, r, col, al) => { const gr = x.createRadialGradient(px, py, r * .15, px, py, r); gr.addColorStop(0, 'rgba(' + col + ',' + al + ')'); gr.addColorStop(.5, 'rgba(' + col + ',' + (al * .72).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
+  const worn = (px, py, r, col, al, sd2) => { soft(px, py, r * .95, col, al); for (let k = 0; k < 13; k++) { const a = k * 2.4 + sd2, n1 = nhash(sd2 * 7 + k | 0, k * 3), n2 = nhash(k * 11, sd2 * 5 + k | 0), d = r * (.45 + .62 * n1), q = r * (.2 + .4 * n2); soft(px + Math.cos(a) * d, py + Math.sin(a) * d, q, col, al * (.45 + .4 * n1)); } };
+  for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri); for (let i = 0; i < L.length; i += 3) { const n = nhash(ri * 13, i); if (n < .75) soft(L[i][0], L[i][1], 1.6 + n * 2.6, '172,150,106', .34); } }
+  for (const P of W.P) worn(P.x, P.y, townReach(P) * .98, '176,152,110', .9, P.id * 1.7);
+  W.vill.forEach((v, i) => worn(v.x, v.y, 4.4, '170,148,104', .55, i * 2.3));
   return c;
 }
 
