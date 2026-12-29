@@ -5,10 +5,11 @@
 main() { # the whole script is read before it starts, so that it may be edited while it runs
 cd "$(dirname "$0")/.." || exit 2
 fail=0
-T="${TMPDIR:-/tmp}"; T="${T%/}"
+T="${TMPDIR:-/tmp}"; T="${T%/}/kh-check-$(pwd | cksum | cut -d' ' -f1)"; mkdir -p "$T" || exit 1 # a place of its own for every working copy: two agents checking at once once tested each other's build
+if [ -f "$T/pid" ] && kill -0 "$(cat "$T/pid")" 2>/dev/null; then echo "another check of this copy is running (process $(cat "$T/pid")): not started"; exit 3; fi; echo $$ > "$T/pid"
 ./build.sh || exit 1
 # what is tested and released is a copy of this build, so that work on the next one can go on meanwhile (the simulation is run from the sources as they stand at the start)
-KH_FILE="$T/kh-candidate.html"; export KH_FILE; cp Khanates.dev.html "$KH_FILE" || exit 1
+KH_FILE="$T/kh-candidate.html"; export KH_FILE; cp Khanates.dev.html "$KH_FILE" || exit 1; SUM=$(cksum < "$KH_FILE")
 if [ "$1" != quick ]; then echo "== T4 frame time on a 2880x1800 screen (measured first, on a cool machine: a fanless laptop slows by half after ten minutes of tests) =="; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || { echo "  (another program may be using the graphics card: one more try after a rest)"; sleep 15; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || fail=1; }; fi
 if [ "$1" != quick ]; then echo "== T4 opening time and memory =="; node tools/load.js > $T/kh-load.log 2>&1 || { sleep 10; node tools/load.js > $T/kh-load.log 2>&1 || fail=1; }; tail -1 $T/kh-load.log; fi
 # the simulation and the two inspector tours do not depend on one another nor on the clock: they run side by side, each tour in a Chrome of its own
@@ -23,8 +24,9 @@ fi
 tail -1 $T/kh-ai.log | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; fail=1; }
 tail -1 $T/kh-flav.log | grep -q "errors 0" || { echo "EVENTS FAILED"; fail=1; }
 if [ "$1" != quick ]; then
-  echo "== T3 T4 interface, in real time =="; node tools/ui-test.js > $T/kh-ui.log 2>&1; grep -E "frame rate|UI TEST" $T/kh-ui.log; grep -q "UI TEST CLEAN" $T/kh-ui.log || fail=1
+  echo "== T3 T4 interface, in real time =="; node tools/ui-test.js "$T/kh-ui" > $T/kh-ui.log 2>&1; grep -E "frame rate|UI TEST" $T/kh-ui.log; grep -q "UI TEST CLEAN" $T/kh-ui.log || fail=1
 fi
+[ "$(cksum < "$KH_FILE")" = "$SUM" ] || { echo "THE BUILD UNDER TEST WAS CHANGED BY SOMEBODY DURING THE CHECK: nothing is released"; fail=1; }
 [ $fail = 0 ] && [ "$1" != quick ] && cp "$KH_FILE" Khanates.html.tmp && mv Khanates.html.tmp Khanates.html && echo "released to Khanates.html"
 [ $fail = 0 ] && echo "ALL CLEAN" || echo "NOT CLEAN"; exit $fail
 }

@@ -51,7 +51,7 @@ function buildProps(scene) {
         mb.at(0, 0, 0); }
       const wq = siteNear(v.x + Math.cos(vi) * 2.6, v.y + Math.sin(vi) * 2.6, .55, 3.5, build); if (wq) { occAdd(wq[0], wq[1], .5, OK_.bld, tag); mb.at(wq[0], hAt(wq[0], wq[1]), wq[1], r() * 6.28, OS); mb.cyl(0, 0, 0, .48, .5, 10, K_.stone, .44, K_.dark); mb.box(-.75, 0, 0, .09, 1.7, .09, K_.wood); mb.bar([-.75, 1.65, 0], [.95, 2.25, 0], .07, K_.woodL); mb.bar([-.75, 1.65, 0], [-1.5, 1.38, 0], .09, K_.wood); mb.bar([.95, 2.25, 0], [.2, .7, 0], .025, [.5, .44, .34]); mb.cyl(.2, .5, 0, .13, .22, 6, K_.wood, .11); mb.at(0, 0, 0); }
       const oq = siteNear(v.x + Math.cos(vi + 2.4) * 3.2, v.y + Math.sin(vi + 2.4) * 3.2, .5, 3.5, build); if (oq) { occAdd(oq[0], oq[1], .45, OK_.bld, tag); mb.at(oq[0], hAt(oq[0], oq[1]), oq[1], r() * 6.28, OS); mb.cyl(0, 0, 0, .5, .16, 9, K_.mud2, .46); mb.dome(0, .16, 0, .42, 9, [.7, .52, .36], 1.1, 3); mb.box(0, .2, .4, .22, .2, .06, K_.dark); mb.box(.75, 0, .1, .5, .05, .34, K_.woodL); for (let k = 0; k < 3; k++) mb.cyl(.62 + k * .12, .05, .1, .1, .03, 7, [.86, .74, .5]); mb.at(0, 0, 0); }
-      if (t !== 's' && t !== 'd') { const tq = siteNear(v.x + Math.cos(vi + 4.5) * 2.2, v.y + Math.sin(vi + 4.5) * 2.2, .9, 3.5, build); if (tq) late.push(() => { put('broad', tq[0], tq[1], 1.3, 1); mb.at(tq[0], hAt(tq[0], tq[1]), tq[1], vi, OS); mb.box(1.2, 0, 0, 1.3, .22, .9, K_.woodL); mb.box(1.2, .22, 0, 1.2, .03, .8, [K_.cloth1, K_.cloth2, K_.green][vi % 3]); mb.at(0, 0, 0); }); }
+      if (t !== 's' && t !== 'd') { const tq = siteNear(v.x + Math.cos(vi + 4.5) * 2.2, v.y + Math.sin(vi + 4.5) * 2.2, .9, 3.5, build); if (tq) late.push(() => { put('broad', tq[0], tq[1], 1.3, 1); mb.at(tq[0], hAt(tq[0], tq[1]), tq[1], vi, OS); mb.box(1.2, 0, 0, 1.3, .22, .9, K_.woodL); carpet(mb, 1.2, .22, 0, 1.2, .8, vi % 4); mb.at(0, 0, 0); }); }
       if (riverD(v.x, v.y) < 16) { let mq = null; for (let k = 0; k < 40 && !mq; k++) { const a = k * .7 + vi, d = 3 + k * .35, x = v.x + Math.cos(a) * d, z = v.y + Math.sin(a) * d, rd = riverD(x, z); if (rd > 1.5 && rd < 2.3 && roadD(x, z) > 2.5 && hAt(x, z) > .5 && slopeAt(x, z, 1) < .5 && !occHit(x, z, 1, OK_.bld | OK_.yard | OK_.wall)) { let bx = 0, bz = 0, best = rd; for (let q = 0; q < 16; q++) { const rx = Math.cos(q * .3927), rz = Math.sin(q * .3927), d2 = riverD(x + rx * .8, z + rz * .8); if (d2 < best) { best = d2; bx = rx; bz = rz; } } if (best < rd) mq = [x, z, Math.atan2(bx, bz)]; } }
         if (mq) { occAdd(mq[0], mq[1], .95, OK_.bld, tag); mb.at(mq[0], hAt(mq[0], mq[1]), mq[1], mq[2], OS); mb.box(0, 0, 0, 1.9, 1.3, 1.6, K_.stone, K_.stoneD); mb.gable(0, 1.3, 0, 2.1, 1.8, .7, K_.thatch, K_.stone); mb.box(-.5, 0, -.815, .44, .9, .05, K_.wood); mb.box(0, .75, .95, .12, .12, .5, K_.wood);
           for (let k = 0; k < 8; k++) { const a = k * .7854, a2 = a + .7854; mb.bar([0, .81, 1.2], [Math.cos(a) * .8, .81 + Math.sin(a) * .8, 1.2], .06, K_.wood); mb.bar([Math.cos(a) * .8, .81 + Math.sin(a) * .8, 1.2], [Math.cos(a2) * .8, .81 + Math.sin(a2) * .8, 1.2], .07, K_.woodL); mb.box(Math.cos(a) * .8, .76 + Math.sin(a) * .8, 1.2, .1, .1, .34, K_.wood); } mb.at(0, 0, 0); } }
@@ -92,7 +92,13 @@ function buildRibbons(scene, rr) {
   const smooth = pts => { let p = pts; for (let it = 0; it < 2; it++) { const q = [p[0]]; for (let i = 0; i + 1 < p.length; i++) { const a = p[i], b = p[i + 1]; q.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } q.push(p[p.length - 1]); p = q; } return p; };
   const quads = [new MB(), new MB(), new MB(), new MB()], qi = (x, z) => (x > MAP.W / 2 ? 1 : 0) + (z > MAP.H / 2 ? 2 : 0);
   const C1 = [.74, .64, .46], C2 = [.7, .6, .43];
-  for (let ri = 0; ri < W.roads.length; ri++) { const pts = resamp(roadLine(ri), 1.6); const mbq = quads[qi(pts[0][0], pts[0][1])]; strip(mbq, pts, .62, .12, [.56, .47, .32], [.56, .47, .32]); strip(mbq, pts, .4, .17, [.78, .68, .5], [.78, .68, .5]); }
+  // a road is one ribbon two cells wide; its ruts, its worn middle and its ragged verge are drawn by the shader (roadMaterial). aX: across (-1..1), along, a number of its own
+  const RW = .98, rcell = new Map(), rmat = roadMaterial(); // cut into squares of 400; neighbours share their vertices
+  for (let ri = 0; ri < W.roads.length; ri++) { const pts = resamp(roadLine(ri), 1.2); let pk = null, c = null, last = null, along = nhash(ri, 5) * 40; for (let i = 0; i < pts.length; i++) { const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) along += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+      const row = [-1, -.5, 0, .5, 1].map(u => { const x = p[0] - dz * RW * u, z = p[1] + dx * RW * u; return [x, gAt(x, z) + .13 - .05 * Math.abs(u), z, u, along, ri % 7]; }), k = ((p[0] / 400) | 0) + ((p[1] / 400) | 0) * 1000, put = R => { for (const q of R) { c.p.push(q[0], q[1], q[2]); c.x.push(q[3], q[4], q[5]); } };
+      if (k !== pk) { c = rcell.get(k); if (!c) rcell.set(k, c = { p: [], x: [], i: [] }); pk = k; if (last) put(last); }
+      const o = c.p.length / 3; put(row); if (last) for (let j = 0; j < 4; j++) c.i.push(o - 5 + j, o - 4 + j, o + j, o - 4 + j, o + 1 + j, o + j); last = row; } }
+  PR.roads = []; for (const c of rcell.values()) { const g = new THREE.BufferGeometry(), n = c.p.length / 3, N = [], C = []; for (let i = 0; i < n; i++) { N.push(0, 1, 0); C.push(1, 1, 1); } g.setAttribute('position', new THREE.Float32BufferAttribute(c.p, 3)); g.setAttribute('normal', packN(N)); g.setAttribute('color', packC(C)); g.setAttribute('aX', new THREE.Float32BufferAttribute(c.x, 3)); g.setIndex(c.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, rmat); m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m); PR.roads.push(m); }
   // a stone bridge wherever a road crosses a river: the deck a little above the water, a parapet on each side
   OCC.bridges = []; { const bm = new MB(), stone = [.62, .58, .5], dk = [.5, .46, .4];
     for (let ri = 0; ri < W.roads.length; ri++) { const pts = resamp(roadLine(ri), .5); let st = -1; for (let i = 0; i <= pts.length; i++) { const wet = i < pts.length && riverD(pts[i][0], pts[i][1]) < 1.9; if (wet && st < 0) st = i; else if (!wet && st >= 0) { const a = pts[Math.max(0, st - 2)], b = pts[Math.min(pts.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); st = -1; if (L < 1.5 || L > 16) continue; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, y0 = (gAt(a[0], a[1]) + gAt(b[0], b[1])) / 2 + .03, ang = -Math.atan2(b[1] - a[1], b[0] - a[0]), W2 = 1.1; if (OCC.bridges.some(q => Math.hypot(q[0] - mx, q[1] - mz) < 2.5)) continue;
@@ -106,7 +112,7 @@ function buildRibbons(scene, rr) {
   const field = (cx, cz, r0, r1, n) => {
     for (let k = 0; k < n; k++) {
       const an = rr() * 6.283, d = r0 + rr() * (r1 - r0), x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d; if (x < 3 || z < 3 || x > MAP.W - 3 || z > MAP.H - 3) continue; const h0 = hAt(x, z); if (h0 < .7 || h0 > 26) continue;
-      const w = 1.1 + rr() * 1.6, l = .8 + rr() * 1.2, a = rr() * 3.14, ca = Math.cos(a), sa = Math.sin(a), c = FCOL[(rr() * FCOL.length) | 0], cor = [[-w, -l], [w, -l], [w, l], [-w, l]].map(q => { const px = x + q[0] * ca - q[1] * sa, pz = z + q[0] * sa + q[1] * ca; return [px, hAt(px, pz) + .1, pz]; });
+      const w = 1.1 + rr() * 1.6, l = .8 + rr() * 1.2, a = an + (rr() - .5) * .34, ca = Math.cos(a), sa = Math.sin(a), c = FCOL[(rr() * FCOL.length) | 0], cor = [[-w, -l], [w, -l], [w, l], [-w, l]].map(q => { const px = x + q[0] * ca - q[1] * sa, pz = z + q[0] * sa + q[1] * ca; return [px, hAt(px, pz) + .1, pz]; });
       if (Math.max(...cor.map(q => q[1])) - Math.min(...cor.map(q => q[1])) > .9) continue; const fr = Math.hypot(w, l); if (W.P.some(T => Math.abs(T.x - x) < 24 && Math.abs(T.y - z) < 24 && Math.hypot(T.x - x, T.y - z) < townReach(T) + .6 + fr)) continue; if (cor.some(q => q[1] < .8 || riverD(q[0], q[2]) < .3 || roadD(q[0], q[2]) < .25) || riverD(x, z) < fr * .6 || roadD(x, z) < fr * .5 || occHit(x, z, fr * .8, OK_.bld | OK_.yard | OK_.wall | OK_.field)) continue; const pv = W.grid[(z | 0) * MAP.W + (x | 0)]; if (pv < W.P.length && (Math.hypot(x - W.P[pv].x, z - W.P[pv].y) < townReach(W.P[pv]) + fr || onMarket(W.P[pv], x, z))) continue; occAdd(x, z, fr * .8, OK_.field, 'f');
       const mb = fb[qi(x, z)], crop = (rr() * 4) | 0, tone = .82 + rr() * .36, G3 = 3, gp = [];
       for (let j = 0; j <= G3; j++) for (let i = 0; i <= G3; i++) { const u = (i / G3 * 2 - 1) * w, v = (j / G3 * 2 - 1) * l, px = x + u * ca - v * sa, pz = z + u * sa + v * ca; gp.push([px, hAt(px, pz) + .07, pz, u, v]); }
@@ -169,14 +175,32 @@ void main() {
 }` }));
   m.renderOrder = 2; m.matrixAutoUpdate = false; scene.add(m);
 }
+// a beaten earth road: two ruts, a paler worn crown with grass holding on in the middle, stones and dust along a ragged verge; snow in winter with the ruts showing through
+function roadMaterial() {
+  const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vRw = position.xz;');
+    sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+  { float n1 = fN(vRw * .9), n2 = fN(vRw * 3.1 + 7.), n3 = fN(vRw * 11.), fw = fwidth(vFx.x), fine = clamp(1.4 - fw * 5., 0., 1.);
+    float u = vFx.x + (fN(vec2(vFx.y * .35, vFx.z * 9.)) - .5) * .22, a = abs(u), worn = smoothstep(.98, .5, a + (n1 - .5) * .42 + (n2 - .5) * .26 * (.4 + .6 * fine));
+    vec3 c = mix(vec3(.36, .25, .125), vec3(.57, .43, .235), smoothstep(.72, .2, a)) * (.84 + .2 * n1 + .14 * n2);
+    float rut = smoothstep(.1, .03, abs(a - .27 - .02 * sin(vFx.y * .8))); c *= 1. - .3 * rut * fine * (.6 + .5 * n2); c *= 1. + .16 * fine * smoothstep(.07, .02, abs(a - .38)); // the wheel tracks and the earth thrown up beside them
+    vec3 grass = uSeas < .5 ? vec3(.13, .22, .045) : uSeas < 1.5 ? vec3(.24, .22, .07) : vec3(.27, .2, .08); c = mix(c, grass * (.7 + .6 * n3), fine * .75 * smoothstep(.12, .03, a) * smoothstep(.5, .68, n2 * .6 + n1 * .5)); c = mix(c, grass * (.8 + .4 * n3), .55 * smoothstep(.62, .95, a + (n2 - .5) * .3));
+    float st = smoothstep(.8, .86, fN(vRw * 7.3 + 31.)) * smoothstep(.35, .7, a) * fine; c = mix(c, vec3(.42, .38, .32) * (.7 + .5 * n3), st); // stones cleared to the side
+    if (uSeas > 2.5) c = mix(vec3(.62, .65, .71) * (.92 + .12 * n1), c * .75, clamp(.18 + .62 * rut + .25 * smoothstep(.45, .1, a) * n2, 0., 1.));
+    diffuseColor.rgb = c; diffuseColor.a = worn * .97; }`);
+  };
+  return m;
+}
 // tilled land: rows of a crop on soil, a ridge round the edge, and the year going round — shoots, ripe grain, stubble and plough, snow
 function fieldMaterial() {
-  const U = PR.fieldU = { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color;');
     sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
-  { float crop = floor(vFx.z + .5), tone = vFc.r, edge = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y));
+  { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float edge = min(edge0, .34 - length(rb)) + (fN(vFx.xy * 1.7 + vFc.gb * 9.) - .62) * .3 + (fN(vFx.xy * 6.) - .5) * .09;
     float rw = vFx.y * (crop < 1.5 ? 17. : 11.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
     vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz), c;
     vec3 grain = uSeas < .5 ? vec3(.2, .42, .1) : uSeas < 1.5 ? vec3(.72, .52, .14) : vec3(.56, .46, .24);
@@ -186,7 +210,7 @@ function fieldMaterial() {
     c = mix(soil * (.75 + .35 * row), plant * (.82 + .3 * nz) * (.86 + .2 * row), clamp(cover * (crop > 2.5 ? 1. : (.45 + .75 * row)), 0., 1.));
     c = mix(c, soil * .62, smoothstep(.2, .07, edge));
     if (uSeas > 2.5) c = mix(vec3(.6, .63, .69) * (.9 + .16 * nz), soil * .8, (1. - row) * .22 * fade + .04);
-    diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .09, edge) * .96; }`);
+    diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .13, edge) * smoothstep(0., .05, edge0) * .96; }`);
   };
   return m;
 }

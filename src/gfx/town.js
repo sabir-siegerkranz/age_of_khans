@@ -137,28 +137,37 @@ function townMaterial(m) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 q = vWp; float up = abs(vWn.y), big = twN(q * 1.3), mid = twN(q * 4.5), fine = twN(q * 15.0), g = 1.0; vec3 c = diffuseColor.rgb;
         float lum = dot(c, vec3(0.3, 0.59, 0.11)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-        float redish = step(0.055, c.r - c.g * 1.45) * step(0.12, c.r);               // fired brick and roof tile
+        float rd = c.r - c.g * 1.45, redish = step(0.095, rd) * step(0.12, c.r), wood = step(0.018, rd) * (1.0 - redish), stone = step(sat, 0.08) * step(0.12, lum), green = step(c.r * 1.1, c.g);
         float dark = step(lum, 0.03);                                               // doors and windows: leave them be
-        if (up < 0.55) { g = 0.87 + big * 0.16 + mid * 0.08 + fine * 0.05;            // a wall: blotched plaster, a little grain
-          float row = fract(q.y * 2.6), brick = fract(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5);
-          float joint = max(smoothstep(0.86, 0.96, row), smoothstep(0.9, 0.98, brick)); g -= joint * (0.05 + redish * 0.12 + step(sat, 0.08) * step(0.12, lum) * 0.07);   // courses: plain on brick and ashlar, faint on mud
-          { float bh = twH(vec3(floor(q.x * 1.6 + q.z * 1.6 + floor(q.y * 2.6) * 0.5), floor(q.y * 2.6), 1.0)), stone = step(sat, 0.08) * step(0.12, lum), green = step(c.r * 1.1, c.g); g += (bh - 0.5) * (0.03 + stone * 0.16 + redish * 0.12); // no two stones or bricks of one shade
-            float peel = (1.0 - stone) * (1.0 - redish) * (1.0 - green) * step(0.1, lum) * step(c.b, c.r) * smoothstep(0.58, 0.66, twN(q * 0.75 + 9.0) * 0.72 + mid * 0.28); c = mix(c, c * vec3(0.84, 0.66, 0.5) * (0.88 + 0.28 * bh), peel); g -= peel * joint * 0.22; } // plaster fallen away from the mud brick beneath
-          g -= smoothstep(0.55, 0.9, twN(vec3(q.x * 3.0, q.y * 0.35, q.z * 3.0))) * 0.07;                                                                         // rain streaks
+        vec2 hn = normalize(vWn.xz + vec2(1e-5)); float curved = step(1e-4, fwidth(vWn.x) + fwidth(vWn.z)), al = mix(dot(q.xz, vec2(-hn.y, hn.x)), atan(vWn.z, vWn.x) * 1.1, curved), px = max(fwidth(q.y), length(fwidth(q.xz)) * 0.7); // al: the way along the wall, whichever way it faces
+        if (up < 0.55) { g = 0.88 + big * 0.15 + mid * 0.07 + fine * 0.05;
+          float adobe = (1.0 - stone) * (1.0 - redish) * (1.0 - wood) * (1.0 - green) * step(0.1, lum) * step(c.b, c.r), F = stone > 0.5 ? 6.5 : redish > 0.5 ? 13.0 : 10.0, see = clamp(1.5 - px * F * 2.6, 0.0, 1.0);
+          float ry = q.y * F, rn = floor(ry), ax = al * F * (stone > 0.5 ? 0.52 : 0.42) + twH(vec3(rn, 5.0, 2.0)), bn = floor(ax), fy = fract(ry), fx = fract(ax), bh = twH(vec3(bn, rn, 1.0)), jw = 0.09 + 0.04 * fine;
+          float joint = max(max(smoothstep(jw, 0.0, fy), smoothstep(1.0 - jw, 1.0, fy)), max(smoothstep(jw * 0.5, 0.0, fx), smoothstep(1.0 - jw * 0.5, 1.0, fx))), lip = smoothstep(0.7, 0.88, fy) - smoothstep(0.3, 0.1, fy); // each block catches the light on its upper edge and shades itself below
+          float mas = max(stone, redish); g += see * mas * ((bh - 0.5) * 0.3 + lip * 0.07 - joint * (stone > 0.5 ? 0.3 : 0.24)); c = mix(c, c * mix(vec3(0.9, 0.95, 1.05), vec3(1.1, 1.0, 0.86), twH(vec3(bn, rn, 7.0))), see * mas * 0.8);
+          float pl = twN(q * 1.15 + 9.0) * 0.72 + mid * 0.2 + fine * 0.08, peel = adobe * smoothstep(0.62, 0.645, pl); c = mix(c, c * vec3(0.8, 0.64, 0.48) * (0.86 + 0.3 * bh * see), peel); g += see * peel * (lip * 0.08 - joint * 0.28); g -= adobe * 0.16 * smoothstep(0.6, 0.622, pl) * (1.0 - smoothstep(0.622, 0.65, pl)); // plaster fallen away from the mud brick beneath, with a shadow under its broken edge
+          float straw = smoothstep(0.74, 0.84, twN(vec3(al * 46.0, q.y * 21.0, 3.0))) * clamp(1.4 - px * 34.0, 0.0, 1.0); g += adobe * (1.0 - peel) * straw * 0.13; // chopped straw in the plaster
+          float cr = abs(twN(vec3(al * 3.1, q.y * 2.3, 1.0)) - 0.5); g -= adobe * (1.0 - peel) * 0.2 * smoothstep(0.014, 0.004, cr) * smoothstep(0.45, 0.7, big) * clamp(1.4 - px * 20.0, 0.0, 1.0);
+          if (wood > 0.5) { float gr = twN(vec3(al * 38.0, q.y * 3.0, 2.0)), pk = abs(fract(al * 9.0) - 0.5); g = 0.82 + 0.3 * gr * clamp(1.4 - px * 26.0, 0.0, 1.0) + 0.1 * mid - 0.22 * smoothstep(0.45, 0.49, pk) * clamp(1.4 - px * 18.0, 0.0, 1.0); }
+          g -= (1.0 - wood) * smoothstep(0.55, 0.9, twN(vec3(al * 4.5, q.y * 0.5, 1.0))) * 0.1;                                                                         // rain streaks
         } else { g = 0.9 + big * 0.12 + fine * 0.07;                                  // a roof or a yard
-          if (redish > 0.5 && up < 0.97) { float t = fract((q.x + q.z) * 2.4 + q.y * 2.0); g *= 0.8 + 0.2 * smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.5, 1.0, t)) * 2.0 + (twH(floor(vec3((q.x + q.z) * 2.4 + q.y * 2.0, q.y * 3.0, q.x - q.z))) - 0.5) * 0.14; }   // pantiles in rows
-          else g -= smoothstep(0.6, 0.9, mid) * 0.06; }
+          float sl = q.y / max(0.2, sqrt(max(0.0, 1.0 - up * up)));
+          if (redish > 0.5 && up < 0.97) { float cx = al * 7.5, ry = sl * 4.2 + 0.12 * sin(floor(cx) * 2.4), se = clamp(1.5 - px * 16.0, 0.0, 1.0), tone = twH(vec3(floor(cx), floor(ry), 4.0)), wv = cos((fract(cx) - 0.5) * 6.2832); // pantiles: rounded rows running down the slope, each tile lapping the next, no two fired alike
+            g *= 1.0 + se * (0.2 * wv - 0.05 - 0.34 * smoothstep(0.8, 0.98, fract(ry)) + 0.1 * smoothstep(0.25, 0.02, fract(ry)) + (tone - 0.5) * 0.34); c = mix(c, c * vec3(0.8, 0.92, 1.0), 0.5 * smoothstep(0.55, 0.75, big * 0.6 + mid * 0.4)); c = mix(c, vec3(0.2, 0.19, 0.09) * (0.8 + 0.5 * fine), 0.3 * smoothstep(0.62, 0.78, twN(q * 2.1 + 4.0) * 0.7 + fine * 0.3)); }
+          else if (up < 0.95 && lum > 0.06) { float st = twN(vec3(al * 30.0, sl * 2.6, 1.0)); g *= 1.0 + clamp(1.4 - px * 22.0, 0.0, 1.0) * ((st - 0.5) * 0.4 - 0.16 * smoothstep(0.84, 0.97, fract(sl * 2.2 + 0.2 * mid))); } // straw and shingle run with the slope, laid in courses
+          else { g -= smoothstep(0.6, 0.9, mid) * 0.06; float ck = abs(twN(vec3(q.x * 2.6, 1.0, q.z * 2.6)) - 0.5), nr = clamp(1.4 - px * 18.0, 0.0, 1.0); g -= 0.12 * nr * smoothstep(0.016, 0.004, ck) * smoothstep(0.4, 0.65, big) * step(0.1, lum); g += 0.1 * nr * (twN(vec3(q.x * 40.0, 2.0, q.z * 40.0)) - 0.5); } } // rolled clay, cracked by the sun
         if (min(c.b - c.r * 1.25, c.b - 0.1) > 0.05 && dark < 0.5) { // glazed tile: a lattice of eight-pointed stars drawn in pale gold on the blue
-          vec2 hn = normalize(vWn.xz + vec2(1e-4)); vec2 tu = (up < 0.35 ? vec2(q.x * -hn.y + q.z * hn.x, q.y) : up < 0.93 ? vec2(atan(vWn.z, vWn.x) * 1.9, q.y) : q.xz) * 2.3;
+          vec2 tu = (up < 0.35 ? vec2(q.x * -hn.y + q.z * hn.x, q.y) : up < 0.93 ? vec2(atan(vWn.z, vWn.x) * 1.9, q.y) : q.xz) * 2.3;
           float fade = clamp(1.5 - max(fwidth(tu.x), fwidth(tu.y)) * 7.0, 0.0, 1.0); vec2 f = abs(fract(tu) - 0.5);
           float star = min(abs(f.x - f.y), abs(f.x + f.y - 0.5)), line = max(smoothstep(0.04, 0.012, star), smoothstep(0.03, 0.008, min(f.x, f.y)) * 0.55);
           vec3 base = mix(c, c * vec3(0.5, 0.8, 1.2) + vec3(0.0, 0.025, 0.035), step(0.25, f.x + f.y) * 0.5); base = mix(base, c * vec3(1.5, 1.35, 0.9), step(f.x + f.y, 0.1) * 0.6);
           c = mix(c, mix(base, vec3(0.8, 0.72, 0.46), line * 0.85), fade); g = mix(g, 1.0, 0.6); }
+        if (green > 0.5 && c.g > c.b * 1.3 && c.g > c.r * 1.5 && lum < 0.12) { float nr = clamp(1.5 - px * 12.0, 0.0, 1.0), sp = twN(vec3(q.x * 13.0, q.y * 5.0, q.z * 13.0)), f2 = twN(vec3(q.x * 34.0, q.y * 13.0, q.z * 34.0)); g = 0.95 + nr * ((sp - 0.5) * 1.1 + (f2 - 0.5) * 0.8); c = mix(c, c * vec3(1.7, 1.3, 0.7), nr * smoothstep(0.5, 0.8, sp) * 0.6); } // cypress: upright sprays, dark between them
         twLamp = vec3(0.0); { float pane = step(lum, 0.075) * step(up, 0.5) * (1.0 - redish) * (1.0 - step(c.r * 1.2, c.g) * step(c.b * 1.08, c.g)); vec3 cell = floor(q * 0.9 + 0.13); float lit = step(0.42, twH(cell)), fl = 0.86 + 0.14 * twH(cell + 3.0); twLamp = vec3(1.9, 0.72, 0.13) * pane * lit * fl * uNight; } // lamps behind the windows
         if (c.g > c.r * 1.12 && c.g > c.b * 1.12 && lum > 0.035) c = mix(mix(c, vec3(lum) * vec3(2.3, 1.45, 0.45), uAut * 0.85), vec3(lum) * vec3(1.25, 1.02, 0.78), uSnow * 0.85); // vines and beds turn with the year; the dark cypress does not
         diffuseColor.rgb = mix(c * g, c, dark);
         { float lie = smoothstep(0.45, 0.8, vWn.y), sn = smoothstep(0.42, 0.62, twN(vec3(q.x * 0.07, 0.0, q.z * 0.07)) * 0.75 + clamp(q.y * 0.03, 0.0, 0.5) + mid * 0.12); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.66, 0.7, 0.77) * (0.92 + 0.12 * fine), uSnow * lie * sn * 0.92); } // snow lies on what faces the sky
-        diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`)
+        diffuseColor.rgb *= mix(vec3(1.32, 1.22, 1.12), vec3(1.05, 1.0, 0.94), smoothstep(0.0, 0.7, clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0))); } // the side away from the sun is lit by the bright ground before it`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += twLamp;');
   };
   return m;

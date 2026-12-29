@@ -1938,5 +1938,25 @@
 "expr": "pious",
 "ruler": "geo",
 "name": "Giorgi XII"
+},
+{
+"id": "g_geo_1",
+"people": "ge",
+"face": 2,
+"age": 30,
+"role": "general",
+"expr": "firm",
+"ruler": "geo",
+"name": "Prince Alexander Batonishvili"
+},
+{
+"id": "r_ime_2",
+"people": "ge",
+"face": 1,
+"age": 42,
+"role": "ruler",
+"expr": "proud",
+"ruler": "ime",
+"name": "Solomon I"
 }
 ]
