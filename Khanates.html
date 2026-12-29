@@ -3504,13 +3504,56 @@ function styleOf(P) {
 }
 // ---------- building blocks ----------
 function house(mb, st, x, y, z, w, d, h, r) {
-  if (st !== 'yurt') houseDetail(mb, st, x, y, z, w, d, h);
-  if (st === 'pers') { const c = [K_.mud, K_.mud2, K_.mud3, K_.white][(r() * 4) | 0]; mb.box(x, y, z, w, h, d, c, shade(c, .86)); const q = r(); if (q < .3) mb.box(x - w * .2, y + h, z + d * .15, w * .45, h * .5, d * .5, c, shade(c, .86)); else if (q < .42) mb.dome(x, y + h, z, Math.min(w, d) * .36, 6, shade(c, 1.05), .8, 2); mb.box(x, y, z + d / 2 + .02, w * .22, h * .55, .06, K_.dark); }
-  else if (st === 'ott') { const c = [K_.white, K_.mud3, K_.stone][(r() * 3) | 0]; mb.box(x, y, z, w, h, d, c); mb.pyr(x, y + h, z, w * 1.12, d * 1.12, h * .42, r() < .7 ? K_.tile : K_.tileD); }
-  else if (st === 'geo') { const c = [K_.stone, K_.white, K_.stoneD][(r() * 3) | 0]; mb.box(x, y, z, w, h, d, c); mb.gable(x, y + h, z, w * 1.1, d * 1.1, h * .55, r() < .75 ? K_.tile : K_.tileD, c); if (r() < .35) mb.box(x, y + h * .5, z + d / 2 + .25, w * .9, .12, .5, K_.wood); }
-  else if (st === 'rus') { const c = r() < .7 ? K_.woodL : K_.white; mb.box(x, y, z, w, h, d, c); mb.gable(x, y + h, z, w * 1.12, d * 1.12, h * .7, r() < .5 ? K_.thatch : K_.slate, c); }
-  else if (st === 'aul') { const c = [K_.stone, K_.stoneD, K_.mud2][(r() * 3) | 0]; mb.box(x, y, z, w, h, d, c, shade(c, .82)); mb.box(x, y + h * .35, z + d / 2 + .02, w * .2, h * .4, .06, K_.dark); }
-  else { const rr = Math.min(w, d) * .55; mb.cyl(x, y, z, rr, h * .55, 8, r() < .5 ? K_.felt : K_.feltD); mb.cyl(x, y + h * .55, z, rr, h * .5, 8, K_.feltD, rr * .22); mb.box(x, y, z + rr, .5, h * .45, .08, K_.wood); }
+  const q = r(), q2 = r(), fz = z + d / 2, dk = K_.dark, glass = [[.16, .2, .26], [.12, .3, .34], [.3, .22, .12]][(q2 * 3) | 0];
+  // a window and a door: a frame standing out of the wall, the dark of the room or the leaf of the door set in it
+  const win = (wx, wy, ww, wh, frame, bars) => { mb.box(wx, wy, fz + .012, ww + .09, wh + .09, .05, frame); mb.box(wx, wy + .045, fz + .03, ww, wh, .05, glass); if (bars) { mb.box(wx, wy + .045, fz + .05, .025, wh, .04, frame); mb.box(wx, wy + .045 + wh * .5, fz + .05, ww, .025, .04, frame); } };
+  const door = (dx, dw, dh, frame, leaf) => { mb.box(dx, y, fz + .012, dw + .13, dh + .07, .05, frame); mb.box(dx, y, fz + .03, dw, dh, .05, leaf); mb.box(dx, y, fz + .05, .025, dh, .04, shade(leaf, .7)); mb.box(dx + dw * .2, y + dh * .46, fz + .07, .04, .05, .04, K_.bronze); };
+  const side = (wy, wh, frame) => { mb.box(x + w / 2 + .012, wy, z + d * .1, .05, wh + .08, d * .16 + .08, frame); mb.box(x + w / 2 + .03, wy + .04, z + d * .1, .05, wh, d * .16, glass); };
+  if (st === 'yurt') { const rr = Math.min(w, d) * .55, f = q < .5 ? K_.felt : K_.feltD; mb.cyl(x, y, z, rr, h * .55, 10, f); mb.cyl(x, y + h * .55, z, rr, h * .5, 10, shade(f, .88), rr * .22); mb.cyl(x, y + h * 1.05, z, rr * .25, .07, 8, K_.wood, rr * .25, dk); for (const by of [.18, .4]) mb.cyl(x, y + h * by, z, rr * 1.012, .05, 10, [.46, .36, .26]); mb.box(x, y, z + rr + .01, .56, h * .46, .07, K_.wood); mb.box(x, y + .03, z + rr + .03, .4, h * .4, .07, [.6, .2, .16]); return; }
+  houseExtras(mb, st, x, y, z, w, d, h, r(), r());
+  if (st === 'pers') {
+    const c = [K_.mud, K_.mud2, K_.mud3, K_.white][(q * 4) | 0], c2 = shade(c, .86), tr = q2 < .5 ? K_.woodL : K_.wood;
+    mb.box(x, y, z, w + .1, h * .1, d + .1, shade(K_.stone, .96)); mb.box(x, y, z, w, h, d, c, c2); mb.box(x, y + h, z, w + .2, .09, d + .2, shade(c, .78));
+    mb.box(x, y + h + .09, z - d / 2 + .02, w + .08, .17, .1, c2); for (const sd of [-1, 1]) mb.box(x + sd * (w / 2 - .02), y + h + .09, z + .05, .1, .17, d - .1, c2);
+    for (let i = -2; i <= 2; i++) mb.box(x + i * w * .2, y + h * .85, fz + .1, .08, .08, .24, K_.wood);
+    const v = r();
+    if (v < .28) { mb.box(x - w * .2, y + h + .09, z - d * .12, w * .5, h * .55, d * .55, c, c2); mb.box(x - w * .2, y + h + .09 + h * .55, z - d * .12, w * .5 + .14, .07, d * .55 + .14, shade(c, .78)); mb.box(x - w * .2, y + h + .09 + h * .16, z - d * .12 + d * .275 + .015, w * .2, h * .26, .05, tr); mb.box(x - w * .2, y + h + .13 + h * .16, z - d * .12 + d * .275 + .03, w * .14, h * .2, .05, glass); }
+    else if (v < .4) mb.dome(x, y + h + .09, z - d * .05, Math.min(w, d) * .34, 8, shade(c, 1.05), .8, 3);
+    if (v >= .4 && v < .72) { // the eyvan: a shaded porch on wooden posts
+      mb.box(x, y, fz + .46, w * .92, .12, .84, K_.mud2); for (let i = -1; i <= 1; i++) { mb.box(x + i * w * .41, y + .12, fz + .8, .09, h * .7, .09, K_.wood); mb.box(x + i * w * .41, y + .12 + h * .64, fz + .8, .2, .06, .14, K_.woodL); }
+      mb.box(x, y + h * .78, fz + .47, w * 1.0, .07, .98, K_.woodL); mb.box(x, y + h * .78 + .07, fz + .47, w * 1.04, .05, 1.04, shade(c, .8)); if (q2 < .5) mb.box(x + w * .2, y + .12, fz + .5, w * .4, .03, .5, [K_.cloth1, K_.cloth2, K_.green][(q * 3) | 0]);
+    }
+    door(x - w * .05, w * .2, h * .54, tr, shade(K_.wood, .9)); win(x - w * .33, y + h * .42, w * .13, h * .25, tr, 1); win(x + w * .3, y + h * .42, w * .13, h * .25, tr, 1); side(y + h * .45, h * .22, tr);
+    if (q2 > .72) { mb.box(x + w * .12, y + h + .09, z + d * .05, w * .42, .03, d * .5, K_.cloth1); mb.box(x + w * .12, y + h + .12, z + d * .05, w * .3, .012, d * .36, K_.cloth3); }
+    else if (q2 > .5) { for (const dz of [-.12, .12]) mb.bar([x - w / 2 - .42, y, z + dz], [x - w / 2 - .09, y + h + .3, z + dz], .045, K_.wood); for (let k = 1; k <= 4; k++) { const t = k / 5; mb.bar([x - w / 2 - .42 + .33 * t, y + (h + .3) * t, z - .12], [x - w / 2 - .42 + .33 * t, y + (h + .3) * t, z + .12], .035, K_.woodL); } }
+  }
+  else if (st === 'aul') { // stone, a flat earthen roof, a wooden gallery along the front
+    const c = [K_.stone, K_.stoneD, K_.mud2][(q * 3) | 0], c2 = shade(c, .82);
+    mb.box(x, y, z, w, h, d, c, c2); mb.box(x, y + h, z, w + .22, .1, d + .22, shade(K_.earth, .9)); mb.box(x + w * .3, y + h + .1, z - d * .22, .2, .3, .2, K_.stoneD, dk);
+    mb.box(x, y + h * .5, fz + .3, w * .96, .06, .56, K_.wood); mb.box(x, y + h * .5 + .2, fz + .56, w * .96, .04, .04, K_.woodL); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .235, y, fz + .56, .07, h * .96, .07, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .118, y + h * .5 + .06, fz + .56, .03, .15, .03, K_.woodL);
+    mb.box(x, y + h * .96, fz + .32, w * 1.02, .05, .66, K_.wood);
+    door(x - w * .2, w * .17, h * .42, K_.wood, shade(K_.wood, .8)); mb.box(x - w * .2, y + h * .56, fz + .02, w * .15, h * .32, .05, dk); win(x + w * .2, y + h * .62, w * .12, h * .2, K_.woodL); mb.box(x + w * .28, y + h * .12, fz + .02, w * .1, h * .14, .05, dk); side(y + h * .58, h * .18, K_.woodL);
+  }
+  else if (st === 'geo') { // a stone ground floor, a wooden balcony, a tiled roof
+    const c = [K_.stone, K_.white, K_.stoneD][(q * 3) | 0], t = q2 < .75 ? K_.tile : K_.tileD;
+    mb.box(x, y, z, w + .07, h * .42, d + .07, shade(K_.stoneD, .95)); mb.box(x, y, z, w, h, d, c); mb.gable(x, y + h, z, w * 1.14, d * 1.16, h * .55, t, c); mb.box(x + w * .3, y + h * 1.2, z - d * .15, .22, h * .5, .22, K_.brick, dk);
+    mb.box(x, y + h * .46, fz + .3, w * .96, .06, .52, K_.wood); mb.box(x, y + h * .46 + .22, fz + .54, w * .96, .04, .04, K_.woodL); for (let i = -1; i <= 1; i++) mb.box(x + i * w * .46, y + h * .46 + .06, fz + .54, .07, h * .5, .07, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .115, y + h * .46 + .06, fz + .54, .03, .17, .03, K_.woodL);
+    door(x, w * .18, h * .4, K_.wood, shade(K_.wood, .8)); win(x - w * .28, y + h * .58, w * .12, h * .22, K_.woodL, 1); win(x + w * .28, y + h * .58, w * .12, h * .22, K_.woodL, 1); mb.box(x, y + h * .52, fz + .02, w * .13, h * .32, .05, shade(K_.wood, .7)); side(y + h * .56, h * .2, K_.woodL);
+  }
+  else if (st === 'ott') { // a stone floor below, a plastered upper floor jutting over it, a low tiled roof with wide eaves
+    const c = [K_.white, K_.mud3, [.86, .8, .7]][(q * 3) | 0], t = q2 < .7 ? K_.tile : K_.tileD;
+    mb.box(x, y, z, w, h * .5, d, K_.stone, K_.stoneD); mb.box(x, y + h * .5, z + .07, w + .14, h * .52, d + .16, c); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .24, y + h * .5 - .08, fz + .1, .08, .08, .2, K_.wood);
+    mb.pyr(x, y + h * 1.02, z + .07, w * 1.34, d * 1.38, h * .36, t); mb.box(x, y + h * 1.02 - .07, z + .07, w * 1.3, .04, d * 1.34, K_.wood);
+    for (let i = -1; i <= 1; i++) { mb.box(x + i * w * .32, y + h * .62, fz + .16, w * .16, h * .28, .05, K_.wood); mb.box(x + i * w * .32, y + h * .62 + .04, fz + .18, w * .11, h * .22, .05, glass); }
+    door(x - w * .15, w * .18, h * .4, K_.wood, shade(K_.wood, .8)); mb.box(x + w * .28, y + h * .2, fz + .02, w * .1, h * .14, .05, dk); side(y + h * .66, h * .2, K_.wood);
+  }
+  else { // rus: a log house under a steep roof, carved white frames, a porch
+    const log = q < .7, c = log ? K_.woodL : K_.white, t = q2 < .5 ? K_.thatch : K_.slate;
+    mb.box(x, y, z, w, h, d, c); if (log) for (let k = 1; k < 6; k++) { mb.box(x, y + k * h / 6 - .015, fz + .008, w + .06, .03, .03, shade(c, .7)); }
+    mb.gable(x, y + h, z, w * 1.16, d * 1.18, h * .75, t, c); mb.box(x - w * .25, y + h * 1.3, z, .22, h * .5, .22, K_.brick, dk);
+    win(x - w * .2, y + h * .42, w * .13, h * .26, K_.white, 1); win(x + w * .12, y + h * .42, w * .13, h * .26, K_.white, 1); side(y + h * .45, h * .22, K_.white);
+    mb.box(x + w * .36, y, fz + .3, w * .24, .14, .6, K_.wood); door(x + w * .36, w * .15, h * .52, K_.wood, shade(K_.wood, .8)); mb.box(x + w * .36, y + h * .66, fz + .32, w * .3, .05, .66, K_.wood); for (const sd of [-1, 1]) mb.box(x + w * .36 + sd * w * .12, y + .14, fz + .56, .06, h * .56, .06, K_.wood);
+  }
 }
 function church(mb, x, y, z, lvl, rel, st) {
   const s = 1 + (lvl - 1) * .25;
@@ -3830,7 +3873,7 @@ function buildProps(scene) {
     const k = ((v.x / Wd * 4) | 0) + '|' + ((v.y / Hd * 4) | 0), mb = vb[k] || (vb[k] = new MB()), P = W.P[v.p], st = styleOf(P), r = srand(vi * 13 + 5), t = P.ter, tag = 'v' + vi, hs = PR.vh[vi] = [];
     const build = { slope: .75, river: .35, road: 1.7, mask: OK_.bld | OK_.yard | OK_.wall }; let ext = 2;
     if (st !== 'yurt') { const q = siteNear(v.x, v.y, 1.65, 4, build); if (q) { occAdd(q[0], q[1], 1.65, OK_.bld, tag); mb.at(q[0], hAt(q[0], q[1]), q[1], r() * 6.28, OS * .9); mb.box(0, -.9, 0, 4.5, .9, 4.5, K_.mud3); if (P.rel === 'ch' || P.rel === 'ar') church(mb, 0, 0, 0, 1, P.rel, st); else if (P.rel !== 'bu') mosque(mb, 0, 0, 0, 1, st); mb.at(0, 0, 0); } }
-    const nearT = W.P.filter(T => Math.hypot(T.x - v.x, T.y - v.y) < 60); for (let h = 0, n = 0; n < 9 && h < 160; h++) { const a = h * 2.4 + vi, d = 1.3 + Math.sqrt(h) * .92, x = v.x + Math.cos(a) * d, z = v.y + Math.sin(a) * d, sc = OS * (1.2 + r() * .3), rad = 1.02 * sc; if (!siteOK(x, z, rad + .14, build) || nearT.some(T => Math.hypot(x - T.x, z - T.y) < townReach(T) + 1.4 + rad)) continue; occAdd(x, z, rad, OK_.bld, tag); const key = st + (n % 2) + '@' + ((x / Wd * 4) | 0) + ((z / Hd * 4) | 0); cnt[key] = (cnt[key] || 0) + 1; { const b = hbox[key] || (hbox[key] = [1e9, 1e9, -1e9, -1e9, 0]); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); b[4] = Math.max(b[4], hAt(x, z)); } hs.push([key, cnt[key] - 1, x, hAt(x, z) - .03, z, -a + 1.571 + (r() - .5) * .5, sc]); ext = Math.max(ext, d + rad); n++; }
+    const nearT = W.P.filter(T => Math.hypot(T.x - v.x, T.y - v.y) < 60); for (let h = 0, n = 0; n < 9 && h < 160; h++) { const a = h * 2.4 + vi, d = 1.3 + Math.sqrt(h) * .92, x = v.x + Math.cos(a) * d, z = v.y + Math.sin(a) * d, sc = OS * (1.2 + r() * .3), rad = 1.02 * sc; if (!siteOK(x, z, rad + .14, build) || nearT.some(T => Math.hypot(x - T.x, z - T.y) < townReach(T) + 1.4 + rad)) continue; occAdd(x, z, rad, OK_.bld, tag); const key = st + ((n + vi) % 4) + '@' + ((x / Wd * 4) | 0) + ((z / Hd * 4) | 0); cnt[key] = (cnt[key] || 0) + 1; { const b = hbox[key] || (hbox[key] = [1e9, 1e9, -1e9, -1e9, 0]); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); b[4] = Math.max(b[4], hAt(x, z)); } hs.push([key, cnt[key] - 1, x, hAt(x, z) - .03, z, -a + 1.571 + (r() - .5) * .5, sc]); ext = Math.max(ext, d + rad); n++; }
     // the yard of its trade, on the first fair ground beyond the houses
     const yd = YARD[v.res] || YARD._, yr = yd[2] * OS, a0 = r() * 6.28; let Y = null;
     for (let k = 0; k < 260 && !Y; k++) { const a = a0 + (k % 10) * .6283 + (k / 10 | 0) * .3, d = ext + yr + .5 + ((k / 10) | 0) * 1.1, x = v.x + Math.cos(a) * d, y = v.y + Math.sin(a) * d; if (siteOK(x, y, yr, { slope: (/salt|rice|cotton|madder|saffron/.test(v.res) ? .3 : .45) + (k >= 160 ? 1 : k >= 80 ? .35 : 0), river: k >= 160 ? .2 : .5, road: 1.5, dry: v.res === 'fish' ? .12 : k >= 160 ? .75 : 1, mask: OK_.bld | OK_.yard | OK_.wall }) && g[(y | 0) * Wd + (x | 0)] < W.P.length && !nearT.some(T => Math.hypot(x - T.x, y - T.y) < townReach(T) + 1 + yr)) Y = { x, y, a: -a }; }
@@ -4157,15 +4200,12 @@ function smokeUpdate(now) { // thin smoke over the hearths of nearby towns
   if (now - LF.smkT > 900) { LF.smkT = now; const R = V.dist * 1.4 + 60; LF.smkList = V.dist < 260 ? W.P.filter(P => Math.hypot(P.x - V.tx, P.y - V.tz) < R).sort((a, b) => Math.hypot(a.x - V.tx, a.y - V.tz) - Math.hypot(b.x - V.tx, b.y - V.tz)).slice(0, 7) : []; }
   for (let i = 0; i < LF.smk.length; i++) { const sp = LF.smk[i], P = LF.smkList[i >> 1]; if (!P || G.prov[P.id].siege) { sp.visible = false; continue; } const ph = ((now / 5200) + i * .37) % 1, R = (CT.R[P.id] || 4) * .5, a = i * 2.3 + P.id; sp.visible = true; sp.position.set(P.x + Math.cos(a) * R + ph * 1.6, hAt(P.x, P.y) + 1 + ph * 5.5, P.y + Math.sin(a) * R); const sc = .9 + ph * 2.4; sp.scale.set(sc, sc, 1); sp.material.opacity = (1 - ph) * .42 * Math.min(1, ph * 6); }
 }
-function houseExtras(mb, st, x, y, z, w, d, h) { // courtyards, wind-catchers, awnings: no two houses quite alike
-  const q = nhash((x * 31 + 7) | 0, (z * 17 + 3) | 0), q2 = nhash((x * 13 + 1) | 0, (z * 29 + 11) | 0);
+function houseExtras(mb, st, x, y, z, w, d, h, qa, qb) { // courtyards, wind-catchers, awnings: no two houses quite alike
+  const q = qa != null ? qa : nhash((x * 31 + 7) | 0, (z * 17 + 3) | 0), q2 = qb != null ? qb : nhash((x * 13 + 1) | 0, (z * 29 + 11) | 0);
   if (st === 'pers') {
     if (q < .28) { const bx = x + w * .22, bz = z - d * .2; mb.box(bx, y + h, bz, .5, h * .95, .5, shade(K_.mud3, .98)); for (let i = -1; i <= 1; i += 2) mb.box(bx + i * .26, y + h * 1.45, bz, .03, h * .4, .3, K_.dark); mb.box(bx, y + h * 1.95, bz, .6, .08, .6, K_.mud2); }
     if (q2 < .4) { mb.box(x, y, z + d / 2 + 1.05, w * 1.25, .55, .12, K_.mud2); mb.box(x - w * .62, y, z + d / 2 + .55, .12, .55, 1.1, K_.mud2); mb.box(x + w * .62, y, z + d / 2 + .55, .12, .55, 1.1, K_.mud2); if (q2 < .2) mb.cyl(x + w * .3, y, z + d / 2 + .55, .22, .32, 7, [.5, .42, .34], .18, K_.dark); }
-    else if (q2 < .6) { const c = [K_.cloth1, K_.cloth2, K_.cloth3, K_.white][(q * 40 | 0) % 4]; mb.quad([x - w * .45, y + h * .8, z + d / 2], [x + w * .45, y + h * .8, z + d / 2], [x + w * .45, y + h * .6, z + d / 2 + .8], [x - w * .45, y + h * .6, z + d / 2 + .8], c); mb.box(x - w * .42, y, z + d / 2 + .78, .06, h * .6, .06, K_.wood); mb.box(x + w * .42, y, z + d / 2 + .78, .06, h * .6, .06, K_.wood); }
-    if (q > .7) mb.box(x - w * .15, y + h + .16, z + d * .1, w * .45, .04, d * .35, [[.6, .16, .16], [.2, .3, .55], [.75, .6, .25]][(q2 * 30 | 0) % 3]);
-  } else if (st === 'aul') { if (q < .4) mb.cone(x + w * .2, y + h + .12, z, .42, .6, 6, [.8, .68, .32]); if (q2 < .4) { mb.bar([x - w / 2 - .12, y, z + .2], [x - w / 2 - .05, y + h + .2, z + .2], .05, K_.wood); mb.bar([x - w / 2 - .12, y, z - .2], [x - w / 2 - .05, y + h + .2, z - .2], .05, K_.wood); } }
-  else if (st === 'geo' || st === 'ott') { if (q < .45) { mb.box(x, y + h * .52, z + d / 2 + .3, w * .95, .08, .55, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .22, y + h * .56, z + d / 2 + .55, .05, h * .3, .05, K_.woodL); mb.box(x, y + h * .86, z + d / 2 + .55, w * .95, .05, .06, K_.woodL); } }
+  } else if (st === 'aul') { if (q < .4) mb.cone(x + w * .2, y + h + .12, z, .42, .6, 6, [.8, .68, .32]); }
   else if (st === 'rus') { if (q < .5) { mb.box(x, y, z + d / 2 + .9, w * 1.3, .5, .06, K_.woodL); mb.box(x - w * .65, y, z + d / 2 + .45, .06, .5, .9, K_.woodL); } }
 }
 
