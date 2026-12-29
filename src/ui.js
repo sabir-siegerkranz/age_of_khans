@@ -1,7 +1,7 @@
 'use strict';
 // ===================== UI =====================
 const $ = id => document.getElementById(id);
-const V = { tx: 800, tz: 900, dist: 420, yaw: 0, sel: null, army: null, mode: 'pol', labels: [] };
+const V = { tx: 800, tz: 900, dist: 420, yaw: 0, sel: null, army: null, mode: 'pol', labels: [], hov: -1, alist: false, logOpen: true };
 const A = {};
 let cv, ov, cx, dpr = 1, dirty = false, mapDirty = true, FC = {}, started = false;
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -23,21 +23,50 @@ function initMap() {
   miniImg = new ImageData(MV.cw, MV.ch); miniCv = mkCanvas(MV.cw, MV.ch);
   gfxInit(cv);
 }
+// every way of colouring the land has its own button and its own key on the top letter row
+const MODES = [
+  ['pol', 'Land', 'KeyQ', 'Q', 'The country as it is: fields, forests, mountains; only the frontiers are drawn.'],
+  ['own', 'Realms', 'KeyW', 'W', 'Each realm in its own colour.'],
+  ['dip', 'Relations', 'KeyE', 'E', 'How every realm stands toward us: war, alliance, vassalage, trade.'],
+  ['rel', 'Faith', 'KeyR', 'R', 'The faith of the people of each district.'],
+  ['ppl', 'Peoples', 'KeyT', 'T', 'The people who live in each district. Soldiers can be raised only among our own people.'],
+  ['ord', 'Order', 'KeyY', 'Y', 'Public order, from revolt (red) to calm (green).'],
+  ['inc', 'Income', 'KeyU', 'U', 'What each of our districts pays into the treasury.'],
+];
+const REL_COL = { sh: [64, 138, 92], su: [58, 112, 168], ch: [176, 62, 70], ar: [150, 92, 170], bu: [214, 150, 60] };
+const PPL_COL = { az: [196, 86, 62], ir: [70, 130, 150], ku: [186, 150, 70], ge: [150, 60, 90], dg: [96, 120, 96], nc: [120, 104, 160], st: [200, 170, 110], ru: [70, 110, 90], ot: [160, 60, 60] };
+const PPL_NAME = { az: 'Turkic', ir: 'Persian', ku: 'Kurdish', ge: 'Georgian', dg: 'Daghestani', nc: 'Circassian & Vainakh', st: 'Steppe', ru: 'Russian', ot: 'Ottoman' };
+const pplOf = p => peopleOf(p);
+function ramp(t) { t = clamp(t, 0, 1); return t < .5 ? [200, 60 + 240 * t, 52] : [200 - 280 * (t - .5), 180 - 30 * (t - .5), 52 + 60 * (t - .5)]; }
 function provColor(i) {
-  const o = G.prov[i].o, me = G.player;
-  if (V.mode === 'dip' && me) {
+  const o = G.prov[i].o, me = G.player, m = V.mode;
+  if (m === 'dip' && me) {
     if (o === me) return [70, 150, 80]; if (o === 'ind') return [140, 132, 116]; if (atWar(o, me)) return [200, 62, 52];
     if (vassalOf(o, me) || vassalOf(me, o)) return [70, 110, 200]; if (allied(o, me)) return [80, 170, 200]; if (trading(o, me)) return [205, 190, 90];
     const r = rel(o, me); return r > 20 ? [150, 170, 130] : r < -20 ? [180, 130, 110] : [150, 146, 136];
   }
+  if (m === 'rel') return REL_COL[W.P[i].rel] || [140, 132, 116];
+  if (m === 'ppl') return PPL_COL[pplOf(i)] || [140, 132, 116];
+  if (m === 'ord') return o === 'ind' ? [140, 132, 116] : ramp((G.prov[i].order - 15) / 60);
+  if (m === 'inc') { if (o !== me) return [120, 114, 104]; const x = provIncome(i); return ramp((x.tax + x.res + x.trade) / (V.incMax || 30)); }
   return FC[o];
+}
+function modeLegend() {
+  const me = G.player, sw3 = (c, n) => `<span><i class="sw" style="background:rgb(${c.map(Math.round).join(',')})"></i>${n}</span>`, m = V.mode;
+  if (m === 'dip') return sw3([70, 150, 80], 'ours') + sw3([200, 62, 52], 'at war') + sw3([80, 170, 200], 'ally') + sw3([70, 110, 200], 'vassal / overlord') + sw3([205, 190, 90], 'trade');
+  if (m === 'rel') { const seen = {}; for (const P of W.P) seen[P.rel] = 1; return Object.keys(REL_COL).filter(k => seen[k]).map(k => sw3(REL_COL[k], REL_NAME[k])).join(''); }
+  if (m === 'ppl') { const seen = {}; for (let p = 0; p < W.P.length; p++) seen[pplOf(p)] = 1; return Object.keys(PPL_COL).filter(k => seen[k]).map(k => sw3(PPL_COL[k], PPL_NAME[k] + (k === FACTIONS[me][3] ? ' (ours)' : ''))).join(''); }
+  if (m === 'ord') return sw3(ramp(0), 'revolt') + sw3(ramp(.5), 'uneasy') + sw3(ramp(1), 'calm');
+  if (m === 'inc') return sw3(ramp(0), 'poor') + sw3(ramp(.5), '') + sw3(ramp(1), r0(V.incMax || 30) + ' gold');
+  return '';
 }
 function recolor() {
   const NP = W.P.length, oc = new Uint8Array(NP * 3), ow = G.prov;
+  if (V.mode === 'inc') { let mx = 8; for (const p of provsOf(G.player)) { const x = provIncome(p); mx = Math.max(mx, x.tax + x.res + x.trade); } V.incMax = mx; }
   for (let i = 0; i < NP; i++) { const c = provColor(i); oc[i * 3] = c[0]; oc[i * 3 + 1] = c[1]; oc[i * 3 + 2] = c[2]; }
-  let sig = V.mode; for (let i = 0; i < NP; i++) sig += ow[i].o; if (V.mode === 'dip') sig += Object.keys(G.war).join() + Object.keys(G.ally).join() + Object.keys(G.trade).join();
+  let sig = V.mode; for (let i = 0; i < NP; i++) sig += ow[i].o; if (V.mode === 'dip') sig += Object.keys(G.war).join() + Object.keys(G.ally).join() + Object.keys(G.trade).join(); if (V.mode === 'ord' || V.mode === 'inc') sig += G.turn + '|' + F(G.player).tax + '|' + r0(F(G.player).gold);
   if (sig === V.polSig) { refreshCities(); return; } V.polSig = sig; // armies moving about do not repaint the frontiers
-  paintPolitics(oc); TR.uni.uTint.value = V.mode === 'pol' ? 0 : .5;
+  paintPolitics(oc); TR.uni.uTint.value = V.mode === 'pol' ? 0 : V.mode === 'own' || V.mode === 'dip' ? .5 : .66;
   // minimap: one pixel per pathfinding cell, realm colours
   const d = miniImg.data, cw = MV.cw, ch = MV.ch, g = W.grid, fc = {}; for (const f in FACTIONS) fc[f] = hex(FACTIONS[f][1]);
   for (let cy = 0, c = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, c++) {
@@ -71,8 +100,8 @@ function animPos(an, now) {
 function draw() {
   dirty = false; if (!G || !GFX.on || !started) return; if (mapDirty) { recolor(); mapDirty = false; }
   const ar = V.army && G.armies[V.army], own = ar && ar.f === G.player, can = own && ar.mp >= 6 && !anims[ar.id] && !besiegedInside(ar);
-  const key = (can ? ar.id + '|' + ar.mp + '|' + ar.x + '|' + ar.y + '|' + G.turn + '|' + Object.keys(G.war).length : '') + '#' + V.sel;
-  if (V.reachKey !== key) { V.reachKey = key; paintReach(can ? reach(ar) : null, V.sel); }
+  const key = (can ? ar.id + '|' + ar.mp + '|' + ar.x + '|' + ar.y + '|' + G.turn + '|' + Object.keys(G.war).length : '') + '#' + V.sel + '#' + V.hov;
+  if (V.reachKey !== key) { V.reachKey = key; paintReach(can ? reach(ar) : null, V.sel); if (V.hov >= 0 && V.hov !== V.sel && !can) { const d = TR.reachData, cp = MV.cprov; for (let c = 0; c < cp.length; c++) if (cp[c] === V.hov) d[c * 4 + 1] = 255; TR.reach.needsUpdate = true; } }
   if (!can) V.path = null;
   const now = performance.now(); gfxRender(now); drawOverlay(); drawMini();
   for (const k in anims) { reqDraw(); break; }
@@ -138,6 +167,8 @@ function provAt(x, y) { if (x < 0 || y < 0 || x >= MAP.W || y >= MAP.H) return -
 function armyHit(sx, sy) { let best = null, bd = 1e9; for (const h of V.hitA || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best ? G.armies[best] : null; }
 function villHit(sx, sy) { let best = -1, bd = 1e9; for (const h of V.hitV || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
 function cityHit(sx, sy) { let best = -1, bd = 1e9; for (const h of V.hitC || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
+// the screens of government: [action, label, key, second key, what it is]. F5 cannot be taken from every browser, so the digits do the same.
+const STATE_KEYS = [['realm', 'Realm', 'F1', 'Digit1', 'Treasury, taxes and provinces'], ['court', 'Court', 'F2', 'Digit2', 'Family, courtiers, estates and patronage'], ['diplo', 'Diplomacy', 'F3', 'Digit3', 'Other realms, treaties and secret work'], ['tech', 'Knowledge', 'F4', 'Digit4', 'What our scribes study'], ['chron', 'Chronicle', 'F5', 'Digit5', 'Deeds, annals and the ranking of the powers']];
 function initInput() {
   let drag = null, moved = false, lastCell = -1;
   const sxy = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -150,6 +181,7 @@ function initInput() {
       camUpdate(); reqDraw(); return;
     }
     if (!G || !started) return; const a = armyHit(sx, sy), hc = a ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, me = G.player;
+    { const hp = a ? -1 : p; if (hp !== V.hov) { V.hov = hp; reqDraw(); } }
     // preview of the march
     const ar = V.army && G.armies[V.army];
     if (ar && ar.f === me && ar.mp >= 6 && !anims[ar.id] && !besiegedInside(ar) && (wp || hc >= 0 || a)) {
@@ -166,9 +198,9 @@ function initInput() {
     if (a) { const g = a.gen && G.chars[a.gen]; tip.innerHTML = `<b>Army of ${esc(fname(a.f))}</b><br>${a.units.length} units · ${a.units.reduce((t, u) => t + u.men, 0)} men${g ? '<br>' + esc(g.n) + ' (Command ' + cst(g, 'cmd') + ')' : ''}${a.f === me ? '<br>Movement left: ' + r0(a.mp) + (ar && ar.f === me && ar.id !== a.id ? '<br><span class="good">Right-click: the selected army marches here and joins (up to ' + ARMY_MAX + ' units)</span>' : '') : atWar(a.f, me) ? '<br><span class="bad">Enemy</span>' : ''}`; return; }
     if (hv >= 0) { const v = W.vill[hv], st = G.vill[hv]; tip.innerHTML = `<b>${esc(v.name)}</b> · ${fl(G.prov[v.p].o)}<br>${v.real ? VILL_NAME[v.res][0].toUpperCase() + VILL_NAME[v.res].slice(1) : RES[v.res][0]} · level ${st.l}${st.d ? ' · <span class="bad">burnt</span>' : ' · +' + villOut(hv).toFixed(1) + ' gold'}`; return; }
     const s = G.prov[p];
-    tip.innerHTML = `<b>${hc >= 0 ? W.P[p].name : 'District of ' + W.P[p].name}</b> · ${fl(s.o)}<br>${TER_NAME[W.P[p].ter]} · ${RES[W.P[p].res][0]} · pop ${r0(s.pop)}k${s.b.fort ? ' · ' + BUILD.fort.n[s.b.fort - 1] : ''}${razedShare(p) ? '<br><span class="bad">Villages burnt</span>' : ''}${s.siege ? '<br><span class="bad">Besieged by ' + esc(fname(s.siege.f)) + '</span>' : ''}${V.path && V.path.seasons > 1 ? '<br><span class="dim">' + V.path.seasons + ' seasons\' march</span>' : ''}`;
+    tip.innerHTML = `<b>${hc >= 0 ? W.P[p].name : 'District of ' + W.P[p].name}</b> · ${fl(s.o)}<br>${TER_NAME[W.P[p].ter]} · ${RES[W.P[p].res][0]} · pop ${r0(s.pop)}k${s.b.fort ? ' · ' + BUILD.fort.n[s.b.fort - 1] : ''}${razedShare(p) ? '<br><span class="bad">Villages burnt</span>' : ''}${s.siege ? '<br><span class="bad">Besieged by ' + esc(fname(s.siege.f)) + '</span>' : ''}${V.path && V.path.seasons > 1 ? '<br><span class="dim">' + V.path.seasons + ' seasons\' march</span>' : ''}${ar && ar.f === me ? '' : '<br><span class="dim">Click: ' + (s.o === me ? 'manage this province' : s.o === 'ind' ? 'look at this district' : 'diplomacy with ' + esc(fname(s.o))) + '</span>'}`;
   });
-  cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+  cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (V.hov !== -1) { V.hov = -1; reqDraw(); } });
   cv.addEventListener('pointerup', e => {
     const d = drag; drag = null; if (!d || moved || !G || G.over) return; const [sx, sy] = sxy(e), me = G.player;
     const ha = armyHit(sx, sy), hc = ha ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, ar = V.army && G.armies[V.army], own = ar && ar.f === me, right = d.b === 2 || e.ctrlKey;
@@ -183,10 +215,10 @@ function initInput() {
       if (p >= 0 && wp) order(ar, { x: wp[0], y: wp[1] });
       return;
     }
-    if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = ha.city != null ? ha.city : null; V.vill = null; refresh(); return; }
-    if (ha) { V.army = ha.id; V.sel = ha.city; V.vill = null; refresh(); return; }
-    if (hv >= 0) { V.vill = hv; V.army = null; V.sel = null; refresh(); return; }
-    V.army = null; V.vill = null; V.sel = hc >= 0 ? hc : null; refresh();
+    if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
+    if (ha) { V.army = ha.id; V.sel = null; V.vill = null; refresh(); return; }
+    if (V.army) { V.army = null; V.reachKey = null; refresh(); return; } // with an army in hand a plain click on the land only lets it go; the next click opens the land
+    landClick(p, hv);
   });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   const zoom = (e, nd) => { const [sx, sy] = sxy(e), g0 = pickGround(sx, sy); V.dist = clamp(nd, 26, 1900); camUpdate(); if (g0) { const g1 = pickPlane(sx, sy, gAt(g0[0], g0[1])); if (g1) { V.tx += g0[0] - g1[0]; V.tz += g0[1] - g1[1]; clampView(); } } reqDraw(); };
@@ -194,7 +226,7 @@ function initInput() {
   let gz = 1; cv.addEventListener('gesturestart', e => { e.preventDefault(); gz = V.dist; }); cv.addEventListener('gesturechange', e => { e.preventDefault(); zoom(e, gz / e.scale); });
   window.addEventListener('resize', resize);
   const tipOf = e => { const el = e.target.closest && e.target.closest('[data-tip]'), tip = $('tip'); if (!el) { if (e.currentTarget !== cv) tip.style.display = 'none'; return; } tip.innerHTML = el.getAttribute('data-tip'); tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + 'px'; tip.style.top = e.clientY + 18 + 'px'; };
-  for (const id of ['top', 'hud', 'panel', 'modal']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
+  for (const id of ['top', 'dock', 'armyw', 'endw', 'panel', 'modal']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
   const mini = $('mini'), mj = e => { const r = mini.getBoundingClientRect(); centerAt((e.clientX - r.left) / r.width * MAP.W, (e.clientY - r.top) / r.height * MAP.H); };
   mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); mini._d = 1; mj(e); }); mini.addEventListener('pointermove', e => { if (mini._d) mj(e); }); mini.addEventListener('pointerup', () => { mini._d = 0; });
   window.addEventListener('keydown', e => {
@@ -204,15 +236,30 @@ function initInput() {
       if ($('modal').style.display === 'flex') { if (modalCloseable) { closeModal(); pump(); } return; }
       V.army = null; V.sel = null; V.vill = null; V.join = false; V.path = null; V.reachKey = null; refresh(); return;
     }
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-    if ($('modal').style.display === 'flex') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // the physical key is read, not the letter: the same keys work on any keyboard layout
+    const c = e.code, st8 = STATE_KEYS.find(k => k[2] === c || k[3] === c), open = $('modal').style.display === 'flex';
+    if (st8) { e.preventDefault(); if (open && !modalCloseable) return; if (open && modal.kind === st8[0]) { closeModal(); pump(); return; } A[st8[0]](); return; }
+    if (open) return;
     const st = V.dist * .14, cs = Math.cos(V.yaw), sn = Math.sin(V.yaw), pan = (r, f) => { V.tx += cs * r - sn * f; V.tz += -sn * r - cs * f; clampView(); reqDraw(); };
-    if (e.key === 'Enter') A.endTurn(); else if (e.key === 'd') A.diplo(); else if (e.key === 'c') A.court(); else if (e.key === 't') A.tech(); else if (e.key === 'r') A.realm(); else if (e.key === 'q') A.chron(); else if (e.key === 'm') A.mode();
-    else if (e.key === 'ArrowLeft') pan(-st, 0); else if (e.key === 'ArrowRight') pan(st, 0); else if (e.key === 'ArrowUp') pan(0, st); else if (e.key === 'ArrowDown') pan(0, -st);
-    else if (e.key === ',' || e.key === '[') { V.yaw -= .2; reqDraw(); } else if (e.key === '.' || e.key === ']') { V.yaw += .2; reqDraw(); } else if (e.key === 'n') { V.yaw = 0; reqDraw(); }
-    else if (e.key === '+' || e.key === '=') { V.dist = Math.max(26, V.dist / 1.25); reqDraw(); } else if (e.key === '-') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
-    else if (e.key === ' ') { const as = armiesOf(G.player).filter(a => a.mp >= 6), i = as.findIndex(a => a.id === V.army), a = as[(i + 1) % as.length]; if (a) A.selArmy(a.id); e.preventDefault(); }
+    const md = MODES.find(m => m[2] === c);
+    if (md) A.mode(md[0]);
+    else if (c === 'Enter' || c === 'NumpadEnter') A.endTurn();
+    else if (c === 'ArrowLeft') pan(-st, 0); else if (c === 'ArrowRight') pan(st, 0); else if (c === 'ArrowUp') pan(0, st); else if (c === 'ArrowDown') pan(0, -st);
+    else if (c === 'Comma' || c === 'BracketLeft') { V.yaw -= .2; reqDraw(); } else if (c === 'Period' || c === 'BracketRight') { V.yaw += .2; reqDraw(); } else if (c === 'KeyN') { V.yaw = 0; reqDraw(); }
+    else if (c === 'Equal' || c === 'NumpadAdd') { V.dist = Math.max(26, V.dist / 1.25); reqDraw(); } else if (c === 'Minus' || c === 'NumpadSubtract') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
+    else if (c === 'Space') { const as = armiesOf(G.player).filter(a => a.mp >= 6), i = as.findIndex(a => a.id === V.army), a = as[(i + 1) % as.length]; if (a) A.selArmy(a.id); e.preventDefault(); }
+    else if (c === 'Slash' || c === 'KeyH') { A.help(); e.preventDefault(); }
   });
+}
+// a plain click anywhere on the land: our own province opens its management, a foreign realm its diplomacy, a free district its card; the sea closes what is open
+function landClick(p, hv) {
+  const me = G.player; if (hv >= 0) p = W.vill[hv].p;
+  if (p < 0) { V.sel = null; V.vill = null; refresh(); return; }
+  const o = G.prov[p].o; V.vill = hv >= 0 ? hv : null;
+  if (o === me || o === 'ind') { V.sel = p; refresh(); if (hv >= 0) setTimeout(() => { const e = document.querySelector('#panel .vrow.on'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); return; }
+  V.sel = p; refresh(); A.diplo(o, p);
 }
 // ---------- orders ----------
 function order(a, tgt) {
@@ -319,13 +366,33 @@ function renderTop() {
   const goldTip = `<b>Treasury, per season</b><table>${row('Taxes', sg(inc.tax))}${row('Villages', sg(inc.res))}${row('Trade (' + partners(me) + ' partners)', sg(inc.trade))}${row('Court revenues', sg(inc.base))}${inc.cor ? row('Corruption (too many provinces)', '−' + r0(inc.cor * 100) + '%', 'bad') : ''}${inc.tribIn ? row('Tribute from vassals', sg(inc.tribIn)) : ''}${inc.tribOut ? row('Tribute to ' + fname(fs.over), sg(-inc.tribOut), 'bad') : ''}${row('Army upkeep', sg(-inc.up), 'bad')}${row('Stipends', sg(-inc.sal), 'bad')}${inc.est ? row('Patronage', sg(-inc.est), 'bad') : ''}${row('Net', sg(inc.net), 'tot')}</table>`;
   const kp = knowParts(me), knowTip = `<b>Knowledge, per season</b><table>${kp.map(p => row(p[0], sg(p[1]))).join('')}${row('Total', sg(knowRate(me)), 'tot')}</table>${fs.res ? `Studying <b>${esc(TI(fs.res).n)}</b>${techSpeed(me, fs.res) < 1 ? ` <span class="bad">at ×${techSpeed(me, fs.res)} speed: no source for this foreign art</span>` : ''}` : '<span class="bad">Nothing is being studied.</span>'}`;
   const presTip = '<b>Prestige</b><br>Earned by victories, conquests, new buildings, new arts and the deeds of your Chronicle; a little each year for the size of the realm and the splendour of the court.<br>It steadies the loyalty of your courtiers and counts toward the final reckoning.';
-  $('top').innerHTML = `<div class="who" onclick="A.realm()"><img class="tflag" src="${flagURL(me)}"><b>${esc(fname(me))}</b><span class="dim">${r ? esc(r.n) : ''}${fs.over ? ' · vassal of ' + esc(fname(fs.over)) : ''}</span></div>
-  <div class="stat" data-tip="${esc(goldTip)}" onclick="A.realm()">💰 <b>${r0(fs.gold)}</b> <span class="${inc.net >= 0 ? 'good' : 'bad'}">${inc.net >= 0 ? '+' : ''}${r0(inc.net)}</span></div>
-  <div class="stat" data-tip="${esc(knowTip)}" onclick="A.tech()">📜 <b>+${knowRate(me).toFixed(1)}</b> ${fs.res ? `<span class="dim">${esc(TI(fs.res).n)} ${r0((fs.tp[fs.res] || 0) / TI(fs.res).cost * 100)}%</span>` : '<span class="bad">no research</span>'}</div>
-  <div class="stat" data-tip="${esc(presTip)}">👑 <b>${r0(fs.pres)}</b></div>
-  ${en.length ? `<div class="stat bad" data-tip="${esc('<b>At war with</b><br>' + en.map(e => fname(e) + (G.swar[K(me, e)] > G.turn ? ' — until the treaty of ' + (1748 + (G.swar[K(me, e)] >> 2)) : '')).join('<br>'))}">⚔ ${en.map(e => `<img class="mflag" src="${flagURL(e)}">`).join('')}</div>` : ''}
-  <div class="sp"></div><div class="dim small">drag: move · wheel: zoom · right-click: march · right-drag: turn · Space: next army</div>`;
+  const ps = provsOf(me), as = armiesOf(me), idle = ps.filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)).length;
+  const alerts = (!fs.res ? `<div class="stat alert" onclick="A.tech()" data-tip="${esc('<b>Nothing is being studied.</b><br>The scribes are idle. Click to choose what to learn.')}">${IC.scroll}<b>!</b></div>` : '') + (idle ? `<div class="stat alert soft" onclick="A.realm('prov','idle')" data-tip="${esc('<b>' + idle + ' town' + (idle > 1 ? 's' : '') + ' with nothing in hand</b><br>They could be building. Click to see them.')}">${IC.hammer}<b>${idle}</b></div>` : '');
+  $('top').innerHTML = `<div class="who" onclick="A.realm()" data-tip="${esc('<b>' + fname(me) + '</b><br>' + (r ? r.n + ', ' + FACTIONS[me][5] : '') + (fs.over ? '<br>Vassal of ' + fname(fs.over) : ''))}"><img class="tflag" src="${flagURL(me)}"><div><b>${esc(fname(me))}</b><span class="dim">${r ? esc(r.n) : ''}${fs.over ? ' · vassal of ' + esc(fname(fs.over)) : ''}</span></div></div>
+  <div class="stat" data-tip="${esc(goldTip)}" onclick="A.realm('fin')">${IC.coin}<b>${r0(fs.gold)}</b><span class="${inc.net >= 0 ? 'good' : 'bad'}">${inc.net >= 0 ? '+' : ''}${r0(inc.net)}</span></div>
+  <div class="stat" data-tip="${esc(knowTip)}" onclick="A.tech()">${IC.scroll}<b>+${knowRate(me).toFixed(1)}</b>${fs.res ? `<span class="dim">${r0((fs.tp[fs.res] || 0) / TI(fs.res).cost * 100)}%</span>` : ''}</div>
+  <div class="stat" data-tip="${esc(presTip)}">${IC.crown}<b>${r0(fs.pres)}</b></div>
+  ${en.length ? `<div class="stat war" data-tip="${esc('<b>At war with</b><br>' + en.map(e => fname(e) + (G.swar[K(me, e)] > G.turn ? ' — until the treaty of ' + (1748 + (G.swar[K(me, e)] >> 2)) : '')).join('<br>'))}" onclick="A.diplo('${en[0]}')">${IC.swords}${en.slice(0, 4).map(e => `<img class="mflag" src="${flagURL(e)}">`).join('')}${en.length > 4 ? '<b>+' + (en.length - 4) + '</b>' : ''}</div>` : ''}${alerts}
+  <div class="tnav">${STATE_KEYS.map(k => `<button onclick="A.${k[0]}()" data-tip="${esc('<b>' + k[1] + '</b> — ' + k[4] + '<br><span class=dim>Key ' + k[2] + ' or ' + k[3].slice(5) + '</span>')}"><span>${k[1]}</span><kbd>${k[2]}</kbd></button>`).join('')}</div>
+  <div class="sp"></div>
+  <div class="tarm ${V.alist ? 'on' : ''}" onclick="A.alist()" data-tip="${esc('<b>Our armies</b><br>Click for the list. Space selects the next army that can still march.')}">${IC.banner}<b>${as.length}</b><span class="dim">${as.filter(a => a.mp >= 6).length} can march</span></div>
+  <button class="tsys" onclick="A.menu()" data-tip="Save, load, graphics">Menu</button><button class="tsys q" onclick="A.help()" data-tip="How to play (H)">?</button>
+  ${V.alist ? `<div id="alist">${as.length ? as.map(a => { const g = a.gen && G.chars[a.gen], men = a.units.reduce((t, u) => t + u.men, 0); return `<div class="arow ${a.id === V.army ? 'on' : ''} ${a.mp >= 6 ? '' : 'spent'}" onclick="A.selArmy('${a.id}')"><b>${a.units.length}</b><span>${a.city != null ? 'in ' : 'near '}${W.P[a.p].name}<br><span class="dim">${g ? esc(g.n) : 'no general'} · ${men} men${a.dest ? ' · marching' : ''}</span></span><i style="width:${clamp(a.mp / Math.max(1, armyMP(a)) * 100, 0, 100)}%"></i></div>`; }).join('') : '<div class="dim" style="padding:8px">We have no army in the field.</div>'}</div>` : ''}`;
 }
+A.alist = () => { V.alist = !V.alist; renderTop(); };
+function idleCanBuild(p) { for (const b in BUILD) if (!canBuild(p, b)) return true; return false; }
+// small drawn signs instead of pictures from the keyboard: they take the colour of the text around them
+const IC = (() => { const w = d => `<svg class="ic" viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`; return {
+  coin: w('<circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="4" fill="none" stroke="currentColor" stroke-width="1"/><path d="M10 7.2v5.6M8.4 8.6h3.2M8.4 11.4h3.2" stroke="currentColor" stroke-width="1" fill="none"/>'),
+  scroll: w('<path d="M5 3.5h9.5a2 2 0 0 1 2 2v0a2 2 0 0 1-2 2H14v7a2 2 0 0 1-2 2H4.5a2 2 0 0 1-2-2v0a2 2 0 0 1 2-2H5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M7.5 7h4M7.5 9.6h4M7.5 12.2h2.6" stroke="currentColor" stroke-width="1.1"/>'),
+  crown: w('<path d="M3 15.5h14M3.6 13.2 2.6 6l4.2 3.4L10 4l3.2 5.4L17.4 6l-1 7.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>'),
+  swords: w('<path d="M3 3l9.5 9.5M17 3 7.5 12.5M11.2 14.4l3.2-3.2M5.6 11.2l3.2 3.2M13.6 13.6 17 17M6.4 13.6 3 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'),
+  hammer: w('<path d="M4 16.5 11 9.5M9.2 4.2l6.6 6.6 1.8-1.8-2-2 .8-.8-2.6-2.6-.8.8-2-2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>'),
+  banner: w('<path d="M5 2.5v15M5 3.5h10.5l-2.6 3.4 2.6 3.4H5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'),
+  people: w('<circle cx="7" cy="6.5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 16.5c.4-3.4 2.2-5 4.5-5s4.1 1.6 4.5 5M13 4.2a2.4 2.4 0 0 1 0 4.6M14.4 11.8c1.8.5 2.8 2 3.1 4.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'),
+  order: w('<path d="M10 2.5 16.5 5v4.6c0 4-2.6 6.6-6.5 8-3.9-1.4-6.5-4-6.5-8V5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m7 10 2.2 2.2L13.2 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'),
+  close: w('<path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
+}; })();
 function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toDataURL()); }
 function charLine(c) { return `<b>${esc(c.n)}</b> <span class="dim">${age(c)}y</span> · ⚔${cst(c, 'cmd')} ⚖${cst(c, 'adm')} 🗝${cst(c, 'cun')}`; }
 // a character's page: the large portrait, what he is, what he does
@@ -344,53 +411,30 @@ function traitTags(c) { return c.tr.map(t => `<span class="tag" title="${esc(TRA
 function freeChars(me) { return charsOf(me).filter(c => age(c) >= 16 && !c.mis); }
 function renderHud() {
   const me = G.player, ar = V.army && G.armies[V.army]; if (V.army && !ar) V.army = null;
-  $('hudc').innerHTML = ar ? hudArmy(ar) : V.vill != null ? hudVill(V.vill) : V.sel != null ? hudCity(V.sel) : hudRealm();
-  $('hudr').innerHTML = `<div class="hbtns"><button onclick="A.realm()" title="Treasury, taxes, provinces (R)">Realm</button><button onclick="A.court()" title="Family, generals, governors, agents (C)">Court</button><button onclick="A.diplo()" title="D">Diplomacy</button><button onclick="A.tech()" title="T">Knowledge</button><button onclick="A.chron()" title="Deeds, annals, ranking (Q)">Chronicle</button><button onclick="A.mode()" title="Colour the land by realm or by our relations (M)">${{ pol: 'Land', own: 'Realms', dip: 'Relations' }[V.mode]}</button><button onclick="A.menu()">Menu</button><button onclick="A.help()">?</button></div>
-  <button class="pri endb" onclick="A.endTurn()" title="Enter"><span class="season s${G.season}">${['❀', '☀', '❦', '❄'][G.season]}</span><span><b>${SEASONS[G.season]} ${G.year}</b><br>End season ▸</span></button>`;
+  const lg = modeLegend();
+  $('modes').innerHTML = MODES.map(m => `<button class="${V.mode === m[0] ? 'on' : ''}" onclick="A.mode('${m[0]}')" data-tip="${esc('<b>' + m[1] + '</b> — ' + m[4] + '<br><span class=dim>Key ' + m[3] + '</span>')}"><kbd>${m[3]}</kbd>${m[1]}</button>`).join('') + (lg ? `<div class="legend">${lg}</div>` : '');
+  $('endw').innerHTML = `<button class="pri endb" onclick="A.endTurn()" data-tip="${esc('<b>End the season</b><br>Armies with standing orders march on, towns build, the year turns.<br><span class=dim>Key Enter</span>')}"><span class="season s${G.season}">${['❀', '☀', '❦', '❄'][G.season]}</span><span><b>${SEASONS[G.season]} ${G.year}</b><br>End season ▸</span></button>`;
+  const w = $('armyw'); if (ar) { w.style.display = 'flex'; w.innerHTML = armyWin(ar); } else w.style.display = 'none';
+  $('game').classList.toggle('witharmy', !!ar);
 }
-function hudRealm() {
-  const me = G.player, fs = F(me), r = ruler(me), ps = provsOf(me), as = armiesOf(me), noq = ps.filter(p => !G.prov[p].q).length;
-  return `<div class="hgen">${r ? `<img class="port click" src="${portrait(r)}" onclick="A.char('${r.id}')">` : ''}<div><b>${r ? esc(r.n) : ''}</b><br><span class="dim">${FACTIONS[me][5]} of ${esc(fname(me))}</span><br>${r ? `⚔${cst(r, 'cmd')} ⚖${cst(r, 'adm')} 🗝${cst(r, 'cun')}` : ''}<br>${r ? traitTags(r) : ''}</div></div>
-  <div class="hinfo"><div>${ps.length} provinces · ${as.length} armies${!fs.res ? ' · <span class="bad click" onclick="A.tech()">nothing is being studied</span>' : ''}${noq ? ` · <span class="dim">${noq} towns idle</span>` : ''}</div>
-  <div class="alist">${as.map(a => `<button class="${a.mp >= 6 ? '' : 'no'}" onclick="A.selArmy('${a.id}')" title="${a.gen ? esc(G.chars[a.gen].n) : 'No general'}">${a.units.length} ⚑ ${W.P[a.p].name}</button>`).join('')}</div>
-  <div class="dim small">Click an army, then right-click (two-finger tap) the land to march, a town to enter or besiege it, an enemy to attack. Click a town of yours to build and recruit.</div></div>`;
-}
-function hudArmy(a) {
+// the army's window: everything about the host in one place, on the right, out of the way of the land
+function armyWin(a) {
   const me = G.player, own = a.f === me, g = a.gen && G.chars[a.gen], s = a.city != null ? G.prov[a.city] : {}, men = a.units.reduce((t, u) => t + u.men, 0), mpm = armyMP(a);
-  let h = `<div class="hgen">${g ? `<img class="port click" src="${portrait(g)}" onclick="A.char('${g.id}')">` : '<div class="port none">no<br>general</div>'}<div>${g ? `<b>${esc(g.n)}</b><br>⚔${cst(g, 'cmd')} ⚖${cst(g, 'adm')} 🗝${cst(g, 'cun')} <span class="dim">lvl ${g.lvl}</span><br>${traitTags(g)}` : '<span class="dim">Fights at Command 2.</span>'}`;
-  if (own) { const fc = freeChars(me).filter(c => c.id !== a.gen); h += `<br><select onchange="A.setGen('${a.id}',this.value)"><option value="">Appoint general…</option>${fc.map(c => `<option value="${c.id}">${esc(c.n)} ⚔${cst(c, 'cmd')}${c.army ? ' (leads another army)' : c.gov != null ? ' (governor)' : ''}</option>`).join('')}</select>`; }
-  h += `</div></div><div class="hinfo"><div><img class="mflag" src="${flagURL(a.f)}"> <b>${own ? 'Our army' : 'Army of ' + esc(fname(a.f))}</b> ${a.city != null ? 'in ' + W.P[a.city].name : 'near ' + W.P[a.p].name} · <b>${a.units.length}/${armyMax(a.f)}</b> units · ${men} men · strength ${r0(aStr(a))}${own ? ` · upkeep ${r0(a.units.reduce((t, u) => t + UNITS[u.t].up, 0))}` : ''}${own ? (() => { const sup = supplyOf(a.p, a.f), n = unitsIn(a.p, a.f), g = a.gen && G.chars[a.gen], free = g && ctr(g, 'logis'), over = n > sup && !free; return ` · <span class="hov ${over ? 'bad' : ''}" data-tip="${supplyTip(a.p, a.f, free)}">supply <b>${n}/${sup}</b>${over ? ' · starving' : ''}</span>`; })() : a.attr ? ' <b class="bad">· starving</b>' : ''}</div>`;
-  h += `<div class="hcards">${a.units.map((u, i) => { const T = UNITS[u.t]; return `<div class="ucard" data-i="${i}" ${own ? `onclick="this.classList.toggle('on')"` : ''} title="${esc(T.n)} — ${T.c === 'inf' ? 'infantry' : T.c === 'cav' ? 'cavalry' : 'artillery'} · melee ${T.m} fire ${T.f} charge ${T.ch} defence ${T.d} morale ${T.mo}${T.sg ? ' siege ' + T.sg : ''} · upkeep ${T.up}"><img src="${unitCard(u.t, a.f)}"><span class="xp">${'›'.repeat(Math.min(3, Math.ceil((u.xp || 0) / 2)))}</span><b>${u.men}</b><i style="width:${u.men}%"></i></div>`; }).join('')}</div>`;
-  if (own) {
-    h += `<div class="hact"><span class="mpbar" title="Movement left this season"><i style="width:${clamp(a.mp / mpm * 100, 0, 100)}%"></i></span><select onchange="A.stance('${a.id}',this.value)" title="Aggressive: +12% damage dealt, takes more. Defensive: takes less, stays behind walls when attacked.">${['Balanced', 'Aggressive', 'Defensive'].map((n, i) => `<option value="${i}" ${a.st === i ? 'selected' : ''}>${n}</option>`).join('')}</select><button onclick="A.split('${a.id}')" title="The highlighted units form a new army (click cards to highlight)">Detach</button><button ${a.units.length < 2 ? 'disabled' : ''} onclick="A.halve('${a.id}')" title="Divide the army into two equal halves, each with its share of foot, horse and guns. The general stays with this half.">Split in half</button><button onclick="A.disband('${a.id}')" title="Disband the highlighted units">Disband</button>${a.dest ? `<button onclick="A.halt('${a.id}')">Halt</button>` : ''}`;
-    if (s.siege && s.siege.f === me) h += `<span class="war">Siege ${s.siege.t}/${siegeNeed(a.city)}</span><button class="pri" onclick="A.assault(${a.city})" title="Storm the walls now. Bloody.">Assault</button>`;
-    if (besiegedInside(a)) h += `<span class="bad">Besieged ${s.siege.t}/${siegeNeed(a.city)}</span><button class="pri" onclick="A.sally(${a.city})">Sally out</button>`;
-    if (a.city == null && G.prov[a.p].o !== 'ind' && atWar(me, G.prov[a.p].o)) h += '<span class="war">plundering</span>';
-    h += '</div>';
-  }
-  return h + '</div>';
-}
-function hudVill(i) {
-  const me = G.player, v = W.vill[i], st = G.vill[i], P = W.P[v.p], s = G.prov[v.p], own = s.o === me, fs = F(me);
-  return `<div class="hgen"><img class="bflag" src="${flagURL(s.o)}"><div><b class="big2">${esc(v.name)}</b><br><span class="dim">A village of ${P.name} · ${esc(fname(s.o))}</span></div></div>
-  <div class="hinfo"><div>${RES[v.res][0]} · level ${st.l} of 3 · ${st.d ? `<span class="bad">burnt — rebuilt in ${st.d} seasons</span>` : `yields <b>${villOut(i).toFixed(1)}</b> gold a season`}</div>
-  <div class="dim small">Villages bring in the produce of a district. An enemy army standing on the land burns the nearest one each season and carries off its goods; it is rebuilt once the enemy is gone. Workshops in the town raise the yield of all its villages.</div>
-  <div class="alist">${own ? (st.d ? `<button ${fs.gold < 50 ? 'disabled' : ''} onclick="A.vrep(${i})">Rebuild now (50)</button>` : st.l < 3 ? `<button ${fs.gold < VILL_COST[st.l] ? 'disabled' : ''} onclick="A.vimp(${i})">Improve (${VILL_COST[st.l]})</button>` : '<span class="good">fully improved</span>') : atWar(me, s.o) ? '<span class="war">Send an army here to sack it.</span>' : ''}<button onclick="A.selProv(${v.p})">Go to ${P.name}</button></div></div>`;
-}
-function hudCity(p) {
-  const me = G.player, s = G.prov[p], P = W.P[p], own = s.o === me, cap = s.o !== 'ind' && F(s.o).cap === p, g = s.gov && G.chars[s.gov], here = Object.values(G.armies).filter(a => a.p === p);
-  let h = `<div class="hgen"><img class="bflag" src="${flagURL(s.o)}"><div><b class="big2">${P.name}${cap ? ' ★' : ''}</b><br>${esc(fname(s.o))}<br><span class="dim">${TER_NAME[P.ter]} · ${REL_NAME[P.rel]} · ${RES[P.res][0]}</span></div></div><div class="hinfo">`;
-  h += `<div><span class="hov" data-tip="${popTip(p)}">Population <b>${s.pop.toFixed(1)}k</b></span>${s.o !== 'ind' ? ` · <span class="hov" data-tip="${orderTip(p)}">order <b class="${s.order < 30 ? 'bad' : s.order > 60 ? 'good' : ''}">${r0(s.order)}</b></span>` : ''}${s.b.fort ? ' · ' + BUILD.fort.n[s.b.fort - 1] : ' · unwalled'}${own ? (() => { const i = provIncome(p); return ` · <span class="hov" data-tip="${incomeTip(p)}">income <b>${r0(i.tax + i.res + i.trade)}</b></span>`; })() : ` · garrison about ${r0(defStr(p, me))}`}${g ? ' · governor ' + esc(g.n) : ''}</div>`;
-  if (typeof SIGHT_NAME !== 'undefined' && SIGHT_NAME[P.key]) h += `<div class="dim">Sights: <span style="color:#f4e3b5">${SIGHT_NAME[P.key]}</span></div>`;
-  if (s.siege) h += `<div class="bad">Besieged by ${esc(fname(s.siege.f))} — season ${s.siege.t} of ${siegeNeed(p)}.</div>`;
-  { const bn = P.vill.filter(i => G.vill[i].d).length; if (bn) h += `<div class="bad">${bn} of ${P.vill.length} villages burnt.</div>`; }
-  h += `<div class="btags">${Object.keys(s.b).map(b => `<span class="tag2" title="${esc(BUILD[b].d)}">${bName(b, s.b[b], P.rel)}</span>`).join('') || '<span class="dim">no buildings</span>'}${s.q && own ? `<span class="tag">building: ${bName(s.q.b, (s.b[s.q.b] || 0) + 1, P.rel)} (${s.q.t})</span>` : ''}</div>`;
-  h += `<div class="alist">${here.map(a => `<button onclick="A.selArmy('${a.id}')"><img class="mflag" src="${flagURL(a.f)}"> ${a.units.length} units${a.city != null ? '' : ' (field)'}</button>`).join('')}${!own && s.o !== 'ind' ? `<button onclick="A.diplo('${s.o}')">Diplomacy</button><button onclick="A.agent(${p})" title="Send a courtier on a secret mission here">Send agent…</button>` : ''}</div></div>`;
+  let h = `<div class="awhead"><button class="xbtn" onclick="A.desel()" data-tip="Close (Esc)">${IC.close}</button>${g ? `<img class="port click" src="${portrait(g)}" onclick="A.char('${g.id}')">` : '<div class="port none">no<br>general</div>'}<div class="awgen"><div class="awtitle"><img class="mflag" src="${flagURL(a.f)}"> ${own ? 'Our army' : 'Army of ' + esc(fname(a.f))}</div><div class="dim">${a.city != null ? 'in ' + W.P[a.city].name : 'near ' + W.P[a.p].name}</div>${g ? `<b>${esc(g.n)}</b><br>⚔${cst(g, 'cmd')} ⚖${cst(g, 'adm')} 🗝${cst(g, 'cun')} <span class="dim">renown ${g.lvl}</span><div>${traitTags(g)}</div>` : '<span class="dim">Without a general it fights at Command 2.</span>'}`;
+  if (own) { const fc = freeChars(me).filter(c => c.id !== a.gen); h += `<select onchange="A.setGen('${a.id}',this.value)"><option value="">${g ? 'Change general…' : 'Appoint general…'}</option>${fc.sort((x, y) => cst(y, 'cmd') - cst(x, 'cmd')).map(c => `<option value="${c.id}">${esc(c.n)} ⚔${cst(c, 'cmd')}${c.army ? ' (leads another army)' : c.gov != null ? ' (governor)' : ''}</option>`).join('')}</select>`; }
+  h += `</div></div><div class="awstats"><span><b>${a.units.length}</b>/${armyMax(a.f)} units</span><span><b>${men}</b> men</span><span>strength <b>${r0(aStr(a))}</b></span>${own ? `<span>upkeep <b>${r0(a.units.reduce((t, u) => t + UNITS[u.t].up, 0))}</b></span>` : ''}${own ? (() => { const sup = supplyOf(a.p, a.f), n = unitsIn(a.p, a.f), free = g && ctr(g, 'logis'), over = n > sup && !free; return `<span class="hov ${over ? 'bad' : ''}" data-tip="${supplyTip(a.p, a.f, free)}">supply <b>${n}/${sup}</b>${over ? ' · starving' : ''}</span>`; })() : a.attr ? '<span class="bad"><b>starving</b></span>' : ''}</div>`;
+  if (own) h += `<div class="awmove"><span class="dim">March</span><span class="mpbar" data-tip="Movement left this season: ${r0(a.mp)} of ${mpm}"><i style="width:${clamp(a.mp / mpm * 100, 0, 100)}%"></i></span><select onchange="A.stance('${a.id}',this.value)" data-tip="${esc('<b>Order of battle</b><br>Aggressive: +12% damage dealt, takes more.<br>Defensive: takes less, stays behind walls when attacked.')}">${['Balanced', 'Aggressive', 'Defensive'].map((n, i) => `<option value="${i}" ${a.st === i ? 'selected' : ''}>${n}</option>`).join('')}</select>${a.dest ? `<button onclick="A.halt('${a.id}')" data-tip="It is marching on standing orders. Stop it here.">Halt</button>` : ''}</div>`;
+  if (own && s.siege && s.siege.f === me) h += `<div class="awsiege"><span class="war">Siege of ${W.P[a.city].name}: season ${s.siege.t} of ${siegeNeed(a.city)}</span><button class="pri" onclick="A.assault(${a.city})" data-tip="Storm the walls now. Bloody.">Assault</button></div>`;
+  if (own && besiegedInside(a)) h += `<div class="awsiege"><span class="bad">Besieged: season ${s.siege.t} of ${siegeNeed(a.city)}</span><button class="pri" onclick="A.sally(${a.city})">Sally out</button></div>`;
+  if (own && a.city == null && G.prov[a.p].o !== 'ind' && atWar(me, G.prov[a.p].o)) h += '<div class="awsiege"><span class="war">On enemy land: the nearest village burns each season.</span></div>';
+  h += `<div class="hcards">${a.units.map((u, i) => { const T = UNITS[u.t]; return `<div class="ucard" data-i="${i}" ${own ? `onclick="this.classList.toggle('on')"` : ''} data-tip="${esc('<b>' + T.n + '</b> — ' + (T.c === 'inf' ? 'infantry' : T.c === 'cav' ? 'cavalry' : 'artillery') + '<br>' + u.men + ' men of 100' + (u.xp ? ' · experience ' + u.xp : '') + '<br>melee ' + T.m + ' · fire ' + T.f + ' · charge ' + T.ch + ' · defence ' + T.d + ' · morale ' + T.mo + (T.sg ? ' · siege ' + T.sg : '') + '<br>upkeep ' + T.up)}"><img src="${unitCard(u.t, a.f)}"><span class="xp">${'›'.repeat(Math.min(3, Math.ceil((u.xp || 0) / 2)))}</span><b>${u.men}</b><i style="width:${u.men}%"></i></div>`; }).join('')}</div>`;
+  if (own) h += `<div class="awact"><button onclick="A.split('${a.id}')" data-tip="The highlighted units form a new army. Click unit cards to highlight them.">Detach</button><button ${a.units.length < 2 ? 'disabled' : ''} onclick="A.halve('${a.id}')" data-tip="Two equal halves, each with its share of foot, horse and guns. The general stays with this half.">Split in half</button><button class="danger" onclick="A.disband('${a.id}')" data-tip="Send the highlighted units home for good.">Disband</button></div><div class="dim small awhint">Right-click the land to march, a town to enter or besiege, an enemy to attack.</div>`;
   return h;
 }
+A.desel = () => { V.army = null; V.sel = null; V.vill = null; V.path = null; V.reachKey = null; refresh(); };
 function renderPanel() {
   const me = G.player, el = $('panel'), ar = V.army && G.armies[V.army];
-  if (V.sel != null && !ar && G.prov[V.sel].o === me) { el.style.display = 'block'; el.innerHTML = `<button class="xbtn" onclick="V.sel=null;refresh()">✕</button>` + provHtml(V.sel); } else el.style.display = 'none';
+  if (V.sel != null && !ar) { const st = el.dataset.p === String(V.sel) ? el.scrollTop : 0; el.style.display = 'block'; el.dataset.p = V.sel; el.innerHTML = `<button class="xbtn" onclick="A.desel()" data-tip="Close (Esc)">${IC.close}</button>` + provHtml(V.sel); el.scrollTop = st; } else { el.style.display = 'none'; el.dataset.p = ''; }
 }
 function tipTable(title, parts, total, note) { const sg = v => (v >= 0 ? '+' : '−') + (Math.abs(v) % 1 ? Math.abs(v).toFixed(1) : Math.abs(v)); return `<b>${title}</b><table>${parts.map(x => `<tr class="${x[1] < 0 ? 'bad' : ''}"><td>${esc(x[0])}</td><td style="text-align:right">${sg(x[1])}</td></tr>`).join('')}${total != null ? `<tr class="tot"><td>Heading for</td><td style="text-align:right">${total}</td></tr>` : ''}</table>${note || ''}`; }
 function orderTip(p) { const s = G.prov[p], t = orderTarget(p); return esc(tipTable('Public order: ' + r0(s.order), orderParts(p), r0(t), `Order moves a third of the way toward this each season. Below 50 income falls, below 30 it halves, below 22 the town may rise in revolt.`)); }
@@ -411,7 +455,7 @@ function provHtml(p, brief) {
   const as = Object.values(G.armies).filter(a => a.p === p); if (as.length) h += as.map(a => `<div class="row click" onclick="A.selArmy('${a.id}')">${sw(a.f)}${a.units.length} units <span class="dim">${a.city != null ? 'in town' : 'in the field'} · ${a.gen ? esc(G.chars[a.gen].n) + ' · ' : ''}strength ${r0(aStr(a))}</span></div>`).join('');
   if (brief) return h;
   if (!own) {
-    h += `<p>Buildings: ${Object.keys(s.b).map(b => bName(b, s.b[b], P.rel)).join(', ') || 'none'}</p><p class="dim">Garrison strength about ${r0(defStr(p, me))}.</p>`;
+    h += `<p>${s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'Unwalled'} · garrison about <b>${r0(defStr(p, me))}</b></p><p>Buildings: ${Object.keys(s.b).map(b => bName(b, s.b[b], P.rel)).join(', ') || 'none'}</p>${razedShare(p) ? `<p class="bad">${P.vill.filter(i => G.vill[i].d).length} of ${P.vill.length} villages burnt.</p>` : ''}${typeof SIGHT_NAME !== 'undefined' && SIGHT_NAME[P.key] ? `<p class="dim">Sights: <span class="hl">${SIGHT_NAME[P.key]}</span></p>` : ''}<h3>Villages</h3>${P.vill.map(i => { const v = W.vill[i], st = G.vill[i]; return `<div class="bld vrow ${i === V.vill ? 'on' : ''}"><span>${esc(v.name)} <span class="dim">${RES[v.res][0]} ${'I'.repeat(st.l)}${st.d ? ' · burnt' : ''}</span></span></div>`; }).join('') || '<p class="dim">None.</p>'}${s.o === 'ind' ? '<p class="dim">A free district: it answers to no one, treats with no one, and is fair game for any army.</p>' : ''}`;
     if (s.o !== 'ind') h += `<div class="row"><button onclick="A.diplo('${s.o}')">Diplomacy</button><button onclick="A.agent(${p})" title="Send a courtier on a secret mission here">Send agent…</button></div>`;
     return h;
   }
@@ -419,7 +463,7 @@ function provHtml(p, brief) {
   h += `<p><span class="hov" data-tip="${supplyTip(p, me)}">Supply: feeds <b>${supplyOf(p, me)}</b> units</span>${unitsIn(p, me) ? ' · ' + unitsIn(p, me) + ' here' : ''}</p>`;
   h += `<p class="hov" data-tip="${incomeTip(p)}">Income: tax <b>${r0(inc.tax)}</b> · villages <b>${r0(inc.res)}</b> · trade <b>${r0(inc.trade)}</b>${s.conq ? ` · <span class="bad">newly conquered (${s.conq})</span>` : ''}</p>`;
   h += `<div class="row"><select onchange="A.setGov(${p},this.value)" title="A governor adds tax (Stewardship) and order"><option value="">${g ? 'Governor: ' + esc(g.n) + ' ⚖' + cst(g, 'adm') : 'Appoint governor…'}</option>${freeChars(me).filter(c => c.role !== 'ruler' && c.id !== s.gov).map(c => `<option value="${c.id}">${esc(c.n)} ⚖${cst(c, 'adm')}${c.army ? ' (general)' : c.gov != null ? ' (governs ' + W.P[c.gov].name + ')' : ''}</option>`).join('')}${g ? '<option value="-">— remove —</option>' : ''}</select></div>`;
-  h += `<h3>Villages</h3>` + P.vill.map(i => { const v = W.vill[i], st = G.vill[i]; return `<div class="bld"><span class="click" onclick="A.selVill(${i})">${RES[v.res][0]} <span class="dim">${'I'.repeat(st.l)}${st.d ? ' · burnt' : ' · +' + villOut(i).toFixed(1)}</span></span>${st.d ? `<button ${fs.gold < 50 ? 'disabled' : ''} onclick="A.vrep(${i})">Rebuild 50</button>` : st.l < 3 ? `<button ${fs.gold < VILL_COST[st.l] ? 'disabled' : ''} onclick="A.vimp(${i})">Improve ${VILL_COST[st.l]}</button>` : ''}</div>`; }).join('');
+  h += `<h3>Villages</h3>` + P.vill.map(i => { const v = W.vill[i], st = G.vill[i]; return `<div class="bld vrow ${i === V.vill ? 'on' : ''}" data-tip="${esc('<b>' + v.name + '</b><br>' + (v.real ? VILL_NAME[v.res] : RES[v.res][0]) + ' · level ' + st.l + ' of 3<br><span class=dim>An enemy army on the land burns the nearest village each season; it is rebuilt once the enemy is gone. Workshops in the town raise the yield of all its villages.</span>')}"><span class="click" onclick="A.selVill(${i})">${esc(v.name)} <span class="dim">${RES[v.res][0]} ${'I'.repeat(st.l)}${st.d ? ' · burnt' : ' · +' + villOut(i).toFixed(1)}</span></span>${st.d ? `<button ${fs.gold < 50 ? 'disabled' : ''} onclick="A.vrep(${i})">Rebuild 50</button>` : st.l < 3 ? `<button ${fs.gold < VILL_COST[st.l] ? 'disabled' : ''} onclick="A.vimp(${i})">Improve ${VILL_COST[st.l]}</button>` : ''}</div>`; }).join('');
   h += `<h3>Buildings <span class="dim hov" data-tip="${popTip(p)}">${Object.keys(s.b).length}/${slots(p)} slots</span></h3>`;
   if (s.q) h += `<div class="card good">Building ${bName(s.q.b, (s.b[s.q.b] || 0) + 1, P.rel)} — ${s.q.t} season${s.q.t > 1 ? 's' : ''} left</div>`;
   for (const b in BUILD) {
@@ -432,11 +476,11 @@ function provHtml(p, brief) {
   return h;
 }
 function bName(b, lvl, rel) { const r = rel === 'ar' ? 'ch' : rel; return b === 'faith' ? (FAITH_NAMES[r] || FAITH_NAMES.sh)[lvl - 1] : b === 'school' ? (SCHOOL_NAMES[r] || SCHOOL_NAMES.sh)[lvl - 1] : BUILD[b].n[lvl - 1]; }
-function renderLog() { $('log').innerHTML = G.notes.slice(-40).map(n => `<div class="${n.c}">${n.m}</div>`).join('') || '<div class="dim">Nothing to report this season.</div>'; $('log').scrollTop = 1e6; }
+function renderLog() { const n = G.notes.length, el = $('log'); el.className = V.logOpen ? '' : 'shut'; el.innerHTML = `<div class="lhead" onclick="V.logOpen=!V.logOpen;renderLog()"><span>This season${n ? ' · ' + n : ''}</span><span>${V.logOpen ? '▾' : '▸'}</span></div>` + (V.logOpen ? `<div class="lbody">${G.notes.slice(-40).map(x => `<div class="${x.c}">${x.m}</div>`).join('') || '<div class="dim">Nothing to report.</div>'}</div>` : ''); const b = el.querySelector('.lbody'); if (b) b.scrollTop = 1e6; }
 
 // ---------- actions ----------
-A.selArmy = id => { const a = G.armies[id]; if (!a) return; V.army = id; V.sel = a.city; V.reachKey = null; centerAt(a.x, a.y); refresh(); };
-A.selVill = i => { V.vill = i; V.army = null; V.sel = null; centerAt(W.vill[i].x, W.vill[i].y); refresh(); };
+A.selArmy = id => { const a = G.armies[id]; if (!a) return; closeModal(); V.army = id; V.sel = null; V.vill = null; V.alist = false; V.reachKey = null; centerAt(a.x, a.y); refresh(); };
+A.selVill = i => { V.vill = i; V.army = null; V.sel = W.vill[i].p; centerAt(W.vill[i].x, W.vill[i].y); refresh(); };
 A.vimp = i => { improveVillage(i); mapDirty = true; refresh(); };
 function burntVills(f) { const out = []; for (let i = 0; i < W.vill.length; i++) if (G.vill[i].d && G.prov[W.vill[i].p].o === f && !G.prov[W.vill[i].p].siege) out.push(i); return out.sort((a, b) => RES[W.vill[b].res][1] * G.vill[b].l - RES[W.vill[a].res][1] * G.vill[a].l); }
 A.vrepAll = () => { let n = 0; const b = burntVills(G.player); for (const i of b) if (repairVillage(i)) n++; toast(n === b.length ? `${n} villages rebuilt.` : `${n} of ${b.length} villages rebuilt — the treasury is empty.`); mapDirty = true; refresh(); A.realm(); };
@@ -458,11 +502,11 @@ A.halve = id => { const a = G.armies[id]; if (!a || a.units.length < 2) return; 
 A.split = id => { const a = G.armies[id], ix = checked(); if (!ix.length || ix.length >= a.units.length) { toast('Click some (not all) unit cards to highlight them, then Detach.'); return; } const b = mkArmy(a.f, a.p, []); b.x = a.x + (a.city == null ? 7 : 0); b.y = a.y; b.city = a.city; b.units = a.units.filter((u, i) => ix.includes(i)); a.units = a.units.filter((u, i) => !ix.includes(i)); b.mp = Math.min(a.mp, armyMP(b)); a.mp = Math.min(a.mp, armyMP(a)); V.army = b.id; V.reachKey = null; refresh(); };
 A.merge = id => { const a = G.armies[id]; if (a.city != null) { mergeArmies(a.city, a.f); V.army = armiesAt(a.city).find(x => x.f === a.f).id; } else for (const b of armiesOf(a.f)) if (b !== a && b.city == null && Math.hypot(b.x - a.x, b.y - a.y) < 16) mergeInto(a, b); V.reachKey = null; refresh(); };
 A.disband = id => { const a = G.armies[id], ix = checked(); if (!ix.length) { toast('Click the unit cards to disband first.'); return; } a.units = a.units.filter((u, i) => !ix.includes(i)); if (!a.units.length) { destroyArmy(a); V.army = null; } refresh(); };
-A.mode = () => { V.mode = { pol: 'own', own: 'dip', dip: 'pol' }[V.mode]; mapDirty = true; refresh(); };
+A.mode = m => { V.mode = m || 'pol'; mapDirty = true; refresh(); };
 A.endTurn = () => {
   if (!G || G.over || $('modal').style.display === 'flex') return; const me = G.player;
-  if (!F(me).res && !A._warned) { A._warned = 1; modal('<h2>Nothing is being studied</h2><p>Your scribes are idle. Choose something to learn in the Technology screen.</p>', [['Open Technology', () => A.tech()], ['End the season anyway', () => A.endTurn()]]); return; }
-  A._warned = 0; $('busy').style.display = 'flex';
+  if (!F(me).res && !G.flags.resWarned) { G.flags.resWarned = 1; modal('<h2>Nothing is being studied</h2><p>Your scribes are idle. Choose something to learn in the Technology screen.</p>', [['Open Technology', () => A.tech()], ['End the season anyway', () => A.endTurn()]]); return; }
+  $('busy').style.display = 'flex';
   setTimeout(() => { const before = {}; for (const id in G.armies) before[id] = [G.armies[id].x, G.armies[id].y]; try { endTurn(); save('auto'); gfxSeason(G.season); } catch (e) { console.error(e); toast('Error: ' + e.message); } $('busy').style.display = 'none'; if (V.army && !G.armies[V.army]) V.army = null; V.reachKey = null; mapDirty = true; let any = false; for (const id in G.armies) { const a = G.armies[id], b = before[id]; if (b && Math.hypot(a.x - b[0], a.y - b[1]) > 5) { startAnim(id, [b, [a.x, a.y]]); anims[id].dur = 700; any = true; } } refresh(); if (any) setTimeout(pump, 760); else pump(); }, 20);
 };
 function courtCap(f) { let pal = 0; for (const p of provsOf(f)) pal += G.prov[p].b.court || 0; return 3 + Math.floor(nProv(f) / 3) + pal; } // every palace we hold houses courtiers, not only the capital's
@@ -499,7 +543,7 @@ A.wkGo = () => {
   let n = 0; for (const [p] of t) if (startBuild(p, b)) n++; mapDirty = true; refresh(); A.works(); toast(n === t.length ? `Work begun in ${n} towns.` : `Work begun in ${n} of ${t.length} towns — the treasury is empty.`);
 };
 // ---- realm ----
-A.realm = () => {
+A.realm = (tab, filt) => {
   const me = G.player, fs = F(me), i = income(me), ps = provsOf(me).sort((a, b) => G.prov[b].pop - G.prov[a].pop);
   modal(`<h2>${fl(me)}</h2><div class="cols"><div><h3>Treasury per season</h3><table class="led">
   <tr><td>Taxes</td><td>${r0(i.tax)}</td></tr><tr><td>Produce</td><td>${r0(i.res)}</td></tr><tr><td>Trade <span class="dim">(${partners(me)} partners)</span></td><td>${r0(i.trade)}</td></tr><tr><td>Court revenues</td><td>${r0(i.base)}</td></tr>
@@ -540,7 +584,8 @@ A.agent = p => {
 };
 A.mission = (k, tf, p) => { const c = G.chars[$('agc').value]; const ch = missionChance(c, k, tf); if (!startMission(c, k, tf, p)) return toast('Not enough gold.'); closeModal(); toast(`${c.n} sets out (${r0(ch * 100)}% chance).`); refresh(); };
 // ---- diplomacy ----
-A.diplo = sel => {
+A.diplo = (sel, prov) => {
+  if (prov != null) V.dprov = prov; else if (sel == null || V.dprov == null || G.prov[V.dprov].o !== sel) V.dprov = null;
   const me = G.player, nb = neighborsOf(me), fs = Object.keys(G.fac).filter(f => f !== me && f !== 'ind' && alive(f));
   const st = f => atWar(f, me) ? 0 : vassalOf(f, me) || vassalOf(me, f) ? 1 : allied(f, me) ? 2 : nb.includes(f) ? 3 : 4;
   fs.sort((a, b) => st(a) - st(b) || fname(a).localeCompare(fname(b))); if (!sel || !alive(sel)) sel = fs[0];
@@ -562,6 +607,7 @@ A.diplo = sel => {
   modal(`<h2>Diplomacy</h2><div class="cols"><div class="scroll tall flist">${fs.map(f => `<div class="row click ${f === sel ? 'on' : ''}" onclick="A.diplo('${f}')">${sw(f)}<span>${esc(fname(f))}</span><span class="sp"></span>${tags(f)}<b class="${rel(f, me) < -20 ? 'bad' : rel(f, me) > 20 ? 'good' : ''}">${r0(rel(f, me))}</b></div>`).join('')}</div>
   <div><h3>${fl(sel)} ${tags(sel)}</h3><div class="dhead">${r ? `<img class="port click" src="${portrait(r)}" alt="" title="Open his page" onclick="A.char('${r.id}','diplo')">` : ''}<img class="dflag" src="${flagURL(sel)}" alt=""><p>${r ? charLine(r) + '<br>' + traitTags(r) : ''}</p></div>
   <p>${nProv(sel)} provinces · capital ${F(sel).cap >= 0 ? W.P[F(sel).cap].name : '—'} · ${REL_NAME[FACTIONS[sel][2]]} · ${Object.keys(F(sel).tech).length} technologies<br>Relations: <b>${r0(rel(sel, me))}</b> · Strength: theirs <b>${r0(th)}</b> / ours <b>${r0(my)}</b>${F(sel).over ? '<br>Vassal of ' + fl(F(sel).over) : ''}${vassalsOf(sel).length ? '<br>Vassals: ' + vassalsOf(sel).map(fname).join(', ') : ''}<br>At war with: ${enemiesOf(sel).map(fname).join(', ') || 'no one'}</p>${sw2}
+  ${V.dprov != null && G.prov[V.dprov].o === sel ? (() => { const p = V.dprov, s = G.prov[p], P = W.P[p]; return `<div class="card dprov"><div class="row"><b>${P.name}${F(sel).cap === p ? ' ★' : ''}</b><span class="dim">the district you clicked · ${TER_NAME[P.ter]} · ${REL_NAME[P.rel]} · ${PPL_NAME[peopleOf(p)]} people</span></div><div class="row"><span>${s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'Unwalled'}</span><span>· garrison about <b>${r0(defStr(p, me))}</b></span><span>· population <b>${s.pop.toFixed(1)}k</b></span><span>· order <b class="${s.order < 30 ? 'bad' : s.order > 60 ? 'good' : ''}">${r0(s.order)}</b></span>${s.siege ? `<span class="bad">· besieged by ${esc(fname(s.siege.f))}</span>` : ''}</div><div class="row dim small">${Object.keys(s.b).map(b => bName(b, s.b[b], P.rel)).join(' · ') || 'no buildings'}</div><div class="row"><button onclick="A.agent(${p})" data-tip="Send a courtier on a secret mission to this district">Send an agent here…</button><button onclick="A.selProv(${p})">Show on the map</button></div></div>`; })() : ''}
   <div class="acts">${acts.join('')}</div><p class="dim" id="dmsg">Hover an option to see whether they would agree. Your ruler's Cunning sways every negotiation.</p>
   <button onclick="A.selProv(${F(sel).cap >= 0 ? F(sel).cap : 0})">Show on map</button></div></div>`, [['Close', null]], { wide: 1, kind: 'diplo' });
 };
@@ -614,14 +660,16 @@ function loadFail() { modal('<h2>The save could not be read</h2><p>It is damaged
 A.exp = () => { const b = new Blob([JSON.stringify(G)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `khanates-${G.player}-${G.year}.json`; a.click(); };
 A.imp = inp => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const g = JSON.parse(r.result); if (!saveOk(g)) throw 0; G = g; closeModal(); $('menu').style.display = 'none'; enter(); } catch (e) { toast('Not a valid save file.'); } }; r.readAsText(f); inp.value = ''; };
 A.help = () => modal(`<h2>How to play</h2>
-<p><b>The land.</b> Drag to move across the country, scroll or pinch to come closer, drag with the right button (or Shift) to turn the view; arrow keys move, <b>,</b> and <b>.</b> turn, <b>N</b> faces north again. The small map in the corner jumps anywhere. <b>M</b> colours the land by realm or by our relations.</p>
-<p><b>Armies.</b> Click one of your armies (or press Space for the next one that can still move). The lit ground is how far it can march this season, and a line shows the road it would take: green for this season, yellow for the seasons after. Right-click (two-finger tap on a trackpad, or Ctrl+click) open ground to march there, a town to enter or besiege it, an enemy army to attack it, another of your armies to join it. A plain click only selects. Esc deselects.</p>
+<p><b>The land.</b> Drag to move across the country, scroll or pinch to come closer, drag with the right button (or Shift) to turn the view; arrow keys move, <b>,</b> and <b>.</b> turn, <b>N</b> faces north again. The small map in the corner jumps anywhere. Beside it are the ways of colouring the land, each with its key on the top row of letters: <b>Q</b> the land as it is, <b>W</b> realms, <b>E</b> our relations, <b>R</b> faith, <b>T</b> peoples, <b>Y</b> order, <b>U</b> income. The keys are read by their place on the keyboard, so they work in any layout.</p>
+<p><b>Clicking the land.</b> A click anywhere — a town, a village, open desert — opens what belongs there: one of our provinces opens its management, a foreign realm its diplomacy (with the district you clicked), a free district its card. Esc or a click on the sea closes it.</p>
+<p><b>Government.</b> The top bar holds the treasury, knowledge, prestige and the screens of government: <b>F1</b> Realm, <b>F2</b> Court, <b>F3</b> Diplomacy, <b>F4</b> Knowledge, <b>F5</b> Chronicle (the digits <b>1–5</b> do the same). Warnings appear there too: idle scribes, idle towns.</p>
+<p><b>Armies.</b> Click one of your armies (or press Space for the next one that can still move; the banner in the top bar lists them all). Its window opens on the right. The lit ground is how far it can march this season, and a line shows the road it would take: green for this season, yellow for the seasons after. Right-click (two-finger tap on a trackpad, or Ctrl+click) open ground to march there, a town to enter or besiege it, an enemy army to attack it, another of your armies to join it. A plain click on the land lets the army go. Esc deselects.</p>
 <p><b>Seasons.</b> Each turn is a season; Enter ends it. Roads are fast, hills and forests slow, mountains slowest; cavalry-only armies ride half again as far, cannon slow a column, winter slows everyone. An enemy army bars the road past it. An army standing on enemy land burns its villages: plunder for you, lost income for them.</p>
 <p><b>War.</b> Battles are resolved automatically from numbers, troop types, terrain, walls and — above all — the general. Unwalled provinces fall when their defenders are beaten. Walled ones must be besieged (they fall after some seasons) or stormed by assault. Cannon and sappers shorten sieges.</p>
-<p><b>Characters.</b> Give every army a general and every rich province a governor. Generals gain levels in battle and learn skills; courtiers can be sent on secret missions (select a foreign province → Send agent). Watch the loyalty of those who are not of your blood.</p>
+<p><b>Characters.</b> Give every army a general and every rich province a governor. Generals gain levels in battle and learn skills; courtiers can be sent on secret missions (click a foreign land → Send an agent here). Watch the loyalty of those who are not of your blood.</p>
 <p><b>Economy.</b> Taxes come from people, produce from each province's resource (build Workshops), trade from Bazaars and trade agreements. More provinces than your administrative reach means corruption and unrest.</p>
 <p><b>Knowledge.</b> See the Technology screen: most of the powerful arts must be borrowed from better-equipped neighbours through trade, alliance, vassalage, missions or theft.</p>
-<p><b>History.</b> The great events of 1748–1829 will arrive on schedule — Karim Khan, Agha Mohammad, Zubov, Tsitsianov, Gulistan, Turkmenchay. How they end for you is not written yet. Your Chronicle (Q) lists the deeds your house is remembered for.</p>`, [['Close', null]], { wide: 1 });
+<p><b>History.</b> The great events of 1748–1829 will arrive on schedule — Karim Khan, Agha Mohammad, Zubov, Tsitsianov, Gulistan, Turkmenchay. How they end for you is not written yet. Your Chronicle (F5) lists the deeds your house is remembered for.</p>`, [['Close', null]], { wide: 1 });
 // ---------- main menu ----------
 let pickF = 'kar', pickD = 1;
 function menuMap(f) { // the realm's lands picked out on a small map

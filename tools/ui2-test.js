@@ -1,0 +1,50 @@
+// Checks of the reworked interface, by real mouse and keyboard events: node tools/ui2-test.js [outdir]
+process.env.KH_PORT = process.env.KH_PORT || '9444'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-profile');
+const { open } = require('./cdp'), path = require('path');
+const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui2');
+(async () => {
+  const B = await open({ w: 1366, h: 768 }), { ev, click, sleep, cdp } = B; let bad = 0; const fails = [];
+  const ok = (name, cond, extra) => { if (!cond) { bad++; fails.push(name + (extra ? ' — ' + extra : '')); } console.log((cond ? 'ok   ' : 'FAIL ') + name + (extra ? ' — ' + extra : '')); };
+  const key = async code => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', code, key: code }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', code, key: code }); await sleep(120); };
+  await B.load(); await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await B.start('kar'); await sleep(800);
+  // 4.5 nothing solid across the bottom of the map
+  const strip = await ev(`(()=>{const out=[];for(let x=20;x<1366;x+=30){const e=document.elementFromPoint(x,760);out.push(e&&(e.id==='map'||e.id==='ovl')?0:1);}return out.reduce((a,b)=>a+b,0)/out.length;})()`);
+  ok('bottom of the map is open (share covered ' + strip.toFixed(2) + ')', strip < .5);
+  // 4.6 map modes by physical key
+  for (const [code, mode] of [['KeyW', 'own'], ['KeyE', 'dip'], ['KeyR', 'rel'], ['KeyT', 'ppl'], ['KeyY', 'ord'], ['KeyU', 'inc'], ['KeyQ', 'pol']]) { await key(code); ok('key ' + code + ' → mode ' + mode, await ev('V.mode') === mode); }
+  ok('one button per map mode', await ev(`document.querySelectorAll('#modes button').length`) === 7);
+  for (const [code, kind] of [['F1', 'realm'], ['F2', 'court'], ['F3', 'diplo'], ['F4', 'tech'], ['F5', 'chron'], ['Digit1', 'realm']]) { await key(code); ok('key ' + code + ' opens ' + kind, await ev('modal.kind') === kind); }
+  await key('Escape'); ok('Esc closes the window', await ev(`document.getElementById('modal').style.display`) !== 'flex');
+  // 4.9 fifty clicks on dry land at three heights
+  let n = 0, good = 0; const wrong = [];
+  for (const dist of [70, 240, 700]) {
+    for (let i = 0; i < 17; i++) {
+      await ev(`(()=>{V.army=null;V.sel=null;V.vill=null;closeModal();V.dist=${dist};const ps=provsOf(G.player);const c=W.P[ps[${i}%ps.length]];V.tx=c.x+${(i * 37) % 260 - 130};V.tz=c.y+${(i * 53) % 200 - 100};camUpdate();refresh();draw();})();0`); await sleep(120);
+      const x = 380 + (i * 97) % 600, y = 110 + (i * 61) % 380;
+      const exp = await ev(`(()=>{const r=document.getElementById('map').getBoundingClientRect(),sx=${x}-r.left,sy=${y}-r.top;if(armyHit(sx,sy))return 'army';const hc=cityHit(sx,sy),hv=hc>=0?-1:villHit(sx,sy),wp=pickGround(sx,sy);let p=hc>=0?hc:hv>=0?W.vill[hv].p:wp?provAt(wp[0],wp[1]):-1;if(p<0)return 'sea';const o=G.prov[p].o;return (o===G.player?'own':o==='ind'?'ind':'for:'+o)+'|'+p;})()`);
+      if (exp === 'army' || exp === 'sea') continue;
+      await click(x, y); await sleep(160);
+      const got = await ev(`(()=>{const m=document.getElementById('modal').style.display==='flex',pn=document.getElementById('panel').style.display==='block';return (m?'modal:'+modal.kind+':'+(V.dprov!=null?G.prov[V.dprov].o:''):'')+'|'+(pn?'panel:'+V.sel:'');})()`);
+      const [kind, p] = exp.split('|'); let fine;
+      if (kind === 'own' || kind === 'ind') fine = got === '|panel:' + p; else fine = got.indexOf('modal:diplo:' + kind.slice(4)) === 0;
+      n++; if (fine) good++; else wrong.push(exp + ' → ' + got);
+    }
+  }
+  ok(`clicks on the land open the right window (${good} of ${n})`, n >= 40 && good === n, wrong.slice(0, 4).join('; '));
+  // an army in hand: first click only lets it go
+  await ev(`closeModal();A.selArmy(armiesOf(G.player)[0].id);V.dist=120;camUpdate();refresh();draw();0`); await sleep(300);
+  ok('army window is shown', await ev(`document.getElementById('armyw').style.display`) === 'flex');
+  await click(500, 600); await sleep(200); ok('a click on the land lets the army go and opens nothing', await ev(`V.army===null&&V.sel===null&&document.getElementById('modal').style.display!=='flex'`));
+  // army window with eighty units fits and scrolls inside
+  await ev(`(()=>{const a=armiesOf(G.player)[0];while(a.units.length<80)a.units.push({t:a.units[0].t,men:100,xp:0});A.selArmy(a.id);})();0`); await sleep(300);
+  const fit = await ev(`(()=>{const w=document.getElementById('armyw').getBoundingClientRect(),c=document.querySelector('#armyw .hcards');return [w.bottom<=768-70,c.scrollHeight>c.clientHeight,Math.round(w.bottom)];})()`);
+  ok('army window with 80 units stays on screen (bottom ' + fit[2] + ') and scrolls inside', fit[0] && fit[1]); await B.shot(path.join(OUT, 'army80.jpg'), { jpg: 1 });
+  await key('Escape'); ok('Esc closes the army window', await ev(`document.getElementById('armyw').style.display`) === 'none');
+  // the research warning appears once, then only the sign in the top bar
+  await key('Enter'); await sleep(300); const w1 = await ev(`document.getElementById('mbody').textContent.includes('Nothing is being studied')`); await ev(`closeModal();0`);
+  await ev(`A.endTurn();0`); await sleep(2500); let g = 0; while (await ev(`document.getElementById('modal').style.display==='flex'`) && g++ < 10) { await ev(`(()=>{const b=document.querySelector('#mbtn button')||document.querySelector('#mbody button.pri');if(b)b.click();})();0`); await sleep(400); }
+  await ev(`A.endTurn();0`); await sleep(2500); const w2 = await ev(`document.getElementById('modal').style.display==='flex'&&document.getElementById('mbody').textContent.includes('Nothing is being studied')`);
+  ok('idle scribes: warned once, then a sign in the top bar', w1 && !w2 && await ev(`!!document.querySelector('#top .stat.alert')`));
+  ok('no page errors', !B.errs.length, B.errs.slice(0, 3).join(' | '));
+  console.log(bad ? 'UI2 TEST: ' + bad + ' FAILED' : 'UI2 TEST CLEAN'); await B.close(); process.exit(bad ? 1 : 0);
+})();
