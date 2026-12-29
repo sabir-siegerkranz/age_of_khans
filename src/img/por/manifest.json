@@ -258,5 +258,35 @@
 "expr": "sly",
 "ruler": "min",
 "name": "Otia Dadiani"
+},
+{
+"id": "r_abk",
+"people": "ge",
+"face": 5,
+"age": 43,
+"role": "ruler",
+"expr": "firm",
+"ruler": "abk",
+"name": "Manuchar Shervashidze"
+},
+{
+"id": "r_sha",
+"people": "dg",
+"face": 3,
+"age": 48,
+"role": "ruler",
+"expr": "proud",
+"ruler": "sha",
+"name": "Khasbulat Shamkhal"
+},
+{
+"id": "r_ava",
+"people": "dg",
+"face": 1,
+"age": 36,
+"role": "ruler",
+"expr": "firm",
+"ruler": "ava",
+"name": "Muhammad Nutsal"
 }
 ]
