@@ -7,11 +7,17 @@ fail=0
 T="${TMPDIR:-/tmp}"; T="${T%/}"
 ./build.sh || exit 1
 if [ "$1" != quick ]; then echo "== T4 frame time on a 2880x1800 screen (measured first, on a cool machine: a fanless laptop slows by half after ten minutes of tests) =="; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || { echo "  (another program may be using the graphics card: one more try after a rest)"; sleep 90; node tools/perf.js > $T/kh-perf.log 2>&1; tail -1 $T/kh-perf.log; grep -q "PERF OK" $T/kh-perf.log || fail=1; }; fi
-echo "== T5 simulation =="; node test.js ai 5 | tail -1 | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; fail=1; }
-node test.js flav | tail -1 | grep -q "errors 0" || { echo "EVENTS FAILED"; fail=1; }
-if [ "$1" = quick ]; then node tools/eval.js "auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes()).length" | grep -q "^0$" || { echo "STILL WORLD HAS FAULTS"; fail=1; }
-else
-  echo "== T1 T7 T8 T9 inspector (towns, villages, roads) =="; for seed in 1 2; do node tools/inspect.js --noshots --seed $seed | tail -3 | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS (run: node tools/inspect.js --seed $seed)"; fail=1; }; done
+# the simulation and the two inspector tours do not depend on one another nor on the clock: they run side by side, each tour in a Chrome of its own
+sim() { node test.js ai 5 > $T/kh-ai.log 2>&1; node test.js flav > $T/kh-flav.log 2>&1; }
+tour() { KH_PORT=$((9340 + $1)) KH_PROFILE="$T/kh-chrome-profile-$1" node tools/inspect.js --noshots --seed $1 --out "$T/kh-inspect-$1" > $T/kh-inspect-$1.log 2>&1; }
+if [ "$1" = quick ]; then
+  sim & node tools/eval.js "auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes()).length" | grep -q "^0$" || { echo "STILL WORLD HAS FAULTS"; fail=1; }; wait
+else echo "== T5 simulation, T1 T7 T8 T9 inspector (towns, villages, roads; seeds 1 and 2), side by side =="; sim & tour 1 & tour 2 & wait
+  for seed in 1 2; do tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; tail -20 $T/kh-inspect-$seed.log | cut -c1-240; fail=1; }; done
+fi
+tail -1 $T/kh-ai.log | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; fail=1; }
+tail -1 $T/kh-flav.log | grep -q "errors 0" || { echo "EVENTS FAILED"; fail=1; }
+if [ "$1" != quick ]; then
   echo "== T3 T4 interface, in real time =="; node tools/ui-test.js > $T/kh-ui.log 2>&1; grep -E "frame rate|UI TEST" $T/kh-ui.log; grep -q "UI TEST CLEAN" $T/kh-ui.log || fail=1
 fi
 [ $fail = 0 ] && [ "$1" != quick ] && cp Khanates.dev.html Khanates.html.tmp && mv Khanates.html.tmp Khanates.html && echo "released to Khanates.html"
