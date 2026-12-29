@@ -288,5 +288,185 @@
 "expr": "firm",
 "ruler": "ava",
 "name": "Muhammad Nutsal"
+},
+{
+"id": "r_gaz",
+"people": "dg",
+"face": 2,
+"age": 50,
+"role": "ruler",
+"expr": "sly",
+"ruler": "gaz",
+"name": "Muhammad Khan of Kumukh"
+},
+{
+"id": "r_kai",
+"people": "dg",
+"face": 4,
+"age": 68,
+"role": "ruler",
+"expr": "pious",
+"ruler": "kai",
+"name": "Ahmad Khan Utsmi"
+},
+{
+"id": "r_kab",
+"people": "nc",
+"face": 2,
+"age": 53,
+"role": "ruler",
+"expr": "firm",
+"ruler": "kab",
+"name": "Batoko Bekmurzin"
+},
+{
+"id": "r_che",
+"people": "nc",
+"face": 4,
+"age": 48,
+"role": "ruler",
+"expr": "firm",
+"ruler": "che",
+"name": "Aidemir Turlov"
+},
+{
+"id": "r_cir",
+"people": "nc",
+"face": 1,
+"age": 43,
+"role": "ruler",
+"expr": "proud",
+"ruler": "cir",
+"name": "Aslan-Giray of Temirgoy"
+},
+{
+"id": "r_nog",
+"people": "st",
+"face": 1,
+"age": 48,
+"role": "ruler",
+"expr": "sly",
+"ruler": "nog",
+"name": "Kasay Murza"
+},
+{
+"id": "r_kal",
+"people": "st",
+"face": 3,
+"age": 58,
+"role": "ruler",
+"expr": "firm",
+"ruler": "kal",
+"name": "Donduk-Dashi Khan"
+},
+{
+"id": "r_adl",
+"people": "ku",
+"face": 1,
+"age": 43,
+"role": "ruler",
+"expr": "proud",
+"ruler": "adl",
+"name": "Hasan Ali Khan Ardalan"
+},
+{
+"id": "r_znd",
+"people": "ir",
+"face": 2,
+"age": 50,
+"role": "ruler",
+"expr": "merry",
+"ruler": "znd",
+"name": "Karim Khan Zand"
+},
+{
+"id": "r_qaj",
+"people": "ir",
+"face": 4,
+"age": 38,
+"role": "ruler",
+"expr": "proud",
+"ruler": "qaj",
+"name": "Muhammad Hasan Khan Qajar"
+},
+{
+"id": "r_afs",
+"people": "ir",
+"face": 1,
+"age": 31,
+"role": "ruler",
+"expr": "firm",
+"ruler": "afs",
+"name": "Ibrahim Shah Afshar"
+},
+{
+"id": "r_rus",
+"people": "ru",
+"face": 2,
+"age": 52,
+"role": "ruler",
+"expr": "sly",
+"ruler": "rus",
+"name": "Governor of Astrakhan"
+},
+{
+"id": "r_ott",
+"people": "ot",
+"face": 1,
+"age": 44,
+"role": "ruler",
+"expr": "proud",
+"ruler": "ott",
+"name": "Pasha of Erzurum"
+},
+{
+"id": "p_az_01",
+"people": "az",
+"face": 1,
+"age": 35,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_02",
+"people": "az",
+"face": 2,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_03",
+"people": "az",
+"face": 3,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_04",
+"people": "az",
+"face": 4,
+"age": 70,
+"role": "scribe",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_az_05",
+"people": "az",
+"face": 5,
+"age": 35,
+"role": "mullah",
+"expr": "tired",
+"ruler": null,
+"name": null
 }
 ]

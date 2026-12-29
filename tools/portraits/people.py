@@ -246,10 +246,11 @@ def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, mu
     for k in r.choice(ASYM, 3, replace=False): P['asym/' + k] = u(.3, .7)
     hc = ch(hairs_); grey = float(np.clip((years - 38) / 30 + r.normal(0, .1), 0, 1)) if years > 36 else 0.
     H = beard(people, role, years, r, dens); H.update(c=hc, grey=grey, var=u(.25, .4), head='temples')
-    if people == 'ge' or people == 'ru': H.update(head=ch(['mid', 'mid', 'short']), hcurl=u(.015, .04), recede=max(0, (years - 40) / 250))
+    if hc in (RED, LBROWN, FAIR, BROWN): H['b'] = mix(hc, '1a120e', .5)
+    if people == 'ge' or people == 'ru': H.update(head=ch(['mid', 'mid', 'short']), hcurl=u(.025, .05), recede=max(0, (years - 40) / 250))
     if people == 'ru':
         H['b'] = mix(hc, '2a1c14', .5)
-        if role in ('ruler', 'general', 'courtier', 'heir', 'chief'): H.update(head='mid', wig=True, hc=ch(['d8d4c8', 'cfcabc', 'c4beb0']), hgrey=0, hcurl=.012, recede=-.1, hdens=1.5, hlen=(.5, .85))
+        if role in ('ruler', 'general', 'courtier', 'heir', 'chief'): H.update(head='mid', wig=True, hc=ch(['d8d4c8', 'cfcabc', 'c4beb0']), hgrey=0, hcurl=.012, recede=-.18, hdens=2.2, hlen=(.5, .85))
         elif role == 'mullah': H.update(head='long', hcurl=.03)
     if people in ('nc',) and r.random() < .3: H['head'] = 'short'
     bt = u(.9, 1.5) * (1.15 if people in ('ir', 'az', 'ku', 'ge') else 1.) * (.75 if dens < .5 else 1.)
