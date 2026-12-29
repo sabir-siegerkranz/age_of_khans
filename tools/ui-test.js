@@ -27,7 +27,8 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   await mouse('mouseMoved', a0.sx, a0.sy); await sleep(300); log('hover tip', await ev(`document.getElementById('tip').style.display+' | '+document.getElementById('tip').textContent.slice(0,60)`));
   await click(a0.sx, a0.sy); let a1 = await army(); log('left click selects', a1.sel === a0.id); await shot('03_selected');
   // left click on open ground must NOT move it
-  const gx = a0.sx + 170, gy = a0.sy + 120; await click(gx, gy); let a2 = await army(); log('left click on ground: moved?', (a2.x !== a0.x || a2.y !== a0.y) + ', selection now ' + a2.sel);
+  let gx = a0.sx + 170, gy = a0.sy + 120; for (const [dx, dy] of [[170, 120], [-170, 120], [170, -110], [-170, -110], [220, 10], [-220, 10]]) { const x = a0.sx + dx, y = a0.sy + dy; if (await ev(`(()=>{const e=document.elementFromPoint(${x},${y});return !!e&&/^(map|ov)$/.test(e.id)})()`)) { gx = x; gy = y; break; } } // open map, not a panel lying over it
+  await click(gx, gy); let a2 = await army(); log('left click on ground: moved?', (a2.x !== a0.x || a2.y !== a0.y) + ', selection now ' + a2.sel);
   await click(a0.sx, a0.sy); await sleep(200);
   await mouse('mouseMoved', gx, gy); await sleep(400); log('path preview', await ev(`!!V.path`));
   await click(gx, gy, 'right'); await sleep(260);

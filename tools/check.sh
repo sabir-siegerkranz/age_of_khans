@@ -16,7 +16,7 @@ tour() { node tools/inspect.js --noshots --seed $1 --out "$T/kh-inspect-$1" > $T
 if [ "$1" = quick ]; then
   sim & node tools/eval.js "auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes()).length" | grep -q "^0$" || { echo "STILL WORLD HAS FAULTS"; fail=1; }; wait
 else echo "== T5 simulation, T1 T7 T8 T9 inspector (towns, villages, roads; seeds 1 and 2), side by side =="; sim & tour 1 & tour 2 & wait
-  for seed in 1 2; do tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; tail -20 $T/kh-inspect-$seed.log | cut -c1-240; fail=1; }; done
+  for seed in 1 2; do grep -q "INSPECT FAILED" $T/kh-inspect-$seed.log && { echo "  (the tool itself failed for seed $seed, not the game: once more)"; tour $seed; }; tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; tail -20 $T/kh-inspect-$seed.log | cut -c1-240; fail=1; }; done
 fi
 tail -1 $T/kh-ai.log | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; fail=1; }
 tail -1 $T/kh-flav.log | grep -q "errors 0" || { echo "EVENTS FAILED"; fail=1; }
