@@ -184,7 +184,7 @@ function initCities(scene) {
   CT.poleGeo = new THREE.CylinderGeometry(.13, .13, 1, 5); CT.poleGeo.translate(0, .5, 0); CT.poleMat = new THREE.MeshLambertMaterial({ color: 0x2a2018 }); CT.flagMat = {}; CT.poles = new THREE.InstancedMesh(CT.poleGeo, CT.poleMat, W.P.length); CT.poles.frustumCulled = false; CT.poles.matrixAutoUpdate = false; scene.add(CT.poles); CT.far = {}; CT.farDirty = {};
   const sc = mkCanvas(64, 128), x = sc.getContext('2d'); for (let i = 0; i < 9; i++) { const y = 118 - i * 13, rad = 7 + i * 2.6, g = x.createRadialGradient(32 + Math.sin(i * 1.3) * 5, y, 1, 32 + Math.sin(i * 1.3) * 5, y, rad); g.addColorStop(0, `rgba(30,26,24,${.7 - i * .055})`); g.addColorStop(1, 'rgba(30,26,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); }
   const fg = x.createRadialGradient(32, 122, 1, 32, 122, 9); fg.addColorStop(0, 'rgba(255,170,60,.95)'); fg.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = fg; x.fillRect(0, 100, 64, 28);
-  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; CT.smokeMat = new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: true });
+  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; CT.smokeMat = paleMat(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: true }));
   const tm = new MB(); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + .3, x2 = Math.cos(a) * 1, z2 = Math.sin(a) * 1; tm.cone(x2 * (5 + (i % 3) * 1.6), 0, z2 * (5 + (i % 3) * 1.6), 1.15, 1.7, 6, i % 4 === 0 ? K_.cloth1 : K_.white); } CT.campGeo = tm.geo();
 }
 const FLAGU = { uT: { value: 0 } };

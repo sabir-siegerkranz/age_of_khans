@@ -112,6 +112,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
 // ---------- the surface of built things: plaster that is not one flat colour, courses of brick, tiles on a roof ----------
 function townMaterial(m) {
   m.onBeforeCompile = sh => {
+    sh.uniforms.uNight = DAY.night;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -120,7 +121,7 @@ function townMaterial(m) {
         vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWp; varying vec3 vWn;
+      varying vec3 vWp; varying vec3 vWn; uniform float uNight; vec3 twLamp;
       float twH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float twN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(twH(i), twH(i + vec3(1,0,0)), f.x), mix(twH(i + vec3(0,1,0)), twH(i + vec3(1,1,0)), f.x), f.y), mix(mix(twH(i + vec3(0,0,1)), twH(i + vec3(1,0,1)), f.x), mix(twH(i + vec3(0,1,1)), twH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -141,8 +142,10 @@ function townMaterial(m) {
           float star = min(abs(f.x - f.y), abs(f.x + f.y - 0.5)), line = max(smoothstep(0.04, 0.012, star), smoothstep(0.03, 0.008, min(f.x, f.y)) * 0.55);
           vec3 base = mix(c, c * vec3(0.5, 0.8, 1.2) + vec3(0.0, 0.025, 0.035), step(0.25, f.x + f.y) * 0.5); base = mix(base, c * vec3(1.5, 1.35, 0.9), step(f.x + f.y, 0.1) * 0.6);
           c = mix(c, mix(base, vec3(0.8, 0.72, 0.46), line * 0.85), fade); g = mix(g, 1.0, 0.6); }
+        twLamp = vec3(0.0); { float pane = step(lum, 0.075) * step(up, 0.5) * (1.0 - redish); vec3 cell = floor(q * 0.9 + 0.13); float lit = step(0.42, twH(cell)), fl = 0.86 + 0.14 * twH(cell + 3.0); twLamp = vec3(1.9, 0.72, 0.13) * pane * lit * fl * uNight; } // lamps behind the windows
         diffuseColor.rgb = mix(c * g, c, dark);
-        diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`);
+        diffuseColor.rgb *= mix(vec3(0.93, 0.96, 1.04), vec3(1.05, 1.0, 0.94), clamp(dot(vWn, vec3(-0.55, 0.3, 0.42)) * 0.5 + 0.5, 0.0, 1.0)); } // cool in shade, warm to the sun`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += twLamp;');
   };
   return m;
 }

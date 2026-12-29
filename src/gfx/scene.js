@@ -25,6 +25,7 @@ function gfxSeason(s) { // 0 spring 1 summer 2 autumn 3 winter
   GFX.sun.intensity = [5.3, 5.6, 5.1, 3.9][s]; GFX.sun.color.setHex([0xffe8c4, 0xffecc8, 0xffd9a4, 0xf4f0f4][s]); GFX.hemi.intensity = [1.15, 1.1, 1.1, 1.6][s]; GFX.hemi.color.setHex([0xcfe2ff, 0xd4e4ff, 0xd8dcec, 0xdfe8ff][s]);
   if (POST.on) { const u = POST.mOut.uniforms; u.uHaze.value.set(...[[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s]); u.uTone.value.set(...[[1.05, 1, .93], [1.07, 1, .9], [1.09, .99, .88], [1, 1, 1.02]][s]); POST.cloud = [.5, .3, .55, .6][s]; }
   TR.waterU.uTint.value.set(...(s === 3 ? [.8, .88, .95] : s === 2 ? [.95, .95, .92] : [1, 1, 1])); if (PR.riverU) PR.riverU.uTint.value.copy(TR.waterU.uTint.value); if (typeof propsSeason === 'function') propsSeason(s);
+  { const hz = [[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s], tn = [[1.05, 1, .93], [1.07, 1, .9], [1.09, .99, .88], [1, 1, 1.02]][s], w = TR.waterU.uTint.value; GFX.base = { si: GFX.sun.intensity, sc: GFX.sun.color.clone(), hi: GFX.hemi.intensity, hc: GFX.hemi.color.clone(), sky: GFX.scene.background.clone(), haze: hz, tone: tn, wt: [w.x, w.y, w.z] }; } // what the season gives; the hour of the day is laid over it (day.js)
 }
 // ground height averaged over a wide ring: the camera rides this, so it glides over ridges instead of jumping
 function hSmooth(x, y, r) { let t = Math.max(gAt(x, y), 0) * 2; for (let i = 0; i < 8; i++) { const a = i * .7854; t += gAt(clamp(x + Math.cos(a) * r, 0, MAP.W - 1), clamp(y + Math.sin(a) * r, 0, MAP.H - 1)) + gAt(clamp(x + Math.cos(a + .39) * r * .5, 0, MAP.W - 1), clamp(y + Math.sin(a + .39) * r * .5, 0, MAP.H - 1)); } return t / 18; }
@@ -63,7 +64,7 @@ function shadowLOD() {
 // from high above, towns and villages are drawn with only their larger faces
 function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) im.geometry = im.userData.g[far]; } }
 function gfxRender(now) {
-  if (!GFX.on) return; camUpdate(); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
+  if (!GFX.on) return; dayUpdate(now); camUpdate(); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
   landOrder(); farLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
   postRender(now);
 }
