@@ -19,16 +19,18 @@ function groundCanvas() {
   const C = { p: [104, 132, 66], s: [164, 156, 98], d: [198, 176, 124], h: [132, 136, 82], f: [62, 98, 54], m: [116, 116, 92], w: [186, 166, 122], sea: [150, 138, 104] };
   // broad colour variation from a cheap lattice
   let seed = 31337; const lr = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, per = 46, lw = Math.ceil(Wd / per) + 2, lh = Math.ceil(Hd / per) + 2, L = new Float32Array(lw * lh); for (let i = 0; i < L.length; i++) L[i] = lr();
+  // the districts are read as much askew as the relief is (heights.js), so that desert and meadow meet along a wandering line
+  const ws = 6, wl = Math.ceil(Wd / ws) + 2, wh = Math.ceil(Hd / ws) + 2, WX = new Float32Array(wl * wh), WY = new Float32Array(wl * wh); for (let j = 0; j < wh; j++) for (let k = 0; k < wl; k++) { const x0 = k * ws, y0 = j * ws; WX[j * wl + k] = (fbm(x0 / 27, y0 / 27, 3) - .5) * 26 + (fbm(x0 / 80 + 4, y0 / 80, 2) - .5) * 30; WY[j * wl + k] = (fbm(x0 / 27 + 50, y0 / 27 + 9, 3) - .5) * 26 + (fbm(x0 / 80, y0 / 80 + 70, 2) - .5) * 30; }
   for (let y = 0, i = 0; y < Hd; y++) { const fy = y / per, iy = fy | 0, v = fy - iy; for (let x = 0; x < Wd; x++, i++) {
-    const fx = x / per, ix = fx | 0, u = fx - ix, k = iy * lw + ix, nz = L[k] * (1 - u) * (1 - v) + L[k + 1] * u * (1 - v) + L[k + lw] * (1 - u) * v + L[k + lw + 1] * u * v - .5, id = g[i];
+    const fx = x / per, ix = fx | 0, u = fx - ix, k = iy * lw + ix, nz = L[k] * (1 - u) * (1 - v) + L[k + 1] * u * (1 - v) + L[k + lw] * (1 - u) * v + L[k + lw + 1] * u * v - .5, wi = ((y / ws) | 0) * wl + ((x / ws) | 0), xf = x / ws - ((x / ws) | 0), yf = y / ws - ((y / ws) | 0), bl = A => (A[wi] * (1 - xf) + A[wi + 1] * xf) * (1 - yf) + (A[wi + wl] * (1 - xf) + A[wi + wl + 1] * xf) * yf, id0 = g[i], idw = g[clamp(Math.round(y + bl(WY)), 0, Hd - 1) * Wd + clamp(Math.round(x + bl(WX)), 0, Wd - 1)], id = id0 < 0xFFF0 && idw >= 0xFFF0 ? id0 : idw;
     const c = id === SEA || id === BSEA || id === LAKE ? C.sea : id === WASTE ? C.w : C[W.P[id].ter], j = i * 4, t = id < 0xFFF0 ? W.P[id].ter : '';
     const amp = t === 'p' || t === 'f' ? 44 : 30; d[j] = c[0] + nz * amp * (t === 'p' ? 1.3 : 1); d[j + 1] = c[1] + nz * amp * .8; d[j + 2] = c[2] + nz * amp * .6; d[j + 3] = 255;
   } }
   ax.putImageData(im, 0, 0);
   // soften the seams between districts
-  const b = mkCanvas(Math.ceil(Wd / 5), Math.ceil(Hd / 5)), bx = b.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(a, 0, 0, b.width, b.height);
+  const b = mkCanvas(Math.ceil(Wd / 11), Math.ceil(Hd / 11)), bx = b.getContext('2d'); bx.imageSmoothingQuality = 'high'; bx.drawImage(a, 0, 0, b.width, b.height);
   const c = mkCanvas(Wd * GT, Hd * GT), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height);
-  x.globalAlpha = .35; x.drawImage(a, 0, 0, c.width, c.height); x.globalAlpha = 1;
+  x.globalAlpha = .22; x.drawImage(a, 0, 0, c.width, c.height); x.globalAlpha = 1;
   x.scale(GT, GT); x.lineCap = 'round'; x.lineJoin = 'round';
   let sd = 99; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const land = (px, py) => px > 4 && py > 4 && px < Wd - 4 && py < Hd - 4 && g[(py | 0) * Wd + (px | 0)] < 0xFFF0;
