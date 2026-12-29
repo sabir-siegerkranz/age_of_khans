@@ -128,6 +128,10 @@ function rigMaterial() {
         else if (mt < 5.5) g = 0.96 + mid * 0.08;
         else { g = 0.84 + rgNoise(q * vec3(3.0, 9.0, 3.0)) * 0.2 + mid * 0.12; float lm = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); // a horse's coat: dapples on a grey, a gloss along the back, the belly paler, the legs darker
           if (lm > 0.3) g *= 1.0 - 0.3 * smoothstep(0.42, 0.62, rgNoise(q * 2.4 + 5.0)) * smoothstep(3.2, 5.2, q.y); g *= mix(0.72, 1.0, smoothstep(0.6, 3.4, q.y)) * (1.0 + 0.22 * smoothstep(0.55, 1.0, vON.y)) * (1.0 + 0.12 * smoothstep(0.4, 1.0, -vON.y)); }
+        if (mt > 0.5 && mt < 1.5) { // cloth falls in folds: long ones down a skirt, deeper toward the hem; short creases across a bent sleeve
+          float an2 = atan(q.x, q.z), wob = rgNoise(vec3(an2 * 1.5, q.y * 0.35, 3.0)) * 3.0, fold = sin(an2 * 11.0 + wob) * 0.6 + sin(an2 * 19.0 - wob * 1.7) * 0.4;
+          g *= 1.0 + fold * 0.13 * smoothstep(5.9, 2.4, q.y) * smoothstep(0.35, 0.8, length(q.xz)) - 0.05 * smoothstep(5.9, 2.4, q.y);
+          g *= 1.0 + 0.1 * sin(q.y * 8.5 + rgNoise(q * 1.7) * 5.0) * smoothstep(1.0, 1.3, abs(q.x)) * smoothstep(5.0, 5.6, q.y); }
         diffuseColor.rgb *= g; }`)
       .replace('#include <opaque_fragment>', `{ vec3 vd = normalize(vViewPosition); float nv = clamp(abs(dot(normalize(normal), vd)), 0.0, 1.0); float rim = pow(1.0 - nv, 2.4);
         outgoingLight += rim * vec3(0.34, 0.36, 0.42) * (0.25 + diffuseColor.rgb);
@@ -257,6 +261,10 @@ function rigMan(mb, o) {
   if (p === 'walk' || p === 'stand') { for (const s of [-1, 1]) { const h = hang(s); rigArm(mb, s, s < 0 ? SL : SR, h[0], h[1], col, { swing: p === 'walk', ph: s < 0 ? Math.PI : 0, cuff: o.cuff }); } }
   else if (p === 'musket') { // shouldered arms: the butt in the right palm, the barrel on the shoulder
     const h = hang(-1); rigArm(mb, -1, SL, h[0], h[1], col, { swing: 1, ph: Math.PI, cuff: o.cuff }); mb.bone(fix, W); rigArm(mb, 1, SR, [1.36, 6.6 + by, -.05], [1.2, 5.6 + by, .55], col, { cuff: o.cuff }); rigMusket(mb, [1.18, 5.15 + by, .62], [.92, 11.6 + by, -.75], o);
+  } else if (p === 'trail') { // the musket carried at the trail, muzzle forward, in the right hand
+    const h = hang(-1); rigArm(mb, -1, SL, h[0], h[1], col, { swing: 1, ph: Math.PI, cuff: o.cuff }); mb.bone(fix, W); rigArm(mb, 1, SR, [1.42, 6.5 + by, -.1], [1.46, 5.0 + by, .3], col, { cuff: o.cuff }); rigMusket(mb, [1.5, 2.9 + by, -1.5], [1.46, 7.6 + by, 2.9], o);
+  } else if (p === 'slung') { // or slung across the back, both hands free
+    for (const s of [-1, 1]) { const h = hang(s); rigArm(mb, s, s < 0 ? SL : SR, h[0], h[1], col, { swing: 1, ph: s < 0 ? Math.PI : 0, cuff: o.cuff }); } mb.bone(fix, W); rigMusket(mb, [.95, 4.6 + by, -.85], [-.85, 10.4 + by, -.95], o); mb.m(M.leather); mb.limb([-.72, 8.3 + by, .1], [.62, 6.2 + by, .62], .05, .05, LEATHER, 4);
   } else if (p === 'pike' || p === 'staff' || p === 'flag') { const h = hang(-1); rigArm(mb, -1, SL, h[0], h[1], col, { swing: 1, ph: Math.PI, cuff: o.cuff }); mb.bone(fix, W); rigArm(mb, 1, SR, [1.42, 6.9 + by, .2], [1.5, 6.6 + by, 1.0], col, { cuff: o.cuff }); const top = p === 'staff' ? 10.6 : p === 'flag' ? 0 : 15; if (top) { mb.m(M.plain); mb.limb([1.5, ride ? 3.2 + by : .1, 1.05], [1.5, top + by, 1.05], .07, .06, RCOL.wood, 5); if (p === 'pike') { mb.m(M.metal); mb.limb([1.5, 15 + by, 1.05], [1.5, 16 + by, 1.05], .09, .01, RCOL.steel, 5); mb.m(M.cloth); mb.tri([1.5, 14.8 + by, 1.05], [1.5, 14.0 + by, 1.05], [1.5, 14.4 + by, 2.0], o.trim || K_.red); mb.tri([1.5, 14.0 + by, 1.05], [1.5, 14.8 + by, 1.05], [1.5, 14.4 + by, 2.0], o.trim || K_.red); } } }
   else if (p === 'sit') { for (const s of [-1, 1]) { if (s > 0 && o.cup) { rigArm(mb, 1, SR, [1.4, 6.9 + by, .5], [.9, 7.5 + by, 1.1], col, {}); mb.m(M.plain); mb.limb([.9, 7.75 + by, 1.2], [.9, 8.05 + by, 1.2], .12, .16, K_.white, 6); } else rigArm(mb, s, s < 0 ? SL : SR, [s * 1.4, 6.8 + by, .35], [s * 1.25, 5.75 + by, 1.0], col, {}); } }
   else if (p === 'ride' || p === 'sabre' || p === 'rein') { // reins in the left hand; the right holds a sabre, a lance or rests
@@ -414,8 +422,8 @@ function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole 
   else if (role === 'lead_inf') { rigMan(mb, Object.assign(D, { pose: 'up' })); mb.bone(RG.T.torso, [0, 6, 0]); rigSabre(mb, [1.5, 10.2, .75], [1.7, 12.0, 1.6], [1.4, 13.6, 1.5]); mb.bone(0); }
   else if (role === 'bear') rigMan(mb, Object.assign(D, { pose: 'flag' }));
   else if (role === 'bear_cav') { const h = horse(0); rigMan(mb, Object.assign(D, { pose: 'ride', arm: 'hold', seat: h.seat })); }
-  else if (role === 'inf') rigMan(mb, Object.assign(D, { pose: 'musket' }));
-  else if (role === 'cav') { const h = horse(0); rigMan(mb, Object.assign(D, { pose: 'ride', arm: cul === 'ru' || cul === 'ot' ? 'sabre' : v % 2 ? 'lance' : 'gun', seat: h.seat, cloak: (cul === 'dg' || cul === 'nc') && v % 2 ? [.14, .13, .12] : null, burka: 1 })); }
+  else if (role === 'inf') rigMan(mb, Object.assign(D, { pose: v === 2 ? 'trail' : v === 1 ? 'slung' : 'musket' }));
+  else if (role === 'cav') { const h = horse(0); rigMan(mb, Object.assign(D, { pose: 'ride', arm: cul === 'ru' || cul === 'ot' ? 'sabre' : v === 2 ? null : v % 2 ? 'lance' : 'gun', seat: h.seat, cloak: (cul === 'dg' || cul === 'nc') && v % 2 ? [.14, .13, .12] : null, burka: 1 })); }
   else if (role === 'drum' || role === 'zurna') { // the band beside the standard: the nağara slung at the waist, both sticks going; the zurna lifted to the lips
     const dr = role === 'drum'; rigMan(mb, Object.assign(D, { pose: dr ? 'drum' : 'pipe', kit: { none: 1 }, pat: cul === 'ru' ? null : 'stripe' })); mb.bone(RG.T.torso, [0, 6, 0]);
     if (dr) { mb.m(RG.M.plain); mb.loft([{ c: [-.75, 5.75, 1.3], ru: .72 }, { c: [.75, 5.75, 1.3], ru: .72 }], [.62, .2, .16], { n: 10, ref: [0, 1, 0] }); for (const x of [-.7, .7]) mb.loft([{ c: [x - .06, 5.75, 1.3], ru: .77 }, { c: [x + .06, 5.75, 1.3], ru: .77 }], [.86, .8, .66], { n: 10, ref: [0, 1, 0] }); mb.m(RG.M.leather); mb.limb([-.6, 6.3, 1.0], [.35, 8.25, .3], .05, .05, LEATHER, 4); }

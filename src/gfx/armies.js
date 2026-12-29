@@ -30,11 +30,11 @@ function armyGroup(id, a, lv) {
   const px = -5.2 + 1.5 * .95, pz = -.6 + 1.05 * .95, poleH = mounted ? 27 : 25, pole = new THREE.Mesh(AR.poleGeo, AR.poleMat); pole.position.set(px, mounted ? 3 : 0, pz); pole.scale.y = poleH - (mounted ? 3 : 0); pole.castShadow = true; g.add(pole);
   if (L.lv > 0 && L.ni) { one('drum', seed, 5.0, -.4, .86, 1); one('zurna', seed + 1, 7.4, -.4, .86, 1); if (L.lv > 1 && L.ni > 30) one('zurna', seed + 2, 9.6, -.4, .86, 1); } // the band stands on the leader's other hand
   // ranks: foot in files four abreast, horse on the wings, the gun at the tail
-  const iA = [], iB = [], iC = [], cA = [], cB = []; for (let i = 0; i < L.ni; i++) { const row = (i / L.cols) | 0, c = i % L.cols, inRow = Math.min(L.cols, L.ni - row * L.cols), x = (c - (inRow - 1) / 2) * 3.3 + (row % 2 ? .5 : 0), z = -3.6 - row * 4; [iA, iB, iC][(i * 2 + row) % 3].push([x, z]); }
-  const back = -3.6 - L.rows * 4; for (let i = 0; i < L.nc; i++) { const side = i % 2 ? 1 : -1, r = (i / 2) | 0, col = r % L.wing, rk = (r / L.wing) | 0; (i % 2 ? cA : cB).push(L.ni ? [side * (L.half + 4.5 + col * 3.8 + (L.lv ? 0 : rk * 1.5)), -2 - rk * 6.5] : [side * (3 + col * 3.8 + (L.lv ? 0 : rk * 3.6)), -5 - rk * 6]); }
-  many('inf', 0, iA, .84); many('inf', 1, iB, .84); many('inf', 2, iC, .84); many('cav', 0, cA, .86); many('cav', 1, cB, .86);
+  const iA = [], iB = [], iC = [], cA = [], cB = [], cC = []; for (let i = 0; i < L.ni; i++) { const row = (i / L.cols) | 0, c = i % L.cols, inRow = Math.min(L.cols, L.ni - row * L.cols), x = (c - (inRow - 1) / 2) * 3.3 + (row % 2 ? .5 : 0), z = -3.6 - row * 4; [iA, iB, iC][(i * 2 + row) % 3].push([x, z]); }
+  const back = -3.6 - L.rows * 4; for (let i = 0; i < L.nc; i++) { const side = i % 2 ? 1 : -1, r = (i / 2) | 0, col = r % L.wing, rk = (r / L.wing) | 0; [cA, cB, cC][(i * 2 + ((i / 5) | 0)) % 3].push(L.ni ? [side * (L.half + 4.5 + col * 3.8 + (L.lv ? 0 : rk * 1.5)), -2 - rk * 6.5] : [side * (3 + col * 3.8 + (L.lv ? 0 : rk * 3.6)), -5 - rk * 6]); }
+  many('inf', 0, iA, .84); many('inf', 1, iB, .84); many('inf', 2, iC, .84); many('cav', 0, cA, .86); many('cav', 1, cB, .86); many('cav', 2, cC, .86);
   for (let j = 0; j < L.ng; j++) one('gun', 0, (L.ni ? 0 : 5) + (j - (L.ng - 1) / 2) * 7.5, back - 3, .9, 1);
-  if (L.ni) blob(0, -3.6 - L.rows * 2 + 2, L.half + 6, L.rows * 2.4 + 1.5, 1); for (const p of cA.concat(cB)) blob(p[0], p[1], 2.3, 4.4, 1);
+  if (L.ni) blob(0, -3.6 - L.rows * 2 + 2, L.half + 6, L.rows * 2.4 + 1.5, 1); for (const p of cA.concat(cB, cC)) blob(p[0], p[1], 2.3, 4.4, 1);
   const pivot = new THREE.Group(); pivot.position.set(px, poleH - 4, pz); const flag = new THREE.Mesh(AR.flagGeo, flagMatOf(f)); flag.castShadow = true; pivot.add(flag); pivot.add(new THREE.Mesh(AR.fringeGeo, AR.fringeMat));
   const fin = new THREE.Mesh(AR.finGeo, a.gen ? AR.fringeMat : AR.barMat); fin.position.set(0, 4, 0); pivot.add(fin);
   const bar = new THREE.Mesh(AR.barGeo, AR.barMat); bar.position.set(-1, -3.6, 0); pivot.add(bar); g.add(pivot);

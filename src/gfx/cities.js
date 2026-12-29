@@ -224,7 +224,7 @@ function refreshCities() {
   if (!GFX.on || !G) return;
   for (let p = 0; p < W.P.length; p++) {
     const P = W.P[p], s = G.prov[p], k = cityKey(p), hc = hAt(P.x, P.y);
-    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) g.dispose(); } const cg = cityGeometry(p), m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [cg, geoFar(cg, .3)]; m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); CT.scene.add(m); CT.mesh[p] = m; }
+    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) g.dispose(); } const cg = cityGeometry(p), m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [cg, geoFar(cg, .3), geoFar(cg, .07)]; m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); { const sh = new THREE.Mesh(m.userData.g[2], GFX.cast); sh.castShadow = true; sh.matrixAutoUpdate = false; m.add(sh); } CT.scene.add(m); CT.mesh[p] = m; } // the shadow is thrown by a copy without the small parts
     let fg = CT.flag[p];
     if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
     const cap = s.o !== 'ind' && F(s.o).cap === p, ph = CT.H[p] + (cap ? 3.6 : 2.3), sc = cap ? .78 : .55;

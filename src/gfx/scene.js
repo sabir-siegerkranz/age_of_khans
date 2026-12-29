@@ -14,7 +14,7 @@ function gfxInit(canvas) {
   const sun = GFX.sun = new THREE.DirectionalLight(0xfff0d8, 3.1); scene.add(sun); scene.add(sun.target);
   if (Q.shadow) { sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -.0006; sun.shadow.normalBias = .6; }
   GFX.pmat = townMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  postInit(); GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
+  postInit(); GFX.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
   buildTerrain(scene); buildProps(scene); initCities(scene); initArmies(scene);
   GFX.on = true; gfxSeason(0); gfxAnim();
 }
@@ -62,7 +62,7 @@ function shadowLOD() {
   GFX.scene.traverse(o => { if (!o.isMesh) return; const u = o.userData; if (u.cs === undefined) u.cs = o.castShadow; if (u.cs) o.castShadow = lv === 0 || !!u.land || (lv === 1 && !u.tree && o.material !== GFX.fmat); });
 }
 // from high above, towns and villages are drawn with only their larger faces
-function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) im.geometry = im.userData.g[far]; } }
+function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) { im.geometry = im.userData.g[far]; im.userData.sh.visible = !far; } } }
 function gfxRender(now) {
   if (!GFX.on) return; dayUpdate(now); camUpdate(); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
   landOrder(); farLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
