@@ -11,7 +11,7 @@ function musterTowns(a) { // our own towns near enough, nearest first: [{ p, d, 
 function canLevy(p, t) { const w = canRecruit(p, t); return !w || w === 'Not enough gold'; }
 function musterOffers(a) { // what can be had, as one list: [{ t, n, cost, t0, t1, from }]
   const towns = musterTowns(a), room = musterRoom(a), out = [];
-  for (const t of ROSTER[FACTIONS[a.f][3]]) { let n = 0, t0 = 9, t1 = 0, cost = 1e9, from = []; for (const x of towns) { if (!canLevy(x.p, t)) continue; const left = 1 + (G.prov[x.p].b.barracks || 0) - G.prov[x.p].rec; if (left <= 0) continue; n += left; t0 = Math.min(t0, x.t); t1 = Math.max(t1, x.t); cost = Math.min(cost, unitCost(a.f, t, x.p)); from.push([x.p, left, x.t]); } if (n) out.push({ t, n: Math.min(n, room), cost, t0, t1, from }); }
+  for (const t of ROSTER[FACTIONS[a.f][3]]) { let n = 0, t0 = 9, t1 = 0, cost = 1e9, from = []; for (const x of towns) { if (!canLevy(x.p, t)) continue; const left = recMax(x.p) - G.prov[x.p].rec; if (left <= 0) continue; n += left; t0 = Math.min(t0, x.t); t1 = Math.max(t1, x.t); cost = Math.min(cost, unitCost(a.f, t, x.p)); from.push([x.p, left, x.t]); } if (n) out.push({ t, n: Math.min(n, room), cost, t0, t1, from }); }
   return out;
 }
 function musterRoom(a) { let n = a.units.length; for (const b of recruitsFor(a)) n += b.units.length; return Math.max(0, armyMax(a.f) - n); }

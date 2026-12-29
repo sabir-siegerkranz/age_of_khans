@@ -32,10 +32,10 @@ EXPR = {
 TRIO = {
     # old lean Daghestani nutsal
     'a': dict(age=.85, fam='cau', skin='a87a5c', P={**macro({'caucasian': 1}, .7, .15, .55), 'nose/nose-hump-incr': 1., 'nose/nose-scale-depth-incr': .6, 'nose/nose-point-down': .6, 'nose/nose-scale-vert-incr': .4,
-              'LR:cheek/cheek-bones-incr': .9, 'LR:cheek/cheek-volume-decr': 1., 'head/head-scale-horiz-decr': .5, 'head/head-rectangular': .5, 'chin/chin-prominent-incr': .5, 'eyebrows/eyebrows-trans-forward': .8,
+              'LR:cheek/cheek-bones-incr': .9, 'LR:cheek/cheek-volume-decr': .7, 'head/head-scale-horiz-decr': .5, 'head/head-rectangular': .5, 'chin/chin-prominent-incr': .5, 'eyebrows/eyebrows-trans-forward': .8,
               'LR:eyes/eye-height2-decr': .3, 'forehead/forehead-temple-decr': .5, **EXPR['firm']},
               hair=dict(c='3a322c', grey=.75, len=.75, side=.22, mo=.3, curl=.025, cheek=-.02), brow=dict(thick=1.3, arch=.04, tilt=.05, z=.15), eye='brownlight',
-              hat=dict(k='shaggy', c='c9c2b2', h=1.0, grey=.2, z=.5), dress=dict(k='burka', coat='1d1a18', robe='2c2824', shirt='b8ae98'),
+              hat=dict(k='shaggy', c='c9c2b2', h=1.0, grey=.2, z=.62), dress=dict(k='burka', coat='1d1a18', robe='2c2824', shirt='b8ae98'),
               pose=dict(yaw=-18, pitch=-3, cam=-30), light=dict(side=1), tint=(60, 62, 60)),
     # heavy middle-aged Persianate khan
     'b': dict(age=.5, fam='cau', skin='c89a78', P={**macro({'caucasian': 1}, .4, 1., .4), 'head/head-round': .8, 'head/head-fat-incr': .7, 'LR:cheek/cheek-volume-incr': .8, 'neck/neck-double-incr': .8, 'nose/nose-volume-incr': .5, 'nose/nose-hump-incr': .4,
@@ -46,7 +46,7 @@ TRIO = {
     # young Georgian prince
     'c': dict(age=.12, fam='cau', skin='dcb49a', P={**macro({'caucasian': 1}, .0, .4, .6), 'head/head-oval': .5, 'chin/chin-prominent-incr': .4, 'chin/chin-jaw-drop-incr': .3, 'nose/nose-scale-vert-incr': .3, 'nose/nose-greek-incr': .5,
               'LR:eyes/eye-scale-incr': .35, 'LR:cheek/cheek-bones-incr': .3, 'mouth/mouth-scale-horiz-incr': .2, 'forehead/forehead-scale-vert-incr': .3, **EXPR['merry']},
-              hair=dict(c='1c130e', len=0, side=0, mo=.2, moup=.3, mothick=.6, stubble=.25, head='mid', hcurl=.03), brow=dict(thick=1.1, arch=.07, tilt=.03), eye='brownlight',
+              hair=dict(c='1c130e', len=0, side=0, mo=.15, moup=.3, mothick=.45, stubble=.25, head='mid', hcurl=.035), brow=dict(thick=1.1, arch=.07, tilt=.03), eye='brownlight',
               hat=dict(k='none'), dress=dict(k='kaftan', coat='6a1a22', robe='d8cdb5', trim='c9a24a', fur='3a2a1e', v=.2, vz=5.9),
               pose=dict(yaw=22, pitch=2, roll=-3, cam=4), light=dict(side=-1, ka=35), tint=(70, 54, 40)),
 }

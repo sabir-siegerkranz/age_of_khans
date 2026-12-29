@@ -1,0 +1,23 @@
+// The main menu and the choice of a realm: node tools/ui-menu-test.js [outdir]
+process.env.KH_PORT = process.env.KH_PORT || '9448'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-9448');
+const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-menu');
+(async () => {
+  const B = await open({ w: 1366, h: 768 }); try {
+  const { ev, click, sleep, cdp } = B; let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + n + (x != null ? ' — ' + x : '')); };
+  const hit = async (root, t) => { const p = await ev(`(()=>{const e=[...document.querySelectorAll('${root} button')].find(b=>b.textContent.trim().startsWith('${t}')&&!b.disabled);if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`); if (!p) return false; await click(p[0], p[1]); await sleep(150); return true; };
+  await B.load(); await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await ev(`localStorage.clear();showMenu('main');0`); await sleep(300);
+  ok('the game opens on the menu', await ev(`MN.scr==='main'&&!started&&[...document.querySelectorAll('.mm nav b')].map(b=>b.textContent).join()`) === 'New game,Load game,Settings,How to play');
+  ok('New game leads to the choice of a realm', await hit('.mm', 'New game') && await ev(`MN.scr`) === 'pick'); await sleep(1800);
+  ok('ten campaigns', await ev(`document.querySelectorAll('.rrow').length`) === 10); await hit('.pkt', 'All'); ok('forty realms', await ev(`document.querySelectorAll('.rrow').length`) === 40);
+  const fit = await ev(`(()=>{const bad=[];for(const f of PLAYABLE()){pickF=f;showMenu('pick');const b=document.querySelector('.begin').getBoundingClientRect(),i=document.querySelector('.pkruler img').getBoundingClientRect(),t=document.querySelector('.pktxt');if(b.bottom>768||i.top<0||document.documentElement.scrollHeight>768||t.scrollHeight>t.clientHeight+1)bad.push(f);}return bad.join();})()`); ok('map, ruler, story and start fit 1366×768 for all forty', !fit, fit);
+  const inView = await ev(`(()=>{const bad=[];for(const f of PLAYABLE()){const t=frameOf(f);V.tx=t.x;V.tz=t.z;V.dist=t.d;V.yaw=0;clampView();camUpdate();const c=W.P[pid(FACTIONS[f][4])],q=proj(c.x,gAt(c.x,c.y),c.y);if(!q||q[0]<268||q[0]>994||q[1]<0||q[1]>768)bad.push(f);}return bad.join();})()`); ok('every capital is in sight when its realm is chosen', !inView, inView);
+  await ev(`pickF='kar';showMenu('pick');MN.to=null;const t0=frameOf('kar');V.tx=t0.x;V.tz=t0.z;V.dist=t0.d;V.yaw=0;clampView();camUpdate();draw();0`); await sleep(200);
+  const at = await ev(`(()=>{const P=W.P[pid('Ganja')],q=proj(P.x,gAt(P.x,P.y),P.y);return [q[0],q[1]];})()`); await click(at[0], at[1]); await sleep(200); ok('a click on the map chooses the realm', await ev('pickF') === 'gan', await ev('pickF')); await sleep(1700); await B.shot(path.join(OUT, 'pick.jpg'), { jpg: 1 });
+  await hit('.pkd', 'Harsh'); ok('difficulty is kept', await ev('pickD') === 2); ok('the game begins', await hit('.pkgo', 'Begin') && await ev(`started&&G.player==='gan'&&G.diff===2&&!document.getElementById('game').classList.contains('inmenu')`)); await ev('closeModal();0');
+  await ev(`save('auto');save(1);F(G.player).gold=777;save(2);0`); await ev(`A.menu();0`); await hit('#mbtn', 'Quit'); await sleep(300); ok('back in the menu, now with Continue', await ev(`MN.scr==='main'&&document.querySelector('.mm nav b').textContent`) === 'Continue');
+  ok('the menu world never overwrites the saves', await ev(`G.player===null&&JSON.parse(localStorage.getItem('kh_save_2')).player==='gan'`));
+  await hit('.mm', 'Load game'); const p2 = await ev(`(()=>{const r=document.querySelectorAll('.sv button')[2].getBoundingClientRect();return [r.left+9,r.top+9];})()`); await click(p2[0], p2[1]); await sleep(300); ok('a slot loads', await ev(`started&&F(G.player).gold===777&&V.mode==='pol'`));
+  await ev(`(()=>{const g=JSON.parse(JSON.stringify(G));delete g.taxv;delete g.bey;for(const f in g.fac){g.fac[f].tax=1;delete g.fac[f].rank;}localStorage.setItem('kh_save_3',JSON.stringify(g));started=false;showMenu('main');})();0`); await ev(`A.load(3);0`); await sleep(300); ok('a save of the old version loads and plays on', await ev(`started&&F(G.player).tax===50&&(endTurn(),G.turn===1)`));
+  ok('no page errors', !B.errs.length, B.errs.slice(0, 2).join(' | ')); console.log(bad ? 'MENU TEST: ' + bad + ' FAILED' : 'MENU TEST CLEAN'); process.exitCode = bad ? 1 : 0;
+  } finally { await B.close(); }
+})().catch(e => { console.log(String(e).slice(0, 400)); process.exit(1); });

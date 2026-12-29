@@ -139,7 +139,7 @@ function aiMove(a, en, raid) {
   if (r.blocked && G.armies[r.blocked.id] && my > aStr(r.blocked) * 1.1) { marchTo(a, { army: r.blocked.id, maxExp: 3000 }); return false; }
   return !!r.moved && a.mp >= 8 && next !== best;
 }
-function dipBonus(from) { const r = ruler(from); return (hasTech(from, 'marry') ? 10 : 0) + (r ? cst(r, 'cun') : 0); }
+function dipBonus(from) { const r = ruler(from); return (hasTech(from, 'marry') ? 10 : 0) + (r ? cst(r, 'cun') : 0) + natV(from, 'dip'); }
 function wouldAccept(type, from, to, arg) {
   const r = rel(from, to) + dipBonus(from), a = fStr(from), b = fStr(to), k = K(from, to), sw = G.swar[k] > G.turn;
   const mine = G.ws[from + '>' + to] || 0, theirs = G.ws[to + '>' + from] || 0, wage = G.war[k] !== undefined ? G.turn - G.war[k] : 0;
@@ -284,7 +284,7 @@ function yearly() {
   for (const k of Object.keys(G.truce)) if (G.truce[k] <= G.turn) delete G.truce[k];
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind' || f === 'azd') continue; const r = ruler(f);
-    fs.pres += nProv(f) / 6 + (fs.tech.poets ? 2 : 0) + (fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0) + estPres(f);
+    fs.pres += nProv(f) / 6 + (fs.tech.poets ? 2 : 0) + (fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0) + estPres(f) + natV(f, 'pres');
     if (fs.ob) fs.ob = Math.round(fs.ob * .6);
     rankYear(f); beyYear(f); if (!fs.alive) continue;
     const cs = charsOf(f);
@@ -294,7 +294,7 @@ function yearly() {
       const dc = a < 50 ? .004 : a < 60 ? .03 : a < 70 ? .07 : .16; if (a >= 16 && rnd() < dc) { killChar(c, 'has died of ' + pick(['a fever', 'old age', 'an illness', 'a fall from his horse'])); continue; }
       if (c.gov != null && rnd() < .15 && c.adm < 9) c.adm++;
       if (!c.fam && c.role !== 'ruler' && r) {
-        const tgt = 50 + estLoy(f) + cst(r, 'cun') * 2 + ctr(c, 'loy') + (c.army || c.gov != null || c.bey ? 8 : -5) + Math.min(15, fs.pres / 40); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
+        const tgt = 50 + natV(f, 'loy') + estLoy(f) + cst(r, 'cun') * 2 + ctr(c, 'loy') + (c.army || c.gov != null || c.bey ? 8 : -5) + Math.min(15, fs.pres / 40); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
         if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.` }); delete G.armies[ar.id]; c.alive = false; }
       }
     }

@@ -1,0 +1,75 @@
+'use strict';
+// ===================== THE MAIN MENU AND THE CHOICE OF A REALM, over the living land =====================
+let pickF = 'kar', pickD = 1;
+const MN = { scr: null, tab: 'camp', cam: null, to: null, tour: 0, tourT: 0, raf: 0, last: 0 };
+const TOUR = [['Shusha', 95, -.25], ['Baku', 105, .35], ['Tiflis', 100, .2], ['Nukha', 95, -.3], ['Derbent', 110, .5], ['Erivan', 105, -.2], ['Tabriz', 105, .25]];
+const PLAYABLE = () => Object.keys(FACTIONS).filter(f => !NONPLAY[f]);
+const shortName = f => FACTIONS[f][0].replace(/ Khanate|Kingdom of |Principality of | Realm| Communities| Sultanate| Utsmiate| Remnant| Lands| Horde/g, '').replace('Shamkhalate of ', '');
+const housesLands = f => W.P.filter(P => P.o0 === f);
+function menuWorld() { // the country as it stood in 1748, seen but not yet played
+  if (MN.world && G === MN.world) return; newGame(null, 1, 1748); MN.world = G; started = false; V.sel = null; V.army = null; V.vill = null; V.hov = -1; V.polSig = null; mapDirty = true; gfxSeason(0);
+}
+function frameOf(f) { // where to stand to see the whole of a realm, with the side columns kept clear
+  const ps = housesLands(f); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const P of ps) { x0 = Math.min(x0, P.x); x1 = Math.max(x1, P.x); y0 = Math.min(y0, P.y); y1 = Math.max(y1, P.y); }
+  return { x: (x0 + x1) / 2, z: (y0 + y1) / 2 + 8, d: clamp(Math.max((x1 - x0) * 2.5, (y1 - y0) * 2.4) + 95, 170, 1150), yaw: 0 };
+}
+function menuFly(t, slow) { MN.from = { x: V.tx, z: V.tz, d: V.dist, yaw: V.yaw }; MN.to = t; MN.t0 = performance.now(); MN.dur = slow ? 1 : 1500; menuLoop(); }
+function menuLoop() { if (!MN.raf) MN.raf = requestAnimationFrame(menuTick); }
+function menuTick(now) {
+  MN.raf = 0; if (!MN.scr || document.hidden) { if (MN.scr) setTimeout(menuLoop, 500); return; }
+  if (now - MN.last >= 31) { MN.last = now; let move = false;
+    if (MN.to) { const u = clamp((now - MN.t0) / MN.dur, 0, 1), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2, a = MN.from, b = MN.to, up = Math.sin(Math.PI * e) * Math.min(260, Math.hypot(b.x - a.x, b.z - a.z) * .35); V.tx = a.x + (b.x - a.x) * e; V.tz = a.z + (b.z - a.z) * e; V.dist = a.d + (b.d - a.d) * e + up; V.yaw = a.yaw + (b.yaw - a.yaw) * e; move = true; if (u >= 1) { MN.to = null; MN.drift = now; } }
+    else if (MN.scr === 'main' && GFX.anim) { V.yaw += .00045; V.dist += .012; move = true; if (now - MN.drift > 24000) menuTour(); }
+    if (move || GFX.anim) { clampView(); camUpdate(); reqDraw(); } }
+  if (MN.to || GFX.anim) menuLoop();
+}
+function menuTour(first) { const T = TOUR[MN.tour++ % TOUR.length], P = W.P[pid(T[0])], t = { x: P.x + 14, z: P.y, d: T[1], yaw: T[2] }; if (first) { V.tx = t.x; V.tz = t.z; V.dist = t.d; V.yaw = t.yaw; MN.to = null; MN.drift = performance.now(); clampView(); camUpdate(); menuLoop(); } else { menuFly(t); MN.dur = 6500; } }
+function showMenu(scr) {
+  scr = scr || MN.scr || 'main'; const same = MN.scr === scr, m = $('menu'), st = same && m.querySelector('.plistm') ? m.querySelector('.plistm').scrollTop : null; if (started) { started = false; } menuWorld();
+  $('game').style.display = 'block'; $('game').classList.add('inmenu'); $('armyw').style.display = $('panel').style.display = 'none'; m.style.display = 'block'; m.className = 'scr-' + scr; $('tip').style.display = 'none';
+  const was = MN.scr; MN.scr = scr; V.mode = scr === 'pick' ? 'pick' : 'pol'; mapDirty = true; if (!same) resize();
+  m.innerHTML = scr === 'pick' ? pickHtml() : mainHtml(); if (scr === 'main' && !same) menuTour(was == null || was === undefined); if (scr === 'pick' && !same) menuFly(frameOf(pickF));
+  if (st != null) m.querySelector('.plistm').scrollTop = st; else { const on = m.querySelector('.rrow.on'); if (on) on.scrollIntoView({ block: 'center' }); } menuLoop(); reqDraw();
+}
+function mainHtml() {
+  const auto = saveInfo('auto'), any = [1, 2, 3].some(i => saveInfo(i)), it = (n, a, d) => `<button onclick="${a}"><b>${n}</b>${d ? `<span>${d}</span>` : ''}</button>`;
+  return `<div class="mm"><div class="mmt"><h1>Khanates</h1><p>After Nadir, 1748–1829</p></div><nav>${auto ? it('Continue', 'A.cont()', esc(auto)) : ''}${it('New game', "showMenu('pick')", 'Choose a realm and begin in the spring of 1748')}${it('Load game', 'A.loadMenu()', any || auto ? 'Saved games and files' : 'From a file')}${it('Settings', 'A.settings()', '')}${it('How to play', 'A.help()', '')}</nav></div>`;
+}
+const DIFF = [['Gentle', 'Richer revenues, calmer towns, 300 gold to begin with.'], ['Historical', 'As it was.'], ['Harsh', 'Leaner revenues, restless towns, bolder neighbours.']];
+const NAT_TXT = { tax: v => pct(v) + ' taxes', res: v => pct(v) + ' from villages', trade: v => pct(v) + ' trade', port: v => pct(v) + ' from harbours', growth: v => pct(v) + ' growth of the people', upkeep: v => pct(v) + ' army upkeep', build: v => pct(v) + ' cost of buildings', fort: v => pct(v) + ' cost of walls', inf: v => pct(v) + ' cost of foot', cav: v => pct(v) + ' cost of horse', art: v => pct(v) + ' cost of guns', merc: v => pct(v) + ' cost of hired swords', order: v => num(v) + ' order everywhere', know: v => num(v) + ' knowledge a season', pres: v => num(v) + ' prestige a year', dip: v => num(v) + ' in every negotiation', loy: v => num(v) + ' loyalty at court', cap: v => num(v) + ' provinces the divan can govern', rec: v => num(v) + ' recruit' + (Math.abs(v) > 1 ? 's' : '') + ' a season in the capital', mp: v => num(v) + ' to every march', cvn: v => num(v) + ' caravan', gold: v => num(v) + ' gold at the start', winter: () => 'winter does not slow our armies', faith: v => 'other faiths resent us ' + Math.round(v * 100) + '% less', loot: v => pct(v) + ' plunder from villages' };
+const pct = v => (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%', num = v => (v > 0 ? '+' : '−') + Math.abs(v);
+function natHtml(f) { return `<div class="nat">${(NATION[f] || []).map(x => `<div class="${x[3] ? 'minus' : 'plus'}" data-tip="${esc(x[1])}"><b>${esc(x[0])}</b><span>${Object.keys(x[2]).map(k => NAT_TXT[k](x[2][k])).join(', ')}</span></div>`).join('')}</div>`; }
+function pickHtml() {
+  const f = pickF, C = CAMPAIGNS.find(c => c.f === f), R = RULERS[f], ps = housesLands(f), qn = questsFor(f), ach = getAch(), done = qn.filter(q => ach.includes(f + ':' + q[0])).length, vars = themeVars(courtStyle(f)), col = PLAYABLE().sort((a, b) => shortName(a).localeCompare(shortName(b)));
+  const row = (x, a, b) => `<button class="rrow ${x === f ? 'on' : ''}" onclick="A.pick('${x}')"><img src="${flagURL(x)}" alt=""><span><b>${esc(a)}</b><i>${esc(b)}</i></span></button>`, trs = R[5] || [];
+  return `<div class="pk" style='${Object.keys(vars).map(k => k + ':' + vars[k]).join(';')}'><aside class="pkl"><div class="pkh"><button onclick="showMenu('main')">‹ Menu</button><div class="pkt"><button class="${MN.tab === 'camp' ? 'on' : ''}" onclick="A.pickTab('camp')">Campaigns</button><button class="${MN.tab === 'all' ? 'on' : ''}" onclick="A.pickTab('all')">All ${col.length} realms</button></div></div>
+  <div class="plistm">${MN.tab === 'camp' ? CAMPAIGNS.map(c => row(c.f, c.title, shortName(c.f) + ' · ' + c.diff)).join('') : col.map(x => row(x, shortName(x), RULERS[x][0])).join('')}</div></aside>
+  <div class="pkname"><img src="${flagURL(f)}" alt=""><h1>${esc(FACTIONS[f][0])}</h1></div>
+  <aside class="pkr"><div class="pkruler"><img src="${portrait({ id: 'menu_' + f, n: R[0], f, role: 'ruler', tr: trs, _age: 1748 - R[1] })}" alt=""><div><h2>${esc(R[0])}</h2><p>${FACTIONS[f][5]}, ${1748 - R[1]} years old</p><div class="pkst">${[['Command', R[2]], ['Stewardship', R[3]], ['Cunning', R[4]]].map(x => `<span>${x[0]}<b>${x[1]}</b></span>`).join('')}</div></div></div>
+  <div class="pktr">${trs.map(t => `<span class="tag" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + TRAITS[t].d)}">${TRAITS[t].n}</span>`).join('')}</div>
+  <div class="pktxt">${C ? `<h3>${esc(C.title)}</h3><p>${esc(C.txt)}</p>` : '<p>A free campaign. The chronicle still holds deeds particular to this house, but no one has written how the story should go.</p>'}${typeof natHtml === 'function' ? natHtml(f) : ''}<p class="dim">${ps.length} provinces around ${W.P[pid(FACTIONS[f][4])].name}, ${r0(ps.reduce((t, P) => t + P.pop0, 0))} thousand people. ${REL_NAME[FACTIONS[f][2]]} faith. ${done ? `${done} of ${qn.length} deeds done in earlier games.` : `${qn.length} deeds to be done.`}</p></div>
+  <div class="pkgo"><div class="pkd">${DIFF.map((d, i) => `<button class="${pickD === i ? 'on' : ''}" onclick="A.diff(${i})" data-tip="${esc('<b>' + d[0] + '</b><br>' + d[1])}">${d[0]}</button>`).join('')}</div><button class="begin" onclick="A.start()">Begin, spring 1748</button></div></aside></div>`;
+}
+A.pickTab = t => { MN.tab = t; showMenu('pick'); };
+A.pick = f => { if (f === pickF) return; pickF = f; if (MN.tab === 'camp' && !CAMPAIGNS.some(c => c.f === f)) MN.tab = 'all'; V.polSig = null; showMenu('pick'); menuFly(frameOf(f)); };
+A.diff = d => { pickD = d; showMenu('pick'); };
+A.start = () => { newGame(pickF, pickD); enter(true); };
+A.cont = () => { if (load('auto')) enter(); else loadFail(); };
+A.loadMenu = () => { const s = ['auto', 1, 2, 3].map(i => [i, saveInfo(i)]); modal(`<h2>Load a game</h2>${s.map(x => `<div class="bld sv"><span>${x[0] === 'auto' ? 'Last season' : 'Slot ' + x[0]}<br><span class="dim">${x[1] ? esc(x[1]) : 'empty'}</span></span><button ${x[1] ? '' : 'disabled'} onclick="A.load('${x[0]}')">Load</button></div>`).join('')}`, [['Load from a file…', () => $('imp').click()], ['Close', null]], { cls: 'firman' }); };
+function settingsHtml() { return `<h3>Picture</h3><div class="row">${QUAL.map((q, i) => `<button class="${GFX.q === i ? 'pri' : ''}" onclick="A.qual(${i})" data-tip="${['No shadows, thinner woods, lower resolution: coolest and longest on battery', 'Shadows and full woods at moderate resolution', 'Sharp shadows at full resolution'][i]}">${q.n}</button>`).join('')}</div><p class="dim">Changing it reloads the page${started ? '; the game is saved first' : ''}.</p><div class="row"><button class="${GFX.anim ? 'pri' : ''}" onclick="A.living()">Living land: ${GFX.anim ? 'on' : 'off'}</button></div><p class="dim">Caravans, riders, shepherds, eagles and boats move about and banners stir. It uses more battery.</p>`; }
+A.settings = () => modal(`<h2>Settings</h2>${settingsHtml()}`, [['Close', null]], { cls: 'firman', kind: 'set' });
+A.qual = i => { try { localStorage.setItem('kh_q', i); } catch (e) { } if (started) save('auto'); location.reload(); };
+A.living = () => { GFX.anim = !GFX.anim; try { localStorage.setItem('kh_anim', GFX.anim ? '1' : '0'); } catch (e) { } gfxAnim(); if (started) A.menu(); else { A.settings(); menuLoop(); } };
+function enter(fresh) {
+  MN.scr = null; MN.world = null; $('menu').style.display = 'none'; $('game').classList.remove('inmenu'); $('game').style.display = 'block'; started = true; V.sel = null; V.army = null; V.vill = null; V.hov = -1; V.mode = 'pol'; V.polSig = null; V.reachKey = null; mapDirty = true; resize();
+  V.dist = 105; V.yaw = 0; gfxSeason(G.season); const me = G.player; center(F(me).cap >= 0 ? F(me).cap : provsOf(me)[0]); refresh();
+  if (fresh) { const C = CAMPAIGNS.find(c => c.f === me); modal(`<h2>${C ? esc(C.title) : esc(fname(me))}</h2><p class="dim">Spring 1748</p><p>${C ? esc(C.txt) : 'Nadir Shah has been dead a year. His empire has dissolved into khanates, kingdoms and free communities, each watching its neighbours. You are one of them.'}</p><p>Choose something to study under <b>Knowledge</b>, give your towns something to build under <b>Realm</b>, and open the <b>Chronicle</b> to see the deeds your house may be remembered for.</p>`, [['Begin', null], ['How to play', () => A.help()]], { cls: 'firman' }); }
+  else pump();
+}
+let flagsT = 0;
+function flagsLoaded(f) { delete TX['fu_' + f]; clearTimeout(flagsT); flagsT = setTimeout(() => { if (started) refresh(); else if (MN.scr) showMenu(); }, 60); }
+window.addEventListener('load', () => {
+  cv = $('map'); ov = $('ovl'); cx = ov.getContext('2d');
+  try { initMap(); } catch (e) { console.error(e); const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (x) { return false; } })(); $('menu').innerHTML = `<div class="nogl"><h1>Khanates</h1><p>${gl ? 'The map could not be drawn, so the game cannot start.' : 'This browser cannot draw the map: it has no WebGL 2, or it is switched off.'}</p><p>Try a current Chrome, Edge, Firefox or Safari and turn on hardware acceleration in its settings.</p><p class="dim">${esc(String(e.message || e)).slice(0, 160)}</p></div>`; return; }
+  for (const f in FACTIONS) if (f !== 'ind') flagCanvas(f); initInput(); $('menu').addEventListener('mousemove', e => tipFrom(e)); showMenu('main');
+});

@@ -96,9 +96,17 @@ class Man:
             nx = 1.45 + dx * np.cos(a) + dz * np.sin(a); nz_ = 5.7 - dx * np.sin(a) + dz * np.cos(a); m = x > 1.2; BV[m, 0] = nx[m] * s; BV[m, 2] = nz_[m]
         self.BV = BV; ib = [i for i, g in enumerate(G) if g == 'body']; bf = [F[i] for i in ib]; self.bf = bf
         hf_ = [k for k in ib if min(BV[i, 2] for i in F[k]) > 5.2]
-        body, u = mesh('body', BV, [F[i] for i in hf_], UV, [FU[i] for i in hf_], sub=3); me = fine(body); n = len(me.vertices); p = get_co(me); nr = get_no(me)
         ev, euv, ef, efu = eyes(V); EV = B(ev); ez = EV[:, 2].mean(); L_ = EV[:, 0] > 0
         ec = {1: (EV[L_].min(0) + EV[L_].max(0)) / 2, -1: (EV[~L_].min(0) + EV[~L_].max(0)) / 2}; ex = ec[1][0]
+        # soften the large forms on a coarse level (cheeks, forehead, jaw), keep eyes, nose, lips and ears crisp
+        body, u = mesh('body', BV, [F[i] for i in hf_], UV, [FU[i] for i in hf_], sub=1); me = fine(body); p = get_co(me); n = len(p)
+        E0 = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', E0); E0 = E0.reshape(-1, 2); dg0 = np.bincount(E0.ravel(), minlength=n)[:, None]; ps = p.copy()
+        for _ in range(C.get('soft_it', 5)):
+            t = np.zeros_like(ps); np.add.at(t, E0[:, 0], ps[E0[:, 1]]); np.add.at(t, E0[:, 1], ps[E0[:, 0]]); ps = ps * .4 + .6 * t / np.maximum(dg0, 1)
+        X = abs(p[:, 0]); Z = p[:, 2]; nz0 = ez - .46; mz0 = ez - .9
+        keep = np.clip(np.exp(-((X - ex) / .26) ** 2 - ((Z - ez) / .14) ** 2) * 1.3 + np.exp(-(X / .32) ** 4 - ((Z - mz0) / .12) ** 2) + np.exp(-(X / .22) ** 4 - ((Z - nz0) / .2) ** 2) + (X > .66) * 1. + (p[:, 1] > -.3) + (Z < 6.7), 0, 1)[:, None]
+        set_co(me, p + (ps - p) * (1 - keep) * C.get('soft', .75)); s_ = body.modifiers.new('s', 'SUBSURF'); s_.levels = s_.render_levels = 2
+        me = fine(body); n = len(me.vertices); p = get_co(me); nr = get_no(me)
         md = p[(abs(p[:, 0]) < .03) & (p[:, 2] > 6.5) & (p[:, 2] < ez + .3) & (p[:, 1] < -.6)]; nt_ = md[md[:, 1].argmin()]; nz = nt_[2]
         zz = np.linspace(nz - .12, nz - .62, 120); prof = np.array([md[np.abs(md[:, 2] - z) < .012][:, 1].min() if (np.abs(md[:, 2] - z) < .012).any() else np.nan for z in zz])
         ok = ~np.isnan(prof); zz, prof = zz[ok], prof[ok]; fit = np.polyval(np.polyfit(zz, prof, 2), zz); mz = zz[np.argmax((prof - fit) * ((zz < nz - .2) & (zz > nz - .45)))]
@@ -130,9 +138,6 @@ class Man:
                 t = np.zeros_like(a); np.add.at(t, E_[:, 0], a[E_[:, 1]]); np.add.at(t, E_[:, 1], a[E_[:, 0]]); a = a * .4 + .6 * t / np.maximum(dg_, 1)
             return a
         d = blur(np.where(fr, d, 0)[:, None], 7)[:, 0] * 1.25
-        ps = blur(p, 18)
-        keep = np.clip(np.exp(-((X - ex) / .24) ** 2 - ((Z - ez) / .12) ** 2) * 1.2 + np.exp(-(X / .3) ** 4 - ((Z - mz) / .1) ** 2) + np.exp(-(X / .2) ** 4 - ((Z - nz) / .13) ** 2) * .8 + (X > .68) * 1., 0, 1)[:, None]
-        p = p + (ps - p) * (1 - keep) * .6
         # slight asymmetry of the soft tissue
         asy = C.get('asym', 1.) * .012; p = p + nr * (asy * vnoise(p, 1.6, self.seed) * fr)[:, None]
         p2 = p + nr * d[:, None]; self.p2 = p2
@@ -195,7 +200,7 @@ class Man:
 
             def reg(q):
                 x = abs(q[:, 0]); z = q[:, 2]; y = q[:, 1]; ln = np.interp(x, edge_x, edge_z) + nwob(q[:, 0], z)
-                w = sm(ln + .06, ln - .22, z) ** 1.4 * (y < -.3) * sm(chin - .42, chin - .12, z + (-.9 - y) * -.12)
+                w = sm(ln + .1, ln - .3, z) ** 1.6 * (y < -.3) * sm(chin - .42, chin - .12, z + (-.9 - y) * -.12)
                 w = w * (1 - np.exp(-((x / .25) ** 4 + ((z - mz) / .08) ** 4))) * (x < .82) * (z < ez + .12)
                 if kind == 'chin': w = w * np.exp(-(x / H.get('chinw', .34)) ** 4) * (z < mz + .02)
                 if kind == 'strap': w = w * np.clip(1 - np.exp(-(x / .3) ** 2) * (z > chin - .02), 0, 1)
@@ -203,10 +208,10 @@ class Man:
             N0 = int(C.get('nbeard', 46000) * dens * (1 if kind != 'chin' else .45))
             pt, no = self.sample(lambda q, _: reg(q)[0], N0); x = pt[:, 0]; _, ln = reg(pt); ed = ln - pt[:, 2]
             ch = np.exp(-((x / .36) ** 2)) * sm(mz + .1, chin, pt[:, 2])
-            Ln = (H['side'] + (H['len'] - H['side']) * ch) * rng.uniform(.45, 1.1, len(x)) * np.clip(.2 + ed / .32, .2, 1)
+            Ln = (H['side'] + (H['len'] - H['side']) * ch) * rng.uniform(.45, 1.1, len(x)) * np.clip(.15 + ed / .36, .15, 1)
             dr = no * .35 + np.array([0, -.08, -1.]); dr[:, 0] += -x * .3 * ch * (1 - H.get('fork', 0) * 2.2)
             cl = np.stack([np.round(x * 14), np.round(pt[:, 2] * 9)], 1); h = np.sin(cl @ np.array([12.9, 78.2])) * 43758.5; h -= np.floor(h); dr[:, 0] += (h - .5) * .45
-            rad = .0026 * np.clip(.45 + ed / .25, .45, 1)
+            rad = .0025 * np.clip(.35 + ed / .3, .35, 1)
             self.hairs('beard', pt - no * .004, dr, Ln, 10, rad, hm, curl=H.get('curl', .02) * np.ones(len(x)), grav=.12, jit=.14, freq=1.4, tip=.1)
             shadow += np.clip(reg(p2)[0] * .75, 0, .75) * min(1, dens + .3)
         else:
@@ -218,7 +223,7 @@ class Man:
 
             def st_(q, _):
                 x = abs(q[:, 0]); z = q[:, 2]; return sm(nz - .09, nz - .16, z) * (z > mz + .05 - .1 * sm(.2, .36, x)) * (x < mw) * (x > .008) * (q[:, 1] < -1.) * (1 - .55 * sm(mw * .55, mw, x))
-            pt, no = self.sample(st_, int(3400 * min(1.2, dens + .3) * thick)); s = np.sign(pt[:, 0]); up = H.get('moup', 0); ax = abs(pt[:, 0])
+            pt, no = self.sample(st_, int(3000 * min(1.2, dens + .3) * thick)); s = np.sign(pt[:, 0]); up = H.get('moup', 0); ax = abs(pt[:, 0])
             dr = no * .3 + np.stack([s * (.8 + ax), 0 * s - .05, -.5 + up * .45 - ax * .9 + 0 * s], 1)
             Ln = H['mo'] * rng.uniform(.35, 1.1, len(s)) * (.5 + np.minimum(1, ax / .16) * .5)
             self.hairs('st', pt - no * .004, dr, Ln, 10, .0019 * (1 - .3 * sm(.15, mw, ax)), hm, curl=.006 * np.ones(len(s)), grav=.2 - up * .3, jit=.12, freq=1, tip=.06)
@@ -244,11 +249,11 @@ class Man:
             hl = np.interp(az, [0, .5, 1.0, 1.35, 1.75, 2.4, 3.15], [.62 + H.get('recede', 0), .6 + H.get('recede', 0) * 1.3, .42, .1, -.2, -.55, -.62])
             w = sm(hl - .04, hl + .1, el); ear = np.exp(-(((y + .42) / .2) ** 4 + ((z - (nz + .24)) / .36) ** 4)); return w * (1 - ear)
         if hs != 'none':
-            Ls = {'temples': (.1, .28), 'short': (.12, .3), 'mid': (.45, .8), 'long': (1.0, 1.55)}[hs]; nh = {'temples': 16000, 'short': 30000, 'mid': 34000, 'long': 34000}[hs]
+            Ls = {'temples': (.1, .28), 'short': (.12, .3), 'mid': (.8, 1.25), 'long': (1.3, 1.9)}[hs]; nh = {'temples': 16000, 'short': 30000, 'mid': 34000, 'long': 34000}[hs]
             pt, no = self.sample(scalp, int(nh * H.get('hdens', 1)))
             if hs == 'temples': k = pt[:, 2] < ez + .75; pt, no = pt[k], no[k]
             back = np.array([0, .55, -.75]); side = np.stack([np.sign(pt[:, 0]) * .25, 0 * pt[:, 0], 0 * pt[:, 0]], 1)
-            cen = np.array([0, cy, ez + .2]); rr = np.array([self.hrx + .06, self.hry + .08, top - ez - .2 + .06])
+            cen = np.array([0, cy, ez + .2]); rr = np.array([self.hrx + .09, self.hry + .1, top - ez - .2 + .08])
 
             def keep_out(P):
                 v = (P - cen) / rr; r = np.linalg.norm(v, axis=1); k = (r < 1) & (P[:, 2] > nz - .5); P = P.copy(); P[k] = cen + v[k] / r[k][:, None] * rr
@@ -256,8 +261,9 @@ class Man:
                 rn = np.hypot(P[:, 0], P[:, 1] - .1); k2 = (P[:, 2] < nz - .2) & (rn < .7); P[k2, 0] *= (.7 / np.maximum(rn[k2], 1e-3)); P[k2, 1] = .1 + (P[k2, 1] - .1) * (.7 / np.maximum(rn[k2], 1e-3))
                 return P
             hmat = hm if not H.get('hc') else self.hairmat('head', lin(H['hc']), .3, H.get('hgrey', grey))
-            self.hairs('scalp', pt, no * (.12 if hs in ('temples', 'short') else .5) + back + side * (1 if hs in ('mid', 'long') else 0), rng.uniform(Ls[0], Ls[1], len(pt)), 7 if hs in ('temples', 'short') else 14, .003, hmat,
-                       curl=H.get('hcurl', .01) * np.ones(len(pt)), grav=.1 if hs in ('temples', 'short') else .22, jit=.1, tip=.2, follow=keep_out if hs in ('mid', 'long') else None, freq=2)
+            flow = no * .15 + np.array([0, .75, .28]) + side * 2.4
+            self.hairs('scalp', pt, (no * .12 + back) if hs in ('temples', 'short') else flow, rng.uniform(Ls[0], Ls[1], len(pt)), 7 if hs in ('temples', 'short') else 14, .003, hmat,
+                       curl=H.get('hcurl', .01) * np.ones(len(pt)), grav=.1 if hs in ('temples', 'short') else .3, jit=.1, tip=.2, follow=keep_out if hs in ('mid', 'long') else None, freq=2)
 
     # ---------------------------------------------------------------- skin shader
     def finish_skin(self):

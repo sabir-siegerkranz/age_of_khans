@@ -672,3 +672,50 @@ const REL0 = [
 // fort levels at start for notable strongholds
 const FORT0 = { Derbent: 3, Erivan: 3, Kars: 3, Erzurum: 3, Astrakhan: 3, Shusha: 1, Tiflis: 2, Ganja: 2, Baku: 2, Tabriz: 2, Akhaltsikhe: 2, Van: 2, Kizlyar: 2, Nukha: 1, Shamakhi: 1, Trabzon: 2, Mosul: 2, Diyarbakir: 2, Hamadan: 1, Qazvin: 1, Astarabad: 2, Khunzakh: 2, Gunib: 2, Kutaisi: 2, Maku: 2, Lankaran: 1, Urmia: 2, Khoy: 2, Sanandaj: 1, Tehran: 2, Kermanshah: 2, Bayazit: 2, Azov: 2, Poti: 2, Batumi: 1, Sukhumi: 1, Quba: 1, Nakhchivan: 1, Alinja: 2, Ardabil: 1, Rasht: 1, Zanjan: 1, Akhalkalaki: 2 };
 if (typeof module !== 'undefined') module.exports = {};
+// ===================== WHAT EACH REALM IS GOOD AND BAD AT =====================
+// It belongs to the realm, not to its ruler. f: [[name, why, { effect: value }], ...]; a third element true marks a burden. All balance is here.
+// tax, res (villages), trade, port, growth, upkeep, build, fort, inf, cav, art, merc: shares; order, know, pres, dip, loy, cap (provinces), rec (recruits a season in the capital), mp (march), cvn (caravans), gold (at the start): amounts;
+// winter: no slowing in winter; faith: share by which the grievance of other faiths is lightened; loot: share more plunder
+const NATION = {
+  kar: [['Horse-breeders of the Ilats', 'The Karabakh horse and the tribes that ride it.', { cav: -.2 }], ['The Rock of Shusha', 'No one builds walls like men who have a cliff to put them on.', { fort: -.4 }], ['Five quarrelling melikdoms', 'The Armenian meliks of the hills bow late and rise early.', { order: -3 }, true]],
+  gan: [['Orchards and looms of Ganja', 'Silk, wine and madder from old, well-watered villages.', { res: .16 }], ['Ziyadoglu pride', 'A house that ruled as beylerbeys before others were khans bends its neck to no one.', { dip: -8 }, true]],
+  shk: [['Silk of Nukha', 'Every house keeps worms, every road carries bales.', { trade: .2 }], ['"Come and you will see"', 'Haji Chalabi\'s answer to a shah: the mountain castles are quickly raised.', { fort: -.3 }]],
+  shr: [['The silk road through Shamakhi', 'Merchants of Hind and Muscovy have known the way for centuries.', { trade: .12, cvn: 1 }], ['Two khans, one seat', 'Old Shamakhi and New Shamakhi do not forgive each other.', { order: -3 }, true]],
+  qub: [['The gatherers of lands', 'A house that wins by marriage and patience.', { dip: 8 }], ['Light hand over new lands', 'Conquered khans keep their courts and their customs.', { cap: 3 }]],
+  bak: [['Neft and salt', 'The wells of Balakhani burn, and the whole coast buys.', { res: .3 }], ['The best harbour of the Caspian', 'Ships from Astrakhan and Gilan lie side by side.', { port: .6 }], ['A town of merchants', 'Few here were born to the sabre.', { inf: .15, cav: .15 }, true]],
+  der: [['The Gate of Gates', 'Whoever goes north or south pays at the wall.', { trade: .25 }], ['Walls of Anushirvan', 'The stones are there already; they need only mending.', { fort: -.5 }], ['A stubborn town', 'Derbent has shut its gates on its own khans.', { order: -4 }, true]],
+  jav: [['Where Kura meets Araz', 'Fisheries, pastures and black soil.', { res: .2, growth: .25 }], ['Herdsmen of Mughan', 'They strike their tents at dawn and are gone.', { mp: 10 }]],
+  tal: [['Children of the forest', 'Every Talysh village sends its marksmen.', { rec: 1, inf: -.1 }], ['Rice and silk of Lankaran', 'The wet coast feeds three harvests of trade.', { res: .14 }]],
+  nax: [['The Kengerli horse', 'A tribe that serves in the saddle from father to son.', { cav: -.25 }], ['The bridge at Julfa', 'All that goes to Tabriz passes here.', { trade: .12 }]],
+  eri: [['The fortress on the Zangi', 'Turks and Persians broke their teeth on it.', { fort: -.4 }], ['The plain of Ararat', 'Canals older than any khan.', { tax: .1 }], ['A frontier between two empires', 'Every word to one side offends the other.', { dip: -6 }, true]],
+  ili: [['Keepers of the pass', 'Wool, slaves and iron cross the ridge by their leave.', { trade: .2 }], ['Kin beyond the mountains', 'Lezgin swordsmen come for the asking.', { merc: -.35, winter: 1 }]],
+  jar: [['Every man a warrior', 'The free communities go to war by vote, and vote often.', { rec: 2, upkeep: -.2 }], ['No khan, no tax-gatherer', 'What the elders cannot ask for, they do not get.', { tax: -.2 }, true]],
+  tab: [['The great bazaar', 'Six thousand shops under one roof.', { trade: .2 }], ['Old capital, old schools', 'Scribes and scholars remained when the shahs left.', { know: 1 }], ['A city that makes and unmakes rulers', 'The quarters and their strongmen obey when it suits them.', { order: -4 }, true]],
+  urm: [['The Afshar horse', 'Nadir\'s own tribe has not forgotten how to charge.', { cav: -.18, upkeep: -.08 }], ['Kurds on the hills, Christians by the lake', 'Too many old scores in one valley.', { order: -3 }, true]],
+  khy: [['The Dunbuli counting-house', 'Emirs who build bazaars before barracks.', { trade: .15 }], ['A friend at every court', 'The house has served shahs, sultans and tsars.', { dip: 6 }]],
+  mak: [['The town under the cliff', 'A fortress roofed by a mountain.', { fort: -.5 }], ['A small court with small needs', 'The Bayat live as plainly as their herdsmen.', { upkeep: -.15 }]],
+  qdg: [['The copper of Ahar', 'Mines, smelters and the men who know them.', { res: .15 }], ['Gun-founders of Karadagh', 'Where there is copper there will be cannon.', { art: -.3 }]],
+  ard: [['The shrine of Sheikh Safi', 'The cradle of the Safavids: pilgrims, blessings, and a name.', { pres: 2, order: 5 }]],
+  sar: [['The Shaqaqi levies', 'A warlike tribe with more sons than land.', { rec: 1, cav: -.15 }]],
+  mar: [['The hill of the observatory', 'Tusi\'s walls are broken, but his town still reads.', { know: 1.6 }], ['Orchards under Sahand', 'Dried fruit for half of Iran.', { res: .12 }]],
+  zan: [['The smiths of Zanjan', 'Knives, sabres and musket locks.', { inf: -.15 }], ['On the road to Isfahan', 'Every caravan sleeps here once.', { trade: .12 }]],
+  gil: [['Silk of Gilan', 'The finest thread in Iran leaves from Rasht.', { res: .18 }], ['Harbours of the south', 'Anzali looks across to Astrakhan.', { port: .5 }], ['Fever in the forests', 'The damp kills more men than the sword.', { growth: -.2 }, true]],
+  geo: [['A kingdom of many faiths', 'Armenian merchants, Muslim horsemen and Georgian monks serve one king.', { faith: .5 }], ['The king\'s school at Tiflis', 'Books in three alphabets.', { know: 1 }], ['The Lezgin raids', 'The eastern frontier must be watched every night of the year.', { upkeep: .1 }, true]],
+  ime: [['Vineyards of Imereti', 'Wine enough to pay a tribute and still drink.', { res: .15 }], ['Castles in every gorge', 'There is always one more tower.', { fort: -.3 }], ['Princes who remember everything', 'The great houses serve the king when they are not fighting him.', { loy: -10 }, true]],
+  min: [['The landing at Poti', 'Boxwood, honey and linen for the ships of the Porte.', { port: .6 }], ['A quiet green country', 'The Dadiani rule by custom.', { order: 4 }]],
+  abk: [['Galleys of Sukhumi', 'The coast lives by the sea, and not always by trade.', { port: .8 }], ['Clans of the seven valleys', 'Each keeps its own count of what it owes.', { tax: -.15 }, true]],
+  sha: [['The Kumyk plain', 'The only broad fields between the mountains and the sea.', { growth: .2 }], ['The market at Endirey', 'Highlanders come down to buy and sell everything.', { trade: .15 }]],
+  ava: [['Raiders of Khunzakh', 'All Georgia knows the way they come.', { loot: .6, inf: -.15 }], ['Stone and snow', 'There is little to tax above the clouds.', { tax: -.15 }, true]],
+  gaz: [['Silversmiths and pedlars', 'Kumukh\'s craftsmen walk as far as Istanbul.', { trade: .15 }], ['Swords for hire and for the khan', 'Boys learn the kinjal before their letters.', { inf: -.12 }]],
+  kai: [['The armourers of Kubachi', 'Mail, muskets and blades from one village.', { inf: -.15 }], ['The Utsmi\'s law', 'An old written code that even the Utsmi obeys.', { order: 4 }]],
+  kab: [['The stud farms of Kabarda', 'No finer light horse between the seas.', { cav: -.22 }], ['Teachers of manners to the Caucasus', 'Every prince sends a son to be raised here.', { dip: 6 }]],
+  che: [['Free villages', 'Each tower sends its men, and no one sends the towers.', { rec: 2 }], ['No one above, no one below', 'Three days\' ride away, no one has heard of the elder.', { cap: -4 }, true]],
+  cir: [['Riders of the Kuban', 'Mail shirts, silent raids and good horses.', { cav: -.15, rec: 1 }], ['Every valley its own prince', 'Obedience ends at the ridge.', { cap: -3 }, true]],
+  nog: [['The horde on the move', 'A people in the saddle.', { mp: 18, cav: -.22 }], ['A country without towns', 'Masons are strangers here.', { build: .2 }, true]],
+  kal: [['The great nomad host', 'Seventy thousand tents, and every tent a rider.', { mp: 18, upkeep: -.18 }], ['Felt, not stone', 'What cannot be loaded on a camel is not worth building.', { build: .25 }, true]],
+  adl: [['Four hundred years of Valis', 'The house has outlived three dynasties by its tongue.', { dip: 8 }], ['Riders of the Kurdish hills', 'The tribes ride when the Vali calls.', { cav: -.12 }]],
+  znd: [['The Regent of the people', 'Karim Khan would not be called shah, and the bazaars loved him for it.', { order: 5, growth: .15 }], ['A host far from home', 'The tribes of the south must be paid to stay in the north.', { upkeep: .1 }, true]],
+  qaj: [['The Qajar horse', 'Turkmen steeds and a grudge handed down for generations.', { cav: -.15, loot: .3 }], ['Two branches of one tree', 'Upper and Lower Qajars hate each other best.', { order: -5 }, true]],
+  afs: [['What is left of Nadir\'s treasure', 'The jewels of Delhi are mostly gone. Mostly.', { gold: 600 }], ['An empire falling apart', 'Every governor is waiting to see who wins.', { order: -5, loy: -8 }, true]],
+};
+function natV(f, k) { const N = NATION[f]; let v = 0; if (N) for (const x of N) if (x[2][k]) v += x[2][k]; return v; }

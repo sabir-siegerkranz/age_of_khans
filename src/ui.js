@@ -45,6 +45,7 @@ function provColor(i) {
     if (vassalOf(o, me) || vassalOf(me, o)) return [70, 110, 200]; if (allied(o, me)) return [80, 170, 200]; if (trading(o, me)) return [205, 190, 90];
     const r = rel(o, me); return r > 20 ? [150, 170, 130] : r < -20 ? [180, 130, 110] : [150, 146, 136];
   }
+  if (m === 'pick') return o === pickF ? FC[o].map(v => Math.min(255, v * 1.12 + 14)) : [96, 88, 74];
   if (m === 'rel') return REL_COL[W.P[i].rel] || [140, 132, 116];
   if (m === 'ppl') return PPL_COL[pplOf(i)] || [140, 132, 116];
   if (m === 'ord') return o === 'ind' ? [140, 132, 116] : ramp((G.prov[i].order - 15) / 60);
@@ -64,9 +65,10 @@ function recolor() {
   const NP = W.P.length, oc = new Uint8Array(NP * 3), ow = G.prov;
   if (V.mode === 'inc') { let mx = 8; for (const p of provsOf(G.player)) { const x = provIncome(p); mx = Math.max(mx, x.tax + x.res + x.trade); } V.incMax = mx; }
   for (let i = 0; i < NP; i++) { const c = provColor(i); oc[i * 3] = c[0]; oc[i * 3 + 1] = c[1]; oc[i * 3 + 2] = c[2]; }
-  let sig = V.mode; for (let i = 0; i < NP; i++) sig += ow[i].o; if (V.mode === 'dip') sig += Object.keys(G.war).join() + Object.keys(G.ally).join() + Object.keys(G.trade).join(); if (V.mode === 'ord' || V.mode === 'inc') sig += G.turn + '|' + F(G.player).tax + '|' + r0(F(G.player).gold);
+  let sig = V.mode + (V.mode === 'pick' ? pickF : ''); for (let i = 0; i < NP; i++) sig += ow[i].o; if (V.mode === 'dip') sig += Object.keys(G.war).join() + Object.keys(G.ally).join() + Object.keys(G.trade).join(); if (V.mode === 'ord' || V.mode === 'inc') sig += G.turn + '|' + F(G.player).tax + '|' + r0(F(G.player).gold);
   if (sig === V.polSig) { refreshCities(); return; } V.polSig = sig; // armies moving about do not repaint the frontiers
-  paintPolitics(oc); TR.uni.uTint.value = V.mode === 'pol' ? 0 : V.mode === 'own' || V.mode === 'dip' ? .5 : .66;
+  paintPolitics(oc); TR.uni.uTint.value = V.mode === 'pol' ? 0 : V.mode === 'own' || V.mode === 'dip' ? .5 : V.mode === 'pick' ? .55 : .66;
+  if (V.mode === 'pick') { const d2 = TR.polData, g2 = W.grid; for (let i = 0, j = 3; i < g2.length; i++, j += 4) if (g2[i] < 0xFFF0 && ow[g2[i]].o !== pickF && d2[j] === 48) d2[j] = 10; TR.pol.needsUpdate = true; } // only the chosen realm is coloured, the rest stays land
   // minimap: one pixel per pathfinding cell, realm colours
   const d = miniImg.data, cw = MV.cw, ch = MV.ch, g = W.grid, fc = {}; for (const f in FACTIONS) fc[f] = hex(FACTIONS[f][1]);
   for (let cy = 0, c = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, c++) {
@@ -98,7 +100,7 @@ function animPos(an, now) {
 }
 // ---------- drawing ----------
 function draw() {
-  dirty = false; if (!G || !GFX.on || !started) return; if (mapDirty) { recolor(); mapDirty = false; }
+  dirty = false; if (!G || !GFX.on || (!started && !MN.scr)) return; if (mapDirty) { recolor(); mapDirty = false; }
   const ar = V.army && G.armies[V.army], own = ar && ar.f === G.player, can = own && ar.mp >= 6 && !anims[ar.id] && !besiegedInside(ar);
   const key = (can ? ar.id + '|' + ar.mp + '|' + ar.x + '|' + ar.y + '|' + G.turn + '|' + Object.keys(G.war).length : '') + '#' + V.sel + '#' + V.hov;
   if (V.reachKey !== key) { V.reachKey = key; paintReach(can ? reach(ar) : null, V.sel); if (V.hov >= 0 && V.hov !== V.sel && !can) { const d = TR.reachData, cp = MV.cprov; for (let c = 0; c < cp.length; c++) if (cp[c] === V.hov) d[c * 4 + 1] = 255; TR.reach.needsUpdate = true; } }
@@ -115,6 +117,7 @@ function plaque(text, x, y, o) {
 }
 function drawOverlay() {
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
+  if (MN.scr === 'main') return; // the main menu shows the land alone
   // realm names when looking from afar
   if (V.dist > 380) for (const L of V.labels) {
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
@@ -182,7 +185,8 @@ function initInput() {
       if (drag.rot) V.yaw = drag.yaw - dx * .006; else if (drag.g) { const p = pickPlane(sx, sy, drag.gy); if (p) { V.tx += drag.g[0] - p[0]; V.tz += drag.g[1] - p[1]; clampView(); } }
       camUpdate(); reqDraw(); return;
     }
-    if (!G || !started) return; const a = armyHit(sx, sy), hc = a ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, me = G.player;
+    if (G && MN.scr === 'pick') { const wp = pickGround(sx, sy), p = wp ? provAt(wp[0], wp[1]) : -1, o = p >= 0 ? G.prov[p].o : 'ind', ok = o !== 'ind' && !NONPLAY[o]; cv.style.cursor = ok ? 'pointer' : ''; if (p < 0) { tip.style.display = 'none'; return; } tip.innerHTML = o === 'ind' ? 'A free district' : `<b>${esc(fname(o))}</b><br>${ok ? esc(RULERS[o][0]) : 'Not playable'}`; tip.style.display = 'block'; placeTip(e.clientX, e.clientY); return; }
+    if (!G || !started) return; cv.style.cursor = ''; const a = armyHit(sx, sy), hc = a ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, me = G.player;
     { const hp = a ? -1 : p; if (hp !== V.hov) { V.hov = hp; reqDraw(); } }
     // preview of the march
     const ar = V.army && G.armies[V.army];
@@ -205,6 +209,7 @@ function initInput() {
   cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (V.hov !== -1) { V.hov = -1; reqDraw(); } });
   cv.addEventListener('pointerup', e => {
     const d = drag; drag = null; if (!d || moved || !G || G.over) return; const [sx, sy] = sxy(e), me = G.player;
+    if (!started) { if (MN.scr === 'pick') { const wp = pickGround(sx, sy), p = wp ? provAt(wp[0], wp[1]) : -1, o = p >= 0 ? G.prov[p].o : 'ind'; if (o !== 'ind' && !NONPLAY[o]) A.pick(o); } return; }
     const ha = armyHit(sx, sy), hc = ha ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, ar = V.army && G.armies[V.army], own = ar && ar.f === me, right = d.b === 2 || e.ctrlKey;
     V.path = null; lastCell = -1;
     const hv = ha || hc >= 0 ? -1 : villHit(sx, sy);
@@ -227,13 +232,13 @@ function initInput() {
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e, V.dist * Math.exp(e.deltaY * (e.ctrlKey ? .012 : .0022))); }, { passive: false });
   let gz = 1; cv.addEventListener('gesturestart', e => { e.preventDefault(); gz = V.dist; }); cv.addEventListener('gesturechange', e => { e.preventDefault(); zoom(e, gz / e.scale); });
   window.addEventListener('resize', resize);
-  let tipEl = null; const tipOf = e => { const el = e.target.closest && e.target.closest('[data-tip],[data-tipf]'), tip = $('tip'); if (!el) { tipEl = null; if (e.currentTarget !== cv) tip.style.display = 'none'; return; }
+  let tipEl = null; const tipOf = tipFrom = e => { const el = e.target.closest && e.target.closest('[data-tip],[data-tipf]'), tip = $('tip'); if (!el) { tipEl = null; if (e.currentTarget !== cv) tip.style.display = 'none'; return; }
     if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = tf ? liveTip(tf) : el.getAttribute('data-tip'); tipEl = el; } tip.style.display = 'block'; placeTip(e.clientX, e.clientY); };
   for (const id of ['top', 'dock', 'armyw', 'endw', 'panel', 'modal']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
   const mini = $('mini'), mj = e => { const r = mini.getBoundingClientRect(); centerAt((e.clientX - r.left) / r.width * MAP.W, (e.clientY - r.top) / r.height * MAP.H); };
   mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); mini._d = 1; mj(e); }); mini.addEventListener('pointermove', e => { if (mini._d) mj(e); }); mini.addEventListener('pointerup', () => { mini._d = 0; });
   window.addEventListener('keydown', e => {
-    if (!started) return;
+    if (!started) { if (e.key === 'Escape') { if ($('modal').style.display === 'flex') closeModal(); else if (MN.scr === 'pick') showMenu('main'); } else if (e.code === 'Enter' && MN.scr === 'pick' && $('modal').style.display !== 'flex' && e.target.tagName !== 'BUTTON') A.start(); return; }
     if (e.key === 'Escape') { // always: back to the plain map
       e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); $('tip').style.display = 'none';
       if ($('modal').style.display === 'flex') { if (modalCloseable) { closeModal(); pump(); } return; }
@@ -264,6 +269,7 @@ function landClick(p, hv) {
   if (o === me || o === 'ind') { V.sel = p; refresh(); if (hv >= 0) setTimeout(() => { const e = document.querySelector('#panel .vrow.on'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); return; }
   V.sel = p; refresh(); A.diplo(o, p);
 }
+let tipFrom = () => { };
 // a tip never leaves the screen and never lies under the pointer
 function placeTip(x, y) { const t = $('tip'), w = t.offsetWidth, h = t.offsetHeight; t.style.left = (x + 16 + w > innerWidth - 6 ? Math.max(6, x - w - 12) : x + 16) + 'px'; t.style.top = (y + 18 + h > innerHeight - 6 ? Math.max(6, y - h - 12 < 6 ? innerHeight - h - 6 : y - h - 12) : y + 18) + 'px'; }
 // tips worked out only when they are looked at: "kind:number"
@@ -329,7 +335,7 @@ function closeModal() { $('modal').style.display = 'none'; modal.kind = null; }
 A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };
 // queue of things the player must see
 function pump() {
-  if (!G || $('modal').style.display === 'flex') return;
+  if (!G || !started || $('modal').style.display === 'flex') return;
   for (const k in anims) return; // wait for the armies to finish marching
   if (G.reports.length) { showReport(G.reports.shift()); return; }
   if (G.pend.length) { showPend(G.pend.shift()); return; }
@@ -365,7 +371,7 @@ function showOver(fin) {
   const rank = sc > 900 ? 'Shadow of God upon the Caucasus' : sc > 600 ? 'A Second Nadir' : sc > 400 ? 'Great Khan' : sc > 250 ? 'Renowned Prince' : sc > 120 ? 'A Survivor' : 'A Footnote';
   const head = G.over === 'lost' ? ['Your house has fallen', 'The last of your lands is gone. Your name will be a line in another man\'s chronicle.'] : G.over === 'pension' ? ['A Pension and a Quiet House', 'You lived out your days comfortably, watched by polite officers. Your country became a province.'] : G.over === 'exodus' ? ['The Great Return', 'Seven months and three thousand versts. Of the hundred and seventy thousand who left the Volga, barely a third reached the Ili. But they reached it.'] : ['1830 — The Age of the Khanates Ends', 'Eighty-two years after the death of Nadir Shah, the map has been redrawn. This is what you made of it.'];
   modal(`<h2>${head[0]}</h2><p>${head[1]}</p><div class="big">${fl(me)} — ${sc} points</div><p><b>${rank}</b></p><p>Provinces: ${nProv(me)} · Vassals: ${vassalsOf(me).length} · Technologies: ${Object.keys(fs.tech).length} · Chronicle entries: ${q} · Battles won: ${fs.st.wins}</p>`,
-    G.over ? [['Main menu', () => { started = false; showMenu(); }]] : [['Keep playing', null], ['Main menu', () => { started = false; showMenu(); }]], { force: 1 });
+    G.over ? [['Main menu', () => { started = false; showMenu('main'); }]] : [['Keep playing', null], ['Main menu', () => { started = false; showMenu('main'); }]], { force: 1 });
 }
 
 // ---------- top bar & panels ----------
@@ -378,7 +384,7 @@ function renderTop() {
   const presTip = '<b>Prestige</b><br>Earned by victories, conquests, new buildings, new arts and the deeds of your Chronicle; a little each year for the size of the realm and the splendour of the court.<br>It steadies the loyalty of your courtiers and counts toward the final reckoning.';
   const ps = provsOf(me), as = armiesOf(me), idle = ps.filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)).length;
   const alerts = (!fs.res ? `<div class="stat alert" onclick="A.tech()" data-tip="${esc('<b>Nothing is being studied.</b><br>The scribes are idle. Click to choose what to learn.')}">${IC.scroll}<b>!</b></div>` : '') + (idle ? `<div class="stat alert soft" onclick="A.realm('prov','idle')" data-tip="${esc('<b>' + idle + ' town' + (idle > 1 ? 's' : '') + ' with nothing in hand</b><br>They could be building. Click to see them.')}">${IC.hammer}<b>${idle}</b></div>` : '');
-  $('top').innerHTML = `<div class="who" onclick="A.realm()" data-tip="${esc('<b>' + fname(me) + '</b><br>' + (r ? r.n + ', ' + titleOf(me) : '') + (fs.over ? '<br>Vassal of ' + fname(fs.over) : ''))}"><img class="tflag" src="${flagURL(me)}"><div><b>${esc(fname(me))}</b><span class="dim">${r ? esc(r.n) : ''}${fs.over ? ' · vassal of ' + esc(fname(fs.over)) : ''}</span></div></div>
+  $('top').innerHTML = `<div class="who" onclick="A.realm()" data-tip="${esc('<b>' + fname(me) + '</b><br>' + (r ? r.n + ', ' + titleOf(me) : '') + (fs.over ? '<br>Vassal of ' + fname(fs.over) : '') + natHtml(me))}"><img class="tflag" src="${flagURL(me)}"><div><b>${esc(fname(me))}</b><span class="dim">${r ? esc(r.n) : ''}${fs.over ? ' · vassal of ' + esc(fname(fs.over)) : ''}</span></div></div>
   <div class="stat" data-tip="${esc(goldTip)}" onclick="A.realm('fin')">${IC.coin}<b>${r0(fs.gold)}</b><span class="${inc.net >= 0 ? 'good' : 'bad'}">${inc.net >= 0 ? '+' : ''}${r0(inc.net)}</span></div>
   <div class="stat" data-tip="${esc(knowTip)}" onclick="A.tech()">${IC.scroll}<b>+${knowRate(me).toFixed(1)}</b>${fs.res ? `<span class="dim">${r0((fs.tp[fs.res] || 0) / TI(fs.res).cost * 100)}%</span>` : ''}</div>
   <div class="stat" data-tip="${esc(presTip)}">${IC.crown}<b>${r0(fs.pres)}</b></div>
@@ -592,16 +598,13 @@ A.menu = () => {
   modal(`<h2>Menu</h2>${[1, 2, 3].map(i => `<div class="bld"><span>Slot ${i}: <span class="dim">${saveInfo(i) || 'empty'}</span></span><span><button onclick="A.save(${i})">Save</button><button ${saveInfo(i) ? '' : 'disabled'} onclick="A.load(${i})">Load</button></span></div>`).join('')}
   <div class="row"><button onclick="A.exp()">Export save to file</button><button onclick="$('imp').click()">Import save from file</button></div>
   <p class="dim">The game saves itself at the end of every season.</p>
-  <h3>Graphics</h3><div class="row">${QUAL.map((q, i) => `<button class="${GFX.q === i ? 'pri' : ''}" onclick="A.qual(${i})" title="${['No shadows, thinner woods, lower resolution: coolest and longest on battery', 'Shadows and full woods at moderate resolution', 'Sharp shadows at full Retina resolution'][i]}">${q.n}</button>`).join('')}<button class="${GFX.anim ? 'pri' : ''}" onclick="A.living()" title="Caravans, riders, shepherds, eagles and boats move about and banners stir. The picture redraws all the time, so it uses more battery.">Living land: ${GFX.anim ? 'on' : 'off'}</button></div>
-  <p class="dim">Changing the quality saves the game and reloads the page.</p>`, [['Resume', null], ['How to play', () => A.help()], ['Quit to main menu', () => { started = false; showMenu(); }]]);
+  ${settingsHtml()}`, [['Resume', null], ['How to play', () => A.help()], ['Quit to main menu', () => { started = false; showMenu('main'); }]], { cls: 'firman' });
 };
-A.qual = i => { try { localStorage.setItem('kh_q', i); } catch (e) { } save('auto'); location.reload(); };
-A.living = () => { GFX.anim = !GFX.anim; try { localStorage.setItem('kh_anim', GFX.anim ? '1' : '0'); } catch (e) { } gfxAnim(); A.menu(); };
 A.save = i => { toast(save(i) ? 'Saved.' : 'Could not save.'); A.menu(); };
 A.load = i => { if (load(i)) { closeModal(); enter(); } else loadFail(); };
 function loadFail() { modal('<h2>The save could not be read</h2><p>It is damaged or was made by an incompatible version of the game.</p>', [['Close', null]]); }
 A.exp = () => { const b = new Blob([JSON.stringify(G)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `khanates-${G.player}-${G.year}.json`; a.click(); };
-A.imp = inp => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const g = JSON.parse(r.result); if (!saveOk(g)) throw 0; G = g; closeModal(); $('menu').style.display = 'none'; enter(); } catch (e) { toast('Not a valid save file.'); } }; r.readAsText(f); inp.value = ''; };
+A.imp = inp => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const g = JSON.parse(r.result); if (!saveOk(g)) throw 0; G = g; closeModal(); enter(); } catch (e) { toast('Not a valid save file.'); } }; r.readAsText(f); inp.value = ''; };
 A.help = () => modal(`<h2>How to play</h2>
 <p><b>The land.</b> Drag to move across the country, scroll or pinch to come closer, drag with the right button (or Shift) to turn the view; arrow keys move, <b>,</b> and <b>.</b> turn, <b>N</b> faces north again. The small map in the corner jumps anywhere. Beside it are the ways of colouring the land, each with its key on the top row of letters: <b>Q</b> the land as it is, <b>W</b> realms, <b>E</b> our relations, <b>R</b> faith, <b>T</b> peoples, <b>Y</b> order, <b>U</b> income. The keys are read by their place on the keyboard, so they work in any layout.</p>
 <p><b>Clicking the land.</b> A click anywhere — a town, a village, open desert — opens what belongs there: one of our provinces opens its management, a foreign realm its diplomacy (with the district you clicked), a free district its card. Esc or a click on the sea closes it.</p>
@@ -613,50 +616,3 @@ A.help = () => modal(`<h2>How to play</h2>
 <p><b>Economy.</b> Taxes come from people, produce from each province's resource (build Workshops), trade from Bazaars and trade agreements. A realm larger than the divan can handle grows restless; a shah may put distant provinces under beylerbeys, who ease the burden and steal a little.</p>
 <p><b>Knowledge.</b> See the Technology screen: most of the powerful arts must be borrowed from better-equipped neighbours through trade, alliance, vassalage, missions or theft.</p>
 <p><b>History.</b> The great events of 1748–1829 will arrive on schedule — Karim Khan, Agha Mohammad, Zubov, Tsitsianov, Gulistan, Turkmenchay. How they end for you is not written yet. Your Chronicle (F5) lists the deeds your house is remembered for.</p>`, [['Close', null]], { wide: 1 });
-// ---------- main menu ----------
-let pickF = 'kar', pickD = 1;
-function menuMap(f) { // the realm's lands picked out on a small map
-  if (TX['mm_' + f]) return TX['mm_' + f]; const cw = MV.cw, ch = MV.ch, c = mkCanvas(cw, ch), x = c.getContext('2d'), im = x.createImageData(cw, ch), d = im.data, g = W.grid, col = hex(FACTIONS[f][1]);
-  for (let cy = 0, k = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, k += 4) {
-    const id = g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)]; let r, gg, b;
-    if (id === SEA || id === BSEA || id === LAKE) { r = 39; gg = 80; b = 108; } else if (id === WASTE) { r = 120; gg = 110; b = 88; }
-    else if (W.P[id].o0 === f) { r = col[0]; gg = col[1]; b = col[2]; } else { const q = hex(FACTIONS[W.P[id].o0][1]), m = (q[0] + q[1] + q[2]) / 3; r = 104 + m * .16 + (q[0] - m) * .12; gg = 96 + m * .16 + (q[1] - m) * .12; b = 78 + m * .14 + (q[2] - m) * .12; }
-    d[k] = r; d[k + 1] = gg; d[k + 2] = b; d[k + 3] = 255;
-  }
-  x.putImageData(im, 0, 0); return TX['mm_' + f] = c.toDataURL();
-}
-function showMenu() {
-  $('game').style.display = 'none'; closeModal(); const m = $('menu'); m.style.display = 'block'; const ach = getAch(), auto = saveInfo('auto');
-  const all = Object.keys(FACTIONS).filter(f => !NONPLAY[f]), C = CAMPAIGNS.find(c => c.f === pickF), R = RULERS[pickF], n = W.P.filter(p => p.o0 === pickF).length, qn = questsFor(pickF), done = qn.filter(q => ach.includes(pickF + ':' + q[0])).length;
-  const short = f => fname(f).replace(/ Khanate|Kingdom of |Principality of | Realm| Communities| Sultanate| Utsmiate| Remnant| Lands| Horde/g, '').replace('Shamkhalate of ', '');
-  const st = m.scrollTop;
-  m.innerHTML = `<div class="mwrap"><div class="title"><h1>KHANATES</h1><div class="sub">After Nadir · 1748 – 1829</div></div>
-  <div class="mcols"><div class="mleft">
-  ${auto ? `<button class="pri wide" onclick="A.cont()">Continue — ${esc(auto)}</button>` : ''}
-  <h3>Historical campaigns</h3><div class="camps">${CAMPAIGNS.map(c => `<div class="camp ${c.f === pickF ? 'on' : ''}" onclick="A.pick('${c.f}')"><img class="cflag" src="${flagURL(c.f)}"><div><b>${esc(c.title)}</b><br><span class="dim">${esc(fname(c.f))} · ${c.diff}</span></div></div>`).join('')}</div>
-  <h3>All ${all.length} playable states</h3><div class="flags">${all.map(f => `<div class="ftile ${f === pickF ? 'on' : ''}" onclick="A.pick('${f}')" title="${esc(fname(f))} — ${esc(RULERS[f][0])}"><img src="${flagURL(f)}"><span>${esc(short(f))}</span></div>`).join('')}</div>
-  </div><div class="mright"><div class="mhead"><img class="bigflag" src="${flagURL(pickF)}"><img class="port" src="${portrait({ id: 'menu_' + pickF, n: R[0], f: pickF, role: 'ruler', _age: 1748 - R[1] })}"><div><h2>${esc(fname(pickF))}</h2><p><b>${esc(R[0])}</b><br><span class="dim">${1748 - R[1]} years old · ⚔${R[2]} ⚖${R[3]} 🗝${R[4]}</span></p></div></div>
-  <img class="mmap" src="${menuMap(pickF)}">
-  <p class="dim">${n} provinces · capital ${W.P[pid(FACTIONS[pickF][4])].name} · ${REL_NAME[FACTIONS[pickF][2]]}</p>
-  <p>${C ? esc(C.txt) : 'A free campaign. Your chronicle still holds deeds particular to this house — but no one has written how the story should go.'}</p>
-  <p class="dim">Chronicle: ${done} of ${qn.length} deeds accomplished in past campaigns.</p>
-  <div class="row">Difficulty: ${['Gentle', 'Historical', 'Harsh'].map((d, i) => `<button class="${pickD === i ? 'pri' : ''}" onclick="A.diff(${i})">${d}</button>`).join('')}</div>
-  <button class="pri wide" onclick="A.start()">Begin in the spring of 1748</button>
-  <div class="row">${[1, 2, 3].map(i => saveInfo(i) ? `<button onclick="A.load(${i})" title="${esc(saveInfo(i))}">Load slot ${i}</button>` : '').join('')}<button onclick="$('imp').click()">Import save</button></div>
-  <p class="dim small">${W.P.length} provinces, ${W.vill.length} villages, ${all.length} playable states. Twenty-one banners follow surviving flags or published reconstructions; the pennants and swallow-tails of the other houses are invented in the fashion of the time; minor rulers and some borders are approximations.</p></div></div></div>`;
-  m.scrollTop = st;
-}
-A.pick = f => { pickF = f; showMenu(); }; A.diff = d => { pickD = d; showMenu(); };
-A.start = () => { newGame(pickF, pickD); enter(true); };
-A.cont = () => { if (load('auto')) enter(); else loadFail(); };
-function enter(fresh) {
-  $('menu').style.display = 'none'; $('game').style.display = 'block'; started = true; V.sel = null; V.army = null; V.mode = 'pol'; mapDirty = true; resize();
-  V.dist = 105; V.yaw = 0; gfxSeason(G.season); const me = G.player; center(F(me).cap >= 0 ? F(me).cap : provsOf(me)[0]); refresh();
-  if (fresh) { const C = CAMPAIGNS.find(c => c.f === me); modal(`<h2>${C ? esc(C.title) : esc(fname(me))}</h2><p class="dim">Spring 1748</p><p>${C ? esc(C.txt) : 'Nadir Shah has been dead a year. His empire has dissolved into khanates, kingdoms and free communities, each watching its neighbours. You are one of them.'}</p><p>Open the <b>Chronicle</b> to see the deeds your house may be remembered for, choose something to study under <b>Technology</b>, and give your provinces something to build.</p>`, [['Begin', null], ['How to play', () => A.help()]]); }
-  else pump();
-}
-let flagsT = 0;
-function flagsLoaded(f) { delete TX['fu_' + f]; clearTimeout(flagsT); flagsT = setTimeout(() => { if (started) { refresh(); } else if ($('menu').style.display !== 'none') showMenu(); }, 60); }
-window.addEventListener('load', () => {
-  cv = $('map'); ov = $('ovl'); cx = ov.getContext('2d'); initMap(); for (const f in FACTIONS) if (f !== 'ind') flagCanvas(f); initInput(); showMenu();
-});

@@ -40,7 +40,7 @@ const CARAVAN = [ // name, destination province, seasons there and back, profit 
   ['Erzurum and Istanbul', 'Erzurum', 5, .52, .86, 50, 'silk for the looms of Bursa, paid in silver'],
   ['Bandar Abbas and India', 'Hamadan', 8, .9, 1.5, 65, 'silk and madder for indigo, spice and muslin'],
 ];
-function caravanMax() { const me = G.player, fs = F(me); let n = 1 + (fs.cap >= 0 ? G.prov[fs.cap].b.market || 0 : 0), big = 0; for (const p of provsOf(me)) if ((G.prov[p].b.market || 0) >= 2) big++; return n + Math.floor(big / 3) + (estV('bazaar') >= 60 ? 1 : 0); }
+function caravanMax() { const me = G.player, fs = F(me); let n = 1 + (fs.cap >= 0 ? G.prov[fs.cap].b.market || 0 : 0), big = 0; for (const p of provsOf(me)) if ((G.prov[p].b.market || 0) >= 2) big++; return n + Math.floor(big / 3) + (estV('bazaar') >= 60 ? 1 : 0) + natV(me, 'cvn'); }
 function caravanWhy(i) { const me = G.player, C = CARAVAN[i], o = G.prov[pid(C[1])].o; if (o !== 'ind' && o !== me && atWar(me, o)) return 'We are at war with ' + fname(o); if (estV('bazaar') < C[5]) return 'The merchants will not risk it (Bazaar favour ' + C[5] + ' needed)'; if ((G.cv || []).length >= caravanMax()) return 'No caravan-bashi is free'; return null; }
 function caravanRisk(i, guard) { const C = CARAVAN[i]; let r = .05 + C[2] * .035 - estV('bazaar') / 1000 + (enemiesOf(G.player).length ? .08 : 0); if (guard) r *= .45; return clamp(r, .02, .6); }
 function caravanGain(i) { const k = 1 + (estV('bazaar') - 40) / 150 + modSum(G.player, 'trade') / 2; return [CARAVAN[i][3] * k, CARAVAN[i][4] * k]; }
