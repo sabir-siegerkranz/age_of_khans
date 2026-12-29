@@ -65,9 +65,9 @@ function updateArmies(now) {
     const a = G.armies[id], an = anims[id]; let x = a.x, y = a.y, hd = null, mv = false;
     if (an) { const p = animPos(an, now); x = p[0]; y = p[1]; hd = p[3]; mv = true; if (p[2]) delete anims[id]; }
     else if (a.city != null) { // drawn up outside the walls, on dry and fairly level ground
-      const hwW = (armyLayout(a, lv).hw + 4) * k * .8, R = (CT.R[a.city] || 4) + 3 + Math.max(8 * k, hwW * .55 + 2.5), i = stack[a.city] = (stack[a.city] || 0) + 1, R0 = (CT.R[a.city] || 4) + 8, a0 = .95 + (i - 1) * .8 * (i % 2 ? 1 : -1); let best = a0, bs = -1e9;
+      const R = (CT.R[a.city] || 4) + 3 + 8 * k, i = stack[a.city] = (stack[a.city] || 0) + 1, R0 = (CT.R[a.city] || 4) + 8, a0 = .95 + (i - 1) * .8 * (i % 2 ? 1 : -1); let best = a0, bs = -1e9;
       const ck = AR.spot[a.city + '|' + i]; if (ck != null) best = ck; else { for (let t = 0; t < 8; t++) { const an = a0 + (t % 2 ? -1 : 1) * Math.ceil(t / 2) * .7, px = W.P[a.city].x + Math.sin(an) * R0, py = W.P[a.city].y + Math.cos(an) * R0, h0 = hAt(px, py), h1 = hAt(px - Math.sin(an + .5) * 5, py - Math.cos(an + .5) * 5), sc = (h0 > .8 ? 0 : -100) + (h1 > .8 ? 0 : -60) - Math.abs(h0 - h1) * 4 - t * 1.5 - (occHit(px, py, 2.6, OK_.bld | OK_.wall | OK_.yard) ? 200 : 0) - (onMarket(W.P[a.city], px, py) ? 300 : 0) - (riverD(px, py) < 1.5 ? 60 : 0); if (sc > bs) { bs = sc; best = an; } } AR.spot[a.city + '|' + i] = best; }
-      x = W.P[a.city].x + Math.sin(best) * R; y = W.P[a.city].y + Math.cos(best) * R; if (lv > 0) hd = best; }
+      x = W.P[a.city].x + Math.sin(best) * R; y = W.P[a.city].y + Math.cos(best) * R; if (lv > 0) hd = best + Math.PI; } // drawn up before the town, facing it: the ranks stand away from the wall behind their leader
     else { const key = 'f' + Math.round(x) + '|' + Math.round(y); let sp = AR.spot[key]; if (sp === undefined) { const mk = OK_.bld | OK_.wall | OK_.yard; sp = AR.spot[key] = occHit(x, y, 2.4, mk) ? siteNear(x, y, 2.4, 10, { mask: mk, river: .2, dry: .6 }) : null; } if (sp) { x = sp[0]; y = sp[1]; } } // an army halts beside a village, not on its roofs
     place(id, a, x, y, hd, mv);
   }
