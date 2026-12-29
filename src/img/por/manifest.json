@@ -1468,5 +1468,475 @@
 "expr": "tired",
 "ruler": null,
 "name": null
+},
+{
+"id": "p_ku_06",
+"people": "ku",
+"face": 2,
+"age": 70,
+"role": "merchant",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ku_07",
+"people": "ku",
+"face": 3,
+"age": 20,
+"role": "agent",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ku_08",
+"people": "ku",
+"face": 4,
+"age": 35,
+"role": "poet",
+"expr": "sly",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_01",
+"people": "ru",
+"face": 1,
+"age": 35,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_02",
+"people": "ru",
+"face": 2,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_03",
+"people": "ru",
+"face": 3,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_04",
+"people": "ru",
+"face": 4,
+"age": 70,
+"role": "scribe",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_05",
+"people": "ru",
+"face": 1,
+"age": 35,
+"role": "mullah",
+"expr": "tired",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_06",
+"people": "ru",
+"face": 2,
+"age": 70,
+"role": "merchant",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_07",
+"people": "ru",
+"face": 3,
+"age": 20,
+"role": "agent",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_08",
+"people": "ru",
+"face": 4,
+"age": 35,
+"role": "poet",
+"expr": "sly",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ru_09",
+"people": "ru",
+"face": 1,
+"age": 50,
+"role": "chief",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ot_01",
+"people": "ot",
+"face": 1,
+"age": 35,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ot_02",
+"people": "ot",
+"face": 2,
+"age": 50,
+"role": "courtier",
+"expr": "pious",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ot_03",
+"people": "ot",
+"face": 3,
+"age": 35,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ot_04",
+"people": "ot",
+"face": 4,
+"age": 70,
+"role": "scribe",
+"expr": "proud",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ot_05",
+"people": "ot",
+"face": 1,
+"age": 35,
+"role": "mullah",
+"expr": "tired",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ot_06",
+"people": "ot",
+"face": 2,
+"age": 70,
+"role": "merchant",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "p_ot_07",
+"people": "ot",
+"face": 3,
+"age": 20,
+"role": "agent",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "r_kar_2",
+"people": "az",
+"face": 4,
+"age": 45,
+"role": "ruler",
+"expr": "sly",
+"ruler": "kar",
+"name": "Ibrahim Khalil Javanshir"
+},
+{
+"id": "g_kar_1",
+"people": "az",
+"face": 4,
+"age": 30,
+"role": "general",
+"expr": "firm",
+"ruler": "kar",
+"name": "Mehrali Bey Javanshir"
+},
+{
+"id": "g_kar_2",
+"people": "az",
+"face": 2,
+"age": 52,
+"role": "poet",
+"expr": "merry",
+"ruler": "kar",
+"name": "Molla Panah Vagif"
+},
+{
+"id": "r_kar_3",
+"people": "az",
+"face": 4,
+"age": 42,
+"role": "ruler",
+"expr": "tired",
+"ruler": "kar",
+"name": "Mehdi Qoli Javanshir"
+},
+{
+"id": "r_qub_2",
+"people": "az",
+"face": 4,
+"age": 36,
+"role": "ruler",
+"expr": "proud",
+"ruler": "qub",
+"name": "Fatali Khan of Quba"
+},
+{
+"id": "r_qub_3",
+"people": "az",
+"face": 4,
+"age": 21,
+"role": "ruler",
+"expr": "tired",
+"ruler": "qub",
+"name": "Ahmad Khan of Quba"
+},
+{
+"id": "r_qub_4",
+"people": "az",
+"face": 4,
+"age": 40,
+"role": "ruler",
+"expr": "firm",
+"ruler": "qub",
+"name": "Sheikh Ali Khan"
+},
+{
+"id": "r_shk_2",
+"people": "az",
+"face": 2,
+"age": 30,
+"role": "ruler",
+"expr": "tired",
+"ruler": "shk",
+"name": "Aghakishi Bey"
+},
+{
+"id": "r_shk_3",
+"people": "az",
+"face": 2,
+"age": 40,
+"role": "ruler",
+"expr": "pious",
+"ruler": "shk",
+"name": "Muhammad Huseyn Khan Mushtaq"
+},
+{
+"id": "r_shk_4",
+"people": "az",
+"face": 2,
+"age": 35,
+"role": "ruler",
+"expr": "proud",
+"ruler": "shk",
+"name": "Selim Khan"
+},
+{
+"id": "r_shr_2",
+"people": "az",
+"face": 1,
+"age": 35,
+"role": "ruler",
+"expr": "firm",
+"ruler": "shr",
+"name": "Aghasi Khan Sarkar"
+},
+{
+"id": "r_shr_3",
+"people": "az",
+"face": 1,
+"age": 40,
+"role": "ruler",
+"expr": "sly",
+"ruler": "shr",
+"name": "Mustafa Khan of Shirvan"
+},
+{
+"id": "r_gan_2",
+"people": "az",
+"face": 5,
+"age": 55,
+"role": "ruler",
+"expr": "firm",
+"ruler": "gan",
+"name": "Javad Khan Ziyadoghlu"
+},
+{
+"id": "r_bak_2",
+"people": "az",
+"face": 2,
+"age": 35,
+"role": "ruler",
+"expr": "firm",
+"ruler": "bak",
+"name": "Malik Muhammad Khan"
+},
+{
+"id": "r_bak_3",
+"people": "az",
+"face": 2,
+"age": 31,
+"role": "ruler",
+"expr": "sly",
+"ruler": "bak",
+"name": "Huseyn Qoli Khan of Baku"
+},
+{
+"id": "r_tal_2",
+"people": "az",
+"face": 1,
+"age": 45,
+"role": "ruler",
+"expr": "firm",
+"ruler": "tal",
+"name": "Mir Mustafa Khan"
+},
+{
+"id": "r_nax_2",
+"people": "az",
+"face": 5,
+"age": 45,
+"role": "ruler",
+"expr": "tired",
+"ruler": "nax",
+"name": "Kalb Ali Khan Kangarli"
+},
+{
+"id": "r_nax_3",
+"people": "az",
+"face": 5,
+"age": 36,
+"role": "ruler",
+"expr": "proud",
+"ruler": "nax",
+"name": "Ehsan Khan Kangarli"
+},
+{
+"id": "r_eri_2",
+"people": "ir",
+"face": 4,
+"age": 45,
+"role": "ruler",
+"expr": "firm",
+"ruler": "eri",
+"name": "Huseyn Ali Khan Qajar"
+},
+{
+"id": "r_eri_3",
+"people": "ir",
+"face": 4,
+"age": 30,
+"role": "ruler",
+"expr": "tired",
+"ruler": "eri",
+"name": "Muhammad Khan Qajar of Erivan"
+},
+{
+"id": "r_eri_4",
+"people": "ir",
+"face": 1,
+"age": 62,
+"role": "ruler",
+"expr": "firm",
+"ruler": "eri",
+"name": "Huseyn Qoli Khan Sardar"
+},
+{
+"id": "r_tab_2",
+"people": "ku",
+"face": 3,
+"age": 62,
+"role": "ruler",
+"expr": "tired",
+"ruler": "tab",
+"name": "Najaf Qoli Khan Dunbuli"
+},
+{
+"id": "r_urm_2",
+"people": "az",
+"face": 6,
+"age": 30,
+"role": "ruler",
+"expr": "firm",
+"ruler": "urm",
+"name": "Imam Qoli Khan Afshar"
+},
+{
+"id": "r_khy_2",
+"people": "ku",
+"face": 3,
+"age": 42,
+"role": "ruler",
+"expr": "firm",
+"ruler": "khy",
+"name": "Ahmad Khan Dunbuli"
+},
+{
+"id": "r_khy_3",
+"people": "ku",
+"face": 3,
+"age": 36,
+"role": "ruler",
+"expr": "proud",
+"ruler": "khy",
+"name": "Jafar Qoli Khan Dunbuli"
+},
+{
+"id": "r_gil_2",
+"people": "ir",
+"face": 3,
+"age": 36,
+"role": "ruler",
+"expr": "merry",
+"ruler": "gil",
+"name": "Hedayatollah Khan"
+},
+{
+"id": "r_geo_2",
+"people": "ge",
+"face": 2,
+"age": 60,
+"role": "ruler",
+"expr": "firm",
+"ruler": "geo",
+"name": "Erekle II"
+},
+{
+"id": "r_geo_3",
+"people": "ge",
+"face": 2,
+"age": 50,
+"role": "ruler",
+"expr": "pious",
+"ruler": "geo",
+"name": "Giorgi XII"
 }
 ]
