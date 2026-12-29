@@ -161,7 +161,12 @@ function cityGeometry(p) {
   // harbour
   if (P.coast) {
     let best = null; for (let i = 0; i < 24 && !best; i++) for (let d = R + 3; d < R + 80; d += 3) { const a = i / 24 * 6.283, x = Math.cos(a) * d, z = Math.sin(a) * d; if (hAt(P.x + x * OS, P.y + z * OS) < -.5) { best = [a, d]; break; } }
-    if (best && best[1] < R + 70) { const [a, d] = best, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -hc / OS; if (b.port) { mb.at(x, y, z, -a + 1.571); mb.box(0, 0, 3, 1.6, .7, 9, K_.woodL); if (b.port >= 2) { mb.box(4, 0, 2, 1.6, .7, 7, K_.woodL); mb.box(2, 0, -2.5, 6, 1.6, 2.2, K_.mud2); } mb.at(0, 0, 0); }
+    if (best && best[1] < R + 70) { const [a, d] = best, x = Math.cos(a) * d, z = Math.sin(a) * d, y = -hc / OS; { // the quay: a stone wall along the water with steps down to it, mooring posts, bales and barrels landed on it
+        let d0 = d; for (let q = d; q > R; q -= .5) { if (hAt(P.x + Math.cos(a) * q * OS, P.y + Math.sin(a) * q * OS) > .12) break; d0 = q; } const qx = Math.cos(a) * d0, qz = Math.sin(a) * d0;
+        if (d0 < R + 40 && !occHit(wx(qx), wz(qz), 3, OK_.bld | OK_.yard)) { mb.at(qx, y, qz, -a + 1.571); const QL = 10 + tier * 1.5;
+          mb.box(0, -1.2, .2, QL, 1.75, 2.2, K_.stone, shade(K_.stone, 1.07)); mb.box(0, .55, 1.2, QL, .16, .22, K_.stoneD); for (let k = 0; k < 4; k++) mb.box(-QL * .3, -1.2, 1.55 + k * .3, 1.6, 1.6 - k * .36, .3, K_.stoneD, K_.stone);
+          for (let k = -2; k <= 2; k++) mb.cyl(k * QL * .2, .55, .95, .11, .42, 6, K_.wood, .13); for (let k = 0; k < 3; k++) mb.cyl(QL * .3 + (k % 2) * .5, .55, -.3 + k * .34, .2, .45, 8, K_.woodL, .17, K_.wood); mb.box(QL * .12, .55, -.25, .7, .4, .5, [.7, .62, .44]); mb.box(QL * .12, .95, -.25, .6, .3, .44, [.62, .5, .36]); mb.box(-QL * .08, .55, -.3, .5, .34, .5, K_.woodL);
+          mb.box(QL * .42, -1.2, 3.4, 1.3, 1.7, 5.4, K_.woodL, K_.wood); for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) mb.box(QL * .42 + sd * .6, -1.3, 1.6 + k * 1.8, .16, 2.2, .16, K_.wood); mb.at(0, 0, 0); } } if (b.port) { mb.at(x, y, z, -a + 1.571); mb.box(0, 0, 3, 1.6, .7, 9, K_.woodL); if (b.port >= 2) { mb.box(4, 0, 2, 1.6, .7, 7, K_.woodL); mb.box(2, 0, -2.5, 6, 1.6, 2.2, K_.mud2); } mb.at(0, 0, 0); }
       const nb = (b.port || 0) + (P.res === 'fish' ? 2 : 1); for (let i = 0; i < nb; i++) boat(mb, x + Math.cos(a) * (5 + i * 2) + Math.cos(a + 1.57) * (i * 3 - 3), y + .05, z + Math.sin(a) * (5 + i * 2) + Math.sin(a + 1.57) * (i * 3 - 3), r() * 6.28); }
   }
   // the land's trade made visible
