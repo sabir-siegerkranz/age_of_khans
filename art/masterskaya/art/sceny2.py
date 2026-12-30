@@ -1,10 +1,10 @@
 """Вторая партия картин событий: сцены для sobytie.py (подключаются оттуда). Стол, свет и камера те же."""
 def skein(x, y, z, a, m, s=1.):   # моток крашеной нити, перекрученный посередине
     c, d = math.cos(a), math.sin(a)
-    for i in range(26):
+    for i in range(44):
         o = R(-1, 1); h = abs(random.gauss(0, .020)); w = .062 + .018 * o; P = []
         for j in range(17): t = j / 16 * 2 - 1; k = math.sin(t * math.pi * 1.0); u = t * .22; v = w * (abs(t) ** .6) * (1 if i % 2 else -1) + .014 * math.sin(t * 9 + i); P.append((x + s * (u * c - v * d), y + s * (u * d + v * c), z + s * (.018 + h + .022 * (1 - abs(t)))))
-        curve(P, .0052 * s, m, res=1)
+        curve(P, .0034 * s, m, res=1)
     for e in (1, -1): curve([(x + s * (e * .22 * c - v * d), y + s * (e * .22 * d + v * c), z + s * (.03 + .02 * math.cos(v * 30))) for v in (-.075, -.03, .03, .075)], .016 * s, m)
     ring(x, y, z + .04 * s, .030 * s, .010 * s, m, (0, math.pi / 2, a), 1)
 SILK = ((168, 26, 34), (214, 148, 32), (34, 84, 112), (92, 122, 52), (232, 214, 172), (128, 36, 84))
@@ -17,9 +17,9 @@ def ipek():   # шёлк Шеки: корзина коконов, мотки, в
     for i, (x, y, a, z) in enumerate(((-.78, -.02, .5, .004), (-.52, -.18, .25, .004), (-.24, -.30, .55, .004), (.06, -.24, .15, .004), (-.36, -.26, 2.2, .075), (.36, -.34, .7, .004))): skein(x, y, z, a, silk_(i), 1.25)
     rod((-.10, -.56, .055), (.42, -.50, .016), .008, woodl, .011); o = lathe([(0, 0), (.05, .008), (.055, .02), (.012, .035)], 0, 0, 0, woodl); o.location = (-.06, -.555, .05); o.rotation_euler = (0, math.pi / 2, .12)
     [ring(.02 + i * .012, -.546 + i * .0014, .048 - i * .0009, .013 + .024 * math.sin(math.pi * (i + 1) / 19), .007, silk_(4), (0, math.pi / 2, .12)) for i in range(18)]
-    n = 40; v = []; uv = []; K = imat('kel', 'baku/panel2.png', .4, .1)
+    n = 40; v = []; uv = []; K = imat('kel', 'baku/carpet1.png', .35, .05, .8)
     for i in range(n + 1):
-        for j in range(n + 1): u, w = i / n, j / n; v.append((.34 + u * .55, .02 + w * .50, .012 + .035 * (math.sin(u * 13 + w * 5) ** 2) * (.4 + w) + .02 * math.sin(w * 11 + u * 3) ** 2)); uv.append((u, w))
+        for j in range(n + 1): u, w = i / n, j / n; v.append((.34 + u * .55, .02 + w * .50, .012 + .035 * (math.sin(u * 9 + 2.2 * math.sin(w * 4)) ** 2) * (.4 + w) + .02 * math.sin(w * 11 + u * 3) ** 2)); uv.append((u, w))
     ob('kel', v, [(i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1) for i in range(n) for j in range(n)], K, uv, True); lamp(.46, .84, .004)
 def hammer(x, y, z, a, s=1., ball=0):
     c, d = math.cos(a), math.sin(a); T = lambda u, v, h=0: (x + s * (u * c - v * d), y + s * (u * d + v * c), z + s * h); rod(T(-.24, 0, .03), T(.20, 0, .036), .014 * s, woodl, .012 * s); rod(T(.19, -.075, .036), T(.19, .02, .036), .030 * s, iron, .026 * s); rod(T(.19, .02, .036), T(.19, .095, .036), .026 * s, iron, .010 * s); ring(*T(.19, -.07, .036), .028 * s, .006 * s, iron, (math.pi / 2, 0, a))
