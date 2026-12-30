@@ -121,13 +121,12 @@ window.addEventListener('load', () => { // the title is already there (index.tpl
 // ---------- the curtain before a game: it hides the towns while they are being built and goes when the map runs smoothly ----------
 const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy what they would agree to stands in a strong hand, the rest in a pale one.', 'A library, a school and a great house of prayer draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
 function curtainFill(f, sub) {
-  const c = $('curtain'); if (!c) return; const pic = f && PICS['court_' + f] || f && PICS['court_' + courtStyle(f)];
-  if (pic) c.querySelector('.cpic').style.backgroundImage = `url(${pic})`;
+  const c = $('curtain'); if (!c) return;
   if (f) c.querySelector('.cwho').innerHTML = `<img src="${flagURL(f)}" alt=""><h1>${esc(started && G && G.player === f ? fname(f) : FACTIONS[f][0])}</h1>`;
   if (sub) c.querySelector('p').textContent = sub;
 }
 function go(fn, f, sub) { // fn starts the game and tells whether it did
-  if ($('curtain')) return; const c = document.createElement('div'), t0 = performance.now(); c.id = 'curtain'; c.innerHTML = `<div class="cpic"></div><div class="cbox"><div class="cwho"><h1>Khanates</h1></div><p></p><i>${weaveHtml()}</i><u><s></s></u><small>${TIPS[Math.random() * TIPS.length | 0]}</small></div>`; document.body.appendChild(c); curtainFill(f, sub); runBar(c.querySelector('s'), lastMs('kh_enter', 2200));
+  if ($('curtain')) return; const c = document.createElement('div'), t0 = performance.now(); c.id = 'curtain'; c.innerHTML = `<div class="cpic" style="background-image:var(--k-divan)"></div><div class="cbox"><div class="cwho"><h1>Khanates</h1></div><p></p><i>${weaveHtml()}</i><u><s></s></u><small>${TIPS[Math.random() * TIPS.length | 0]}</small></div>`; document.body.appendChild(c); curtainFill(f, sub); runBar(c.querySelector('s'), lastMs('kh_enter', 2200));
   const off = () => { const s = c.querySelector('s'); s.style.transition = 'transform .2s'; s.style.transform = 'scaleX(1)'; c.classList.add('off'); setTimeout(() => c.remove(), 420); };
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
     let ok = false; try { ok = fn(); } catch (e) { console.error(e); c.remove(); toast('The game could not be opened.'); return; } if (!ok) { c.remove(); return; }
