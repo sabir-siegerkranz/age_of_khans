@@ -102,7 +102,18 @@ function townGates(p, Rw) {
   return out;
 }
 // the line of a town's wall: no two alike — the number of its sides, their unequal length, the way it bulges toward the road or the river. It never comes nearer than R, so whatever was built inside stays inside
+// the great towns keep the outline they really had, as far as a small ring of walls can say it: how far the wall stands at each bearing, as a share of the common radius (tools/authenticity.md)
+function townPlan(p) {
+  const P = W.P[p], C = CT.plans || (CT.plans = {}); if (p in C) return C[p]; const near = f => { for (let d = 8; d < 110; d += 2) { let b = null, bv = 0; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832, v = f(P.x + Math.cos(a) * d, P.y + Math.sin(a) * d); if (v > bv) { bv = v; b = a; } } if (b != null) return b; } return null; }, sea = () => near((x, y) => hAt(x, y) < -.4 ? -hAt(x, y) : 0), river = () => near((x, y) => riverD(x, y) < 1 ? 1 : 0), sq = (a, ax, l, w, e) => Math.pow(Math.pow(Math.abs(Math.cos(a - ax)) / l, e) + Math.pow(Math.abs(Math.sin(a - ax)) / w, e), -1 / e); let f = null;
+  if (P.key === 'Derbent') { const s = sea(); if (s != null) { f = a => sq(a, s, 1.17, .74, 5); f.keep = s + 3.1416; } } // two long walls from the citadel down to the shore
+  else if (P.key === 'Baku') { const s = sea(); if (s != null) f = a => 1.08 - .24 * Math.pow(Math.max(0, Math.cos(a - s)), 3) + .04 * Math.sin(a * 3 + 1); } // round to landward, cut off along the water
+  else if (P.key === 'Tiflis') { const s = river(); if (s != null) f = a => sq(a, s + 1.5708, 1.18, .84, 2.6) + .03 * Math.sin(a * 5); } // strung out along the Kura
+  else if (P.key === 'Tabriz') f = a => sq(a, .22, 1.0, .96, 6) * .98;
+  else if (P.key === 'Shusha') f = a => 1.02 + .1 * Math.cos(2 * a - .5) + .07 * Math.sin(3 * a + .6) + .035 * Math.sin(7 * a); // it follows the edge of its rock
+  return C[p] = f;
+}
 function wallPts(st, R, fort) {
+  if (CT.plan && st !== 'rus') { const n = 14, o = []; for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.2832, q = R * CT.plan(a) * 1.02; o.push([Math.cos(a) * q, Math.sin(a) * q]); } return o; }
   const rus = st === 'rus', sd = CT.wallSeed || 0, h = (a, b) => nhash(sd * 31 + a, sd * 17 + b), n = rus ? 10 : (fort >= 3 ? 10 : 8) + (((h(1, 2) * 4) | 0) - 1), pts = [], ax = h(3, 4) * 3.1416, el = rus ? 0 : .03 + .09 * h(5, 6);
   for (let i = 0; i < n; i++) { const jit = rus ? 0 : (h(i + 9, 7) - .5) * .32 / n * 6.283, a = i / n * 6.283 + (rus ? 0 : 3.1416 / n) + jit, inner = rus ? 1 : 1 / Math.cos(3.1416 / n) * .985, rr = rus ? (i % 2 ? R * .78 : R * 1.22) : R * Math.max(1, (inner * .97 + el * (1 + Math.cos(2 * (a - ax))) * .8 + .055 * h(i, 21))); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
   return pts;
@@ -120,7 +131,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
     for (const g of (gates || [1.5708])) for (const q of [-1, 1]) { const a = g + q * 2.0 / R, x = ox + Math.cos(a) * R, z = oz + Math.sin(a) * R; mb.cyl(x, oy - .1, z, .13, 2.5, 6, K_.wood, .1); mb.tri([x, oy + 2.35, z], [x, oy + 1.75, z], [x - Math.sin(g) * .9, oy + 2.0, z + Math.cos(g) * .9], q > 0 ? K_.cloth1 : K_.white); } return; }
   if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.sub(x, oy, z, 1.5708 - a, 1, () => auTower(mb, 1.0, 6.2 + fort)); } if (fort < 2) return; }
   const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
-  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.72, .64, .48] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
+  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.65, .637, .61] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
   for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)
     mb.at(ox + mx, oy, oz + mz, ang); const gs = []; for (const g of (gates || [1.5708])) { const dx = Math.cos(g), dz = Math.sin(g), ex = b[0] - a[0], ez = b[1] - a[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(a[0] * dz - a[1] * dx) / den; if (u < 0 || u >= 1 || (a[0] + ex * u) * dx + (a[1] + ez * u) * dz <= 0) continue; const room = Math.max(0, L / 2 - 3.4); gs.push(clamp((u - .5) * L, -room, room)); }
