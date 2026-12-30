@@ -304,7 +304,7 @@ function chase(Wn, Ls, ter, o) { // the horse rides down those who flee, half of
 function battle(A, D, p, o) {
   o = o || {}; const P = W.P[p], ter = P.ter, R = fightRules(A, D, p, o), wall = R.wall, why = A.f === G.player || D.f === G.player ? battleWhy(A, D, p, o) : null;
   const before = S => S.units.map(u => ({ t: u.t, men: u.men, gar: u.gar }));
-  const bA = before(A), bD = before(D), a0 = menOf(A), d0 = menOf(D), { win, rounds } = clash(R, A, D, rnd);
+  const bA = before(A), bD = before(D), a0 = menOf(A), d0 = menOf(D), cmA = A.gen ? cst(A.gen, 'cmd') : 0, cmD = D.gen ? cst(D.gen, 'cmd') : 0, { win, rounds } = clash(R, A, D, rnd); // command as it was in the battle: a general may learn from it
   const Wn = win === 'A' ? A : D, Ls = win === 'A' ? D : A; chase(Wn, Ls, ter, o);
   const lostA = a0 - menOf(A), lostD = d0 - menOf(D);
   // xp, cleanup
@@ -323,22 +323,22 @@ function battle(A, D, p, o) {
   if (G.fac[wf] && wf !== 'ind') { const st = G.fac[wf].st; st.wins++; st.vs[lf] = (st.vs[lf] || 0) + 1; G.fac[wf].pres += 1 + Math.floor(Ls.men0 / 600); }
   if (G.fac[lf] && lf !== 'ind') G.fac[lf].st.losses++;
   if (wf !== 'ind' && lf !== 'ind') { const k = wf + '>' + lf; G.ws[k] = (G.ws[k] || 0) + (win === 'A' ? lostD : lostA) / 100 + 2; captureKnowhow(wf, lf); }
-  const rep = { p, t: G.turn, date: dateStr(), assault: !!o.assault, win, rounds, A: { f: A.f, gid: A.gen ? A.gen.id : null, gen: A.gen ? A.gen.n : null, cmd: A.gen ? cst(A.gen, 'cmd') : 0, died: A.genDied, b: bA, a: A.units.map(u => u.men), m0: a0, lost: lostA }, D: { f: D.f, gid: D.gen ? D.gen.id : null, gen: D.gen ? D.gen.n : null, cmd: D.gen ? cst(D.gen, 'cmd') : 0, died: D.genDied, b: bD, a: D.units.map(u => u.men), m0: d0, lost: lostD }, wall }; if (why) rep.why = why;
+  const rep = { p, t: G.turn, date: dateStr(), assault: !!o.assault, win, rounds, A: { f: A.f, gid: A.gen ? A.gen.id : null, gen: A.gen ? A.gen.n : null, cmd: cmA, died: A.genDied, b: bA, a: A.units.map(u => u.men), m0: a0, lost: lostA }, D: { f: D.f, gid: D.gen ? D.gen.id : null, gen: D.gen ? D.gen.n : null, cmd: cmD, died: D.genDied, b: bD, a: D.units.map(u => u.men), m0: d0, lost: lostD }, wall }; if (why) rep.why = why;
   if (A.f === G.player || D.f === G.player) G.reports.push(rep);
   log(`Battle of ${P.name}: ${fname(wf)} defeated ${fname(lf)} (${a0} vs ${d0} men).`, null, 'war');
   return rep;
 }
 // ---------- the account after the battle and the forecast before it ----------
 const WAR_CAUSES = ['numbers', 'arms', 'walls', 'ground', 'horse', 'command', 'talent', 'arts', 'seasoned', 'stance', 'winter', 'home'];
-function battleWhy(A, D, p, o) { // what weighs in this battle: [['paper', who wins with even luck, the balance], [cause, weight] ...], the heaviest cause first, + for the attacker. A weight is how far the balance moves when the cause is laid aside
+function battleWhy(A, D, p, o) { // what weighs in this battle: [['paper', who wins such a battle more often than not, the balance], [cause, weight] ...], the heaviest cause first, + for the attacker. A weight is how far the balance moves when the cause is laid aside
   const a0 = menOf(A), d0 = menOf(D); if (!a0 || !d0) return [];
   const bal = no => { const R = fightRules(A, D, p, o, no), blow = (S, att) => R.dmgOf(S, att, 0, 1) + R.dmgOf(S, att, 1, 1); return Math.log(Math.max(1e-9, R.lossD(blow(A, true))) / d0 / R.tD) - Math.log(Math.max(1e-9, R.lossA(blow(D, false))) / a0 / R.tA); };
-  const paper = battleOdds(A, D, p, o, 1, () => .5), all = bal(), out = [['paper', paper ? 1 : -1, all]]; for (const c of WAR_CAUSES) out.push([c, c === 'numbers' ? 2 * Math.log(a0 / d0) : all - bal({ [c]: 1 })]);
+  const paper = battleOdds(A, D, p, o) >= .5, all = bal(), out = [['paper', paper ? 1 : -1, all]]; for (const c of WAR_CAUSES) out.push([c, c === 'numbers' ? 2 * Math.log(a0 / d0) : all - bal({ [c]: 1 })]);
   return [out[0]].concat(out.slice(1).filter(x => Math.abs(x[1]) > .02).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])));
 }
-const battleOdds = (A, D, p, o, n, luck) => onPaper(A, D, p, o, n, luck).odds;
-function onPaper(A, D, p, o, n, luck) { // the share of such battles the attacker wins and the men he loses in one of them on the average, fought n times on paper: nothing in the game changes, its dice included
-  if (!D.units.length || !menOf(D)) return { odds: 1, lost: 0 }; if (!A.units.length || !menOf(A)) return { odds: 0, lost: 0 }; let x = 12345, w = 0, lost = 0; const roll = luck || (() => { x = Math.imul(x, 1103515245) + 12345 & 0x7fffffff; return (x >>> 8) / 0x800000; });
+const battleOdds = (A, D, p, o, n) => onPaper(A, D, p, o, n).odds;
+function onPaper(A, D, p, o, n) { // the share of such battles the attacker wins and the men he loses in one of them on the average, fought n times on paper: nothing in the game changes, its dice included
+  if (!D.units.length || !menOf(D)) return { odds: 1, lost: 0 }; if (!A.units.length || !menOf(A)) return { odds: 0, lost: 0 }; let x = 12345, w = 0, lost = 0; const roll = () => { x = Math.imul(x, 1103515245) + 12345 & 0x7fffffff; return (x >>> 8) / 0x800000; };
   // like units fight as one, so that a window opens at once: blows and losses go by the number of men, so the sums are the same. In a great army the odd ones of one arm are joined too, and then lose men by fractions
   const put = (l, key, u, soft) => { const q = l[key] || (l[key] = { t: u.t, men: 0, xp: 0, k: 0, soft }), n = q.men * q.k, m = u.men * (u.k || 1); q.k += u.k || 1; q.xp = (q.xp * n + (u.xp || 0) * m) / (n + m); q.men = (n + m) / q.k; };
   const copy = S => { let l = {}; for (const u of S.units) if (u.men > 0) put(l, u.t + ' ' + u.men, u); if (Object.keys(l).length > 14) { const g = {}; for (const k in l) if (l[k].k > 2) g[k] = l[k]; else put(g, l[k].t, l[k], true); l = g; } return Object.assign({}, S, { units: Object.values(l) }); },
@@ -371,7 +371,6 @@ function forecast(a, tgt) {
   const now = () => typeof performance === 'undefined' ? Date.now() : performance.now(), t = now(), m = tgt.storm != null ? stormFore(tgt.storm) : marchOdds(a, tgt), ms = now() - t;
   return Object.assign(m, { ms, lose: ms > 30 ? null : Math.round(m.lost / 20) * 20 });
 }
-const oddsTen = x => x >= .97 ? 'we would win it almost surely' : x <= .03 ? 'we would lose it almost surely' : `of ten such battles we would win about ${clamp(Math.round(x * 10), 1, 9)}`;
 const oddsSay = x => x > .9 ? 'overwhelming' : x > .65 ? 'favourable' : x > .35 ? 'even' : x > .1 ? 'poor' : 'hopeless';
 function captureKnowhow(wf, lf) {
   const a = G.fac[wf], b = G.fac[lf]; if (!a || !b) return; const c = Object.keys(b.tech).filter(t => !a.tech[t] && TECH[t].br === 'mil' && reqOk(wf, t)); if (!c.length) return;
