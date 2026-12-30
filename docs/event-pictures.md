@@ -26,6 +26,10 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `duz` blocks of rock salt, pick
 - `neft` leather bucket at an oil well, a torch
 
+Not painted yet; until then the carpet:
+
+- waits: `dogovor` a treaty
+
 ## Great events (src/story.js)
 
 | kind | id | title | picture |
@@ -44,10 +48,10 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | ev | rtw1 | War between the Tsarina and the Sultan | carpet |
 | ev | kalmyk | The Kalmyk Exodus | carpet |
 | ev | gavdushan | The Coalition against Quba / War on the Plain of Gavduşan | carpet |
-| ev | kuchuk | The Peace of Küçük Kaynarca | carpet |
+| ev | kuchuk | The Peace of Küçük Kaynarca | waits for dogovor |
 | ev | karimdies | Death of Karim Khan / The Zands Divided | carpet |
 | ev | tabrizquake | The Great Earthquake of Təbriz | carpet |
-| ev | georgievsk | The Treaty of Georgievsk | carpet |
+| ev | georgievsk | The Treaty of Georgievsk | waits for dogovor |
 | ev | crimea | The End of the Nogai Steppe | carpet |
 | ev | vladikavkaz | Vladikavkaz — "Rule the Caucasus" | carpet |
 | ev | mansur | Sheikh Mansur Preaches Holy War | carpet |
@@ -64,21 +68,21 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | ev | tsitsianov | Prince Tsitsianov | carpet |
 | ev | ganja | The Storming of Gəncə | carpet |
 | ev | rpw1 | The First Russo-Persian War | carpet |
-| ev | kurekchay | The Treaty of Kürəkçay | carpet |
+| ev | kurekchay | The Treaty of Kürəkçay | waits for dogovor |
 | ev | baku1806 | Death at the Gates of Bakı / The Russians on the Caspian Shore | carpet |
 | ev | rtw3 | Russia and the Porte at War Again | carpet |
 | ev | west1810 | The End of Imereti / Under the Russian Eagle | carpet |
 | ev | aslanduz | Aslandüz | carpet |
-| ev | gulistan | The Treaty of Gülüstan | carpet |
+| ev | gulistan | The Treaty of Gülüstan | waits for dogovor |
 | ev | yermolov | Yermolov and the Caucasian War | carpet |
 | ev | abolish1 | A Khanate Abolished | carpet |
 | ev | opw | Persia against the Ottomans | carpet |
 | ev | abolish3 | A Letter from Yermolov / The Khans Pensioned Off | carpet |
 | ev | rpw2 | The Second Russo-Persian War | carpet |
 | ev | paskevich | Paskevich | carpet |
-| ev | turkmenchay | The Treaty of Türkmənçay | carpet |
+| ev | turkmenchay | The Treaty of Türkmənçay | waits for dogovor |
 | ev | rtw4 | The Last War of the Age | carpet |
-| ev | adrianople | The Treaty of Adrianople / The End of an Age | carpet |
+| ev | adrianople | The Treaty of Adrianople / The End of an Age | waits for dogovor |
 
 ## Scenes of the realm (src/flavor.js)
 
@@ -89,7 +93,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | fl | muharram | The Mourning of Məhərrəm | carpet |
 | fl | mawlid | The Mövlud | carpet |
 | fl | hajj | The Caravan to Mecca | carpet |
-| fl | qazi | The Qazi and the Merchants | carpet |
+| fl | qazi | The Qazi and the Merchants | ipek |
 | fl | ashiq | The Contest of the Aşıqs | ashiq |
 | fl | mugham | A Night of Muğam | mugham |
 | fl | calligrapher | The Calligrapher from Tabriz | xettat |
@@ -106,7 +110,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | fl | coin | Clipped Coins | monety |
 | fl | armenians | The Petition of the Armenian Merchants | carpet |
 | fl | students | The Tələbə Riot | carpet |
-| fl | vaqif | Molla Pənah Vaqif | carpet |
+| fl | vaqif | Molla Pənah Vaqif | xettat |
 | fl | qarabagat | The Horses of Qarabağ | carpet |
 | fl | sheki_pal | The Masters of Şəbəkə | sebeke |
 | fl | sheki_silk | The Silk of Şəki | ipek |
@@ -125,17 +129,17 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | fl | ard_shrine | The Shrine of Şeyx Səfi | carpet |
 | fl | urm_nestor | The Christians of the Plain | carpet |
 | fl | geo_press | The Printing House of Tiflis | carpet |
-| fl | geo_sayat | Sayat-Nova | ashiq |
+| fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |
 | fl | kubachi | The Armourers of Kubaçi | kubaci |
 | fl | steppe_lama | Winter on the Steppe | carpet |
 | fl | caspian_ship | A Ship from Astrakhan | gemi |
 | fl | vidadi_geo | Molla Vəli Vidadi | carpet |
-| fl | vidadi_vaqif | A Letter in Verse | carpet |
+| fl | vidadi_vaqif | A Letter in Verse | xettat |
 | fl | meliks | The Five Meliks | carpet |
 | fl | mirza_camal | Mirzə Camal Cavanşir | xettat |
-| fl | zakir | The Satires of Zakir | carpet |
+| fl | zakir | The Satires of Zakir | xettat |
 | fl | vazeh | The Calligraphy Teacher of Gəncə | xettat |
 | fl | bakikhanov | Abbasqulu ağa | carpet |
 | fl | tuti | Tuti Bikə | carpet |
@@ -172,7 +176,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | fl | gelersen | Gələrsən-Görərsən | carpet |
 | fl | fatali_union | A Council of Khans | carpet |
 | fl | madder | The Red Root | boya |
-| fl | saffron | The Saffron of Abşeron | carpet |
+| fl | saffron | The Saffron of Abşeron | multan |
 | fl | tab_walls | After the Earthquake | carpet |
 | fl | pasture_kal | Ploughs on the Pasture | carpet |
 | fl | mehk_khel | The Council of the Land | carpet |
@@ -189,7 +193,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 
 | kind | id | title | picture |
 |---|---|---|---|
-| cult | satire | A Verse Against the Ruler | carpet |
+| cult | satire | A Verse Against the Ruler | xettat |
 | cult | debt | The Singer's Debts | carpet |
 | cult | fog | The Eclipse | ulduz |
 | cult | hour | The Unlucky Hour | ulduz |
@@ -213,7 +217,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | news | The Horsemen Stay at Home | The Horsemen Stay at Home | carpet |
 | news | Petitions Go Abroad | Petitions Go Abroad | carpet |
 | news | A Caravan Plundered | A Caravan Plundered | carpet |
-| news | The Caravan Returns | The Caravan Returns | carpet |
+| news | The Caravan Returns | The Caravan Returns | multan |
 | news | Death of the Vazir-Muxtar | Death of the Vazir-Muxtar | carpet |
 | news | A Coronation | A Coronation | carpet |
 | news | A Lesser Title | A Lesser Title | carpet |
@@ -228,7 +232,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | news | Plague | Plague | hekim |
 | news | A Rich Caravan | A Rich Caravan | multan |
 | news | Earthquake | Earthquake | carpet |
-| news | A Wandering Scholar | A Wandering Scholar | carpet |
+| news | A Wandering Scholar | A Wandering Scholar | xettat |
 | news | Raiders | Raiders | carpet |
 | news | Blood Feud | Blood Feud | carpet |
 
@@ -239,7 +243,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | window | battle | Victory or Defeat: the report of a battle | carpet |
 | window | losses | Several towns fell at once | carpet |
 | window | majlis | An evening at court: the feast and its scenes | carpet |
-| window | caravans | Caravans: sending one | carpet |
+| window | caravans | Caravans: sending one | multan |
 | window | begin | The first window of a reign | carpet |
 | window | arrive | A master comes to the court | carpet |
 | window | invite | An invitation from a neighbour | carpet |
@@ -252,7 +256,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 | window | crisis | A disputed succession | carpet |
 | window | skill | A commander has grown in renown | carpet |
 | window | capital | Our capital is lost | carpet |
-| window | peace | An envoy sues for peace | carpet |
+| window | peace | An envoy sues for peace | waits for dogovor |
 | window | demand | A neighbour demands submission | carpet |
 | window | offer | A proposal of trade | carpet |
 | window | gates | A town opens its gates | carpet |
