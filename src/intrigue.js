@@ -5,7 +5,7 @@ Object.assign(MISSIONS, {
   scout: { n: 'Count Their Armies', cost: 40, t: 1, d: 'For two years we know their treasury, their armies and their plans.', easy: .25 },
   caravan: { n: 'Waylay a Caravan', cost: 60, t: 2, d: 'Their merchants lose a season of trade; the gold comes to us.', easy: .05 },
   rumour: { n: 'Spread Rumours', cost: 80, t: 2, net: 15, d: 'Set them against their best friend. An alliance may break.' },
-  bribe: { n: 'Buy a Commander', cost: 170, t: 2, net: 25, d: 'Their least loyal general leaves his army; if he loves his master little, he comes over to us.' },
+  bribe: { n: 'Buy a Commander', cost: 170, t: 2, net: 25, d: 'Their least loyal general, or a governor if there is none, leaves his post; if he loves his master little, he comes over to us. The ruler\'s own blood cannot be bought.' },
   claimant: { n: 'Raise a Claimant', cost: 280, t: 4, net: 45, d: 'A cousin with a better claim appears, and gold behind him. Order collapses in all their towns.' },
 });
 const MIS_ORDER = ['scout', 'steal', 'caravan', 'rumour', 'unrest', 'sabotage', 'bribe', 'claimant', 'kill'];
@@ -21,6 +21,15 @@ function chanceParts(c, type, tf) { // the same sum the game rolls against
 }
 missionChance = function (c, type, tf) { let p = 0; for (const x of chanceParts(c, type, tf)) p += x[1]; return clamp(p, .05, .95); };
 const caughtOdds = (c, tf) => clamp(.35 + (watcher(tf) ? cst(watcher(tf), 'cun') * .03 : 0) - netOf(c.f, tf) * .002, .1, .7);
+const canBuy = tf => charsOf(tf).filter(x => (x.army || x.gov != null) && !x.fam && x.role !== 'ruler').sort((a, b) => (b.army ? 1 : 0) - (a.army ? 1 : 0) || a.loy - b.loy)[0];
+const bestFriend = (f, tf) => Object.keys(G.fac).filter(o => alive(o) && o !== f && o !== tf && o !== 'ind' && rel(o, tf) > 5).sort((a, b) => rel(b, tf) - rel(a, tf))[0];
+function misVain(f, type, tf, p) { // why an errand would bring nothing today even if the man succeeds; '' when there is something to win
+  if (type === 'steal') return Object.keys(F(tf).tech).some(t => !hasTech(f, t) && reqOk(f, t)) ? '' : 'They know nothing that we could learn now.';
+  if (type === 'rumour') return bestFriend(f, tf) ? '' : 'They have no friends to lose.';
+  if (type === 'bribe') return canBuy(tf) ? '' : 'All their commanders are of the ruler\'s own blood: no one can be bought.';
+  if (type === 'sabotage') { const s = G.prov[p]; return !s || s.siege && s.siege.f === f || Object.keys(s.b).length ? '' : 'There is nothing to burn in this town.'; }
+  return '';
+}
 const knowsOf = (f, t) => f === t || vassalOf(t, f) || allied(f, t) || (G.intel && G.intel[f + '>' + t] > G.turn);
 function hitByUnknown(c, what) { const w = watcher(c.f === G.player ? c.mis0.f : G.player); plog(`${what}${w && rnd() < .3 + cst(w, 'cun') * .06 ? ` ${w.n} has found the hand behind it: ${fname(c.f)}.` : ' No one knows whose hand it was.'}`, 'bad'); }
 const oldResolve = resolveMission;
@@ -33,8 +42,8 @@ resolveMission = function (c) {
   c.mis = null; c.xp += 2; if (rnd() < .3 && c.cun < 10) c.cun++; netAdd(c.f, m.f, 3); const s = G.prov[m.p], fs = F(c.f), ts = F(m.f);
   if (m.type === 'scout') { if (!G.intel) G.intel = {}; G.intel[c.f + '>' + m.f] = G.turn + 8; if (me) plog(`${c.n} is back from ${tn} with every regiment and every chest counted.`, 'good'); }
   else if (m.type === 'caravan') { const g = Math.round(clamp(95 + income(m.f).trade * 3, 95, Math.max(95, ts.gold * .4 + 60))); fs.gold += g; ts.gold -= g * .7; if (me) plog(`A caravan of ${tn} did not arrive. We have ${g} gold that nobody will ask about.`, 'good'); if (vic) hitByUnknown(c, 'One of our caravans was robbed on the road.'); }
-  else if (m.type === 'rumour') { const fr = Object.keys(G.fac).filter(o => alive(o) && o !== c.f && o !== m.f && o !== 'ind' && rel(o, m.f) > 5).sort((a, b) => rel(b, m.f) - rel(a, m.f))[0]; if (!fr) { if (me) plog(`${tn} has no friends left to lose.`); return; } addRel(fr, m.f, -30, 'Evil rumours'); const br = allied(fr, m.f) && rnd() < .5; if (br) delete G.ally[K(fr, m.f)]; if (me) plog(`${fname(fr)} has begun to hear strange things about ${tn}${br ? ', and their alliance is broken' : ''}.`, 'good'); if (vic) hitByUnknown(c, `Letters in our name, which we never wrote, have reached ${fname(fr)}.`); if (br) UI.hook('diplo'); }
-  else if (m.type === 'bribe') { const g = charsOf(m.f).filter(x => (x.army || x.gov != null) && !x.fam && x.role !== 'ruler').sort((a, b) => (b.army ? 1 : 0) - (a.army ? 1 : 0) || a.loy - b.loy)[0]; if (!g) { if (me) plog(`Every commander of ${tn} is of the ruler's own blood. No one could be bought.`); return; } freeChar(g); if (g.loy < 55) { g.f = c.f; g.loy = 45; if (me) plog(`${g.n} has left ${tn} and entered our service.`, 'good'); } else { g.loy = Math.max(5, g.loy - 40); if (me) plog(`${g.n} has taken our gold and gone home to his village.`, 'good'); } if (vic) hitByUnknown(c, `${g.n} has abandoned his post.`); }
+  else if (m.type === 'rumour') { const fr = bestFriend(c.f, m.f); if (!fr) { if (me) plog(`${tn} has no friends left to lose.`); return; } addRel(fr, m.f, -30, 'Evil rumours'); const br = allied(fr, m.f) && rnd() < .5; if (br) delete G.ally[K(fr, m.f)]; if (me) plog(`${fname(fr)} has begun to hear strange things about ${tn}${br ? ', and their alliance is broken' : ''}.`, 'good'); if (vic) hitByUnknown(c, `Letters in our name, which we never wrote, have reached ${fname(fr)}.`); if (br) UI.hook('diplo'); }
+  else if (m.type === 'bribe') { const g = canBuy(m.f); if (!g) { if (me) plog(`Every commander of ${tn} is of the ruler's own blood. No one could be bought.`); return; } freeChar(g); if (g.loy < 55) { g.f = c.f; g.loy = 45; if (me) plog(`${g.n} has left ${tn} and entered our service.`, 'good'); } else { g.loy = Math.max(5, g.loy - 40); if (me) plog(`${g.n} has taken our gold and gone home to his village.`, 'good'); } if (vic) hitByUnknown(c, `${g.n} has abandoned his post.`); }
   else if (m.type === 'claimant') { for (const p of provsOf(m.f)) G.prov[p].order = Math.max(0, G.prov[p].order - 26); ts.pres = Math.max(0, ts.pres - 12); for (const x of charsOf(m.f)) if (!x.fam) x.loy = Math.max(0, x.loy - 12); if (me) plog(`Half of ${tn} is speaking of the true heir. We know him well: we pay for his horses.`, 'good'); if (vic) G.pend.push({ k: 'news', t: 'A Claimant', x: 'A man who calls himself the rightful heir is riding from town to town with money in his saddlebags. Order collapses, and courtiers look at one another.' }); }
   else { const lost = m.type === 'steal' ? null : 1; c.mis = m; const was = c.mis; const r0_ = rnd; let n = 0; rnd = function () { return n++ === 0 ? 0 : r0_(); }; const xp = c.xp, cu = c.cun; try { oldResolve(c); } finally { rnd = r0_; } c.xp = xp; c.cun = cu; if (vic) { if (m.type === 'steal') { if (watcher(G.player)) hitByUnknown(c, 'Papers are missing from the divan.'); } else if (m.type === 'unrest') hitByUnknown(c, `Strangers with full purses have been stirring up ${W.P[m.p].name}.`); else if (m.type === 'sabotage') hitByUnknown(c, `A fire in ${W.P[m.p].name}, and not by accident.`); } }
 };
