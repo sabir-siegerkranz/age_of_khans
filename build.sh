@@ -14,7 +14,7 @@ css=''.join("@font-face{font-family:%s;src:url(%s) format('woff2');font-weight:%
 pics={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/img/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/img')) if f.endswith('.jpg')} if os.path.isdir('src/img') else {}
 texs={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/tex/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/tex')) if f.endswith('.jpg')} if os.path.isdir('src/tex') else {}
 flags={f[:-4]:'data:image/'+('png' if f.endswith('.png') else 'jpeg')+';base64,'+base64.b64encode(open('src/flags/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/flags')) if f.endswith(('.png','.jpg'))} if os.path.isdir('src/flags') else {}
-css+=re.sub(r'url\((src/img/menu/[^)]+)\)',lambda m:'url(data:image/%s;base64,%s)'%('svg+xml' if m[1].endswith('svg') else 'jpeg',base64.b64encode(open(m[1],'rb').read()).decode()),open('src/ui/menu.css').read())  # the menu brings its pictures along
+css+=re.sub(r'url\((src/img/menu/[^)]+)\)',lambda m:'url(data:image/%s;base64,%s)'%('svg+xml' if m[1].endswith('svg') else 'jpeg',base64.b64encode(open(m[1],'rb').read()).decode()),open('src/ui/menu.css').read()+open('src/ui/map.css').read())  # the menu brings its pictures along
 pd='src/img/por'; pman=[m for m in json.load(open(pd+'/manifest.json')) if os.path.exists(pd+'/'+m['id']+'.jpg')] if os.path.exists(pd+'/manifest.json') else []
 por={m['id']:'data:image/jpeg;base64,'+base64.b64encode(open(pd+'/'+m['id']+'.jpg','rb').read()).decode() for m in pman}
 js='const PORM = '+json.dumps(pman)+';\nconst POR = '+json.dumps(por)+';\n'+js
