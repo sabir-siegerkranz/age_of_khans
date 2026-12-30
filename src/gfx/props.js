@@ -184,10 +184,10 @@ function buildRivers(scene) {
     for (let i = 0; i < bed.length; i++) { const p = bed[i], a = bed[Math.max(0, i - 1)], b = bed[Math.min(bed.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) len += Math.hypot(p[0] - bed[i - 1][0], p[1] - bed[i - 1][1]);
       if (p[2] < -.3) { first = true; continue; } const y = Math.max(.02, p[2] + .3); pos.push(p[0] - dz * wh, y, p[1] + dx * wh, p[0] + dz * wh, y, p[1] - dx * wh); { const f0 = bed[Math.max(0, i - 3)], f1 = bed[Math.min(bed.length - 1, i + 3)], fall = Math.abs(f0[2] - f1[2]) / (Math.hypot(f0[0] - f1[0], f0[1] - f1[1]) || 1); let q = clamp((fall - .035) * 9, 0, 1); for (const B of OCC.bridges || []) { const d = Math.hypot(B[0] - p[0], B[1] - p[1]); if (d < 4) q = Math.max(q, .75 * (1 - d / 4)); } tb.push(q, q); } uv.push(-1, len, 1, len); if (!first) idx.push(nv - 2, nv, nv - 1, nv - 1, nv, nv + 1); first = false; nv += 2; } });
   if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aTb', new THREE.Float32BufferAttribute(tb, 1)); g.setIndex(idx);
-  const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]);
+  const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uIce: { value: 0 } }]);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     vertexShader: 'attribute float aTb; varying float vTb; varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vTb = aTb; vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); vec4 nr = mvPosition; nr.xyz *= 1.0 - min(0.05, 0.55 / length(nr.xyz)); vec4 q = projectionMatrix * nr; gl_Position = projectionMatrix * mvPosition; gl_Position.z = q.z / q.w * gl_Position.w; // drawn as if half a unit nearer: the coarse squares of the land must not bite pieces out of the bank\n#include <fog_vertex>\n}',
-    fragmentShader: `uniform float uTime; uniform vec3 uSunDir, uTint; varying float vTb; varying vec2 vUv; varying vec3 vWp; // vTb: how broken the water is, where the bed falls and round the piers of a bridge
+    fragmentShader: `uniform float uTime, uIce; uniform vec3 uSunDir, uTint; varying float vTb; varying vec2 vUv; varying vec3 vWp; // vTb: how broken the water is, where the bed falls and round the piers of a bridge
 #include <common>
 #include <fog_pars_fragment>
 float rh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -198,10 +198,10 @@ void main() {
   float h0 = wav(p * 2.2), hx = wav(p * 2.2 + vec2(0.18, 0.0)), hy = wav(p * 2.2 + vec2(0.0, 0.18));
   vec3 n = normalize(vec3((h0 - hx) * 1.6, 1.0, (h0 - hy) * 1.6)), v = normalize(cameraPosition - vWp);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0), spec = pow(max(dot(reflect(-normalize(uSunDir), n), v), 0.0), 60.0);
-  float bed = rn(vWp.xz * 3.1) * 0.6 + rn(vWp.xz * 7.3) * 0.4, sh = smoothstep(0.18, 0.62, e + (bed - 0.5) * 0.12); // from the dark of the channel to the gravel under a hand of water
-  vec3 deep = vec3(0.02, 0.12, 0.17), mid = vec3(0.05, 0.25, 0.27), grav = vec3(0.3, 0.27, 0.19) * (0.7 + 0.6 * bed);
-  vec3 col = mix(mix(deep, mid, smoothstep(0.0, 0.5, sh)), mix(mid, grav, 0.6), smoothstep(0.5, 1.0, sh)) * uTint;
-  col = mix(col, vec3(0.5, 0.64, 0.76) * uTint, fres * 0.6 + 0.06) + vec3(1.0, 0.95, 0.8) * spec * 1.1;
+  float bed = rn(vWp.xz * 3.1) * 0.6 + rn(vWp.xz * 7.3) * 0.4, bar = smoothstep(0.45, 0.68, rn(vec2(vUv.y * 0.16 + 40.0 * step(0.0, vUv.x), 2.7))), sh = smoothstep(0.18, 0.62, e * (1.0 + 0.75 * bar) + (bed - 0.5) * 0.12 + 0.05 * bar); // bars of silt run out now from one bank, now from the other; from the dark of the channel to the gravel under a hand of water
+  vec3 deep = vec3(0.028, 0.088, 0.092), mid = vec3(0.085, 0.165, 0.135), grav = vec3(0.42, 0.36, 0.23) * (0.7 + 0.6 * bed);
+  vec3 col = mix(mix(deep, mid, smoothstep(0.0, 0.5, sh)), mix(mid, grav, 0.72), smoothstep(0.5, 1.0, sh)) * uTint;
+  col = mix(col, vec3(0.52, 0.62, 0.68) * uTint, fres * 0.55 + 0.05) + vec3(1.0, 0.95, 0.8) * spec * 1.1;
   col = mix(col, vec3(0.1, 0.13, 0.07) * uTint, 0.35 * smoothstep(0.38, 0.66, e) * (1.0 - fres)); // the bank mirrored along the edge
   col += smoothstep(0.62, 0.9, wav(vec2(vUv.x * 3.0, vUv.y * 1.4 - t * 1.6))) * 0.1 * (0.4 + e) * uTint;
   float wh = wav(vec2(vUv.x * 4.2, vUv.y * 1.1 - t * 2.6)), foam = smoothstep(0.78 - 0.42 * vTb, 0.95 - 0.3 * vTb, wh) * (0.12 + vTb);
@@ -210,7 +210,9 @@ void main() {
   // the bank is drawn here and not left to where the land happens to cut the water: it wanders in and out, the water thins to nothing over gravel, and a hand's breadth of wet earth lies beyond it
   float px = fwidth(e), bk = 0.6 + (rn(vWp.xz * 0.55) - 0.5) * 0.2 + (rn(vWp.xz * 1.9) - 0.5) * 0.1 + (rn(vWp.xz * 6.0) - 0.5) * 0.035, wa = 1.0 - smoothstep(bk - 0.1 - px, bk + px, e), wet = 1.0 - smoothstep(bk, bk + 0.17, e);
   float al = clamp((mix(0.93, 0.62, smoothstep(bk - 0.3, bk - 0.05, e)) + foam * 0.2) * wa, 0.0, 1.0), rim = smoothstep(bk - 0.075 - px, bk - 0.045, e) * (1.0 - smoothstep(bk - 0.03, bk + px, e)) * smoothstep(0.4, 0.62, rn(vec2(vUv.y * 2.1 - t * 0.4, 5.0))); col = mix(col, vec3(0.8, 0.86, 0.87) * (0.25 + 0.75 * uTint), rim * 0.45);
-  float ea = wet * 0.5 * (1.0 - al); gl_FragColor = vec4((col * al + vec3(0.09, 0.065, 0.035) * uTint * ea) / max(al + ea, 0.001), al + ea);
+  if (uIce > 0.5) { float ic = smoothstep(-0.02, 0.05, e - bk + 0.2 + (rn(vWp.xz * 0.7 + 9.0) - 0.5) * 0.34) * (1.0 - vTb), cr = smoothstep(0.07, 0.0, abs(rn(vWp.xz * 2.1) - 0.5)); col = mix(col, vec3(0.62, 0.68, 0.73) * (0.9 + 0.16 * bed) * (1.0 - 0.22 * cr), ic * 0.92); al = max(al, ic * wa * 0.95); } // ice grows out from the banks; mid-stream stays open
+  float sg = (1.0 - smoothstep(bk + 0.05, bk + 0.12 + 0.3 * bar * (0.4 + 0.6 * rn(vWp.xz * 0.9)), e)) * (1.0 - al), pb = rn(vWp.xz * 9.0); vec3 bank = mix(vec3(0.2, 0.155, 0.09), mix(vec3(0.43, 0.36, 0.23), vec3(0.62, 0.55, 0.41), pb), smoothstep(bk + 0.005, bk + 0.06, e)); bank = mix(bank, vec3(0.58, 0.62, 0.68), uIce * 0.8); // a dark wet line, then shingle, wide on the bars
+  float ea = max(wet * 0.12, sg * 0.85) * (1.0 - al); gl_FragColor = vec4((col * al + bank * (0.4 + 0.6 * uTint) * ea) / max(al + ea, 0.001), al + ea);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -245,13 +247,14 @@ function fieldMaterial() {
     sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color;');
     sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
   { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float edge = min(edge0, .34 - length(rb)) + (fN(vFx.xy * 1.7 + vFc.gb * 9.) - .62) * .3 + (fN(vFx.xy * 6.) - .5) * .09;
-    float rw = vFx.y * (crop < 1.5 ? 17. : 11.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
+    float rw = (vFx.y + (fN(vFx.xy * .8 + vFc.gb * 5.) - .5) * .16) * (crop < 1.5 ? 27. : 19.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
     vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz), c;
-    vec3 grain = uSeas < .5 ? vec3(.2, .42, .1) : uSeas < 1.5 ? vec3(.72, .52, .14) : vec3(.56, .46, .24);
-    vec3 green = uSeas < 1.5 ? vec3(.13, .36, .09) : vec3(.3, .32, .1);
+    vec3 grain = uSeas < .5 ? vec3(.17, .29, .09) : uSeas < 1.5 ? vec3(.56, .42, .16) : vec3(.47, .39, .22);
+    vec3 green = uSeas < 1.5 ? vec3(.13, .25, .08) : vec3(.27, .28, .1);
     float cover = crop < .5 ? (uSeas < .5 ? .5 : uSeas < 1.5 ? .97 : .55) : crop < 1.5 ? (uSeas < 1.5 ? .8 : .5) : crop < 2.5 ? .06 : .9;
     vec3 plant = crop < .5 ? grain : crop < 1.5 ? green : crop < 2.5 ? green : (uSeas < 1.5 ? vec3(.3, .4, .12) : vec3(.5, .42, .2));
     c = mix(soil * (.75 + .35 * row), plant * (.82 + .3 * nz) * (.86 + .2 * row), clamp(cover * (crop > 2.5 ? 1. : (.45 + .75 * row)), 0., 1.));
+    c *= .84 + .32 * fN(vFx.xy * .9 + vFc.gb * 13.); c = mix(c, soil * (.9 + .3 * row), .55 * smoothstep(.6, .78, fN(vFx.xy * 1.3 + vFc.gb * 21.)) * step(crop, 2.5)); // it never comes up evenly
     c = mix(c, soil * .62, smoothstep(.2, .07, edge));
     if (uSeas > 2.5) c = mix(vec3(.6, .63, .69) * (.9 + .16 * nz), soil * .8, (1. - row) * .22 * fade + .04);
     diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .13, edge) * smoothstep(0., .05, edge0) * .96; }`);
