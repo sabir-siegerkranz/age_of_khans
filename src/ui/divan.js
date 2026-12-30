@@ -51,7 +51,7 @@ function divanScreen(fresh) {
   ${kFrame('realm')}${kTabs(DTABS, 'divan', 'A.dtab')}${c ? `<button class="k-min sayer hit" style="position:absolute;left:4rem;bottom:2.6rem;width:8rem" onclick="A.char('${c[1].id}','court')" data-tipf="char:${c[1].id}" aria-label="${esc(c[1].n)}"><img src="${portrait(c[1])}" alt=""></button><div class="k-say t sh" style="left:14rem">${quoted(c[2])}<small>${esc(c[1].n)}${c[1] === treasurer() ? ', treasurer' : ', ' + postOf(c[1])}</small></div>` : ''}${kSeal()}`, fresh);
 }
 // ---------- the offices: who holds what, and what stands empty ----------
-const big1 = v => typeof v === 'number' || /^\d+$/.test(v) ? bigNum(+v) : v;
+const big1 = v => typeof v === 'number' || /^\d+$/.test(v) ? (+v < 0 ? '−' : '') + bigNum(+v) : v;
 function officesScreen(fresh) {
   const me = G.player, h = heirOf(), as = armiesOf(me).filter(a => !a.join), ps = provsOf(me).filter(p => !inBey(p)), beys = beysOf(me), need = rankNeeds(me), can = need && canRaise(me), load = adminLoad(me), cap = adminCap(me);
   const row = (l, c, go, none) => `<div class="k-led k-post"><span>${l}</span><i></i><button ${c ? `data-tipf="char:${c.id}"` : 'class="bad"'} onclick="${c ? `A.char('${c.id}','court')` : go}">${c ? esc(c.n) : none || 'empty'}</button></div>`;
