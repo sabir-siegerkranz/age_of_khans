@@ -30,9 +30,9 @@ function buildHeights() {
   for (let j = 0, k = 0; j < hh; j++) for (let i = 0; i < hw; i++, k++) {
     const x = i * HS, y = j * HS; let h = H[k];
     if (land[k]) {
-      const m = clamp((h - 4.5) / 17, 0, 1), rg = 1 - Math.abs(2 * fbm(x / 64, y / 64, 4) - 1), rg2 = 1 - Math.abs(2 * fbm(x / 23 + 40, y / 23, 3) - 1);
+      const m = clamp((h - 4.5) / 17, 0, 1), rg = m ? 1 - Math.abs(2 * fbm(x / 64, y / 64, 4) - 1) : 0, rg2 = m ? 1 - Math.abs(2 * fbm(x / 23 + 40, y / 23, 3) - 1) : 0; // on the plain (m is 0) the noise of the ranges counts for nothing
       const sh = clamp(h / 3.2, 0, 1); // fade the relief out toward the shore so the coast stays a clean line
-      h += (Math.pow(m, 1.35) * (rg * rg * 27 + rg2 * 8 - 6) + m * (fbm(x / 9, y / 9, 2) - .5) * 5 + (fbm(x / 34, y / 34, 3) - .5) * (2 + m * 6) + (fbm(x / 3.5, y / 3.5, 2) - .5) * (.5 + m * 1.6)) * sh * calm[k];
+      h += (Math.pow(m, 1.35) * (rg * rg * 27 + rg2 * 8 - 6) + (m ? m * (fbm(x / 9, y / 9, 2) - .5) * 5 : 0) + (fbm(x / 34, y / 34, 3) - .5) * (2 + m * 6) + (fbm(x / 3.5, y / 3.5, 2) - .5) * (.5 + m * 1.6)) * sh * calm[k];
     } else if (h < -2.6) h -= (-2.6 - h) * 7; // deep water away from the coast
     H[k] = h;
   }
@@ -93,10 +93,10 @@ function buildHeights() {
   for (let pass = 0; pass < 3; pass++) { if (pass === 2) ease(); for (let ri = 0; ri < W.roads.length; ri++) { rId++; const raw = roadLine(ri), pts = [raw[0]]; if (raw.length < 2) continue; for (let i = 1; i < raw.length; i++) { const a = raw[i - 1], b = raw[i], m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (let k = 1; k <= m; k++) pts.push([a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m]); }
     const at = (x, y) => { const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * hw + i; return H[k] * (1 - u) * (1 - v) + H[k + 1] * u * (1 - v) + H[k + hw] * (1 - u) * v + H[k + hw + 1] * u * v; };
     let hs = pts.map(q => at(q[0], q[1])); const h0 = hs.slice(), pin = pts.map((q, i) => core[Math.round(q[1] / HS) * hw + Math.round(q[0] / HS)] || h0[i] < .6); for (let i = 0; i < pts.length; i++) { if (riverD(pts[i][0], pts[i][1]) >= 1.9 || pin[i]) continue; let j = i, m = 1e9, cross = false; while (j < pts.length && riverD(pts[j][0], pts[j][1]) < 1.9) { m = Math.min(m, h0[j]); if (riverD(pts[j][0], pts[j][1]) < .3) cross = true; j++; } if (cross && j - i < 10) for (let q = i; q < j; q++) { hs[q] = m + 1.15; pin[q] = 2; } i = j; } if (pass === 2) { for (let it = 0; it < 3; it++) { const t = hs.slice(); for (let i = 1; i + 1 < hs.length; i++) if (!pin[i]) t[i] = (hs[i - 1] + hs[i] * 2 + hs[i + 1]) / 4; hs = t; } } else { const lam = .0035, N = hs.length; let i = 0; while (i < N) { if (pin[i]) { i++; continue; } let j = i; while (j < N && !pin[j]) j++; const m = j - i, cp = new Float64Array(m), dp = new Float64Array(m), L = i > 0 ? hs[i - 1] : null, R = j < N ? hs[j] : null; for (let q = 0; q < m; q++) { const first = q === 0, last = q === m - 1, a = first ? 0 : -1, c = last ? 0 : -1; let b = lam + 2, d = lam * h0[i + q]; if (first) { if (L == null) b -= 1; else d += L; } if (last) { if (R == null) b -= 1; else d += R; } const den = b - a * (q ? cp[q - 1] : 0); cp[q] = c / den; dp[q] = (d - a * (q ? dp[q - 1] : 0)) / den; } for (let q = m - 1; q >= 0; q--) hs[i + q] = dp[q] - cp[q] * (q < m - 1 ? hs[i + q + 1] : 0); const E = Math.min(7, m >> 2); for (let q = 0; q < E; q++) { const t = (q + 1) / (E + 1), e = t * t * (3 - 2 * t); if (L != null) hs[i + q] = L + (hs[i + q] - L) * e; if (R != null) hs[j - 1 - q] = R + (hs[j - 1 - q] - R) * e; } i = j; } } // the grade is held where the road stands on a town's ground or fords a river
-    for (let n = 0; n < pts.length; n++) { const x = pts[n][0], y = pts[n][1], ci = Math.round(x / HS), cj = Math.round(y / HS); for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= hw || j >= hh) continue; const k = j * hw + i; if (!land[k] || townCore[k] || (core[k] && pass < 2) || riverD(i * HS, j * HS) < .45) continue; const d = Math.hypot(i * HS - x, j * HS - y); let w = pass === 2 ? clamp((3.1 - d) / 1.4, 0, 1) : clamp((7.6 - d) / 4.2, 0, 1); w = w * w * (3 - 2 * w); if (rStamp[k] !== rId) { rStamp[k] = rId; rBest[k] = 0; rBase[k] = H[k]; } if (w > rBest[k]) { rBest[k] = w; H[k] = Math.max(.5, rBase[k] + (hs[n] - rBase[k]) * w); } if (d < 5) nearRoad[k] = 1; } } } }
+    for (let n = 0; n < pts.length; n++) { const x = pts[n][0], y = pts[n][1], ci = Math.round(x / HS), cj = Math.round(y / HS); for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) { const i = ci + di, j = cj + dj; if (i < 0 || j < 0 || i >= hw || j >= hh) continue; const d = Math.hypot(i * HS - x, j * HS - y); if (d >= (pass === 2 ? 5 : 7.6)) continue; /* the road does not reach so far */ const k = j * hw + i; if (!land[k] || townCore[k] || (core[k] && pass < 2) || riverD(i * HS, j * HS) < .45) continue; let w = pass === 2 ? clamp((3.1 - d) / 1.4, 0, 1) : clamp((7.6 - d) / 4.2, 0, 1); w = w * w * (3 - 2 * w); if (rStamp[k] !== rId) { rStamp[k] = rId; rBest[k] = 0; rBase[k] = H[k]; } if (w > rBest[k]) { rBest[k] = w; H[k] = Math.max(.5, rBase[k] + (hs[n] - rBase[k]) * w); } if (d < 5) nearRoad[k] = 1; } } } }
   if (rock) { const r0 = townReach(rock), pts = []; for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri); for (let i = 1; i < L.length; i++) for (let k = 0; k < 4; k++) { const x = L[i - 1][0] + (L[i][0] - L[i - 1][0]) * k / 4, y = L[i - 1][1] + (L[i][1] - L[i - 1][1]) * k / 4; if (Math.hypot(x - rock.x, y - rock.y) < 70) pts.push([x, y]); } }
-    const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, ay = rock.y + r0 * .55, ar = r0 * .45 + 9.5, E = Math.ceil(62 / HS), ci = Math.round(rock.x / HS), cj = Math.round(rock.y / HS);
-    for (let j = Math.max(0, cj - E); j <= Math.min(hh - 1, cj + E); j++) for (let i = Math.max(0, ci - E); i <= Math.min(hw - 1, ci + E); i++) { const k = j * hw + i, x = i * HS, y = j * HS; if (!land[k]) continue; const a = Math.atan2(y - rock.y, x - rock.x), edge = 1.3 * Math.sin(a * 5 + 1) + .8 * Math.sin(a * 11), d = Math.min(Math.hypot(x - rock.x, y - rock.y) - r0 - HS, Math.hypot(x - rock.x, y - ay) - ar); let w = sm((d - 2.6 - edge) / 2.6); if (!w) continue; let vd = 1e9; for (const v of W.vill) vd = Math.min(vd, Math.hypot(v.x - x, v.y - y)); let rd = 1e9; for (const q of pts) rd = Math.min(rd, Math.hypot(q[0] - x, q[1] - y)); w *= sm((rd - 5.5) / 4); const gorge = 4.3 * sm((17 - d) / 11) * sm((vd - 9.5) / 4) * sm((rd - 7) / 5) * sm((riverD(x, y) - 3) / 4), to = Math.max(1.6, low[k] - gorge); if (to < H[k]) H[k] += (to - H[k]) * w; } } // a gorge runs along the foot of the cliff
+    const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, ay = rock.y + r0 * .55, ar = r0 * .45 + 9.5, E = Math.ceil(62 / HS), ci = Math.round(rock.x / HS), cj = Math.round(rock.y / HS), near = W.vill.filter(v => Math.hypot(v.x - rock.x, v.y - rock.y) < 110);
+    for (let j = Math.max(0, cj - E); j <= Math.min(hh - 1, cj + E); j++) for (let i = Math.max(0, ci - E); i <= Math.min(hw - 1, ci + E); i++) { const k = j * hw + i, x = i * HS, y = j * HS; if (!land[k]) continue; const a = Math.atan2(y - rock.y, x - rock.x), edge = 1.3 * Math.sin(a * 5 + 1) + .8 * Math.sin(a * 11), d = Math.min(Math.hypot(x - rock.x, y - rock.y) - r0 - HS, Math.hypot(x - rock.x, y - ay) - ar); let w = sm((d - 2.6 - edge) / 2.6); if (!w) continue; let vd = 1e9; for (const v of near) vd = Math.min(vd, Math.hypot(v.x - x, v.y - y)); let rd = 1e9; for (const q of pts) rd = Math.min(rd, Math.hypot(q[0] - x, q[1] - y)); w *= sm((rd - 5.5) / 4); const gorge = 4.3 * sm((17 - d) / 11) * sm((vd - 9.5) / 4) * sm((rd - 7) / 5) * sm((riverD(x, y) - 3) / 4), to = Math.max(1.6, low[k] - gorge); if (to < H[k]) H[k] += (to - H[k]) * w; } } // a gorge runs along the foot of the cliff
   // the shore: wherever nothing is built and no road runs, the land comes down to the sea as a beach and not as a cut bank
   { const D = new Float32Array(n).fill(99), q = [], NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.41], [1, -1, 1.41], [-1, 1, 1.41], [-1, -1, 1.41]], RNG = 13;
     for (let k = 0; k < n; k++) if (!land[k] && H[k] < -.5) { D[k] = 0; q.push(k); }
@@ -156,15 +156,33 @@ function packC(a) { let mx = 0; for (let i = 0; i < a.length; i++) if (a[i] > mx
 function packH(a, sz) { const st = sz === 3 ? 4 : sz, n = a.length / sz, o = new Uint16Array(n * st), h = THREE.DataUtils.toHalfFloat; for (let i = 0; i < n; i++) for (let q = 0; q < sz; q++) o[i * st + q] = h(a[i * sz + q]); const b = new THREE.InterleavedBuffer(o, st); b.isFloat16BufferAttribute = true; return new HalfAttr(b, sz, 0, false); }
 // the plain numbers back again, three to a vertex
 function unpack3(at) { if (!at.isInterleavedBufferAttribute) return at.array; const n = at.count, o = new Float32Array(n * 3); if (at instanceof HalfAttr) { for (let i = 0; i < n; i++) { o[i * 3] = at.getX(i); o[i * 3 + 1] = at.getY(i); o[i * 3 + 2] = at.getZ(i); } return o; } const a = at.data.array, k = a instanceof Int8Array ? 1 / 127 : 1 / 65535; for (let i = 0; i < n; i++) { o[i * 3] = a[i * 4] * k; o[i * 3 + 1] = a[i * 4 + 1] * k; o[i * 3 + 2] = a[i * 4 + 2] * k; } return o; }
+// a long row of numbers that grows as it is written: what a builder of meshes writes into
+class Nums {
+  constructor(n) { this.a = new Float32Array(n || 288); this.length = 0; }
+  room(n) { const need = this.length + n; if (need > this.a.length) { const b = new Float32Array(Math.max(need, this.a.length * 2)); b.set(this.a); this.a = b; } }
+  push() { const n = arguments.length; this.room(n); const a = this.a, o = this.length; for (let i = 0; i < n; i++) a[o + i] = arguments[i]; this.length = o + n; }
+  view() { return this.a.subarray(0, this.length); }
+}
+// what a mesh is made of, as whole 32-bit words: corners are compared and copied so, a word at a time
+function geoWords(g) { return Object.keys(g.attributes).map(k => { const a = g.attributes[k], il = a.isInterleavedBufferAttribute, src = il ? a.data.array : a.array, st = il ? a.data.stride : a.itemSize, B = src.BYTES_PER_ELEMENT * st, n = src.length / st, ok = B % 4 === 0 && src.byteOffset % 4 === 0; return { k, a, st, src, w: ok ? new Uint32Array(src.buffer, src.byteOffset, n * B / 4) : src, s: ok ? B / 4 : st }; }); }
+// the corners listed in keep, put into geometry o
+function geoPick(at, keep, m, o) {
+  for (const q of at) { const s = q.s, w = q.w, d = new w.constructor(m * s); if (s === 1) for (let i = 0; i < m; i++) d[i] = w[keep[i]]; else for (let i = 0, j = 0; i < m; i++) { const e = keep[i] * s; for (let c = 0; c < s; c++) d[j++] = w[e + c]; }
+    const out = w === q.src ? d : new q.src.constructor(d.buffer, 0, m * q.st); if (q.a.isInterleavedBufferAttribute) { const b = new THREE.InterleavedBuffer(out, q.st); if (q.a.data.isFloat16BufferAttribute) b.isFloat16BufferAttribute = true; o.setAttribute(q.k, new q.a.constructor(b, q.a.itemSize, q.a.offset, q.a.normalized)); } else o.setAttribute(q.k, new THREE.BufferAttribute(out, q.a.itemSize, q.a.normalized)); }
+  return o;
+}
+function geoSphere(g) { const P = g.attributes.position.array, n = P.length; if (!n) { g.computeBoundingSphere(); return g; } let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; for (let i = 0; i < n; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, cz = (z0 + z1) / 2; let m = 0; for (let i = 0; i < n; i += 3) { const x = P[i] - cx, y = P[i + 1] - cy, z = P[i + 2] - cz, d = x * x + y * y + z * z; if (!(d <= m)) m = d; } g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(m)); return g; }
 class MB {
-  constructor() { this.p = []; this.n = []; this.c = []; this.at(0, 0, 0); }
+  constructor() { this.p = new Nums(); this.n = new Nums(); this.c = new Nums(); this.at(0, 0, 0); }
   at(x, y, z, ang, k) { this.ox = x; this.oy = y; this.oz = z; ang = ang || 0; this.cs = Math.cos(ang); this.sn = Math.sin(ang); this.k = k || 1; return this; }
   tri(a, b, c, col) {
-    const k = this.k, cs = this.cs, sn = this.sn, ox = this.ox, oy = this.oy, oz = this.oz, P = this.p;
+    const k = this.k, cs = this.cs, sn = this.sn, ox = this.ox, oy = this.oy, oz = this.oz, p = this.p, o = p.length;
     const ax = ox + (a[0] * cs + a[2] * sn) * k, ay = oy + a[1] * k, az = oz + (-a[0] * sn + a[2] * cs) * k, bx = ox + (b[0] * cs + b[2] * sn) * k, by = oy + b[1] * k, bz = oz + (-b[0] * sn + b[2] * cs) * k, cx = ox + (c[0] * cs + c[2] * sn) * k, cy = oy + c[1] * k, cz = oz + (-c[0] * sn + c[2] * cs) * k;
-    let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    P.push(ax, ay, az, bx, by, bz, cx, cy, cz); this.n.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    const L = col.l || (col.l = lin(col)); this.c.push(L[0], L[1], L[2], L[0], L[1], L[2], L[0], L[1], L[2]);
+    let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l;
+    const L = col.l || (col.l = lin(col)), n = this.n, q = this.c; p.room(9); n.room(9); q.room(9); p.length = n.length = q.length = o + 9; const P = p.a, N = n.a, C = q.a;
+    P[o] = ax; P[o + 1] = ay; P[o + 2] = az; P[o + 3] = bx; P[o + 4] = by; P[o + 5] = bz; P[o + 6] = cx; P[o + 7] = cy; P[o + 8] = cz;
+    N[o] = N[o + 3] = N[o + 6] = nx; N[o + 1] = N[o + 4] = N[o + 7] = ny; N[o + 2] = N[o + 5] = N[o + 8] = nz; C[o] = C[o + 3] = C[o + 6] = L[0]; C[o + 1] = C[o + 4] = C[o + 7] = L[1]; C[o + 2] = C[o + 5] = C[o + 8] = L[2];
   }
   quad(a, b, c, d, col) { this.tri(a, b, c, col); this.tri(a, c, d, col); }
   // box centred on x,z with its base at y
@@ -207,14 +225,15 @@ class MB {
   }
   geo() {
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', packN(this.n)); g.setAttribute('color', packC(this.c));
-    g.computeBoundingSphere(); return g;
+    g.setAttribute('position', new THREE.BufferAttribute(this.p.view().slice(), 3)); g.setAttribute('normal', packN(this.n.view())); g.setAttribute('color', packC(this.c.view())); return geoSphere(g);
   }
 }
 // several builders' worth of triangles, shared out over square pieces of the map: a piece off screen is then never drawn
 function cutMeshes(scene, mbs, mat, size, cast, tag) {
-  const cells = new Map(); for (const mb of mbs) { const P = mb.p, N = mb.n, C = mb.c; for (let i = 0; i < P.length; i += 9) { const k = (((P[i] + P[i + 3] + P[i + 6]) / 3 / size) | 0) + (((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / size) | 0) * 1000; let c = cells.get(k); if (!c) cells.set(k, c = new MB()); for (let q = 0; q < 9; q++) { c.p.push(P[i + q]); c.n.push(N[i + q]); c.c.push(C[i + q]); } if (mb.x) { c.x = c.x || []; for (let q = 0; q < 9; q++) c.x.push(mb.x[i + q]); } } }
-  const out = []; for (const c of cells.values()) { const cg = c.geo(); if (c.x) cg.setAttribute('aX', new THREE.Float32BufferAttribute(c.x, 3)); const m = new THREE.Mesh(geoWeld(cg), mat); m.castShadow = !!cast; m.receiveShadow = true; m.matrixAutoUpdate = false; if (tag) m.userData[tag] = 1; scene.add(m); out.push(m); } return out;
+  const cells = new Map(), L = [], of = []; for (const mb of mbs) { const P = mb.p.a, n = mb.p.length, K = new Int32Array(n / 9); of.push(K); for (let i = 0, t = 0; i < n; i += 9, t++) { const k = (((P[i] + P[i + 3] + P[i + 6]) / 3 / size) | 0) + (((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / size) | 0) * 1000; let c = cells.get(k); if (c === undefined) { cells.set(k, c = L.length); L.push({ n: 0, x: 0 }); } K[t] = c; L[c].n += 9; if (mb.x) L[c].x = 1; } }
+  for (const c of L) { c.p = new Float32Array(c.n); c.nn = new Float32Array(c.n); c.c = new Float32Array(c.n); c.x = c.x ? new Float32Array(c.n) : null; c.n = 0; }
+  mbs.forEach((mb, b) => { const P = mb.p.a, N = mb.n.a, C = mb.c.a, X = mb.x, K = of[b]; for (let t = 0, i = 0; t < K.length; t++, i += 9) { const c = L[K[t]], o = c.n, p = c.p, n = c.nn, l = c.c; for (let q = 0; q < 9; q++) { p[o + q] = P[i + q]; n[o + q] = N[i + q]; l[o + q] = C[i + q]; } if (X) for (let q = 0; q < 9; q++) c.x[o + q] = X[i + q]; c.n = o + 9; } });
+  const out = []; for (const c of L) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(c.p, 3)); cg.setAttribute('normal', packN(c.nn)); cg.setAttribute('color', packC(c.c)); geoSphere(cg); if (c.x) cg.setAttribute('aX', new THREE.BufferAttribute(c.x, 3)); const m = new THREE.Mesh(geoWeld(cg), mat); m.castShadow = !!cast; m.receiveShadow = true; m.matrixAutoUpdate = false; if (tag) m.userData[tag] = 1; scene.add(m); out.push(m); } return out;
 }
 // smooth skin repeats every corner up to six times: corners alike in everything are kept once and numbered. For the figures, whose many attributes make every repeat dear
 function geoIndex(g) {
@@ -228,15 +247,14 @@ function geoIndex(g) {
 }
 // a four-sided face comes as two triangles that repeat two of its corners: the repeats are dropped and the corners numbered instead. The picture is the same, the memory a quarter less
 function geoWeld(g) {
-  if (g.index) return g; const at = Object.keys(g.attributes).map(k => { const a = g.attributes[k], il = a.isInterleavedBufferAttribute; return { k, a, src: il ? a.data.array : a.array, st: il ? a.data.stride : a.itemSize }; }), n = g.attributes.position.count, keep = new Uint32Array(n), idx = n > 65535 ? new Uint32Array(n) : new Uint16Array(n); let m = 0;
-  const eq = (i, j) => { for (const q of at) { const s = q.src, st = q.st; for (let c = 0; c < st; c++) if (s[i * st + c] !== s[j * st + c]) return false; } return true; };
+  if (g.index) return g; const at = geoWords(g), n = g.attributes.position.count, keep = new Uint32Array(n), idx = n > 65535 ? new Uint32Array(n) : new Uint16Array(n), na = at.length, WD = at.map(q => q.w), WS = at.map(q => q.s); let m = 0;
+  const eq = (i, j) => { for (let a = 0; a < na; a++) { const w = WD[a], s = WS[a]; for (let c = 0, x = i * s, y = j * s; c < s; c++) if (w[x + c] !== w[y + c]) return false; } return true; };
   for (let i = 0; i < n; i += 3) { if (i + 5 < n && eq(i, i + 3) && eq(i + 2, i + 4)) { keep[m] = i; keep[m + 1] = i + 1; keep[m + 2] = i + 2; keep[m + 3] = i + 5; idx[i] = m; idx[i + 1] = m + 1; idx[i + 2] = m + 2; idx[i + 3] = m; idx[i + 4] = m + 2; idx[i + 5] = m + 3; m += 4; i += 3; } else { for (let c = 0; c < 3; c++) { keep[m] = i + c; idx[i + c] = m++; } } }
-  for (const q of at) { const o = new q.src.constructor(m * q.st); for (let i = 0; i < m; i++) for (let c = 0; c < q.st; c++) o[i * q.st + c] = q.src[keep[i] * q.st + c]; if (q.a.isInterleavedBufferAttribute) { const b = new THREE.InterleavedBuffer(o, q.st); if (q.a.data.isFloat16BufferAttribute) b.isFloat16BufferAttribute = true; g.setAttribute(q.k, new q.a.constructor(b, q.a.itemSize, q.a.offset, q.a.normalized)); } else g.setAttribute(q.k, new THREE.BufferAttribute(o, q.a.itemSize, q.a.normalized)); }
-  g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
+  geoPick(at, keep, m, g); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
 }
 // the same shape for a far view: only the faces big enough to be seen from there
 function geoFar(g, minArea) {
-  const P = g.attributes.position.array, N = unpack3(g.attributes.normal), C = unpack3(g.attributes.color), p = [], n = [], c = [], m2 = minArea * minArea * 4;
-  for (let i = 0; i < P.length; i += 9) { const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2], cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx; if (cx * cx + cy * cy + cz * cz < m2) continue; for (let q = 0; q < 9; q++) { p.push(P[i + q]); n.push(N[i + q]); c.push(C[i + q]); } }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); o.setAttribute('normal', packN(n)); o.setAttribute('color', packC(c)); o.boundingSphere = g.boundingSphere; return o;
+  const P = g.attributes.position.array, m2 = minArea * minArea * 4, keep = new Uint32Array(P.length / 3); let m = 0;
+  for (let i = 0, v = 0; i < P.length; i += 9, v += 3) { const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], vx = P[i + 6] - P[i], vy = P[i + 7] - P[i + 1], vz = P[i + 8] - P[i + 2], cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx; if (cx * cx + cy * cy + cz * cz < m2) continue; keep[m] = v; keep[m + 1] = v + 1; keep[m + 2] = v + 2; m += 3; }
+  const o = geoPick(geoWords(g).filter(q => q.k === 'position' || q.k === 'normal' || q.k === 'color'), keep, m, new THREE.BufferGeometry()); o.boundingSphere = g.boundingSphere; return o;
 }

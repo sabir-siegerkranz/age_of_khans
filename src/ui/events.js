@@ -11,10 +11,11 @@ function pump() {
   if (!G || !started || $('modal').style.display === 'flex') return;
   const now = performance.now(); let wait = 0; for (const k in anims) { const left = anims[k].t0 + anims[k].dur - now; if (left <= 0) delete anims[k]; else wait = Math.max(wait, left); } // a march is over when its time is over, drawn or not
   if (wait) { if (G.reports.length || G.pend.length || G.over) { clearTimeout(pump.t); pump.t = setTimeout(pump, Math.min(wait, 700) + 20); } return; } // wait for the armies to finish marching, then try again
+  if (G.over === 'lost') { showOver(); return; } // a fallen house has no court to move and no envoys to answer: only its end is left to tell, now and whenever the save is opened
   const small = G.reports.filter(isSmall); if (small.length > 1) { G.reports = G.reports.filter(r => !isSmall(r)); showLosses(small); return; } // towns held only by their watch: one window for all
   if (G.reports.length) { showReport(G.reports.shift()); return; }
   if (G.pend.length) { showPend(G.pend.shift()); return; }
-  if (G.over && !G.flags.overShown) { G.flags.overShown = 1; showOver(); }
+  if (G.over) showOver();
 }
 function sideHtml(S, won) {
   const agg = {}; S.b.forEach((u, i) => { const k = u.t + (u.gar ? '*' : ''); const a = agg[k] || (agg[k] = { t: u.t, gar: u.gar, n: 0, b: 0, a: 0 }); a.n++; a.b += u.men; a.a += S.a[i]; });
@@ -50,8 +51,10 @@ function showReport(R) {
 }
 const optB = (i, t, d) => `<button class="opt flopt" onclick="A.mb(${i})"><b>${t}</b><span>${d}</span></button>`; // the whole box is the button
 function showCapital(p) {
+  // the court may have fled more than once in a season: one window tells of the lost capital and of the place where the court sits today
+  const me = G.player, now = F(me).cap, on = G.pend.filter(x => x.k === 'capital'), via = [...new Set([p.to, ...on.map(x => x.to)])].filter(x => x !== now && x !== p.p); G.pend = G.pend.filter(x => x.k !== 'capital'); if (now < 0 || now === p.p) return pump();
   const s = G.prov[p.p], b = Object.keys(s.b).filter(k => s.b[k]).map(k => bName(k, s.b[k], W.P[p.p].rel)), camp = steppeTown(p.p);
-  modal(`<div class="evscene" id="brp"></div><h2 class="bad">${W.P[p.p].name}, our capital, is lost</h2><p class="dim">${dateStr()}</p><p>${fl(p.by)} ${p.how === 'siege' ? 'waited until the bread was gone' : 'took it sword in hand'}. The court left by night with the ${camp ? 'white felts' : 'archive'} and what the mules could carry, and sits now in <b>${W.P[p.to].name}</b>.</p>${b.length ? `<p>Left behind: ${esc(b.join(', '))}. A palace, a mint or a great house of prayer must be built anew in the new capital, or the old one won back.</p>` : ''}`, [['See the new capital', () => { A.selProv(p.to); }], ['Continue', null]], { wide: 1 });
+  modal(`<div class="evscene" id="brp"></div><h2 class="bad">${W.P[p.p].name}, our capital, is lost</h2><p class="dim">${dateStr()}</p><p>${fl(p.by)} ${p.how === 'siege' ? 'waited until the bread was gone' : 'took it sword in hand'}. The court left by night with the ${camp ? 'white felts' : 'archive'} and what the mules could carry, and sits now in <b>${W.P[now].name}</b>.${via.length ? ` ${via.map(x => W.P[x].name).join(' and ')}, where it first took refuge, fell in the same season.` : ''}</p>${b.length ? `<p>Left behind: ${esc(b.join(', '))}. A palace, a mint or a great house of prayer must be built anew in the new capital, or the old one won back.</p>` : ''}`, [['See the new capital', () => { A.selProv(now); }], ['Continue', null]], { wide: 1 });
   setTimeout(() => { const e = $('brp'), x = e && (CP.cache[facetKey(p.p)] || paintCity(p.p)); if (x) { e.style.backgroundImage = `url(${x})`; e.classList.add('in'); } }, 40);
 }
 function showCrisis(p) { // nobody of the blood was ready: the player may soften the blow
@@ -81,6 +84,12 @@ function showPend(p) {
   else if (p.k === 'end') showOver(true);
   else pump();
 }
+// the towns that fell last, in the season the house fell: who took each and what stood on its walls
+function lastTowns() {
+  const me = G.player, l = G.prov.map((s, p) => [s, p]).filter(x => x[0].prevO === me && x[0].o !== me && x[0].capT >= 0), t = Math.max(...l.map(x => x[0].capT)); if (!l.length) return '';
+  const now = l.filter(x => x[0].capT === t).sort((a, b) => G.prov[b[1]].pop - G.prov[a[1]].pop), rows = now.slice(0, 5).map(([s, p]) => { const R = G.reports.filter(r => r.p === p && r.D.f === me && r.win === 'A').pop(); return `<tr><td><b>${W.P[p].name}</b></td><td>${s.o === 'ind' ? 'its own elders' : fl(s.o)}</td><td>${R ? `${R.D.m0} of ours against ${R.A.m0}` : ''}</td></tr>`; });
+  return `<h3>The last to fall</h3><table class="led">${rows.join('')}${now.length > 5 ? `<tr><td class="dim">and ${now.length - 5} more</td><td></td><td></td></tr>` : ''}</table>`;
+}
 function showOver(fin) {
   const me = G.player, sc = score(me), fs = F(me), q = Object.values(fs.q).filter(x => x === 'done').length;
   const rank = sc > 900 ? 'Shadow of God upon the Caucasus' : sc > 600 ? 'A Second Nadir' : sc > 400 ? 'Great Khan' : sc > 250 ? 'Renowned Prince' : sc > 120 ? 'A Survivor' : 'A Footnote';
@@ -88,6 +97,7 @@ function showOver(fin) {
   const R = reigns(), W_ = cultOf(me).works, st = fs.st, cell = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
   modal(`${G.over === 'lost' ? artImg('death', 1) : artImg('court', 1)}<h2>${head[0]}</h2><p>${head[1]}</p>
   <div class="finr"><div class="finm"><figure><img src="${realmMap(1)}" alt=""><figcaption>1748</figcaption></figure><figure><img src="${realmMap(0)}" alt=""><figcaption>${G.year}${G.over === 'pension' ? ', a Russian province' : G.over === 'exodus' ? ', the camps are empty' : ''}</figcaption></figure></div><div><div class="frank"><b>${rank}</b><span>${esc(fname(me))}, ${sc} points</span></div><div class="fcell">${cell(nProv(me), G.over === 'pension' ? 'provinces given up' : G.over === 'exodus' ? 'provinces left behind' : 'province' + (nProv(me) === 1 ? '' : 's'))}${cell(vassalsOf(me).length, 'vassals')}${cell(st.wins, 'battles won')}${cell(st.taken || 0, 'towns taken')}${cell(Object.keys(fs.tech).length, 'arts mastered')}${cell(q, 'deeds of the Chronicle')}</div></div></div>
+  ${G.over === 'lost' ? lastTowns() : ''}
   ${(G.hist || []).length > 2 ? yearCharts() : ''}
   <h3>The house</h3><div class="freign">${R.slice(-9).map((x, i, a) => { const c = G.chars[x.c]; return `<div>${c ? `<img src="${portrait(c)}" alt="">` : ''}<b>${esc(x.n)}</b><span>${x.y || 'before'}–${a[i + 1] ? a[i + 1].y : G.over === 'lost' ? G.year : ''}</span></div>`; }).join('')}</div>
   ${W_.length ? `<h3>What remains</h3><p>${W_.slice(-14).map(w => `${esc(w.n)} by ${esc(w.by)} (${w.y})`).join('; ')}.</p>` : ''}`,
