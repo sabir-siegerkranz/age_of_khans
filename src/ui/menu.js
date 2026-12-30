@@ -14,7 +14,7 @@ function frameOf(f) { // where to stand to see the whole of a realm, with the si
   const d = clamp(Math.max((x1 - x0) * 2.5, (y1 - y0) * 2.4) + 95, 170, 1150), z = (y0 + y1) / 2 + 8; return { x: (x0 + x1) / 2, z: Math.min(Math.max(z, d * .42), z + d * .13), d, yaw: 0 }; // the far edge of the map stays out of sight where it can
 }
 const MBD = '<div class="mbd"><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u></div>'; // the ornament round a sheet
-function menuZoom() { document.documentElement.style.setProperty('--mz', Math.max(.6, Math.min(innerWidth / 1366, innerHeight / 768)).toFixed(4)); } // the sheets are drawn for 1366 by 768
+function menuZoom() { const z = Math.min(innerWidth / 1366, innerHeight / 768), st = document.documentElement.style; st.setProperty('--rz', Math.min(Math.max(.9, z), innerHeight / 736).toFixed(4)); /* sheets to be read stay large */ st.setProperty('--mz', Math.max(.6, z).toFixed(4)); } // the sheets are drawn for 1366 by 768
 window.addEventListener('resize', menuZoom); menuZoom();
 function menuFly(t, slow) { MN.from = { x: V.tx, z: V.tz, d: V.dist, yaw: V.yaw }; MN.to = t; MN.t0 = performance.now(); MN.dur = slow ? 1 : 1500; menuLoop(); }
 function menuLoop() { if (!MN.raf) MN.raf = requestAnimationFrame(menuTick); }

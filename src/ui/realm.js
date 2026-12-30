@@ -12,12 +12,6 @@ A.rank = () => { const me = G.player, r = rankOf(me) + 1, n = rankNeeds(me); if 
     (canRaise(me) ? [['Hold the coronation (' + RANK_GOLD[r] + ' gold)', () => { raiseRank(me); mapDirty = true; }]] : []).concat([['Back', () => A.realm()]]), { cls: 'firman' }); };
 
 // ---------- finances ----------
-// three small charts over the same years: each measure keeps a scale of its own
-function yearCharts() {
-  const H = G.hist || []; if (H.length < 3) return `<h3>The years</h3><p class="dim">The treasurer has just opened his book. After two years it will show here how treasury, income and lands have changed.</p>`;
-  const w = 372, h = 92, px = 6, py = 12, x = i => px + i * (w - px * 2) / (H.length - 1), S = [['Treasury', 1, v => r0(v) + ' gold'], ['Income a season', 2, v => sgn(v) + ' gold'], ['Provinces', 3, v => String(v)]], ty = [H[0][0], H[H.length - 1][0]];
-  return `<h3>The years ${ty[0]}–${ty[1]}</h3><div class="yrs">${S.map(([n, k, fm]) => { const v = H.map(r => r[k]), lo = Math.min(0, ...v), hi = Math.max(1, ...v), y = q => h - py - (q - lo) / (hi - lo) * (h - py * 2), last = v[v.length - 1], step = (w - px * 2) / (H.length - 1); return `<figure><figcaption><span>${n}</span><b>${fm(last)}</b></figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${n}, ${ty[0]} to ${ty[1]}, now ${fm(last)}"><path class="base" d="M${px} ${y(0)}H${w - px}"/><path class="ln" d="M${v.map((q, i) => x(i).toFixed(1) + ' ' + y(q).toFixed(1)).join('L')}"/><circle cx="${x(v.length - 1)}" cy="${y(last)}" r="4"/>${H.map((r, i) => `<rect x="${(x(i) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${h}" data-tip="${esc(`<b>${r[0]}</b><br>Treasury ${r[1]} gold<br>Income ${sgn(r[2])} a season<br>${r[3]} provinces`)}"/>`).join('')}</svg></figure>`; }).join('')}</div>`;
-}
 A.taxSet = t => { F(G.player).tax = t; const e = document.querySelector('.ksl input'); if (e) e.value = t; if ($('ledger')) $('ledger').innerHTML = ledger(); taxShow(t); mapDirty = true; refresh(); };
 
 // ---------- provinces ----------
