@@ -240,9 +240,9 @@ void main() {
 function roadMaterial() {
   const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vRw = position.xz;');
-    sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+    Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain });
+    sh.vertexShader = 'varying vec3 vSnP; attribute vec3 aX; varying vec3 vFx; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vRw = position.xz; vSnP = position;');
+    sh.fragmentShader = SNOW_GLSL + 'uniform float uSeas; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
   { float n1 = fN(vRw * .9), n2 = fN(vRw * 3.1 + 7.), n3 = fN(vRw * 11.), fw = fwidth(vFx.x), fine = clamp(1.4 - fw * 5., 0., 1.);
     float u = vFx.x + (fN(vec2(vFx.y * .35, vFx.z * 9.)) - .5) * .22, a = abs(u), worn = smoothstep(.98, .5, a + (n1 - .5) * .42 + (n2 - .5) * .26 * (.4 + .6 * fine));
     vec3 c = mix(vec3(.36, .25, .125), vec3(.57, .43, .235), smoothstep(.72, .2, a)) * (.84 + .2 * n1 + .14 * n2);
@@ -251,18 +251,20 @@ function roadMaterial() {
     float near = clamp(1.3 - fwidth(vRw.x) * 26., 0., 1.); c *= 1. + near * (.26 * (fN(vRw * 17.) - .5) + .2 * (fN(vRw * 39.) - .5)); // grit, seen only from close by
     for (int k = 0; k < 2; k++) { float sc = k == 0 ? 3.1 : 6.7; vec2 q = vRw * sc + float(k) * 17.3, id = floor(q), o = vec2(fH(id + 3.1), fH(id + 9.7)) * .5 + .25, d = q - id - o; float an = fH(id + 5.5) * 3.14; d = vec2(d.x * cos(an) + d.y * sin(an), (d.y * cos(an) - d.x * sin(an)) * 1.35); float r = .08 + .13 * fH(id + 1.7), l = length(d), aa = fwidth(q.x) + .02, keep = step(.62, fH(id + 23.)) * smoothstep(.3, .75, a) * fine;
       c = mix(c, c * .62, keep * smoothstep(r + .09, r, l)); c = mix(c, vec3(.4, .33, .24) * (.75 + .4 * fH(id + 2.2)) * (1.12 - .45 * l / r), keep * smoothstep(r + aa, r - aa, l)); } // pebbles thrown to the side, each with the dark of the earth it sits in
-    if (uSeas > 2.5) c = mix(vec3(.62, .65, .71) * (.92 + .12 * n1), c * .75, clamp(.18 + .62 * rut + .25 * smoothstep(.45, .1, a) * n2, 0., 1.));
+    if (uSeas > 2.5) c = mix(c * .8, mix(vec3(.62, .65, .71) * (.92 + .12 * n1), c * .75, clamp(.18 + .62 * rut + .25 * smoothstep(.45, .1, a) * n2, 0., 1.)), snowAt(vSnP));
     diffuseColor.rgb = c; diffuseColor.a = worn * .97; }`);
   };
   return m;
 }
+// the snow lies on fields and roads exactly where it lies on the land about them (the same reckoning as in terrain.js, only stronger: brown earth shows through half a cover more than pale grass does)
+const SNOW_GLSL = 'uniform sampler2D tGrain; varying vec3 vSnP;\n float snowAt(vec3 p) { float l = 1.5 + (texture2D(tGrain, p.xz * .015).g - .5) * 16. + (texture2D(tGrain, p.xz * .0035).b - .5) * 12.; return min(1., 2. * smoothstep(l, l + 8., p.y)); }\n';
 // tilled land: rows of a crop on soil, a ridge round the edge, and the year going round — shoots, ripe grain, stubble and plough, snow
 function fieldMaterial() {
   const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color;');
-    sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+    Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain });
+    sh.vertexShader = 'varying vec3 vSnP; attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color; vSnP = position;');
+    sh.fragmentShader = SNOW_GLSL + 'uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
   { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float edge = min(edge0, .34 - length(rb)) + (fN(vFx.xy * 1.7 + vFc.gb * 9.) - .62) * .3 + (fN(vFx.xy * 6.) - .5) * .09;
     float rw = (vFx.y + (fN(vFx.xy * .8 + vFc.gb * 5.) - .5) * .16) * (crop < 1.5 ? 27. : 19.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
     vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz), c;
@@ -273,7 +275,7 @@ function fieldMaterial() {
     c = mix(soil * (.75 + .35 * row), plant * (.82 + .3 * nz) * (.86 + .2 * row), clamp(cover * (crop > 2.5 ? 1. : (.45 + .75 * row)), 0., 1.));
     c *= .84 + .32 * fN(vFx.xy * .9 + vFc.gb * 13.); c = mix(c, soil * (.9 + .3 * row), .55 * smoothstep(.6, .78, fN(vFx.xy * 1.3 + vFc.gb * 21.)) * step(crop, 2.5)); // it never comes up evenly
     c = mix(c, soil * .62, smoothstep(.2, .07, edge));
-    if (uSeas > 2.5) c = mix(vec3(.6, .63, .69) * (.9 + .16 * nz), soil * .8, (1. - row) * .22 * fade + .04);
+    if (uSeas > 2.5) { float bare = (1. - row) * .22 * fade + .04; c = mix(c * vec3(.8, .78, .8), mix(vec3(.6, .63, .69) * (.9 + .16 * nz), soil * .8, bare), max(snowAt(vSnP), .1)); }
     diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .13, edge) * smoothstep(0., .05, edge0) * .96; }`);
   };
   return m;

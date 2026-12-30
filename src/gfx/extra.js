@@ -198,7 +198,7 @@ function swardMesh() {
       vSw = aB; vKind = iQ.y; vSg = textureLod(tGround, iP.xz / uSize, 1.).rgb;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform float uSnow, uDry, uSpr; varying vec3 vSw, vSg; varying float vKind;`).replace('#include <map_fragment>', `#include <map_fragment>
-      { vec3 g = vSg; g = mix(g, g * vec3(1.18, 1.02, .72), uDry); vec3 c = g * mix(vec3(.62, .74, .5), vec3(1.12, 1.24, .8), vSw.x) * (.85 + .3 * fract(vKind * 7.3));
+      { vec3 g = vSg; g = mix(g, vec3(dot(g, vec3(.3, .59, .11))) * vec3(1.26, 1., .66), min(1., uDry * 1.3)); vec3 c = g * mix(vec3(.62, .74, .5), vec3(1.12, 1.24, .8), vSw.x) * (.85 + .3 * fract(vKind * 7.3));
         if (vSw.y > .5) { float k = floor(vKind); if (k < .5 || uSpr < .5) c = mix(c, vec3(.55, .47, .25), .6); else c = k < 1.5 ? vec3(.62, .045, .03) : k < 2.5 ? vec3(.74, .52, .06) : vec3(.34, .2, .5); }
         diffuseColor.rgb = mix(c, vec3(.8, .84, .9), uSnow * smoothstep(.2, .9, vSw.x) * .8); }`)
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; // lit as the ground is, from both sides alike

@@ -49,7 +49,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       g = g0 * (0.9 + 0.2 * gr2) * (0.88 + 0.24 * gr3) * mix(vec3(1.0), det, 0.82 - 0.25 * far);
       if (green > 0.005 && far < 0.995) g = mix(g, textureGrad(tG_meadow, vWp.xz * 0.19, wdx.xz * 0.19, wdy.xz * 0.19).rgb * 1.2, green * 0.16 * (1.0 - far));
       g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, mix(0.8, 0.94, green)) * 1.03;
-      { float dry = (1.0 - green) * (1.0 - arid * 0.55), lay = gr2 * 0.62 + gr3 * 0.38 + (gr1 - 0.5) * 0.22; g = mix(g, g * vec3(0.7, 0.86, 0.62), smoothstep(0.5, 0.58, lay) * 0.8 * dry); g = mix(g, g * vec3(1.12, 1.13, 1.2), smoothstep(0.48, 0.4, lay) * 0.8 * dry); } /* the steppe is not one yellow sheet: wormwood and damp hollows, and between them pale feather grass */ g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); /* meadow, not lime */ g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
+      { float dry = (1.0 - green) * (1.0 - arid * 0.55), lay = gr2 * 0.62 + gr3 * 0.38 + (gr1 - 0.5) * 0.22; g = mix(g, g * vec3(0.7, 0.86, 0.62), smoothstep(0.5, 0.58, lay) * 0.8 * dry); g = mix(g, g * vec3(1.12, 1.13, 1.2), smoothstep(0.48, 0.4, lay) * 0.8 * dry); } /* the steppe is not one yellow sheet: wormwood and damp hollows, and between them pale feather grass */ g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); /* meadow, not lime */ { float dl = dot(g, vec3(0.3, 0.59, 0.11)); g = mix(g, mix(g * vec3(1.12, 0.96, 0.84), vec3(dl) * vec3(1.24, 1.0, 0.7), 0.3 + 0.5 * smoothstep(0.35, 0.65, gr2)), min(1.0, uDry * 1.4)); }
       float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
       if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
     }
@@ -67,7 +67,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
     float dd = clamp(1.0 - cdist / 300.0, 0.0, 1.0);
     float s1 = texture2D(tGrain, vWp.xz * vec2(1.1, 0.42)).r, s2 = texture2D(tGrain, vWp.zx * vec2(1.6, 0.6) + 0.37).g, s3 = texture2D(tGrain, vWp.xz * 2.3).r;
     g *= mix(1.0, (0.62 + 0.5 * s1 + 0.3 * s3) * (0.9 + 0.2 * s2), dd * 0.85); g += (s2 - 0.5) * vec3(0.012, 0.03, 0.0) * dd;
-    g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
+    { float dl = dot(g, vec3(0.3, 0.59, 0.11)); g = mix(g, mix(g * vec3(1.12, 0.96, 0.84), vec3(dl) * vec3(1.24, 1.0, 0.7), 0.3 + 0.5 * smoothstep(0.35, 0.65, gr2)), min(1.0, uDry * 1.4)); }
     vec3 rock = mix(vec3(0.115, 0.1, 0.085), vec3(0.26, 0.235, 0.2), gr2) * (0.65 + 0.7 * gr1); g = mix(g, rock, rockW * 0.85);
     g = mix(g, vec3(0.36, 0.3, 0.19) * (0.7 + 0.6 * gr1), sandW);
   }
