@@ -28,10 +28,11 @@ function deedLines(f, c) {
     else if (k === 'rel') num('Friendship of ' + fname(v[0]), rel(f, v[0]), v[1]);
     else if (k === 'dead') yes(fname(v) + ' destroyed', k, v);
     else if (k === 'pop') num('Thousands of people in ' + W.P[pid(v[0])].name, owns(f, v[0]) ? G.prov[pid(v[0])].pop : 0, v[1]);
-    else yes(k === 'flag' && v === 'kalStay' ? 'Remain on the Volga when the others leave (1771)' : 'A deed of history', k, v);
+    else yes(k === 'flag' && DEED_FLAG[v] || 'A deed of history', k, v);
   }
   return L;
 }
+const DEED_FLAG = { kalStay: 'Remain on the Volga when the others leave (1771)', gulistan: 'The Treaty of Gulistan is signed', shushaHeld: 'Hold Şuşa, unbowed, when the Shah dies', tiflisHeld: 'Hold Tiflis, unbowed, when the Shah dies' }; // turns of history, in words
 function deedPrize(r) { // what a deed brings, word by word
   r = r || {}; const o = []; if (r.gold) o.push(r.gold + ' gold'); if (r.pres) o.push(r.pres + ' prestige'); if (r.know) o.push(r.know + ' knowledge'); if (r.order) o.push(r.order + ' order');
   if (r.trait) o.push('the name of ' + TRAITS[r.trait].n); if (r.unit) o.push(r.unit[1] + ' × ' + UNITS[r.unit[0]].n); return o.length ? o : ['glory'];
@@ -53,7 +54,7 @@ function deedsHtml() {
   let s = open.concat(done, fail).find(x => x[0] === CH.sel); if (!s) { s = open[0] || done[0] || fail[0]; CH.sel = s ? s[0] : null; }
   const past = x => { const d = st[x[0]] === 'done'; return `<button class="ps ${d ? 'd' : 'f'} ${x[0] === CH.sel ? 'sel' : ''}" onclick="CH.sel='${x[0]}';A.chron()"><i>${d ? CH_OK : ''}</i><div><b>${esc(x[1])}</b><span class="${d ? '' : 'bad'}">${d ? 'It brought ' + esc(deedPrize(x[4]).join(', ')) : 'Missed. ' + esc(deedWhy(x[0]))}</span></div></button>`; };
   const L = s && !st[s[0]] ? deedLines(me, s[3]) : [], w = L.filter(x => !x[1]).length, at = L.length ? deedPlace(s) : -1;
-  return `<div class="dl ${open.length ? '' : 'all'}">${open.length ? `<div class="op"><h4>Still to be done<small>${open.length}</small></h4><div class="scroll g">${open.map(deedCard).join('')}</div></div>` : ''}
+  return `<div class="dl ${open.length ? '' : 'all'}">${open.length ? `<div class="op ${open.length > 10 ? 'many' : ''}"><h4>Still to be done<small>${open.length}</small></h4><div class="scroll g">${open.map(deedCard).join('')}</div></div>` : ''}
   <div class="scroll dpast"><h4>Done<small>${done.length}</small></h4>${done.map(past).join('') || '<p class="nil">Nothing yet.</p>'}${fail.length ? `<h4>The hour has passed<small>${fail.length}</small></h4>${fail.map(past).join('')}` : ''}</div></div>
   ${s ? `<div class="cans"><div><b>${esc(s[1])}</b><span>${st[s[0]] === 'done' ? 'Done' : st[s[0]] ? 'Missed' : w ? `${w} of ${L.length} still wanting` : 'All is ready'}</span></div><p>${esc(deedText(s))}</p>${at >= 0 ? `<button class="db" onclick="A.selProv(${at})">Show on the map</button>` : ''}</div>` : ''}`;
 }
