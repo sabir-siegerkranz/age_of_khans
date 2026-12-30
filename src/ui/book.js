@@ -7,11 +7,12 @@ const pipRow = (l, n) => `<span class="kpp">${Array.from({ length: n }, (_, k) =
 const kopt = (v, n, on) => `<option value="${v}" ${on ? 'selected' : ''}>${n}</option>`;
 A.realm = (tab, filt) => {
   if (!nProv(G.player)) { toast('There is no land left to govern.'); return; }
+  if (tab ? tab === 'divan' || tab === 'off' : !realmOpen() || RV.tab === 'divan' || RV.tab === 'off') { const was = realmOpen(); if (tab) RV.tab = tab; else if (!was) RV.tab = 'divan'; (RV.tab === 'off' ? officesScreen : divanScreen)(!was); return; }
   const me = G.player, fresh = (tab && tab !== RV.tab) || !realmOpen(), n = nProv(me); if (tab) RV.tab = tab; if (filt != null) { if (filt !== RV.filt) RV.leaf = 0; RV.filt = filt; } if (fresh) RV.leaf = null; // null: open the leaf where the chosen land is written
   const fin = RV.tab === 'fin';
   modal(`<div class="kpg l"><div class="khd"><h1>The divan of ${esc(landName(me))}</h1><small>${rankName(me)}, ${numWord(n)} province${n === 1 ? '' : 's'}</small></div>${fin ? bookTreasury() : bookList()}</div>
   <div class="kpg r">${divanLoad()}<div class="kscr scroll">${fin ? bookTaxes() : RV.bey ? bookBey(beyById(RV.bey)) : bookLand(RV.sel)}</div></div>
-  <div class="ktabs"><button class="${fin ? 'on' : ''}" onclick="A.realm('fin')">Finances</button><button class="${fin ? '' : 'on'}" onclick="A.realm('prov','')">Provinces</button></div><button class="dx" onclick="A.mb(0)" aria-label="Close">×</button>`, [['Close', null]], { wide: 2, kind: 'realm', cls: 'dvor book', fresh }); dvorFit();
+  <div class="ktabs"><button onclick="A.realm('divan')">The divan</button><button class="${fin ? 'on' : ''}" onclick="A.realm('fin')">Finances</button><button class="${fin ? '' : 'on'}" onclick="A.realm('prov','')">Provinces</button></div><button class="dx" onclick="A.mb(0)" aria-label="Close">×</button>`, [['Close', null]], { wide: 2, kind: 'realm', cls: 'dvor book', fresh }); dvorFit();
   if (fin) taxShow(F(me).tax); else bulkSum();
 };
 function divanLoad() { // how much the divan carries, and the way to a higher rank

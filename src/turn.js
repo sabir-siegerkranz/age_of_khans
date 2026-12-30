@@ -187,7 +187,7 @@ const MISSIONS = {
   steal: { n: 'Steal Secrets', cost: 80, t: 3, d: 'Bring back progress on a technology they know and we do not.' },
   unrest: { n: 'Incite Unrest', cost: 70, t: 2, d: 'Stir the bazaar and the tribes of a province against its master.' },
   sabotage: { n: 'Sabotage', cost: 90, t: 2, d: 'Ruin a building — or open a gate, if we are besieging the place.' },
-  kill: { n: 'Assassinate', cost: 150, t: 3, d: 'Remove their best commander. Dangerous.' },
+  kill: { n: 'Assassinate', cost: 150, t: 3, d: 'Remove their best general, or the ruler himself if no one leads an army. Dangerous.' },
 };
 function missionChance(c, type, tf) { const tr = ruler(tf); let p = .35 + cst(c, 'cun') * .06 + (hasTech(c.f, 'spies') ? .2 : 0) - (tr ? cst(tr, 'cun') * .03 : 0) - (hasTech(tf, 'spies') ? .15 : 0) - (type === 'kill' ? .2 : 0); return clamp(p, .08, .92); }
 function startMission(c, type, tf, tp) { const M = MISSIONS[type], fs = F(c.f); if (fs.gold < M.cost) return false; fs.gold -= M.cost; freeChar(c); c.mis = { type, f: tf, p: tp, t: M.t }; return true; }
