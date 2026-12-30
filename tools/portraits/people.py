@@ -282,7 +282,7 @@ def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, mu
     if 'len' in ov.get('hair', {}): C['hair'] = {k: C['hair'][k] for k in ('c', 'grey', 'var', 'head', 'dens', 'hcurl', 'recede', 'hc', 'hgrey', 'b', 'wig', 'hdens', 'hlen') if k in C['hair']}
     for k, v in ov.items():
         if v is None: continue
-        if isinstance(v, dict) and isinstance(C.get(k), dict) and not v.pop('_replace', False): C[k].update(v)
-        else: C[k] = v
+        if isinstance(v, dict) and isinstance(C.get(k), dict) and not v.get('_replace'): C[k].update(v)
+        else: C[k] = {a: b for a, b in v.items() if a != '_replace'} if isinstance(v, dict) else v
     if C['dress'].get('gazyr'): C['pose']['bot'] = 2.45
     return C

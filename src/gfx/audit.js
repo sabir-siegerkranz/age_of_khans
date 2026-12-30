@@ -143,6 +143,12 @@ function auditMeshes() {
   { const done = new Set(); for (const k in PR.inst) { const g = PR.inst[k].userData.g ? PR.inst[k].userData.g[0] : PR.inst[k].geometry; if (done.has(g)) continue; done.add(g); for (const v of auditMesh('house:' + k.split('@')[0], g)) out.push(v); } }
   return out;
 }
+// every kind of building at every level in every style, most of which stand nowhere when a game begins. Changes the towns it tries: only for a page that is thrown away afterwards
+function auditLevels(per) {
+  const out = [], pick = {}; W.P.forEach((P, i) => { const s = styleOf(P); (pick[s] = pick[s] || []).push(i); });
+  for (const st in pick) { const L = pick[st], N = Math.min(per || 6, L.length); for (let j = 0; j < N; j++) { const p = L[Math.floor(j * L.length / N)], lv = j % 3 + 1, b = G.prov[p].b; for (const k of ['faith', 'court', 'market', 'barracks', 'works', 'stable', 'school', 'mint', 'mission', 'fort']) b[k] = Math.min(lv, k === 'mint' || k === 'mission' ? 1 : 3); if (W.P[p].coast) b.port = Math.min(lv, 3); G.prov[p].pop = [6, 11, 16][lv - 1]; } }
+  refreshCities(); for (const st in pick) { const L = pick[st], N = Math.min(per || 6, L.length); for (let j = 0; j < N; j++) { const p = L[Math.floor(j * L.length / N)]; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry).concat(auditFloat(p), auditPole(p))) { v.s += ' level ' + (j % 3 + 1); out.push(v); } } } return out;
+}
 // ---- T7: how the living behave. A recorder that watches every creature while the land runs, and a judgement at the end.
 // The stride is worked out here from the walk as the shader draws it (hip swing over the half-cycle the foot is down), not from the game's own book-keeping.
 function audStride(e) { const st = e.K.geo.userData.st || {}, pace = e.pace || 0; if (st.leg) { const a = .42 + .3 * pace; return 2 * (st.leg * .93) * (Math.sin(a) - Math.sin(-a)); } const a = .5 + .25 * pace; return 2 * ((st.hip || 5.15) * .96) * (Math.sin(a) - Math.sin(-a)); }

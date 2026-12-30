@@ -22,6 +22,7 @@ else echo "== T5 simulation, T1 T7 T8 T9 inspector (towns, villages, roads; seed
   if [ "${free:-50}" -lt 30 ]; then echo "  (only $free% of memory is free: one after another, so as not to choke the machine)"; sim; tour 1; tour 2; else sim & tour 1 & tour 2 & wait; fi
   for seed in 1 2; do grep -q "INSPECT FAILED" $T/kh-inspect-$seed.log && { echo "  (the tool itself failed for seed $seed, not the game: once more)"; tour $seed; }; tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; tail -20 $T/kh-inspect-$seed.log | cut -c1-240; fail=1; }; done
 fi
+echo "== T9 every building at every level =="; node tools/eval.js "(()=>{const a=auditLevels(9);return ['LEVELS '+(a.length?'FAULTS ':'CLEAN ')+a.length].concat(a.slice(0,12).map(x=>x.t+' '+x.s+' '+x.v))})()" > $T/kh-levels.log 2>&1; grep -q "LEVELS CLEAN" $T/kh-levels.log || { echo "BUILDINGS OF SOME LEVEL HAVE FAULTS"; cat $T/kh-levels.log; fail=1; }
 tail -1 $T/kh-ai.log | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; fail=1; }
 tail -1 $T/kh-flav.log | grep -q "errors 0" || { echo "EVENTS FAILED"; fail=1; }
 if [ "$1" != quick ]; then

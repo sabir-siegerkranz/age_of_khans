@@ -121,7 +121,16 @@ AGES = [35, 50, 20, 70, 50, 35, 70, 20]
 EXPRS = ['firm', 'sly', 'merry', 'tired', 'proud', 'pious']
 
 
+_all = None
+
+
 def everyone():
+    global _all
+    if _all is None: _all = _everyone()
+    return _all
+
+
+def _everyone():
     """All specs in delivery order: rulers, successors, pool. Returns list of (spec, manifest entry)."""
     out = {}; order = []
 
