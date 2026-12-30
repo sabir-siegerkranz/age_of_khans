@@ -82,6 +82,7 @@ function initInput() {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     // the physical key is read, not the letter: the same keys work on any keyboard layout
     const c = e.code, st8 = STATE_KEYS.find(k => k[2] === c || k[3] === c), open = $('modal').style.display === 'flex';
+    if (open && taleKey(e)) { e.preventDefault(); return; }
     if (st8) { e.preventDefault(); if (open && !modalCloseable) return; if (open && modal.kind === st8[0]) { closeModal(); pump(); return; } A[st8[0]](); return; }
     if (open) return;
     const st = V.dist * .14, cs = Math.cos(V.yaw), sn = Math.sin(V.yaw), pan = (r, f) => { V.tx += cs * r - sn * f; V.tz += -sn * r - cs * f; clampView(); reqDraw(); };

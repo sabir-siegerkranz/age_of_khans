@@ -11,7 +11,15 @@ const talePic = o => (typeof PICS !== 'undefined' && (PICS['ev_' + o.id] || (o.p
 // o: { id, pic: a key of PICS, face: a portrait, place, title, tone, text: [html], warn, more: html under the text, opts: [[words, what it brings, deed, why not, attributes of the button]] }
 function tale(o, how) {
   const u = talePic(o), long = o.title.length > 34 ? ' lng' : '', seat = F(G.player).cap >= 0 ? W.P[F(G.player).cap].name : landName(G.player), opts = o.opts && o.opts.length ? o.opts : [['Go on', '', null]];
+  const at = document.activeElement; if (at && at.blur) at.blur(); // Enter must not press a button left in focus by the last window
   const back = u === 'hall' ? 'background-image:var(--k-divan);background-size:cover;background-position:50% 40%' : u ? `background-image:url(${u});background-size:cover;background-position:30% ${o.top || 20}%` : `background-image:linear-gradient(90deg,#0b060355,#0b0603b0 60%),${ornURL('nomad').replace(/"/g, "'").replace(/'/g, '&quot;')};background-size:auto,14rem`;
   modal(`<div class="k k-tale fresh"><div class="k-scene ${u ? '' : 'k-rug'}" style="${back}"></div><div class="k-shade" style="background:linear-gradient(90deg,#0b060300 34%,#0b0603d0 58%,#0b0603f2 70%)"></div>${o.face ? `<span class="k-min k-tface"><img src="${o.face}" alt=""></span>` : ''}<div class="k-event sh${long}"><div class="dim k-tplace">${o.place || `${esc(seat)}, ${dateStr().toLowerCase()}`}</div><h1 class="${o.tone || ''}">${o.title}</h1>${(o.text || []).filter(Boolean).map(t => `<p>${t}</p>`).join('')}${o.warn ? `<p class="bad">${o.warn}</p>` : ''}${o.more || ''}${opts.map((x, i) => `<button class="opt flopt" ${x[3] ? 'disabled' : ''} ${x[4] || `onclick="A.mb(${opts.slice(0, i).filter(y => !y[4]).length})"`}><span class="t">${o.opts && o.opts.length ? taleSay(x[0]) : x[0]}</span>${x[1] || x[3] ? `<small>${taleWorth(x[1])}${x[3] ? `<span class="bad">${x[3]}</span>` : ''}</small>` : ''}</button>`).join('')}</div></div>`,
     opts.filter(x => !x[4]).map(x => [x[0], x[2] || null, '', 1]), Object.assign({ cls: 'kfull', kind: 'tale', fresh: 1, force: o.opts && o.opts.length ? 1 : 0 }, how)); $('tip').className = 'kt';
+}
+// the keys 1 to 9 choose an answer, Enter turns the page where there is nothing to choose; in a question Enter does nothing
+function taleKey(e) {
+  if (modal.kind !== 'tale') return false; const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), l = document.querySelectorAll('#mbody .k-event .opt');
+  if (n) { const b = l[n[1] - 1]; if (b && !b.disabled && !e.repeat) b.click(); return true; }
+  if (/^(Numpad)?Enter$/.test(e.code) && l.length === 1 && e.target.tagName !== 'BUTTON') { if (!e.repeat) l[0].click(); return true; }
+  return false;
 }
