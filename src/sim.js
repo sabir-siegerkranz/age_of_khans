@@ -284,7 +284,7 @@ function fightRules(A, D, p, o, no) {
   return { wall, dmgOf, lossD, lossA, tA: mor(A, D, false), tD: mor(D, A, true) };
 }
 const menIn = u => u.k ? u.men * u.k : u.men, menOf = S => S.units.reduce((t, u) => t + Math.max(0, menIn(u)), 0);
-function hitSide(S, cas) { const w = u => u.men * (UNITS[u.t].c === 'art' ? .4 : UNITS[u.t].c === 'inf' ? 1.2 : 1), tm = S.units.reduce((t, u) => t + w(u) * (u.k || 1), 0); if (tm <= 0) return; for (const u of S.units) u.men = Math.max(0, Math.round(u.men - cas * w(u) / tm)); }
+function hitSide(S, cas) { const w = u => u.men * (UNITS[u.t].c === 'art' ? .4 : UNITS[u.t].c === 'inf' ? 1.2 : 1), tm = S.units.reduce((t, u) => t + w(u) * (u.k || 1), 0); if (tm <= 0) return; for (const u of S.units) { const left = Math.max(0, u.men - cas * w(u) / tm); u.men = u.soft ? left : Math.round(left); } }
 function clash(R, A, D, roll) { // the fighting itself, until one side breaks; roll gives the luck of each blow
   const a0 = menOf(A), d0 = menOf(D); let win = null, rounds = 0;
   for (let r = 0; r < 8 && !win; r++) {
@@ -339,9 +339,11 @@ function battleWhy(A, D, p, o) { // what weighs in this battle: [['paper', who w
 const battleOdds = (A, D, p, o, n, luck) => onPaper(A, D, p, o, n, luck).odds;
 function onPaper(A, D, p, o, n, luck) { // the share of such battles the attacker wins and the men he loses in one of them on the average, fought n times on paper: nothing in the game changes, its dice included
   if (!D.units.length || !menOf(D)) return { odds: 1, lost: 0 }; if (!A.units.length || !menOf(A)) return { odds: 0, lost: 0 }; let x = 12345, w = 0, lost = 0; const roll = luck || (() => { x = Math.imul(x, 1103515245) + 12345 & 0x7fffffff; return (x >>> 8) / 0x800000; });
-  const copy = S => { const l = {}; for (const u of S.units) { const k = u.t + ' ' + u.men + ' ' + (u.xp || 0); if (l[k]) l[k].k++; else l[k] = { t: u.t, men: u.men, xp: u.xp, k: 1 }; } return Object.assign({}, S, { units: Object.values(l) }); }, // like units fight as one, so that a window opens at once
+  // like units fight as one, so that a window opens at once: blows and losses go by the number of men, so the sums are the same. In a great army the odd ones of one arm are joined too, and then lose men by fractions
+  const put = (l, key, u, soft) => { const q = l[key] || (l[key] = { t: u.t, men: 0, xp: 0, k: 0, soft }), n = q.men * q.k, m = u.men * (u.k || 1); q.k += u.k || 1; q.xp = (q.xp * n + (u.xp || 0) * m) / (n + m); q.men = (n + m) / q.k; };
+  const copy = S => { let l = {}; for (const u of S.units) if (u.men > 0) put(l, u.t + ' ' + u.men, u); if (Object.keys(l).length > 14) { const g = {}; for (const k in l) if (l[k].k > 2) g[k] = l[k]; else put(g, l[k].t, l[k], true); l = g; } return Object.assign({}, S, { units: Object.values(l) }); },
     R0 = [copy(A), copy(D)], men = R0.map(S => S.units.map(u => u.men)), R = fightRules(R0[0], R0[1], p, o || {}), m0 = menOf(R0[0]);
-  n = n || (men[0].length + men[1].length > 80 ? 100 : 200); // the greatest armies are worth fewer fights, and forty alike settle the matter
+  n = n || 200; // forty alike settle the matter
   for (let i = 0; i < n; i++) { if (i === 40 && (w === 0 || w === 40)) return { odds: w / 40, lost: lost / 40 }; R0.forEach((S, k) => S.units.forEach((u, m) => { u.men = men[k][m]; })); const won = clash(R, R0[0], R0[1], roll).win === 'A'; if (won) w++; chase(R0[won ? 0 : 1], R0[won ? 1 : 0], W.P[p].ter, o || {}); lost += m0 - menOf(R0[0]); } return { odds: w / n, lost: lost / n };
 }
 function battleTold(R) { // the account in words, for the player's side: { luck, for: [[cause, words]], against: [[cause, words]], text }, the heaviest cause first; `for` is what spoke for the winner
