@@ -16,9 +16,11 @@ SKINS = {  # (young, middle, old) diffuse textures per family, all CC0 MakeHuman
 
 
 class Man:
-    def __init__(self, C, seed=1):
-        self.C = C; self.rng = np.random.default_rng(seed); self.seed = seed
-        bpy.ops.wm.read_factory_settings(use_empty=True); self.sc = bpy.context.scene
+    def __init__(self, C, seed=1, fresh=True):
+        """fresh=False adds the man to the current scene (court scenes); C['lod'] < 1 thins hair and mesh for small figures."""
+        self.C = C; self.rng = np.random.default_rng(seed); self.seed = seed; self.lod = C.get('lod', 1.)
+        if fresh: bpy.ops.wm.read_factory_settings(use_empty=True)
+        self.sc = bpy.context.scene
 
     # ---------------------------------------------------------------- pose
     def set_pose(self, yaw=0, pitch=0, roll=0):
@@ -38,6 +40,9 @@ class Man:
     def hairs(self, name, roots, dirs, length, npts, radius, material, curl=None, grav=.0, jit=.15, freq=3., tip=.25, follow=None, rigid=False, root_r=1.0):
         rng = self.rng; n = len(roots)
         if n == 0: return None
+        if self.lod < 1 and n > 60:   # fewer, thicker hairs for small figures
+            keep = rng.random(n) < self.lod; sub = lambda a: a[keep] if np.ndim(a) and len(a) == n else a
+            roots, dirs, length, radius, curl = sub(roots), sub(dirs), sub(length), sub(radius), (sub(curl) if curl is not None else None); radius = radius * self.lod ** -.5; n = len(roots)
         hc = bpy.data.hair_curves.new(name); hc.add_curves([npts] * n)
         d = dirs + rng.normal(0, jit, (n, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; L = (length if np.ndim(length) else np.full(n, length))[:, None]
         P = np.zeros((n, npts, 3)); P[:, 0] = roots; ph = rng.uniform(0, 6.28, n); side = np.cross(d, [0, 0, 1.]); side /= np.linalg.norm(side, axis=1)[:, None] + 1e-9; up = np.cross(side, d)
@@ -91,11 +96,12 @@ class Man:
         C = self.C; rng = self.rng; sc = self.sc
         po = C.get('pose', {}); self.set_pose(po.get('yaw', 0), po.get('pitch', 0), po.get('roll', 0))
         V, UV, F, FU, G = person(C['P']); V[:, 1] += 8.08 - B(eyes(V)[0])[:, 2].mean(); BV = B(V)
+        side = BV[:, 2] > 5.2 - 1.05 * abs(BV[:, 0]); self.arm = side & (abs(BV[:, 0]) > 2.0); self.hand = side & (abs(BV[:, 0]) > 4.42)   # arm and hand vertices, taken in the rest pose
         for s in (1, -1):  # lower the arms
-            x = BV[:, 0] * s; w = sm(1.2, 2.1, x); a = math.radians(50) * w; dx = x - 1.45; dz = BV[:, 2] - 5.7
+            x = BV[:, 0] * s; w = sm(1.2, 2.1, x) * side; a = math.radians(C.get('arms', 50)) * w; dx = x - 1.45; dz = BV[:, 2] - 5.7
             nx = 1.45 + dx * np.cos(a) + dz * np.sin(a); nz_ = 5.7 - dx * np.sin(a) + dz * np.cos(a); m = x > 1.2; BV[m, 0] = nx[m] * s; BV[m, 2] = nz_[m]
         self.BV = BV; ib = [i for i, g in enumerate(G) if g == 'body']; bf = [F[i] for i in ib]; self.bf = bf
-        hf_ = [k for k in ib if min(BV[i, 2] for i in F[k]) > 5.2]
+        hf_ = [k for k in ib if min(BV[i, 2] for i in F[k]) > 5.2 or (C.get('hands') and all(self.hand[i] for i in F[k]))]
         ev, euv, ef, efu = eyes(V); EV = B(ev); ez = EV[:, 2].mean(); L_ = EV[:, 0] > 0
         ec = {1: (EV[L_].min(0) + EV[L_].max(0)) / 2, -1: (EV[~L_].min(0) + EV[~L_].max(0)) / 2}; ex = ec[1][0]
         for s in (1, -1): ec[s][1] = EV[:, 1].min() + (EV[L_][:, 0].max() - EV[L_][:, 0].min()) / 2
@@ -106,7 +112,7 @@ class Man:
             t = np.zeros_like(ps); np.add.at(t, E0[:, 0], ps[E0[:, 1]]); np.add.at(t, E0[:, 1], ps[E0[:, 0]]); ps = ps * .4 + .6 * t / np.maximum(dg0, 1)
         X = abs(p[:, 0]); Z = p[:, 2]; nz0 = ez - .46; mz0 = ez - .9
         keep = np.clip(np.exp(-((X - ex) / .32) ** 4 - ((Z - ez) / .2) ** 4) * 1.6 + np.exp(-(X / .32) ** 4 - ((Z - mz0) / .12) ** 2) + np.exp(-(X / .22) ** 4 - ((Z - nz0) / .2) ** 2) + (X > .66) * 1. + (p[:, 1] > -.3) + (Z < 6.7), 0, 1)[:, None]
-        set_co(me, p + (ps - p) * (1 - keep) * C.get('soft', .75)); s_ = body.modifiers.new('s', 'SUBSURF'); s_.levels = s_.render_levels = 2
+        set_co(me, p + (ps - p) * (1 - keep) * C.get('soft', .75)); s_ = body.modifiers.new('s', 'SUBSURF'); s_.levels = s_.render_levels = 2 if self.lod >= 1 else 1
         me = fine(body); n = len(me.vertices); p = get_co(me); nr = get_no(me)
         md = p[(abs(p[:, 0]) < .03) & (p[:, 2] > 6.5) & (p[:, 2] < ez + .3) & (p[:, 1] < -.6)]; nt_ = md[md[:, 1].argmin()]; nz = nt_[2]
         zz = np.linspace(nz - .12, nz - .62, 120); prof = np.array([md[np.abs(md[:, 2] - z) < .012][:, 1].min() if (np.abs(md[:, 2] - z) < .012).any() else np.nan for z in zz])

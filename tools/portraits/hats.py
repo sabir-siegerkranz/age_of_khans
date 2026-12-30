@@ -70,7 +70,7 @@ def jiqqa(M, hp, z, gem='8a1220', plume='e8e2d2', size=1., out=.03):
 def wig(M, c):
     """Powdered 18th-century wig: a close cap of combed hair, two rolled curls over each ear and a queue with a black ribbon."""
     m = clothmat(M, 'wig', c, .92, 46, 1., .025, .5); cy = M.hcy; ez = M.ez; x0 = M.hrx + .06; H = M.top - ez
-    o, hp = lathe(M, 'wigcap', [(-.02, -.3), (.03, -.05), (.045, .25), (.0, .55), (-.2, .8), (-.5, .93), (-.79, .97)], ez + .2, math.radians(-25)); _subs(o); o.data.materials.append(m)
+    o, hp = lathe(M, 'wigcap', [(-.02, -.3), (.03, -.05), (.045, .25), (.0, .55), (-.2, .8), (-.5, .93), (-.79, .97)], ez + .27, math.radians(-25), dr=.035); _subs(o); o.data.materials.append(m)
     for s in (1, -1):
         for z, r, y0, y1 in ((ez + .02, .13, -.36, .2), (ez - .25, .12, -.3, .24)):
             tube(M, [(s * (x0 - .04 * abs(t - .5)), cy + y0 + (y1 - y0) * t, z - .03 * t) for t in np.linspace(0, 1, 8)], r, m, radii=[.8, 1, 1.05, 1.05, 1.05, 1.05, 1, .8], res=6)

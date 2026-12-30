@@ -47,6 +47,7 @@ const RG = { q: 1, T: { thigh: 1, shin: 2, uarm: 3, farm: 4, torso: 5, skirt: 6,
   P.geo = function () { const g = geo0.call(this); g.userData.an = this.an || []; if (this.rb) { g.setAttribute('aB', packH(this.rb, 4)); g.setAttribute('aP1', packH(this.r1, 3)); g.setAttribute('aP2', packH(this.r2, 3)); g.setAttribute('aM', packH(this.rm, 2)); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.15; } return g; };
 }
 // ---------- the material ----------
+const SKIRT_PUSH = 0.85; // how far the skirt goes with the knee under it (1 = as far)
 const RIG_VS = `
 attribute vec3 aP1; attribute vec3 aP2; attribute vec4 aB; attribute vec2 aM;
 uniform vec4 uGait; varying vec2 vM; varying vec3 vOP; varying vec3 vON;
@@ -79,7 +80,8 @@ void rigAll(inout vec3 p, inout vec3 n) {
   else if (t < 3.5) { a1 = -sin(lp) * (0.42 + 0.3 * pace) * mv + 0.02 - talk * 0.3; }
   else if (t < 4.5) { a1 = -sin(lp) * (0.42 + 0.3 * pace) * mv + 0.02; a2 = -(0.22 + 0.5 * pace + 0.22 * sin(lp)) * mv - 0.06 - talk * (1.25 + 0.22 * sin(tm * 3.3 + aM.y) + 0.12 * sin(tm * 7.1)); a1 -= talk * 0.3; }
   else if (t < 5.5) { ax1 = vec3(0.0, 1.0, 0.0); a1 = sin(ph) * 0.07 * mv + sin(tm * 0.9 + aB.y * 3.0) * 0.02 * idle; p.y += sin(tm * 1.6 + aB.y * 4.0) * 0.012 * k * clamp((p.y - aP1.y) / (2.0 * k), 0.0, 1.0); }
-  else if (t < 6.5) { float w = clamp((aP1.y - p.y) / max(aP2.x, 0.01), 0.0, 1.0), lx = dot(p - aP1, X) / max(aP2.y, 0.01); p += Zf * (sin(ph) * lx * 0.75 * w * mv * k) + Zf * (sin(tm * 1.3 + aB.y) * 0.03 * w * k); }
+  else if (t < 6.5) { float w = clamp((aP1.y - p.y) / max(aP2.x, 0.01), 0.0, 1.0); vec3 r = p - aP1; float lx = clamp(dot(r, X) / (0.42 * k), -1.0, 1.0), rz = clamp(dot(r, Zf) / (0.5 * k), -1.0, 1.0); // each half of the skirt is pushed out by its own knee, before and behind
+    float D = (-sin(ph) * lx * sw * mv + shift * 0.3 * max(0.0, -lx)) * clamp(aP1.y - p.y - 0.5 * k, 0.0, 2.4 * k); p += Zf * (D * mix(0.3, ${SKIRT_PUSH.toFixed(2)}, smoothstep(-0.1, 0.7, sign(D) * rz)) + sin(tm * 1.3 + aB.y) * 0.03 * w * k); }
   else if (t < 7.5) { float w = clamp((aP1.y - p.y) / max(aP2.x, 0.01), 0.0, 1.0); w *= w; p -= Zf * ((0.5 * mv + 0.08 + sin(tm * 2.1 + p.y * 0.8 + aB.y) * (0.07 + 0.1 * mv)) * w * k * 2.0); p += X * (sin(tm * 1.4 + p.y * 0.6) * 0.06 * w * k); }
   else if (t < 9.5) { float paw = (aM.y < 0.1 ? 1.0 : 0.0) * idle * smoothstep(0.9, 1.0, sin(tm * 0.33 + aB.y * 3.0)) * (0.6 + 0.4 * sin(tm * 7.0));
     a1 = -sin(lp) * (0.42 + 0.3 * pace) * mv - paw * 0.45; if (t > 8.5) a2 = max(0.0, cos(lp)) * (0.95 + 0.45 * pace) * mv + paw * 1.1; }
@@ -295,7 +297,7 @@ function rigArm(mb, s, S, E, Hn, col, o) { // shoulder, elbow, hand; o.swing →
 }
 // o: { col, cul, gen, pose, coat (0 none, 1 knee, 2 long), breech, belt, hat, hatCol, seed, kit: [...], sash }
 function rigMan(mb, o) {
-  const T = RG.T, M = RG.M, col = o.col, c2 = shade(col, .82), c3 = shade(col, 1.14), sit = o.pose === 'sit', ride = o.pose === 'ride' || sit, gi = FIG.girth, br = o.breech || BREECH, ru = o.cul === 'ru', CL = RG.cl = o.pat ? M[o.pat] : M.cloth;
+  const T = RG.T, M = RG.M, col = o.col, c2 = shade(col, .82), c3 = shade(col, 1.14), sit = o.pose === 'sit', ride = o.pose === 'ride' || sit, gi = FIG.girth, ru = o.cul === 'ru', br = o.breech || [BREECH, [.17, .2, .29], [.34, .27, .2], [.62, .57, .47], [.24, .14, .13]][(FIG.jaw * 1531 + FIG.nose * 733 | 0) % 5], rag = o.shoe ? o.shoe === 'rag' : !ru && o.cul !== 'ot' && !o.gen && !o.pat && (FIG.jaw * 613 + FIG.nose * 211) % 1 < .6, CL = RG.cl = o.pat ? M[o.pat] : M.cloth;
   const hipY = ride ? 0 : 5.2, by = sit ? -4.55 : ride ? (o.seat || 8.35) - 5.2 : 0; // by lifts the upper body when mounted
   if (ride) mb.anchor('hip', [0, 5.2 + by, -.1], { pose: sit ? 'sit' : 'ride' });
   const fix = sit ? T.torso : ride ? T.rtorso : T.torso, W = ride && !sit ? [0, 5.35 + by, -.1] : [0, 6.0 + by, 0];
@@ -303,10 +305,18 @@ function rigMan(mb, o) {
   for (const s of [-1, 1]) {
     const ph = s < 0 ? 0 : Math.PI;
     if (!ride) {
-      const sd = o.pose === 'musket' || o.pose === 'slung' || o.pose === 'trail' ? 0 : ((FIG.jaw * 97 + FIG.nose * 53) % 1 > .5 ? 1 : -1), off = s === sd ? 1 : 0, H = [s * .48, 5.15, 0], K = [s * (.5 + off * .1), 2.85, .1 + off * .16], A = [s * (.52 + off * .2), .6, off * .2]; // one foot a little apart and forward: nobody stands like a post
-      mb.bone(T.thigh, H, null, ph).m(M.cloth); mb.limb(H, K, .5 * Math.min(gi, 1.1), .36, br, 8);
-      mb.bone(T.shin, H, K, ph); if (ru) { mb.limb(K, [A[0], 1.9, A[2]], .34, .28, br, 8); mb.m(M.leather); mb.limb([A[0], 1.95, A[2]], A, .29, .25, RCOL.boot, 8); } else { mb.m(M.leather); mb.ell(K[0], K[1] + .05, K[2], .38, .3, .38, RCOL.boot, 8, 4); mb.limb(K, A, .35, .26, RCOL.boot, 8); }
-      mb.bone(T.foot, H, K, ph); mb.loft([{ c: [A[0], .3, A[2] - .28], ru: .2, rv: .22 }, { c: [A[0], .34, A[2] - .1], ru: .27, rv: .32 }, { c: [A[0], .28, A[2] + .35], ru: .27, rv: .26 }, { c: [A[0], .2, A[2] + .72], ru: .2, rv: .16 }], RCOL.boot, { n: 8, ref: [0, 1, 0] }); mb.box(A[0], 0, A[2] + .18, .5, .1, 1.1, [.07, .06, .05]); mb.ell(A[0], .55, A[2] - .02, .27, .2, .28, RCOL.boot, 7, 3);
+      const sd = o.pose === 'musket' || o.pose === 'slung' || o.pose === 'trail' ? 0 : ((FIG.jaw * 97 + FIG.nose * 53) % 1 > .5 ? 1 : -1), off = s === sd ? 1 : 0, sl = o.coat ? Math.min(1, gi) : 1, H = [s * (o.coat ? .43 : .48) * sl, 5.15, 0], K = [s * (.5 + off * .1) * sl, 2.85, .1 + off * .16], A = [s * (.52 + off * .2), .6, off * .2]; // one foot a little apart and forward: nobody stands like a post
+      const up = { u: [1, 0, 0], v: [0, 0, 1] }, R = (y, ru, rv, q) => { const t = clamp((H[1] - y) / (H[1] - K[1]), 0, 1), t2 = clamp((K[1] - y) / (K[1] - A[1]), 0, 1); return Object.assign({ c: [H[0] + (K[0] - H[0]) * t + (A[0] - K[0]) * t2, y, H[2] + (K[2] - H[2]) * t + (A[2] - K[2]) * t2], ru, rv }, up, q); }, fold = k => th => 1 + k * Math.cos(th * 5 + s * 1.3) + k * .6 * Math.cos(th * 3 + 1), gg = Math.min(gi, 1.1);
+      // trousers cut wide (şalvar), falling in folds and gathered under the knee; a soldier in uniform wears them narrower
+      const hemY = o.coat === 2 ? 1.2 : o.coat ? 2.7 : 9, wide = ru ? .8 : 1, tw = y => y > hemY - .1 ? (.35 + (y - 2.62) * .02) * sl : (y > 4 ? .55 : y > 3 ? .52 : .47) * wide; mb.bone(T.thigh, H, null, ph).m(M.cloth); mb.loft([R(5.45, .3 * gg, .32 * gg), R(5.15, (o.coat ? .4 : .5) * gg, (o.coat ? .42 : .5) * gg), R(4.3, tw(4.3) * gg, tw(4.3) * gg, { f: fold(.03) }), R(3.4, tw(3.4), tw(3.4), { f: fold(tw(3.4) > .45 ? .06 : .02) }), R(2.95, tw(2.95), tw(2.95), { f: fold(tw(2.95) > .45 ? .05 : .02) }), R(2.62, .28, .3)], br, { n: 12 });
+      mb.bone(T.shin, H, K, ph);
+      if (rag) { // çarıq: a shoe of one piece of hide with a turned-up toe, bound over long woollen stockings
+        mb.loft([R(3.05, .3, .32), R(2.8, .46, .48, { f: fold(.05) }), R(2.35, .45, .47, { f: fold(.07) }), R(2.08, .28, .3)], br, { n: 12 }); const w1 = [[.78, .72, .6], [.5, .42, .34], [.66, .6, .5]][(FIG.jaw * 377 | 0) % 3], w2 = [[.5, .16, .13], [.24, .26, .36], [.4, .3, .22]][(FIG.nose * 377 | 0) % 3], rs = []; for (let i = 0; i <= 8; i++) { const y = 2.2 - i * .2; rs.push(R(y, .3 - i * .009 + (i > 2 && i < 6 ? .015 : 0), .33 - i * .012 + (i > 1 && i < 5 ? .03 : 0), { col: i === 2 || i === 4 ? w2 : w1 })); } mb.loft(rs, w1, { n: 10 });
+        mb.m(M.leather); for (const y of [.95, 1.3, 1.65]) mb.loft([R(y, .3, .335), R(y + .05, .3, .335)], [.24, .15, .09], { n: 10, open: 1 });
+        mb.bone(T.foot, H, K, ph); const hd = [.44, .3, .18]; mb.loft([{ c: [A[0], .34, A[2] - .32], ru: .15, rv: .2 }, { c: [A[0], .36, A[2] - .16], ru: .27, rv: .33 }, { c: [A[0], .3, A[2] + .25], ru: .28, rv: .28 }, { c: [A[0], .23, A[2] + .6], ru: .22, rv: .2 }, { c: [A[0], .26, A[2] + .82], ru: .11, rv: .11 }, { c: [A[0], .42, A[2] + .9], ru: .035, rv: .04 }], hd, { n: 10, ref: [0, 1, 0] }); mb.box(A[0], 0, A[2] + .1, .44, .09, .9, shade(hd, .5));
+      } else { // boots of soft leather: a turned top, creases at the ankle, a heel
+        mb.m(M.leather); const bt = o.gen ? [.42, .12, .09] : o.shoe === 'yellow' ? [.66, .5, .2] : RCOL.boot, hi = ru ? 2.5 : 2.72; mb.loft([R(hi + .02, .34, .36), R(hi, .4, .43), R(hi - .22, .395, .425), R(hi - .24, .355, .385), R(1.9, .32, .37), R(1.35, .275, .31), R(1.05, .27, .295), R(.95, .245, .27), R(.84, .27, .295), R(.74, .25, .275), R(.62, .265, .29), R(.4, .25, .28)], bt, { n: 12 }); mb.loft([R(hi + .015, .405, .435), R(hi - .06, .41, .44)], shade(bt, 1.7), { n: 12, open: 1 });
+        mb.bone(T.foot, H, K, ph); mb.loft([{ c: [A[0], .32, A[2] - .34], ru: .14, rv: .18 }, { c: [A[0], .38, A[2] - .2], ru: .25, rv: .32 }, { c: [A[0], .36, A[2] + .05], ru: .27, rv: .33 }, { c: [A[0], .28, A[2] + .35], ru: .275, rv: .24 }, { c: [A[0], .22, A[2] + .62], ru: .24, rv: .17 }, { c: [A[0], .2, A[2] + .84], ru: .13, rv: .11 }, { c: [A[0], .2 + (ru ? 0 : .08), A[2] + .92], ru: .03, rv: .03 }], bt, { n: 10, ref: [0, 1, 0] }); mb.box(A[0], 0, A[2] + .3, .46, .07, .95, [.07, .06, .05]); mb.box(A[0], 0, A[2] - .24, .4, .2, .3, [.07, .06, .05]); }
     } else {
       if (sit) { const H = [s * .5, 5.2 + by, -.1], K = [s * 1.55, 5.25 + by, 1.0], A = [s * .25, 5.0 + by, 1.7]; mb.bone(T.fix, null).m(M.cloth); mb.limb(H, K, .5, .38, br, 8); mb.limb(K, A, .36, .28, br, 8); mb.m(M.leather); mb.ell(A[0] - s * .3, A[1], A[2] + .1, .4, .24, .26, RCOL.boot, 6, 3); continue; }
       const H = [s * .5, 5.2 + by, -.1], K = [s * 1.12, 3.75 + by, .75], A = [s * 1.2, 1.75 + by, .45]; mb.bone(T.body, null).m(M.cloth); mb.limb(H, K, .5, .37, br, 8); mb.m(M.leather); mb.limb(K, A, .35, .26, RCOL.boot, 8);
@@ -324,7 +334,8 @@ function rigMan(mb, o) {
   if (gi > 1.1) mb.ell(0, 6.3 + by, .22, .8 * gi, .8, .62 * gi, col, 10, 4);
   mb.m(M.cloth); mb.loft([{ c: [0, 8.2 + by, 0], ru: .46, rv: .42 }, { c: [0, 8.62 + by, 0], ru: .36, rv: .34 }], o.trim || c3, { n: 10, open: 1 });
   mb.bone(fix, W); // belt or sash
-  mb.m(o.sashCloth ? M.stripe : M.leather); mb.loft([{ c: [0, 5.82 + by, .02], ru: .8 * gi, rv: .6 * gi }, { c: [0, 6.18 + by, .02], ru: .8 * gi, rv: .59 * gi }], o.sash || LEATHER, { n: 14, open: 1 }); if (!o.sashCloth) { mb.m(M.metal); mb.box(0, 5.88 + by, .6 * gi, .26, .24, .05, RCOL.brass); } else { mb.m(M.cloth); mb.box(-.4, 4.9 + by, .56 * gi, .3, .95, .06, o.sash); }
+  mb.m(o.sashCloth ? M.stripe : M.leather); mb.loft([{ c: [0, 5.82 + by, .02], ru: .8 * gi, rv: .6 * gi }, { c: [0, 6.18 + by, .02], ru: .8 * gi, rv: .59 * gi }], o.sash || LEATHER, { n: 14, open: 1 }); if (!o.sashCloth) { mb.m(M.metal); mb.box(0, 5.88 + by, .6 * gi, .26, .24, .05, RCOL.brass); } else { // the sash is wound round and knotted at the side; its two ends hang over the skirt, fringed
+    const nx = -.42 * gi, nz = .5 * gi; mb.m(M.cloth); mb.ell(nx, 6.0 + by, nz + .04, .15, .15, .1, shade(o.sash, .9), 8, 5); if (!ride) { const len = 6.0 - (o.coat === 2 ? 1.2 : 2.7), at = y => (.62 + .46 * (6 - y) / len); for (const [dx, y1, k] of [[-.1, 4.55, 0], [.12, 4.85, 1]]) { const P = (y, w) => { const x = nx + dx * (1 + (6 - y) * .5), rx = (.86 + .42 * (6 - y) / len) * gi, z = (o.coat ? at(y) : .56 * gi) * Math.sqrt(Math.max(.2, 1 - x * x / (rx * rx))) + .07 + k * .03; return { c: [x, y + by, z], ru: w, rv: .035, u: [1, 0, 0], v: [0, 0, 1] }; }; mb.loft([P(5.95, .07), P(5.5, .12), P(5.1, .14), P(y1, .16)], o.sash, { n: 8 }); mb.loft([P(y1 + .02, .165), P(y1 - .1, .165)], shade(o.sash, .55), { n: 8 }); } } }
   rigKit(mb, o, by, gi);
   // ---- head: it turns on the neck to look about
   mb.bone(ride && !sit ? T.rhead : T.head, W, [0, 8.5 + by, 0]); rigHead(mb, 8.67 + by, o); rigHat(mb, 10.0 + by, o); mb.bone(fix, W);
@@ -516,8 +527,9 @@ function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole 
     else { mb.m(RG.M.plain); mb.limb([0, 8.98, .66], [0, 8.2, 2.3], .06, .1, [.4, .24, .12], 6); mb.limb([0, 8.2, 2.3], [0, 7.95, 2.85], .1, .34, [.45, .28, .14], 8); }
     mb.bone(0); mb.m(0); }
   else if (role === 'gun') { // a field gun, its crew walking beside it
-    mb.m(RG.M.plain); for (const s of [-1, 1]) { mb.loft([{ c: [s * 1.5, 1.5, 0], ru: 1.5, rv: 1.5, u: [0, 1, 0], v: [0, 0, 1] }, { c: [s * 1.72, 1.5, 0], ru: 1.5, rv: 1.5, u: [0, 1, 0], v: [0, 0, 1] }], RCOL.wood, { n: 12 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; mb.limb([s * 1.6, 1.5, 0], [s * 1.6, 1.5 + Math.cos(a) * 1.4, Math.sin(a) * 1.4], .07, .07, [.45, .33, .22], 4); } }
-    mb.limb([-1.5, 1.5, 0], [1.5, 1.5, 0], .16, .16, RCOL.wood, 6, [0, 1, 0]); mb.limb([0, 1.5, -.3], [0, .3, -4.6], .3, .2, RCOL.wood, 6); mb.m(RG.M.metal); mb.loft([{ c: [0, 2.0, -1.5], ru: .22 }, { c: [0, 2.05, -1.3], ru: .5 }, { c: [0, 2.3, .6], ru: .42 }, { c: [0, 2.6, 3.0], ru: .33 }, { c: [0, 2.63, 3.2], ru: .4 }], [.5, .4, .18], { n: 10 });
+    mb.m(RG.M.plain); for (const s of [-1, 1]) rigWheel(mb, s * 1.6, 1.5, 0, 1.5, .2, 10, [.42, .3, .2]);
+    mb.limb([-1.5, 1.5, 0], [1.5, 1.5, 0], .16, .16, RCOL.wood, 6, [0, 1, 0]); mb.limb([0, 1.5, -.3], [0, .3, -4.6], .3, .2, RCOL.wood, 6); mb.m(RG.M.metal); { // the barrel: a knob, the breech, reinforcing rings, a swelling at the mouth and the dark bore; trunnions rest on the cheeks of the carriage
+      const B = t => [0, 2.02 + .125 * (t + 1.3), t], bz = [.5, .36, .15]; mb.loft([[-1.85, .06], [-1.78, .14], [-1.66, .14], [-1.58, .07], [-1.5, .3], [-1.42, .47], [-1.2, .47], [-1.18, .43], [-.2, .41], [-.18, .46], [-.04, .46], [-.02, .39], [1.1, .36], [1.12, .4], [1.24, .4], [1.26, .34], [2.7, .28], [2.95, .31], [3.12, .38], [3.2, .36]].map(q => ({ c: B(q[0]), ru: q[1] })), bz, { n: 16 }); mb.loft([{ c: B(3.19), ru: .2 }, { c: B(3.225), ru: .19 }], [.03, .025, .02], { n: 12 }); mb.limb([-.62, 2.12, -.1], [.62, 2.12, -.1], .12, .12, bz, 8, [0, 1, 0]); mb.m(RG.M.plain); for (const s of [-1, 1]) mb.loft([{ c: [s * .5, 1.75, .7], ru: .09, rv: .3, u: [1, 0, 0], v: [0, 1, 0] }, { c: [s * .5, 1.75, -.4], ru: .09, rv: .36, u: [1, 0, 0], v: [0, 1, 0] }, { c: [s * .42, 1.3, -2], ru: .09, rv: .26, u: [1, 0, 0], v: [0, 1, 0] }, { c: [s * .2, .45, -4.4], ru: .09, rv: .2, u: [1, 0, 0], v: [0, 1, 0] }], [.42, .3, .2], { n: 8 }); }
     for (const s of [-1, 1]) { mb.at(s * 3.2, 0, -1.2 + s * .8, 0, .92); mb.fph = s * 1.1; figSet(seed + s * 3 + 9); rigMan(mb, Object.assign(dressOf(cul, col, 0, v + (s > 0 ? 1 : 0)), { pose: 'walk', kit: { horn: 0 } })); } mb.at(0, 0, 0); mb.fph = 0;
   }
   RG.q = 1; const g = mb.geo(); g.userData.tris = mb.p.length / 9; return AR.geo[key] = g;
@@ -566,10 +578,18 @@ function rigWoman(mb, o) {
     mb.m(M.cloth); const face = th => Math.sin(th) > .42 ? .7 : 1, ax = { u: [1, 0, 0], v: [0, 0, 1] }; mb.loft([[10.14, -.05, .08, .1], [10.06, -.04, .36, .43], [9.88, -.02, .53, .61], [9.72, -.01, .56, .63], [9.66, -.02, .57, .6, 1], [9.2, -.08, .6, .56, 1], [8.75, -.12, .55, .45, 1]].map(r => Object.assign({ c: [0, r[0], r[1]], ru: r[2], rv: r[3], f: r[4] ? face : null }, ax)), sw, { n: 14 }); mb.at(sv[0], sv[1], sv[2], sv[3], sv[4]); mb.bone(T.torso, W); }
   mb.bone(0); mb.m(0);
 }
+// a wheel standing across the x axis: a rim with an iron tyre, felloes, tapering spokes, a turned hub
+function rigWheel(mb, x, y, z, r, th, sp, wd) {
+  const N = RG.q < .75 ? 14 : 22, r1 = r * .86, rt = r, P = (o, rr, a) => [x + o, y + Math.cos(a) * rr, z + Math.sin(a) * rr], q4 = (A, B, C, D, nA, nB, c) => { const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2], d = (uy * vz - uz * vy) * nA[0] + (uz * vx - ux * vz) * nA[1] + (ux * vy - uy * vx) * nA[2]; if (d > 0) { mb.tri3(A, B, C, nA, nB, nB, c); mb.tri3(A, C, D, nA, nB, nA, c); } else { mb.tri3(A, C, B, nA, nB, nB, c); mb.tri3(A, D, C, nA, nA, nB, c); } }, M = RG.M;
+  for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, na = [0, Math.cos(a), Math.sin(a)], nb = [0, Math.cos(b), Math.sin(b)], ia = na.map(v => -v), ib = nb.map(v => -v), c = i % Math.round(N / sp) === 0 ? shade(wd, .82) : wd, h = th / 2;
+    mb.m(M.metal); q4(P(-h, rt, a), P(-h, rt, b), P(h, rt, b), P(h, rt, a), na, nb, [.3, .28, .27]); mb.m(M.plain); q4(P(-h, r1, a), P(-h, r1, b), P(h, r1, b), P(h, r1, a), ia, ib, shade(wd, .75)); for (const s of [-1, 1]) { const n = [s, 0, 0]; q4(P(s * h, r1, a), P(s * h, r1, b), P(s * h, rt, b), P(s * h, rt, a), n, n, c); } }
+  mb.m(M.plain); for (let i = 0; i < sp; i++) { const a = (i + .5) / sp * 6.2832; mb.limb(P(0, r * .12, a), P(0, r * .88, a), r * .055, r * .04, shade(wd, 1.08), 6); }
+  mb.loft([{ c: [x - th * 1.1, y, z], ru: r * .07 }, { c: [x - th, y, z], ru: r * .11 }, { c: [x - th * .4, y, z], ru: r * .16 }, { c: [x + th * .4, y, z], ru: r * .16 }, { c: [x + th, y, z], ru: r * .11 }, { c: [x + th * 1.1, y, z], ru: r * .07 }], shade(wd, .9), { n: 10, ref: [0, 1, 0] });
+}
 // a civilian man: rigMan plus what he carries
 function rigCiv(mb, o) {
   const T = RG.T, M = RG.M, c = o.carry, W = [0, 6, 0], pose = c === 'staff' || c === 'kashkul' ? 'staff' : c === 'yoke' || c === 'bundle' ? 'carry' : c === 'mattock' || c === 'sack' ? 'staff' : o.pose || 'walk';
-  rigMan(mb, Object.assign({ cul: 'az', kit: { none: 1 }, coat: o.coat ? 2 : 1, sash: o.sash || [.5, .3, .2], sashCloth: 1 }, o, { pose: c === 'mattock' || c === 'sack' ? 'flag' : pose }));
+  rigMan(mb, Object.assign({ cul: 'az', kit: { none: 1 }, coat: o.coat ? 2 : 1, sash: o.sash || [.5, .3, .2], sashCloth: 1, shoe: o.pat || o.hat === 'turban' ? 'yellow' : 'rag' }, o, { pose: c === 'mattock' || c === 'sack' ? 'flag' : pose }));
   mb.bone(T.torso, W);
   if (c === 'yoke') { mb.m(M.plain); mb.limb([-2.6, 8.35, .1], [2.6, 8.35, .1], .09, .09, RCOL.wood, 5, [0, 1, 0]); for (const s of [-1, 1]) { mb.limb([s * 2.5, 8.3, .1], [s * 2.5, 5.2, .1], .025, .025, K_.dark, 3); mb.loft([{ c: [s * 2.5, 4.0, .1], ru: .4, u: [1, 0, 0], v: [0, 0, 1] }, { c: [s * 2.5, 5.2, .1], ru: .52, u: [1, 0, 0], v: [0, 0, 1] }], [.45, .32, .2], { n: 8 }); } }
   else if (c === 'bundle') { mb.m(M.cloth); mb.ell(0, 7.4, -1.15, 1.3, 1.2, .9, [.66, .58, .42], 9, 5); mb.m(M.leather); for (const s of [-1, 1]) mb.limb([s * .8, 8.2, .5], [s * .7, 6.6, -.6], .05, .05, RCOL.wood, 4); }
@@ -653,7 +673,7 @@ function rigLife(g) {
   def('dog', mb => rigBeast(mb, 'dog'), { gait: 5, sc: .36 }); def('sheep', mb => rigBeast(mb, 'sheep'), { gait: 5, sc: .43 }); def('sheepb', mb => rigBeast(mb, 'sheep', [.3, .24, .2]), { gait: 5, sc: .43 });
   // the arba: two great wheels, a pair of oxen under the yoke, the carter on the shaft
   def('cart', mb => { const M = RG.M, wd = [.45, .33, .22]; mb.m(M.plain);
-    for (const s of [-1, 1]) { mb.loft([{ c: [s * 2.3, 2.6, -4], ru: 2.6, rv: 2.6, u: [0, 1, 0], v: [0, 0, 1] }, { c: [s * 2.6, 2.6, -4], ru: 2.6, rv: 2.6, u: [0, 1, 0], v: [0, 0, 1] }], RCOL.wood, { n: 14 }); for (let i = 0; i < 8; i++) { const a2 = i * .785; mb.limb([s * 2.45, 2.6, -4], [s * 2.45, 2.6 + Math.cos(a2) * 2.5, -4 + Math.sin(a2) * 2.5], .1, .1, wd, 4); } }
+    for (const s of [-1, 1]) rigWheel(mb, s * 2.45, 2.6, -4, 2.6, .28, 12, wd); mb.m(M.plain);
     mb.limb([-2.4, 2.6, -4], [2.4, 2.6, -4], .2, .2, RCOL.wood, 6, [0, 1, 0]); mb.box(0, 3.0, -4.2, 3.9, .3, 6.4, wd, [.52, .4, .26]); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) mb.limb([s * 1.9, 3.3, -7 + i * 1.4], [s * 2.1, 5.2, -7 + i * 1.4], .08, .08, RCOL.wood, 4); for (const s of [-1, 1]) mb.limb([s * 2.1, 5.2, -7.2], [s * 2.1, 5.2, -1.2], .09, .09, RCOL.wood, 4);
     mb.m(M.cloth); mb.ell(0, 4.4, -4.6, 1.8, 1.5, 2.6, [.76, .68, .4], 10, 5); mb.ell(.5, 5.3, -3.2, .9, .7, 1.0, [.66, .58, .42], 8, 4); mb.m(M.plain);
     mb.limb([0, 3.1, -1.2], [0, 6.0, 6.6], .16, .13, RCOL.wood, 6); mb.limb([-3.0, 6.3, 6.4], [3.0, 6.3, 6.4], .18, .18, RCOL.wood, 6, [0, 1, 0]);

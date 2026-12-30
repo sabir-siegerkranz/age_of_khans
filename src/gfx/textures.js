@@ -45,12 +45,12 @@ function groundCanvas() {
       x.globalAlpha = .5; x.lineWidth = .25; x.strokeRect(-w / 2, -h / 2, w, h); x.restore();
     }
   };
-  // rivers
+  // the beds of the rivers: silt and shingle, never blue (the water is a surface of its own, and where the bank stands above it the paint would show)
   RIVERS.forEach((R, ri) => {
     const wd = ri < 2 || ri === 3 ? 2.6 : 1.7;
     for (const pass of [0, 1, 2]) {
       x.beginPath(); riverLine(R).forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
-      x.strokeStyle = ['rgba(120,110,70,.55)', '#2f6a86', '#5a9ab2'][pass]; x.lineWidth = [wd + 1.6, wd, wd * .45][pass]; x.stroke();
+      x.strokeStyle = ['rgba(112,98,62,.5)', 'rgba(104,92,64,.85)', '#4a4a3a'][pass]; x.lineWidth = [wd + 1.6, wd, wd * .45][pass]; x.stroke();
     }
   });
   // trodden ground under towns and villages
