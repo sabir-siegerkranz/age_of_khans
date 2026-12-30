@@ -2,10 +2,10 @@
 // ===================== MOVEMENT =====================
 function besiegedInside(a) { if (a.city == null) return false; const s = G.prov[a.city]; return !!(s.siege && (s.o === a.f || friendly(s.o, a.f)) && s.siege.f !== a.f && armiesAt(a.city).some(b => b.f === s.siege.f)); }
 function bfs(f, from) {
-  const n = G.prov.length, dist = new Int16Array(n).fill(-1), first = new Int16Array(n).fill(-1), q = [from]; dist[from] = 0;
+  const n = G.prov.length, dist = new Int16Array(n).fill(-1), first = new Int16Array(n).fill(-1), q = [from], ok = okMask(f), foe = {}; dist[from] = 0;
   for (let h = 0; h < q.length; h++) {
-    const c = q[h]; if (c !== from && hostileTo(f, c)) continue;
-    for (const nb of W.P[c].adj) { if (dist[nb] >= 0 || !canEnter(f, nb)) continue; dist[nb] = dist[c] + 1; first[nb] = c === from ? nb : first[c]; q.push(nb); }
+    const c = q[h], o = G.prov[c].o; if (foe[o] === undefined) foe[o] = hostileTo(f, c); if (c !== from && foe[o]) continue;
+    for (const nb of W.P[c].adj) { if (dist[nb] >= 0 || !ok[nb]) continue; dist[nb] = dist[c] + 1; first[nb] = c === from ? nb : first[c]; q.push(nb); }
   }
   return { dist, first };
 }
@@ -113,12 +113,12 @@ function aiMove(a, en, raid) {
   let tb = null, tv = 0;
   for (const e of en) for (const b of armiesOf(e)) { if (b.city != null) continue; const d = Math.hypot(b.x - a.x, b.y - a.y); if (d > 170 || (G.prov[b.p].o !== f && d > 60) || my < aStr(b) * 1.15) continue; const v = 50 / (d / 40 + 1); if (v > tv) { tv = v; tb = b; } }
   if (tb) { const r = marchTo(a, { army: tb.id, maxExp: 9000 }); return !r.fail && r.moved && !!G.armies[a.id] && a.mp >= 8; }
-  const p = a.p, { dist, first } = bfs(f, p); let best = -1, bv = 0;
+  const p = a.p, { dist, first } = bfs(f, p), foe = {}; let best = -1, bv = 0;
   for (let q = 0; q < G.prov.length; q++) {
     if (dist[q] < 0 || q === c) continue; const t = G.prov[q]; let v = 0;
     if (t.o === f) {
       if (t.siege) { let bes = 0, ins = 0; for (const b of armiesAt(q)) { if (atWar(b.f, f)) bes += aStr(b); else if (b.f === f) ins += aStr(b); } if (my + ins > bes * 1.05) v = 60 / (dist[q] + 1); }
-    } else if (hostileTo(f, q)) {
+    } else if (foe[t.o] === undefined ? foe[t.o] = hostileTo(f, q) : foe[t.o]) {
       if (t.o === 'ind' && (!raid || dist[q] > 1 || en.length)) continue;
       if (f === 'ott' && !a.tag && W.P[q].o0 !== 'ott' && t.o !== G.player) continue; // the Porte holds its frontier; only expeditions go beyond it
       if (dist[q] > 6) continue;
@@ -217,11 +217,11 @@ function endTurn() {
     if (fs.res && !fs.tech[fs.res]) { fs.tp[fs.res] = (fs.tp[fs.res] || 0) + kr * techSpeed(f, fs.res); checkTech(f, fs.res); } else { fs.res = null; fs.know = Math.min(80, fs.know + kr); }
   }
   // provinces
-  for (let p = 0; p < G.prov.length; p++) {
+  countOnce(() => { for (let p = 0; p < G.prov.length; p++) {
     const s = G.prov[p], P = W.P[p], f = s.o; s.rec = 0; if (s.conq > 0) s.conq--; s.gdm = Math.max(0, s.gdm - .2);
     if (s.siege) {
       const sf = s.siege.f; if (!armiesAt(p).some(a => a.f === sf) || !atWar(sf, f)) s.siege = null;
-      else { s.siege.t++; s.pop = siegeLoss(s.pop); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); }
+      else { s.siege.t++; s.pop = siegeLoss(s.pop); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); countAgain(); }
         else if (sf === G.player || f === G.player) { const n = siegeNeed(p) - s.siege.t; noteAt(`${sf === G.player ? 'The siege of ' + P.name + ' goes on' : P.name + ' is under siege by ' + fname(sf)}: ${pick(sf === G.player ? ['bread is dear inside', 'the wells are watched', 'deserters come over the wall by night', 'the garrison eats its horses'] : ['the gates hold', 'bread is counted out by the loaf', 'the watch looks for our banners on the road'])}. ${n} season${n > 1 ? 's' : ''} more and the gates open.`, sf === G.player ? '' : 'bad', null, p); } }
     }
     if (s.o === 'ind') { s.order = 60; continue; }
@@ -231,8 +231,8 @@ function endTurn() {
     const cap = popCap(p);
     if (s.order > 35 && !s.siege && s.pop < cap && s.o !== 'ind') s.pop += s.pop * growthParts(p).rate; else if (s.order > 35 && !s.siege && s.pop < cap) s.pop += s.pop * .004;
     s.order += (orderTarget(p) - s.order) * .3;
-    if (s.order < 22 && !s.siege && rnd() < .15) revolt(p);
-  }
+    if (s.order < 22 && !s.siege && rnd() < .15) { revolt(p); countAgain(); }
+  } });
   beyTick();
   // armies
   for (const id in G.armies) {
@@ -257,6 +257,7 @@ function endTurn() {
   for (const id in G.armies) G.armies[id].mp = armyMP(G.armies[id]);
   for (const k of Object.keys(G.swar)) if (G.swar[k] <= G.turn) { const [a, b] = k.split('|'); delete G.swar[k]; if (alive(a) && alive(b)) makePeace(a, b, 20); }
   for (const f in G.fac) if (G.fac[f].alive && f !== 'ind' && !nProv(f) && !armiesOf(f).length) destroyFaction(f);
+  for (const f in G.fac) if (f !== 'ind') goHome(f);
   if (G.season === 0) yearly();
   runEvents();
   for (const f of ['rus', 'ott']) reinforce(f);
@@ -368,7 +369,13 @@ function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G
 // ===================== QUESTS =====================
 function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }
 const WHOLE = { znd: 1, qaj: 1 }; // the houses that fight for all Iran: their capital alone does not break them
-function sub(me, f) { return !alive(f) || F(f).over === me || !WHOLE[f] && owns(me, FACTIONS[f][4]); } // a khanate is broken when it is gone, sworn to us or without its capital
+function sub(me, f) { return alive(f) && F(f).over === me || (WHOLE[f] ? !alive(f) : owns(me, FACTIONS[f][4])); } // a khanate is broken when it is sworn to us or its capital is ours; if another has destroyed it, the capital is still to be taken
+function deedGone(f, c) { // the realm without which a deed can no longer be done, or null
+  for (const k of ['ally', 'winsVs', 'tradeWith', 'rel']) if (c[k]) { const o = Array.isArray(c[k]) ? c[k][0] : c[k]; if (!alive(o) && !qCheck(f, { [k]: c[k] })) return o; } return null;
+}
+function deedWhy(id) { // why a deed of ours is missed, in words; '' if it is not
+  const fs = F(G.player), q = questsFor(G.player).find(x => x[0] === id), o = fs.qGone && fs.qGone[id]; if (!q || fs.q[id] !== 'fail') return ''; return o ? fname(o) + ' is no more.' : 'The time for it ran out in ' + q[6] + '.';
+}
 function qCheck(f, c) {
   const fs = F(f);
   for (const k in c) {
@@ -404,9 +411,10 @@ function qCheck(f, c) {
 function checkQuests() {
   const f = G.player, fs = F(f);
   for (const q of questsFor(f)) {
-    const id = q[0]; if (fs.q[id]) continue; if (q[5] && G.year < q[5]) continue;
+    const id = q[0], gone = fs.qGone && fs.qGone[id]; if (gone && alive(gone)) { delete fs.q[id]; delete fs.qGone[id]; } if (fs.q[id]) continue; // a realm that rises again opens its deed again
+    if (q[5] && G.year < q[5]) continue;
     if (q[6] && G.year > q[6]) { fs.q[id] = 'fail'; plog(`Chronicle: the hour for "${q[1]}" has passed.`, 'bad'); continue; }
-    if (!qCheck(f, q[3])) continue;
+    if (!qCheck(f, q[3])) { const o = deedGone(f, q[3]); if (o) { fs.q[id] = 'fail'; (fs.qGone = fs.qGone || {})[id] = o; plog(`Chronicle: "${q[1]}" can no longer be done: ${fname(o)} is no more.`, 'bad'); } continue; }
     fs.q[id] = 'done'; const r = q[4] || {}, bits = [];
     if (r.gold) { fs.gold += r.gold; bits.push('+' + r.gold + ' gold'); } if (r.pres) { fs.pres += r.pres; bits.push('+' + r.pres + ' prestige'); }
     if (r.know) { if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + r.know; else fs.know += r.know; bits.push('+' + r.know + ' Knowledge'); }
