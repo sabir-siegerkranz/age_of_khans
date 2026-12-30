@@ -160,9 +160,15 @@ function auditCaravan() {
   { const L = caravanList(2, { lost: 1, guard: 1 }); if (L.length !== 3 || L.some(q => !/^(driver|camelbare)$/.test(q[0]))) add('robbed-caravan-wrong', L.map(q => q[0]).join(), L.length); }
   for (const L of [C, ...C.lod, ...[0, 1, 2, 3].map(k => HOST['pack' + k])]) delete L.P, delete L.S, delete L.W; return out;
 }
+// an army on the march turns no faster than half a circle in a second, whatever the bend and wherever it faced, and comes where it was sent
+function auditMarch() {
+  const out = [], sharp = [[[0, 0], [20, 0], [20, 20], [0, 20]], [[0, 0], [30, 0], [2, 3]], [[0, 0], [0, 6], [6, 6], [6, 0], [12, 0]]];
+  sharp.forEach((pts, k) => { for (const th of [0, 1.6, 3.1, -1.6]) { const m = marchPlan(marchCurve(pts, null, null, null, null), th, 24), p = m.p; let t = 0; for (let i = 1; i < m.n; i++) t = Math.max(t, Math.abs(angTo(p[i * 3 - 1], p[i * 3 + 2])) * 60); const o = m.n * 3 - 3, e = pts[pts.length - 1], off = Math.hypot(p[o] - e[0], p[o + 1] - e[1]); if (t > 3.15) out.push({ t: 'army-spins', x: 0, y: 0, s: 'bend ' + k, v: +(t * 57.3).toFixed() }); if (off > .5) out.push({ t: 'army-never-comes', x: 0, y: 0, s: 'bend ' + k, v: +off.toFixed(1) }); } });
+  return out;
+}
 // sizes that must agree: a man against his horse, a sheep against a man (world sizes at each kind's own scale)
 function auditRigs() {
-  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan()); const B = RG.T, H = {};
+  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditMarch()); const B = RG.T, H = {};
   const top = (g, k) => { const p = g.attributes.position, b = g.attributes.aB; let m = -1e9; for (let i = 0; i < p.count; i++) if (Math.round(b.getX(i)) === k && p.getY(i) > m) m = p.getY(i); return m; };
   for (const k in LF.geo) { const K = lifeK(k), g = K.geo; if (!g.attributes.aB) continue; for (const v of auditRigGeo(k, g, K.rig ? K.bs : 0)) out.push(v); if (!K.rig || /flock/.test(k)) continue; const hip = top(g, B.thigh), leg = top(g, B.hleg), mounted = (g.userData.an || []).some(a => a.k === 'hip'); if (hip > 0 && leg < 0) H[k] = [/boy|girl|child/.test(k) ? 'child' : 'man', hip * K.bs]; else if (leg > 0 && !mounted && !/cart/.test(k)) H[k] = [/camel/.test(k) ? 'camel' : /donkey/.test(k) ? 'donkey' : /mule/.test(k) ? 'mule' : /sheep|goat/.test(k) ? 'sheep' : /dog/.test(k) ? 'dog' : /ox/.test(k) ? 'ox' : 'horse', leg * K.bs]; }
   const men = Object.values(H).filter(v => v[0] === 'man').map(v => v[1]).sort((a, b) => a - b), sh = men[men.length >> 1] || 1; // a man's hip height: the yardstick (a beast is measured to the top of its legs)

@@ -96,9 +96,8 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   g = mix(g, pol.rgb * (0.25 + lg * 2.4), wash * 0.42 * (0.35 + 0.65 * uBord) * polOut); g = mix(g, pol.rgb * 0.85, edgeL * 0.7 * uBord * polOut); g = mix(g, pol.rgb * 0.1, ink * 0.75 * uBord * polOut);
   g = mix(g, pol.rgb, uTint * step(0.08, pol.a) * polOut);
   vec4 rc = texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y)) * step(beyond, 0.5);
-  float re = smoothstep(0.36, 0.5, rc.r) * (1.0 - smoothstep(0.5, 0.64, rc.r));
-  g = mix(g, g * 1.3 + vec3(0.014, 0.034, 0.008), rc.r * 0.7); g = mix(g, vec3(0.3, 1.0, 0.15), re * 0.85);
-  float se = smoothstep(0.38, 0.5, rc.g) * (1.0 - smoothstep(0.5, 0.62, rc.g)); g = mix(g, vec3(1.0, 0.78, 0.15), se * 0.9);
+  float wh = smoothstep(0.35, 0.75, dot(g, vec3(0.333))); g *= 1.0 - (0.23 + 0.22 * sn) * smoothstep(0.08, 0.92, texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y)).a); g = mix(g, vec3(1.0, 0.694, 0.262), 0.14 * (1.0 - sn) * smoothstep(0.08, 0.92, rc.r) * (1.0 - rc.b)); g = mix(g, vec3(0.527, 0.04, 0.024), (0.12 + 0.1 * wh) * smoothstep(0.0, 1.0, rc.b)); // how far the army may go: a warm light on the grass there, clean snow left as it is, and all the land beyond dimmed by an eighth as the eye sees it (the numbers are larger, for light is reckoned here before the curve of the picture); where an enemy army holds the ground: a red light, thicker on snow or white would swallow it. Neither has a line round it
+  float se = smoothstep(0.38, 0.5, rc.g) * (1.0 - smoothstep(0.5, 0.62, rc.g)); g = mix(g, vec3(0.479, 0.191, 0.069), se * se * 0.6); // the chosen province: a thin soft line of copper
   diffuseColor.rgb = g;`);
   };
   const nrm = (i, j, out, o) => { const il = Math.max(i - 1, 0), ir = Math.min(i + 1, hw - 1), ju = Math.max(j - 1, 0), jd = Math.min(j + 1, hh - 1); let nx = (H[j * hw + il] - H[j * hw + ir]) / ((ir - il) * HS), nz = (H[ju * hw + i] - H[jd * hw + i]) / ((jd - ju) * HS), l = Math.hypot(nx, 1, nz); out[o] = nx / l; out[o + 1] = 1 / l; out[o + 2] = nz / l; };
@@ -180,10 +179,11 @@ function paintPolitics(colors) {
   while (qh < qt) { const i = Q[qh++], dd = D[i]; d[i * 4 + 3] = Math.round(255 - dd * 203 / POL_R); if (dd >= POL_R) continue; const o = ow[g[i]].o; for (let s = 0; s < 4; s++) { const nb = beside(i, s); if (nb < 0 || nb >= n || D[nb] !== 255) continue; const id = g[nb]; if (id >= 0xFFF0 || ow[id].o !== o) continue; D[nb] = dd + 1; Q[qt++] = nb; } }
   TR.pol.needsUpdate = true;
 }
-// movement range (R) and selected district outline (G), per pathfinding cell
+// movement range (R), selected district outline (G) and the ground held by the enemy armies in sight (B), per pathfinding cell
 function paintReach(cells, selProv) {
   const d = TR.reachData; d.fill(0);
-  if (cells) { const cw = MV.cw, ch = MV.ch, m = new Uint8Array(cw * ch); for (const c of cells) m[c] = 1; for (let y = 1; y < ch - 1; y++) for (let x = 1; x < cw - 1; x++) { const c = y * cw + x; d[c * 4] = (m[c] * 4 + (m[c - 1] + m[c + 1] + m[c - cw] + m[c + cw]) * 2 + m[c - cw - 1] + m[c - cw + 1] + m[c + cw - 1] + m[c + cw + 1]) * 255 / 16; } }
+  if (cells) { const cw = MV.cw, ch = MV.ch, m = new Uint8Array(cw * ch); for (const c of cells) m[c] = 1; for (let y = 1; y < ch - 1; y++) for (let x = 1; x < cw - 1; x++) { const c = y * cw + x; d[c * 4] = (m[c] * 4 + (m[c - 1] + m[c + 1] + m[c - cw] + m[c + cw]) * 2 + m[c - cw - 1] + m[c - cw + 1] + m[c + cw - 1] + m[c + cw + 1]) * 255 / 16; }  for (let c = 0; c < cw * ch; c++) d[c * 4 + 3] = 255 - d[c * 4]; }
+  if (cells) { const a = V.army && G.armies[V.army]; if (a) for (const id in G.armies) { const b = G.armies[id]; if (b === a || !atWar(b.f, a.f) || !placeSeen(b.x, b.y)) continue; const R = ZOC + 4, x0 = Math.max(0, Math.floor((b.x - R) / CS)), x1 = Math.min(MV.cw - 1, Math.floor((b.x + R) / CS)), y0 = Math.max(0, Math.floor((b.y - R) / CS)), y1 = Math.min(MV.ch - 1, Math.floor((b.y + R) / CS)); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const c = y * MV.cw + x, v = 255 * clamp((R - Math.hypot(cellX(c) - b.x, cellY(c) - b.y)) / 8, 0, 1); if (v > d[c * 4 + 2]) d[c * 4 + 2] = v; } } }
   if (selProv != null) { const cp = MV.cprov; for (let c = 0; c < cp.length; c++) if (cp[c] === selProv) d[c * 4 + 1] = 255; }
   TR.reach.needsUpdate = true;
 }
