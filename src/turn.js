@@ -257,6 +257,7 @@ function endTurn() {
   for (const id in G.armies) G.armies[id].mp = armyMP(G.armies[id]);
   for (const k of Object.keys(G.swar)) if (G.swar[k] <= G.turn) { const [a, b] = k.split('|'); delete G.swar[k]; if (alive(a) && alive(b)) makePeace(a, b, 20); }
   for (const f in G.fac) if (G.fac[f].alive && f !== 'ind' && !nProv(f) && !armiesOf(f).length) destroyFaction(f);
+  for (const f in G.fac) if (f !== 'ind') goHome(f);
   if (G.season === 0) yearly();
   runEvents();
   for (const f of ['rus', 'ott']) reinforce(f);
@@ -368,7 +369,13 @@ function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G
 // ===================== QUESTS =====================
 function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }
 const WHOLE = { znd: 1, qaj: 1 }; // the houses that fight for all Iran: their capital alone does not break them
-function sub(me, f) { return !alive(f) || F(f).over === me || !WHOLE[f] && owns(me, FACTIONS[f][4]); } // a khanate is broken when it is gone, sworn to us or without its capital
+function sub(me, f) { return alive(f) && F(f).over === me || (WHOLE[f] ? !alive(f) : owns(me, FACTIONS[f][4])); } // a khanate is broken when it is sworn to us or its capital is ours; if another has destroyed it, the capital is still to be taken
+function deedGone(f, c) { // the realm without which a deed can no longer be done, or null
+  for (const k of ['ally', 'winsVs', 'tradeWith', 'rel']) if (c[k]) { const o = Array.isArray(c[k]) ? c[k][0] : c[k]; if (!alive(o) && !qCheck(f, { [k]: c[k] })) return o; } return null;
+}
+function deedWhy(id) { // why a deed of ours is missed, in words; '' if it is not
+  const fs = F(G.player), q = questsFor(G.player).find(x => x[0] === id), o = fs.qGone && fs.qGone[id]; if (!q || fs.q[id] !== 'fail') return ''; return o ? fname(o) + ' is no more.' : 'The time for it ran out in ' + q[6] + '.';
+}
 function qCheck(f, c) {
   const fs = F(f);
   for (const k in c) {
@@ -404,9 +411,10 @@ function qCheck(f, c) {
 function checkQuests() {
   const f = G.player, fs = F(f);
   for (const q of questsFor(f)) {
-    const id = q[0]; if (fs.q[id]) continue; if (q[5] && G.year < q[5]) continue;
+    const id = q[0], gone = fs.qGone && fs.qGone[id]; if (gone && alive(gone)) { delete fs.q[id]; delete fs.qGone[id]; } if (fs.q[id]) continue; // a realm that rises again opens its deed again
+    if (q[5] && G.year < q[5]) continue;
     if (q[6] && G.year > q[6]) { fs.q[id] = 'fail'; plog(`Chronicle: the hour for "${q[1]}" has passed.`, 'bad'); continue; }
-    if (!qCheck(f, q[3])) continue;
+    if (!qCheck(f, q[3])) { const o = deedGone(f, q[3]); if (o) { fs.q[id] = 'fail'; (fs.qGone = fs.qGone || {})[id] = o; plog(`Chronicle: "${q[1]}" can no longer be done: ${fname(o)} is no more.`, 'bad'); } continue; }
     fs.q[id] = 'done'; const r = q[4] || {}, bits = [];
     if (r.gold) { fs.gold += r.gold; bits.push('+' + r.gold + ' gold'); } if (r.pres) { fs.pres += r.pres; bits.push('+' + r.pres + ' prestige'); }
     if (r.know) { if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + r.know; else fs.know += r.know; bits.push('+' + r.know + ' Knowledge'); }
