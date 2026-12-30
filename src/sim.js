@@ -549,8 +549,8 @@ function incomeParts(p) { // the income of a province in gold a season: { total,
 }
 function orderWhy(p) { // public order as it stands: { total, target, parts: [[label, amount]] }; without the row marked 'way' the rows add up to the target
   const s = G.prov[p], parts = orderParts(p).filter(x => x[1]).map(x => [x[0], x[1]]), target = orderTarget(p); let sum = 0; for (const x of parts) sum += x[1];
-  if (Math.abs(target - sum) > 1e-9) parts.push([target < sum ? 'Order cannot rise above 100' : 'Order cannot fall below 0', target - sum]); const way = s.order - target; if (Math.abs(way) > 1e-9) parts.push([way < 0 ? 'Still rising: a third of the way each season' : 'Still falling: a third of the way each season', way, 'way']);
-  return { total: s.order, target, parts };
+  if (Math.abs(target - sum) > 1e-9) parts.push([target < sum ? 'Order cannot rise above 100' : 'Order cannot fall below 0', target - sum]);
+  return { total: s.order, target: wayRow(parts, s.order, target, 'a third of the way each season'), parts };
 }
 function growthWhy(p) { // growth in percent of the people a season: { total, parts: [[label, percent]], stop }; stop says why nothing grows, or is empty; under siege the total is below zero
   const s = G.prov[p], ind = s.o === 'ind', gi = ind ? null : growthInfo(p), parts = []; let sum = 0; const put = (n, v) => { if (v) { parts.push([n, v]); sum += v; } };
@@ -559,7 +559,11 @@ function growthWhy(p) { // growth in percent of the people a season: { total, pa
   if (s.siege) { put('No one settles in a besieged town', -sum); put('Hunger and flight', total); } else if (stop) put(stop[0].toUpperCase() + stop.slice(1), -sum); return { total, parts, stop };
 }
 // a reason that is told besides the target: a figure still on its way there. The row is marked 'way'
-function wayParts(parts, now, aim, pace) { const target = clamp(aim, 0, 100); if (Math.abs(target - aim) > 1e-9) parts.push([target < aim ? 'It cannot rise above 100' : 'It cannot fall below 0', target - aim]); const way = now - target; if (Math.abs(way) > 1e-9) parts.push([(way < 0 ? 'Still rising: ' : 'Still falling: ') + pace, way, 'way']); return { total: now, target, parts }; }
+function wayRow(parts, now, target, pace) { // adds the row; a way so short that the screen would show 0.0 is no way at all: the figure has arrived, and the crumb goes to the greatest row
+  const way = now - target; if (Math.abs(way) >= .05) { parts.push([(way < 0 ? 'Still rising: ' : 'Still falling: ') + pace, way, 'way']); return target; }
+  let top = parts[0]; for (const x of parts) if (Math.abs(x[1]) > Math.abs(top[1])) top = x; if (top) top[1] += way; return now;
+}
+function wayParts(parts, now, aim, pace) { const target = clamp(aim, 0, 100); if (Math.abs(target - aim) > 1e-9) parts.push([target < aim ? 'It cannot rise above 100' : 'It cannot fall below 0', target - aim]); return { total: now, target: wayRow(parts, now, target, pace), parts }; }
 function loyAim(c, why, r) { // where the loyalty of a servant is heading; the new year moves it a quarter of the way. r is the ruler he judges by
   const f = c.f; r = r || ruler(f); const put = (n, v) => { if (why && v) why.push([n, v]); return v; }, cl = cultLoy(f), post = c.army || c.gov != null || c.bey;
   if (why) { why.push(['Service', 50]); why.push(...natParts(f, 'loy')); }
@@ -573,20 +577,40 @@ function relWhy(o) { // what the realm o thinks of the player: { total, parts: [
   const total = rel(G.player, o), m = G.relW && G.relW[o] || {}, parts = Object.keys(m).filter(n => n !== REL_OLD).map(n => [n, m[n]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); let sum = 0; for (const x of parts) sum += x[1];
   const old = total - sum; if (Math.abs(old) > 1e-9) parts.push([REL_OLD, old]); return { total, parts }; // in an old save everything that came before is one row
 }
+function presYear(f, why) { // the prestige a new year brings for the size of the realm and the splendour of the court; the renown of its people comes besides
+  const fs = F(f), court = fs.cap >= 0 ? G.prov[fs.cap].b.court || 0 : 0, put = (n, v) => { if (why && v) why.push([n, v]); return v; }, c = cultPres(f);
+  if (why && c) { const m = proSum(f, 'pres') * .6; put('A brilliant court', c - m); put('Masters we keep', m); }
+  return put(nProv(f) + ' provinces', nProv(f) / 6) + put(TECH.poets.n, fs.tech.poets ? 2 : 0) + put(court ? BUILD.court.n[court - 1] + ' in the capital' : '', court) + c + put('Works that remain', workSum(f, 'pres')) + (why ? natParts(f, 'pres').reduce((t, x) => t + put(x[0], x[1]), 0) : natV(f, 'pres'));
+}
+const presMan = c => ctr(c, 'pres') / 2; // and for each man of renown
+function presWhy(f) { // the prestige the next new year will bring: { total, parts: [[label, prestige]] }. Victories, conquests, buildings and deeds add to it as they happen
+  const parts = []; let total = presYear(f, parts); for (const c of charsOf(f)) { const v = presMan(c); if (v) { parts.push([(v > 0 ? 'The renown of ' : 'The ill name of ') + c.n, v]); total += v; } } return { total, parts };
+}
+function knowWhy(f) { // Knowledge a season: { total, parts: [[label, amount]] }
+  const parts = knowParts(f).filter(x => x[1]).map(x => [x[0], x[1]]), total = knowRate(f); let s = 0; for (const x of parts) s += x[1]; if (f !== G.player && s) parts.push(['Learning travels slowly in other lands', -.4 * s]); return { total, parts };
+}
+function upkeepWhy(f) { // the upkeep of the army in gold a season: { total, parts: [[label, gold]] }; what makes it cheaper is below zero
+  const parts = [], n = {}, put = (l, v) => { if (Math.abs(v) > 1e-9) parts.push([l, v]); }; let full = 0, men = 0, log = 0;
+  for (const a of armiesOf(f)) { const g = a.gen && G.chars[a.gen], m = g && ctr(g, 'logis') ? .15 : 0; for (const u of a.units) { const w = UNITS[u.t].up, h = w * (.5 + .5 * u.men / 100); n[u.t] = (n[u.t] || 0) + 1; full += w; men += h; log += h * m; } }
+  for (const t of Object.keys(n).sort((a, b) => n[b] * UNITS[b].up - n[a] * UNITS[a].up)) put(UNITS[t].n + ' × ' + n[t], n[t] * UNITS[t].up);
+  put('Thinned ranks', men - full); put('Generals who know supply', -log); let up = men - log; if (hasTech(f, 'guard')) { put(TECH.guard.n, -.1 * up); up *= .9; }
+  for (const x of natParts(f, 'upkeep')) put(x[0], up * x[1]); const e = estUpkeep(f); put(e < 0 ? 'The nobles serve gladly' : 'The nobles serve unwillingly', up * e); return { total: unitUpkeep(f), parts };
+}
 function roundParts(parts, total, d) { // the same rows rounded to d digits so that what is printed adds up to the printed figure
   const k = Math.pow(10, d || 0), want = Math.round(total * k), out = parts.map(x => { const y = x.slice(); y[1] = Math.floor(x[1] * k + 1e-9); return y; }); let miss = want; for (const y of out) miss -= y[1];
   const idx = parts.map((x, i) => i).sort((a, b) => (parts[b][1] * k - out[b][1]) - (parts[a][1] * k - out[a][1])); for (let i = 0; miss > 0 && idx.length; i = (i + 1) % idx.length, miss--) out[idx[i]][1]++; for (let i = idx.length - 1; miss < 0 && idx.length; i = (i + idx.length - 1) % idx.length, miss++) out[idx[i]][1]--;
   for (const y of out) y[1] /= k; return out.filter(y => y[1]);
 }
-function whyFaults() { // for the tests: every province, servant, estate and neighbour whose reasons do not add up to the figure
+function whyFaults() { // for the tests: every province, realm, servant, estate and neighbour whose reasons do not add up to the figure
   const out = [], near = (a, b) => Math.abs(a - b) < 1e-6, sum = (l, k) => l.reduce((t, x) => t + (!k || x[2] === k ? x[1] : 0), 0);
   for (let p = 0; p < G.prov.length; p++) { const i = incomeParts(p), v = provIncome(p), o = orderWhy(p), g = growthWhy(p), gi = G.prov[p].o === 'ind' ? null : growthInfo(p), bad = (k, a, b) => { if (!near(a, b)) out.push(W.P[p].name + ' ' + k + ': ' + a + ' against ' + b); };
-    bad('income', sum(i.parts), v.tax + v.res + v.trade); bad('order', sum(o.parts), G.prov[p].order); bad('order ahead', sum(o.parts.filter(x => x[2] !== 'way')), orderTarget(p)); bad('growth', sum(g.parts), gi ? gi.rate * 100 : g.total);
+    bad('income', sum(i.parts), v.tax + v.res + v.trade); bad('order', sum(o.parts), G.prov[p].order); bad('order ahead', sum(o.parts.filter(x => x[2] !== 'way')), o.target); if (Math.abs(o.target - orderTarget(p)) > .05) out.push(W.P[p].name + ' order ahead'); bad('growth', sum(g.parts), gi ? gi.rate * 100 : g.total);
     const cut = i.total ? sum(i.parts.filter(x => x[2] !== 'all')) : 0; if (cut) for (const k of ['tax', 'res', 'trade']) bad(k, sum(i.parts, k) * i.total / cut, v[k]);
     for (const [w, d] of [[i, 0], [i, 1], [o, 0], [g, 2]]) bad('rounded', sum(roundParts(w.parts, w.total, d)), Math.round(w.total * Math.pow(10, d)) / Math.pow(10, d)); for (const x of i.parts.concat(o.parts, g.parts)) if (!x[0] || /undefined|NaN/.test(x[0]) || !isFinite(x[1])) out.push(W.P[p].name + ' bad row ' + x); }
-  const fit = (n, w, t) => { const bad = (k, a, b) => { if (!near(a, b)) out.push(n + ' ' + k + ': ' + a + ' against ' + b); }; bad('sum', sum(w.parts), t); if (w.target != null) bad('ahead', sum(w.parts.filter(x => x[2] !== 'way')), w.target); bad('rounded', sum(roundParts(w.parts, w.total, 0)), Math.round(w.total)); for (const x of w.parts) if (!x[0] || /undefined|NaN/.test(x[0]) || !isFinite(x[1])) out.push(n + ' bad row ' + x); };
+  const fit = (n, w, t) => { const bad = (k, a, b) => { if (!near(a, b)) out.push(n + ' ' + k + ': ' + a + ' against ' + b); }; bad('sum', sum(w.parts), t); if (w.target != null) bad('ahead', sum(w.parts.filter(x => x[2] !== 'way')), w.target); bad('rounded', sum(roundParts(w.parts, w.total, 0)), Math.round(w.total)); for (const x of w.parts) if (!x[0] || /undefined|NaN/.test(x[0]) || !isFinite(x[1]) || x[2] === 'way' && Math.abs(x[1]) < .05) out.push(n + ' bad row ' + x); };
   for (const id in G.chars) { const c = G.chars[id]; if (c.alive && F(c.f)) fit('loyalty of ' + c.n, loyWhy(c), c.loy); }
-  for (const f in G.fac) if (alive(f) && f !== 'ind') for (const k in EST) { const w = estWhy(k, f); fit('mood of ' + k + ' in ' + f, w, estVal(f, k)); if (f === G.player && estOn(f)) if (!near(w.target, estTarget(k))) out.push('mood ahead ' + k); }
+  for (const f in G.fac) if (alive(f) && f !== 'ind') for (const k in EST) { const w = estWhy(k, f); fit('mood of ' + k + ' in ' + f, w, estVal(f, k)); if (f === G.player && estOn(f)) if (Math.abs(w.target - estTarget(k)) > .05) out.push('mood ahead ' + k); }
+  for (const f in G.fac) if (alive(f) && f !== 'ind') { const w = presWhy(f), u = upkeepWhy(f), k = knowWhy(f); fit('prestige of ' + f, w, presYear(f) + charsOf(f).reduce((t, c) => t + presMan(c), 0)); fit('knowledge of ' + f, k, knowRate(f)); fit('upkeep of ' + f, u, unitUpkeep(f)); }
   if (G.player) for (const f in G.fac) if (f !== 'ind' && f !== G.player) { fit('relations with ' + f, relWhy(f), rel(G.player, f)); const m = G.relW && G.relW[f]; if (G.relFull && !near(m ? Object.values(m).reduce((a, b) => a + b, 0) : 0, rel(G.player, f))) out.push('the record of relations with ' + f + ' has lost something'); }
   return out;
 }
