@@ -160,25 +160,25 @@ function wouldAccept(type, from, to, arg) {
 }
 function doDiplo(type, to, arg) {
   const me = G.player, fs = F(me);
-  if (type === 'war') { if ((G.truce[K(me, to)] || 0) > G.turn) { fs.pres -= 10; for (const id in G.fac) addRel(me, id, -8); plog('We have broken a truce. Our word is worth less now.', 'bad'); } declareWar(me, to); return { ok: 1 }; }
-  if (type === 'gift') { if (fs.gold < 100) return { msg: 'Not enough gold.' }; fs.gold -= 100; addRel(me, to, rel(me, to) > 50 ? 6 : 12); return { ok: 1, msg: 'The gifts are received with pleasure.' }; }
-  if (type === 'free') { (G.freed = G.freed || {})[to] = G.turn; freeVassal(to); addRel(me, to, 30); return { ok: 1 }; }
-  if (type === 'break') { const o = fs.over; fs.over = null; addRel(me, o, -40); plog(`We have renounced the suzerainty of ${fname(o)}.`, 'war'); if (isAI(o) && fStr(o) > fStr(me) * .8) declareWar(o, me); return { ok: 1 }; }
-  if (type === 'cancelTrade') { delete G.trade[K(me, to)]; addRel(me, to, -10); return { ok: 1 }; }
-  if (type === 'cancelAlly') { delete G.ally[K(me, to)]; if (G.league) delete G.league[K(me, to)]; addRel(me, to, -25); return { ok: 1 }; }
+  if (type === 'war') { if ((G.truce[K(me, to)] || 0) > G.turn) { fs.pres -= 10; for (const id in G.fac) addRel(me, id, -8, 'We broke a truce'); plog('We have broken a truce. Our word is worth less now.', 'bad'); } declareWar(me, to); return { ok: 1 }; }
+  if (type === 'gift') { if (fs.gold < 100) return { msg: 'Not enough gold.' }; fs.gold -= 100; addRel(me, to, rel(me, to) > 50 ? 6 : 12, 'Gifts'); return { ok: 1, msg: 'The gifts are received with pleasure.' }; }
+  if (type === 'free') { (G.freed = G.freed || {})[to] = G.turn; freeVassal(to); addRel(me, to, 30, 'We gave them their freedom'); return { ok: 1 }; }
+  if (type === 'break') { const o = fs.over; fs.over = null; addRel(me, o, -40, 'We threw off their rule'); plog(`We have renounced the suzerainty of ${fname(o)}.`, 'war'); if (isAI(o) && fStr(o) > fStr(me) * .8) declareWar(o, me); return { ok: 1 }; }
+  if (type === 'cancelTrade') { delete G.trade[K(me, to)]; addRel(me, to, -10, 'We ended the trade'); return { ok: 1 }; }
+  if (type === 'cancelAlly') { delete G.ally[K(me, to)]; if (G.league) delete G.league[K(me, to)]; addRel(me, to, -25, 'We left the alliance'); return { ok: 1 }; }
   const cost = { marry: 150, mission: 300, pass: 100 }[type] || 0; if (fs.gold < cost) return { msg: 'Not enough gold.' };
   const w = wouldAccept(type, me, to, arg); if (w !== 1) { return { msg: w }; }
   fs.gold -= cost;
   switch (type) {
-    case 'trade': G.trade[K(me, to)] = 1; addRel(me, to, 5); return { ok: 1, msg: 'Caravans will now pass freely between our lands.' };
-    case 'ally': if (G.league) delete G.league[K(me, to)]; G.ally[K(me, to)] = 1; addRel(me, to, 10); return { ok: 1, msg: 'An alliance is sworn.' };
+    case 'trade': G.trade[K(me, to)] = 1; addRel(me, to, 5, 'Trade between us'); return { ok: 1, msg: 'Caravans will now pass freely between our lands.' };
+    case 'ally': if (G.league) delete G.league[K(me, to)]; G.ally[K(me, to)] = 1; addRel(me, to, 10, 'Our alliance'); return { ok: 1, msg: 'An alliance is sworn.' };
     case 'peace': makePeace(me, to, 12); return { ok: 1 };
     case 'tribute': F(to).gold -= arg; fs.gold += arg; makePeace(me, to, 16); return { ok: 1, msg: `They pay ${arg} gold for peace.` };
     case 'subdue': case 'vassalize': setVassal(to, me); fs.pres += 8; return { ok: 1 };
     case 'protect': setVassal(me, to); return { ok: 1, msg: `We are now under the protection of ${fname(to)}.` };
     case 'pass': if (!G.pass) G.pass = {}; G.pass[K(me, to)] = G.turn + 20; return { ok: 1, msg: 'Our armies may cross their land for five years.' };
-    case 'marry': fs.marr[to] = G.turn; addRel(me, to, 25); return { ok: 1, msg: `Our house and the house of ${ruler(to) ? ruler(to).n : fname(to)} are joined by marriage. The wedding is celebrated for seven days.` };
-    case 'mission': fs.spec = G.turn + 16; addRel(me, to, -5); return { ok: 1, msg: 'Officers, gun-founders and engineers arrive at court. For four years, foreign technologies can be studied at full speed (+3 Knowledge).' };
+    case 'marry': fs.marr[to] = G.turn; addRel(me, to, 25, 'Marriage of our houses'); return { ok: 1, msg: `Our house and the house of ${ruler(to) ? ruler(to).n : fname(to)} are joined by marriage. The wedding is celebrated for seven days.` };
+    case 'mission': fs.spec = G.turn + 16; addRel(me, to, -5, 'The officers we asked for'); return { ok: 1, msg: 'Officers, gun-founders and engineers arrive at court. For four years, foreign technologies can be studied at full speed (+3 Knowledge).' };
   }
 }
 
@@ -193,7 +193,7 @@ function missionChance(c, type, tf) { const tr = ruler(tf); let p = .35 + cst(c,
 function startMission(c, type, tf, tp) { const M = MISSIONS[type], fs = F(c.f); if (fs.gold < M.cost) return false; fs.gold -= M.cost; freeChar(c); c.mis = { type, f: tf, p: tp, t: M.t }; return true; }
 function resolveMission(c) {
   const m = c.mis; c.mis = null; if (!alive(m.f)) return; const me = c.f === G.player, ok = rnd() < missionChance(c, m.type, m.f), tn = fname(m.f);
-  if (!ok) { if (rnd() < .35) { addRel(c.f, m.f, -15); if (me) plog(`${c.n} was caught in ${tn} and executed.`, 'bad'); killChar(c, 'was executed as a spy'); } else if (me) plog(`${c.n} returns from ${tn} empty-handed.`, 'bad'); return; }
+  if (!ok) { if (rnd() < .35) { addRel(c.f, m.f, -15, 'Spies caught'); if (me) plog(`${c.n} was caught in ${tn} and executed.`, 'bad'); killChar(c, 'was executed as a spy'); } else if (me) plog(`${c.n} returns from ${tn} empty-handed.`, 'bad'); return; }
   c.xp += 2; if (rnd() < .3 && c.cun < 10) c.cun++;
   if (m.type === 'steal') { const cand = Object.keys(F(m.f).tech).filter(t => !hasTech(c.f, t) && reqOk(c.f, t)); if (!cand.length) { if (me) plog(`${c.n} found nothing in ${tn} worth stealing.`); return; } const t = pick(cand); F(c.f).tp[t] = (F(c.f).tp[t] || 0) + TECH[t].cost * .45; if (me) plog(`${c.n} returns from ${tn} with the secrets of <b>${TECH[t].n}</b> (+45%).`, 'good'); checkTech(c.f, t); }
   else if (m.type === 'unrest') { const s = G.prov[m.p]; s.order = Math.max(0, s.order - 35); if (me) plog(`${c.n} has set ${W.P[m.p].name} seething.`, 'good'); }
@@ -221,7 +221,7 @@ function endTurn() {
     const s = G.prov[p], P = W.P[p], f = s.o; s.rec = 0; if (s.conq > 0) s.conq--; s.gdm = Math.max(0, s.gdm - .2);
     if (s.siege) {
       const sf = s.siege.f; if (!armiesAt(p).some(a => a.f === sf) || !atWar(sf, f)) s.siege = null;
-      else { s.siege.t++; s.pop = Math.max(1, s.pop * .99); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); }
+      else { s.siege.t++; s.pop = siegeLoss(s.pop); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); }
         else if (sf === G.player || f === G.player) { const n = siegeNeed(p) - s.siege.t; noteAt(`${sf === G.player ? 'The siege of ' + P.name + ' goes on' : P.name + ' is under siege by ' + fname(sf)}: ${pick(sf === G.player ? ['bread is dear inside', 'the wells are watched', 'deserters come over the wall by night', 'the garrison eats its horses'] : ['the gates hold', 'bread is counted out by the loaf', 'the watch looks for our banners on the road'])}. ${n} season${n > 1 ? 's' : ''} more and the gates open.`, sf === G.player ? '' : 'bad', null, p); } }
     }
     if (s.o === 'ind') { s.order = 60; continue; }
@@ -263,6 +263,7 @@ function endTurn() {
   cultTick(); intrigueTick();
   if (G.player && alive(G.player)) { estTick(); checkQuests(); flavorTick(); }
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
+  estSettle();
 }
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;
@@ -283,7 +284,7 @@ function revolt(p) {
 function yearly() {
   scriptChars();
   for (const s of SUCC) if (s[0] === G.year && alive(s[1]) && isAI(s[1])) { const c = charsOf(s[1]).find(x => x.n.includes(s[2])); if (c && F(s[1]).ruler !== c.id) { F(s[1]).heir = c.id; killChar(ruler(s[1]), 'has died'); } }
-  for (const k in G.rel) { const [a, b] = k.split('|'); if (atWar(a, b)) continue; let v = G.rel[k]; if (v > 0) v -= 2; else if (v < 0) v += 2; if (trading(a, b) && v < 50) v += 3; if (allied(a, b) && v < 80) v += 4; G.rel[k] = v; }
+  for (const k in G.rel) { const [a, b] = k.split('|'); if (atWar(a, b)) continue; let v = G.rel[k]; if (v > 0) { v -= 2; relFade(a, b, -2); } else if (v < 0) { v += 2; relFade(a, b, 2); } if (trading(a, b) && v < 50) { v += 3; relNote(a, b, 3, 'Trade between us'); } if (allied(a, b) && v < 80) { v += 4; relNote(a, b, 4, 'Our alliance'); } G.rel[k] = v; }
   for (const k of Object.keys(G.truce)) if (G.truce[k] <= G.turn) delete G.truce[k];
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind' || f === 'azd') continue; const r = ruler(f);
@@ -297,7 +298,7 @@ function yearly() {
       const dc = a < 50 ? .004 : a < 60 ? .03 : a < 70 ? .07 : .16; if (a >= 16 && rnd() < dc) { killChar(c, 'has died of ' + pick(['a fever', 'old age', 'an illness', 'a fall from his horse'])); continue; }
       if (c.gov != null && rnd() < .15 && c.adm < 9) c.adm++;
       if (!c.fam && c.role !== 'ruler' && r) {
-        const tgt = 50 + natV(f, 'loy') + cultLoy(f) + cst(r, 'cun') * 2 + ctr(c, 'loy') + (c.army || c.gov != null || c.bey ? 8 : -5) + Math.min(15, fs.pres / 40); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
+        const tgt = loyAim(c, null, r); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
         if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.` }); delete G.armies[ar.id]; c.alive = false; }
       }
     }
@@ -354,14 +355,13 @@ function runEvents() {
   for (const e of EVENTS) {
     if (G.ev[e.id] || e.y !== G.year || (e.s || 0) !== G.season) continue; G.ev[e.id] = 1;
     if (e.if && !e.if()) continue;
-    const was = G.player ? enemiesOf(G.player) : [], b0 = G.pend.length; if (e.do) e.do(); const wn = warNews(was), n0 = G.pend.length;
-    const txt = typeof e.x === 'function' ? e.x() : e.x;
-    if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: e.t, x: txt });
-    else if (e.t) news(e.t, txt, e.major !== false || !!wn, e.id);
+    const was = G.player ? enemiesOf(G.player) : [], b0 = G.pend.length, b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; if (e.do) e.do(); relDeed = null; const wn = warNews(was), n0 = G.pend.length, say = v => typeof v === 'function' ? v(b) : v;
+    if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: say(e.t), x: say(e.x) });
+    else if (e.t && (!e.show || e.show(b))) news(say(e.t), say(e.x), e.major !== false || !!wn, e.id);
     if (wn) { const q = G.pend[n0]; if (q) { q.war = wn; const i = G.pend.findIndex(x => x.k === 'news' && x.t === 'War!'); if (i >= b0 && i < n0) G.pend.splice(i, 1); } }
   }
 }
-function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G.player, was = enemiesOf(me), men = () => armiesOf(me).reduce((n, a) => n + a.units.length, 0), m0 = men(), o0 = F(me).over, g0 = F(me).gold; e.ch.opts[i][2](); if (G.over) { G.pend = []; G.reports = []; return; } // the campaign has ended by this answer: nothing else is asked
+function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G.player, was = enemiesOf(me), men = () => armiesOf(me).reduce((n, a) => n + a.units.length, 0), m0 = men(), o0 = F(me).over, g0 = F(me).gold; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; e.ch.opts[i][2](); relDeed = null; if (G.over) { G.pend = []; G.reports = []; return; } // the campaign has ended by this answer: nothing else is asked
   if (men() < m0) plog(`${m0 - men()} of our ${m0} companies are gone.`, 'bad'); if (F(me).over && F(me).over !== o0) plog(`${fname(F(me).over)} is now our overlord and takes 15% of our revenue.`, 'war'); if (Math.abs(F(me).gold - g0) >= 1) plog(`The treasury ${F(me).gold > g0 ? 'gains' : 'loses'} ${Math.round(Math.abs(F(me).gold - g0))} gold.`, F(me).gold > g0 ? 'good' : 'bad');
    const wn = warNews(was); if (wn && !G.pend.some(x => x.k === 'news' && x.t === 'War!')) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
 
