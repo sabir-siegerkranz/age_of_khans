@@ -52,7 +52,14 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
       if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
     }
-    if (rockW > 0.004) { vec3 rk = gTri(tG_rock, vWp, wdx, wdy, wn, 0.021); if (cdist < 420.0) rk = mix(gTri(tG_rock, vWp, wdx, wdy, wn, 0.085) * 0.6 + rk * 0.4, rk, smoothstep(300.0, 420.0, cdist)); rk = mix(rk, vec3(dot(rk, vec3(0.3, 0.59, 0.11))), 0.45) * vec3(1.75, 1.7, 1.62) * (0.8 + 0.4 * gr2); g = mix(g, rk, rockW * 0.94); }
+    if (rockW > 0.004) { vec3 rk = gTri(tG_rock, vWp, wdx, wdy, wn, 0.021); if (cdist < 420.0) rk = mix(gTri(tG_rock, vWp, wdx, wdy, wn, 0.085) * 0.6 + rk * 0.4, rk, smoothstep(300.0, 420.0, cdist)); rk = mix(rk, vec3(dot(rk, vec3(0.3, 0.59, 0.11))), 0.62) * vec3(1.42, 1.41, 1.37) * (0.78 + 0.44 * gr2);
+      // the rock lies in beds, a little tilted and none as thick as the next: a lit lip, a shadowed face under it, grass where a ledge holds earth; and down across them run the gullies the rain has cut
+      float ax2 = smoothstep(0.35, 0.65, abs(wn.x) / (abs(wn.x) + abs(wn.z) + 1e-4)), gl1 = mix(texture2D(tGrain, vec2(vWp.x * 0.06, vWp.y * 0.011)).g, texture2D(tGrain, vec2(vWp.z * 0.06, vWp.y * 0.011)).g, ax2), gl2 = mix(texture2D(tGrain, vec2(vWp.x * 0.16, vWp.y * 0.05)).r, texture2D(tGrain, vec2(vWp.z * 0.16, vWp.y * 0.05)).r, ax2);
+      float hy = vWp.y + dot(vWp.xz, vec2(0.07, -0.045)) + (gr2 - 0.5) * 7.0 + (gr1 - 0.5) * 1.5 + (texture2D(tGrain, vWp.xz * 0.19 + vWp.y * 0.05).r - 0.5) * 0.7, bd1 = hy * 0.27 + 0.35 * sin(hy * 0.19), bf = fract(bd1), bi = fract(sin(floor(bd1) * 12.99) * 437.58), seeB = clamp(1.35 - cdist / 420.0, 0.25, 1.0) * smoothstep(0.32, 0.55, gr3 * 0.5 + gr2 * 0.3 + bi * 0.35);
+      float brkn = 0.45 + 0.75 * smoothstep(0.4, 0.6, texture2D(tGrain, vWp.xz * 0.045 + bi).g); rk *= 1.0 + seeB * brkn * (0.26 * smoothstep(0.62, 0.9, bf) - 0.42 * smoothstep(0.34, 0.08, bf) * smoothstep(0.0, 0.05, bf)) + (bi - 0.5) * 0.24; rk = mix(rk, rk * vec3(1.1, 0.98, 0.84), step(0.66, bi) * 0.7);
+      rk *= 1.0 - 0.3 * smoothstep(0.5, 0.34, gl1) + 0.12 * smoothstep(0.55, 0.7, gl1) - 0.22 * smoothstep(0.46, 0.34, gl2) * (1.0 - 0.6 * smoothstep(150.0, 420.0, cdist));
+      float led = smoothstep(0.7, 0.92, bf) * smoothstep(0.5, 0.62, gl2 * 0.5 + gr1 * 0.5) * (1.0 - smoothstep(0.42, 0.62, slope)); rk = mix(rk, g0 * vec3(0.8, 0.86, 0.7) * (0.7 + 0.6 * gr1), led * 0.8);
+      g = mix(g, rk, rockW * 0.94); }
     if (sandW > 0.004) g = mix(g, textureGrad(tG_sand, vWp.xz * 0.13, wdx.xz * 0.13, wdy.xz * 0.13).rgb * vec3(1.25, 1.2, 1.05), sandW);
   } else { // no pictures (Light): the old painted grain
     float gr0 = texture2D(tGrain, vWp.xz * 0.37).r; g *= (0.66 + 0.68 * gr1) * (0.8 + 0.4 * gr2) * (0.86 + 0.28 * gr3) * (0.82 + 0.36 * gr0);
@@ -119,18 +126,23 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
 float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
 // the sea surface at three sizes: long swell, chop, ripples; each drifts its own way
-float wv(vec2 p, float t, float near){ float h = wn(p * 0.05 + t * vec2(0.035, 0.02)) * 3.2 + wn(p * 0.13 - t * vec2(0.05, 0.07)) * 1.5; h += (wn(p * 0.42 + t * vec2(0.16, -0.11)) * 0.62 + wn(p * 1.15 - t * vec2(0.25, 0.2)) * 0.28) * near; return h; }
+// every size is turned to its own angle, or the noise shows its squares
+float wv(vec2 p, float t, float near){ vec2 a = mat2(0.86, 0.51, -0.51, 0.86) * p, b = mat2(0.42, -0.91, 0.91, 0.42) * p; float h = wn(p * 0.05 + t * vec2(0.035, 0.02)) * 3.2 + wn(a * vec2(0.1, 0.17) - t * vec2(0.05, 0.07)) * 1.5; h += (wn(b * 0.42 + t * vec2(0.16, -0.11)) * 0.62 + wn(a * 1.15 - t * vec2(0.25, 0.2)) * 0.28 + wn(b * 2.7 + t * vec2(0.5, 0.36)) * 0.17) * near; return h; }
 void main(){
   vec2 uv = vWp.xz / uSize; float d = texture2D(tD, uv).r; if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) d = 1.0; if (d < 0.004) discard;
   float dist = distance(cameraPosition, vWp), near = clamp(1.25 - dist / 420.0, 0.0, 1.0), e = 0.35 + dist * 0.004;
   float h0 = wv(vWp.xz, uTime, near), hx = wv(vWp.xz + vec2(e, 0.0), uTime, near), hz = wv(vWp.xz + vec2(0.0, e), uTime, near);
-  float calm = smoothstep(0.0, 0.25, d) * 0.75 + 0.25; vec3 n = normalize(vec3((h0 - hx) / e * 0.42 * calm, 1.0, (h0 - hz) / e * 0.42 * calm)); vec3 v = normalize(cameraPosition - vWp);
+  float gust = smoothstep(0.32, 0.72, wn(vWp.xz * vec2(0.011, 0.02) + uTime * 0.012) * 0.65 + wn(vWp.zx * 0.043 - uTime * 0.02) * 0.35); // where the wind lies on the water: ruffled and dark there, smooth and full of sky between
+  float calm = (smoothstep(0.0, 0.25, d) * 0.75 + 0.25) * (0.55 + 0.6 * gust); vec3 n = normalize(vec3((h0 - hx) / e * 0.42 * calm, 1.0, (h0 - hz) / e * 0.42 * calm)); vec3 v = normalize(cameraPosition - vWp);
   float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 shallow = vec3(0.10, 0.42, 0.42), mid = vec3(0.03, 0.2, 0.3), deep = vec3(0.012, 0.075, 0.16);
   vec3 col = mix(mix(shallow, mid, smoothstep(0.02, 0.3, d)), deep, smoothstep(0.25, 0.95, d)) * uTint;
   col *= 0.86 + 0.28 * clamp(dot(n, uSunDir) * 1.6 - 0.3, 0.0, 1.0) + (h0 - 2.6) * 0.035;
-  col = mix(col, vec3(0.46, 0.62, 0.8) * uTint, fres * 0.5);
+  float cl = smoothstep(0.45, 0.75, wn((vWp.xz + n.xz * 60.0) * 0.016 + 7.0) * 0.7 + wn((vWp.xz + n.xz * 40.0) * 0.05 + 2.0) * 0.3); vec3 sky = mix(vec3(0.4, 0.58, 0.8), vec3(0.8, 0.84, 0.86), cl); // the sky in it, clouds and all
+  col = mix(col, sky * uTint, clamp(fres * 0.6 + (1.0 - gust) * (0.05 + 0.09 * cl), 0.0, 0.7)); col *= 1.0 - 0.1 * gust * smoothstep(0.1, 0.4, d);
+  float silt = smoothstep(0.16, 0.02, d) * (0.45 + 0.55 * wn(vWp.xz * 0.09 + 11.0)); col = mix(col, vec3(0.3, 0.36, 0.25) * uTint, silt * 0.45); // sand stirred up along the beach
   float sp = max(dot(reflect(-uSunDir, n), v), 0.0); col += vec3(1.0, 0.9, 0.72) * (pow(sp, 260.0) * 0.8 + pow(sp, 40.0) * 0.03);
+  { float ws = wn(vWp.xz * vec2(0.55, 1.9) + uTime * vec2(0.22, 0.1)), cap = smoothstep(0.9, 0.99, ws) * smoothstep(0.35, 0.7, wn(vWp.xz * 3.1 - uTime * 0.4)) * smoothstep(0.75, 1.0, gust) * smoothstep(0.3, 0.55, d) * near; col = mix(col, vec3(0.85, 0.92, 0.95) * uTint, cap * 0.32); } // a white cap here and there under the gusts
   // surf: bands of foam running in to the shore and breaking up, and a thin lace of foam at the very edge
   float brk = wn(vWp.xz * 0.35 + uTime * 0.05), run = fract(d * 9.0 + uTime * 0.11 + brk * 0.6);
   float band = smoothstep(0.0, 0.12, run) * smoothstep(0.5, 0.2, run) * smoothstep(0.2, 0.03, d) * smoothstep(0.35, 0.6, wn(vWp.xz * 1.3 - uTime * 0.2) + brk * 0.4);
