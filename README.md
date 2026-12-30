@@ -8,4 +8,4 @@
 - [TASTE.md](TASTE.md) — видение игры и вкус заказчика
 - [DECISIONS.md](DECISIONS.md) — решения и причины
 - Папки гагашей: [team-lead](team-lead/), [designer](designer/), [dev-ui](dev-ui/), [dev-map](dev-map/), [dev-rules](dev-rules/)
-- `reviews/` — отчёты о проверке, `shots/` — скриншоты, `specs/` — задания, `packages/` — заготовки моделей
+- `reviews/` — отчёты о проверке, `shots/` — скриншоты, `specs/` — задания, [`specs/ui/`](specs/ui/TZ.md) — утверждённый вид игры, `tools/sravni.py` — сравнение с эталоном, `packages/` — заготовки моделей
