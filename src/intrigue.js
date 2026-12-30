@@ -25,7 +25,7 @@ const knowsOf = (f, t) => f === t || vassalOf(t, f) || allied(f, t) || (G.intel 
 function hitByUnknown(c, what) { const w = watcher(c.f === G.player ? c.mis0.f : G.player); plog(`${what}${w && rnd() < .3 + cst(w, 'cun') * .06 ? ` ${w.n} has found the hand behind it: ${fname(c.f)}.` : ' No one knows whose hand it was.'}`, 'bad'); }
 const oldResolve = resolveMission;
 resolveMission = function (c) {
-  const m = c.mis, me = c.f === G.player, tn = m && fname(m.f), vic = m && m.f === G.player; if (!m) return; if (!alive(m.f) || !alive(c.f)) { c.mis = null; return; } c.mis0 = m;
+  const m = c.mis, me = c.f === G.player, tn = m && fname(m.f), vic = m && m.f === G.player; if (!m) return; if (!alive(m.f) || !alive(c.f)) { c.mis = null; return; } c.mis0 = { f: m.f };
   if (m.type === 'jail') { c.mis = null; return; }
   if ((m.type === 'unrest' || m.type === 'sabotage') && (!G.prov[m.p] || G.prov[m.p].o !== m.f)) { const l = provsOf(m.f); if (!l.length) { c.mis = null; return; } m.p = pick(l); } // the town has changed hands since he set out
   if (m.type === 'net') { const risk = .012 + (watcher(m.f) ? cst(watcher(m.f), 'cun') * .004 : 0); if (rnd() < risk) { c.mis = null; netAdd(c.f, m.f, -25); return caught(c, m.f); } netAdd(c.f, m.f, 3 + cst(c, 'cun') * .7); m.t = 1; return; }

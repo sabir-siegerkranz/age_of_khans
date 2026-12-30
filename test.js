@@ -190,6 +190,12 @@ const SAYS=[ // [the words, the figures they speak of, how: % a share, + a numbe
   [/draws poets, scribes and scholars/gi,['guests'],'up'],[/splendour|culture/gi,['culture'],'up'],[/\bknowledge\b/gi,['know'],'up'],
 ];
 const FOLLOWS={culture:1,guests:1,favour:1}; // small echoes of a building, shown elsewhere: its splendour and who will be glad of it
+function idleProbe(alive0){ // for every realm of the menu: does the art change anything it could do with its own troops and buildings; alive0 are the arts that change a figure of the game for anyone
+  const out=[];for(const f in FACTIONS){if(f==='ind'||f==='azd'||NONPLAY[f])continue;newGame(f,1,11);const p=F(f).cap,s=G.prov[p],c0=W.P[p].coast;W.P[p].coast=1;s.siege=null;s.q=null;s.rec=0;s.pop=30;F(f).gold=1e9;
+    const can=()=>{const l=[];for(const b in BUILD)for(let i=0;i<BUILD[b].n.length;i++){s.b=i?{[b]:i}:{};l.push(canBuild(p,b));}s.b={barracks:3,stable:2};for(const u of ROSTER[FACTIONS[f][3]])l.push(u+canRecruit(p,u)+unitCost(f,u,p));return l.join();};
+    for(const t in TECH){F(f).tech={};const a=can();F(f).tech={[t]:1};const works=alive0.includes(t)||can()!==a,why=techIdle(f,t);if(works===!!why||/undefined/.test(why))out.push(f+' '+t+(works?' is useful, yet it is said: '+why:' brings nothing and nothing is said'));if(why)for(const x in TECH)if((TECH[x].req||[]).includes(t)&&!techIdle(f,x))out.push(f+' '+t+' is called idle and yet leads to '+x);if(why)out.n=(out.n||0)+1;}W.P[p].coast=c0;}
+  return{bad:out,n:out.n||0};
+}
 function promisesFaults(x){
   let t=x.t.replace(/−/g,'-');const T0=t,bad=[],d=x.d,said={};
   if(x.id==='school'&&x.lv){const m=/([+\d./ ]+) a season/.exec(t),v=m?m[1].split('/').map(Number):[];let s=0;x.lv.forEach((l,i)=>{s+=l.know?l.know[1]-l.know[0]:0;if(Math.abs((v[i]||0)-s)>.005)bad.push(`says knowledge ${v[i]} at level ${i+1}, does ${s.toFixed(1)}`);});said.know=1;t=t.replace(m?m[0]:'',' ');}
@@ -209,7 +215,7 @@ function promisesLoad(){ // the words of the menu, of the window of arts and the
   const get=(f,re)=>{const m=re.exec(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8'));if(!m)throw new Error('no such line in '+f+': '+re);return m[0].replace(/^const /,'var ');};
   if(vm.runInContext("typeof NAT_TXT==='undefined'",ctx))vm.runInContext([['menu',/^const pct = .*num = .*$/m],['menu',/^const NAT_TXT = .*$/m],['tech',/^const TV_ORDER = .*$/m],['court',/^function courtCap\(f\).*$/m]].map(a=>get(...a)).join('\n'),ctx);
 }
-function promises(){promisesLoad();const out=JSON.parse(vm.runInContext('JSON.stringify(('+promisesProbe+')())',ctx));let bad=0;for(const x of out)for(const b of promisesFaults(x)){bad++;console.log('THE PROMISE IS WRONG',x.kind,x.id,'|',x.name,'|',x.t,'|',b);}console.log('promises checked',out.length,'faults',bad);return bad;}
+function promises(){promisesLoad();const out=JSON.parse(vm.runInContext('JSON.stringify(('+promisesProbe+')())',ctx));let bad=0;for(const x of out)for(const b of promisesFaults(x)){bad++;console.log('THE PROMISE IS WRONG',x.kind,x.id,'|',x.name,'|',x.t,'|',b);}const live=out.filter(x=>x.kind==='art'&&Object.keys(x.d).some(k=>k!=='hired'&&k!=='hire')).map(x=>x.id),I=JSON.parse(vm.runInContext('JSON.stringify(('+idleProbe+')('+JSON.stringify(live)+'))',ctx));for(const x of I.bad){bad++;console.log('THE IDLE ART IS WRONG',x);}console.log('promises checked',out.length,'arts of no use to a realm',I.n,'faults',bad);return bad;}
 // every realm of the menu played to 1830: node test.js reigns [realm …]. Each is played twice: as it falls out, by the simple bot, and kept alive by a full treasury and by giving its capital back, so that the last years are seen as well.
 // Every window is opened by the code of the interface and answered, each time with another answer; saving and loading must not change the next season
 function reignsLoad(){windowsLoad();ctx.DVORSEAT=JSON.parse(fs.readFileSync(__dirname+'/src/img/dvor/seats.json','utf8'));ctx.DVORPIC=Object.fromEntries(Object.keys(ctx.DVORSEAT).map(k=>[k,['','','']]));for(const f of['chron','tech','dvor'])vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});vm.runInContext('A.selProv=()=>{};A.map=()=>{};var courtPic=()=>"";realmMap=()=>"";'+/const PPL_NAME = .*/.exec(fs.readFileSync(__dirname+'/src/ui/map.js','utf8'))[0],ctx);}
@@ -309,6 +315,9 @@ function storyNames(){
 }
 const T=ctx.T;let t0=Date.now();T.buildWorld();ctx.T.buildMoveGrid();console.log('world ms',Date.now()-t0,'provinces',T.W.P.length,'size',T.MAP.W,T.MAP.H);
 const mode=process.argv[2]||'check';
+const lostIn={};let lostN=0;function unsaved(G){ // what a save cannot carry: one thing held in two places comes back as two, a broken number comes back as nothing
+  const seen=new Map(),say=(m,p)=>{const k=m+p.replace(/\d+/g,'#');if(lostIn[k])return;lostIn[k]=1;lostN++;console.log('A SAVE WILL NOT KEEP IT',G.year,p,m);};
+  (function w(x,p){if(typeof x==='number'){if(!isFinite(x))say('is '+x,p);}else if(typeof x==='function')say('is a function',p);else if(x&&typeof x==='object'){if(seen.has(x))return say('is the same thing as '+seen.get(x),p);seen.set(x,p);for(const k in x)w(x[k],p+'.'+k);}})(G,'G');}
 let whyN=0,whyBad=0;const why=w=>{const b=T.whyFaults();whyN++;whyBad+=b.length;for(const x of b.slice(0,3))console.log('REASONS DO NOT ADD UP',w,x);}; // income, order and growth of every province against their lists of reasons
 if(mode==='check'){
   const g=T.W.grid;let bad=0;
@@ -351,11 +360,11 @@ else if(mode==='flav'){
     if(player&&process.argv[4]==='bot'){ctx.T.bot();} T.endTurn(); const G=T.G;
     for(const p of G.pend){ if(p.k==='fl'){ const e=T.FLAVOR.find(x=>x.id===p.id); globalThis.__fl=(globalThis.__fl||0)+1; T.flavorChoose(p.id,(seed+i)%e.o.length,p.n);} if(p.k==='ev'){ const e=T.EVENTS.find(x=>x.id===p.id); T.evChoose(p.id,(seed+i)%e.ch.opts.length);} }
     G.pend=[];G.reports=[]; if(G.over){console.log('OVER',G.over,G.year);break;}
-    if(i%8===7)why(G.year);
+    if(i%8===7){why(G.year);unsaved(G);}
     if(i%40===39||i===327){const al=Object.keys(G.fac).filter(f=>T.alive(f)&&f!=='ind');console.log(G.year,'alive',al.length,'armies',Object.keys(G.armies).length,'top:',al.map(f=>[f,T.nProv(f)]).sort((a,b)=>b[1]-a[1]).slice(0,9).map(x=>x.join(':')).join(' '));}
   }
   console.log('sim ms',Date.now()-t0); const G=T.G;
   if(player&&T.alive(player))console.log('player',T.nProv(player),'gold',T.F(player).gold|0,'score',T.score(player),'techs',Object.keys(T.F(player).tech).length,'quests',JSON.stringify(T.F(player).q));
   const al=Object.keys(G.fac).filter(f=>T.alive(f)&&f!=='ind');console.log(al.map(f=>f+':'+T.nProv(f)+(G.fac[f].over?'<'+G.fac[f].over:'')+' t'+Object.keys(G.fac[f].tech).length+' g'+(G.fac[f].gold|0)).join('  '));
-  let nan=0;for(const s of G.prov){if(!isFinite(s.pop)||!isFinite(s.order))nan++;}for(const f in G.fac)if(!isFinite(G.fac[f].gold))nan++;console.log('reasons checked',whyN,'times, faults',whyBad);console.log('NaN count',nan+whyBad,'json size',JSON.stringify(G).length);
+  let nan=0;for(const s of G.prov){if(!isFinite(s.pop)||!isFinite(s.order))nan++;}for(const f in G.fac)if(!isFinite(G.fac[f].gold))nan++;console.log('reasons checked',whyN,'times, faults',whyBad);console.log('NaN count',nan+whyBad+lostN,'json size',JSON.stringify(G).length);
 }
