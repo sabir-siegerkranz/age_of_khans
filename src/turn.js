@@ -221,7 +221,7 @@ function endTurn() {
     const s = G.prov[p], P = W.P[p], f = s.o; s.rec = 0; if (s.conq > 0) s.conq--; s.gdm = Math.max(0, s.gdm - .2);
     if (s.siege) {
       const sf = s.siege.f; if (!armiesAt(p).some(a => a.f === sf) || !atWar(sf, f)) s.siege = null;
-      else { s.siege.t++; s.pop = Math.max(1, s.pop * .99); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); }
+      else { s.siege.t++; s.pop = siegeLoss(s.pop); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); }
         else if (sf === G.player || f === G.player) { const n = siegeNeed(p) - s.siege.t; noteAt(`${sf === G.player ? 'The siege of ' + P.name + ' goes on' : P.name + ' is under siege by ' + fname(sf)}: ${pick(sf === G.player ? ['bread is dear inside', 'the wells are watched', 'deserters come over the wall by night', 'the garrison eats its horses'] : ['the gates hold', 'bread is counted out by the loaf', 'the watch looks for our banners on the road'])}. ${n} season${n > 1 ? 's' : ''} more and the gates open.`, sf === G.player ? '' : 'bad', null, p); } }
     }
     if (s.o === 'ind') { s.order = 60; continue; }
@@ -263,6 +263,7 @@ function endTurn() {
   cultTick(); intrigueTick();
   if (G.player && alive(G.player)) { estTick(); checkQuests(); flavorTick(); }
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
+  estSettle();
 }
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;

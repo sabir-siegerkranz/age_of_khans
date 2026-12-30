@@ -21,9 +21,12 @@ function otherShare(f) { let o = 0, n = 0; for (const p of provsOf(f)) { n += G.
 function otherFaiths(f) { const c = {}; for (const p of provsOf(f)) if (W.P[p].rel !== FACTIONS[f][2]) c[W.P[p].rel] = (c[W.P[p].rel] || 0) + G.prov[p].pop; return Object.keys(c).sort((a, b) => c[b] - c[a]); }
 function estList(f) { return Object.keys(EST).filter(k => k !== 'others' || otherShare(f) > .02); } // no other faiths, no such estate
 function estBuilt(f, k) { let b = 0, n = 0; for (const p of provsOf(f)) { n++; const B = G.prov[p].b; b += k === 'ulema' ? (B.faith || 0) * 2 + (B.school || 0) : k === 'bazaar' ? (B.market || 0) * 2 + (B.port || 0) * 1.5 : k === 'crafts' ? (B.works || 0) * 2.5 + (B.market || 0) : k === 'nobles' ? (B.stable || 0) * 2.5 + (B.barracks || 0) * 1.5 : 0; } return n ? Math.min(28, Math.round(b / n * 9)) : 0; }
-const aiEst = { t: -1, m: {} };
-function estVal(f, k) { // the player's estates have a life of their own; the computer's follow from what it has built
-  if (f === 'ind' || GREAT[f]) return 40; if (f === G.player) return estAll()[k].v; if (aiEst.t !== G.turn || aiEst.g !== G) { aiEst.t = G.turn; aiEst.g = G; aiEst.m = {}; } const id = f + k; if (aiEst.m[id] == null) aiEst.m[id] = 40 + (estBuilt(f, k) - 8) * .5 + (k === 'nobles' && enemiesOf(f).length ? 4 : 0); return aiEst.m[id];
+function estAiNow(f, k) { return 40 + (estBuilt(f, k) - 8) * .5 + (k === 'nobles' && enemiesOf(f).length ? 4 : 0); }
+function estSettle() { // the estates of the computer's realms make up their minds once, when a season begins, and hold to it until the next: a question asked meanwhile changes nothing
+  G.estAi = {}; for (const f in G.fac) if (alive(f) && f !== 'ind' && !GREAT[f] && f !== G.player) { const v = G.estAi[f] = {}; for (const k in EST) v[k] = estAiNow(f, k); }
+}
+function estVal(f, k) { // the player's estates have a life of their own; the computer's follow from what it has built. It only reads: looking at a foreign land must not change the game
+  if (f === 'ind' || GREAT[f]) return 40; if (f === G.player) return estAll()[k].v; const v = G.estAi && G.estAi[f]; return v ? v[k] : estAiNow(f, k); // a realm born in mid-season and an old save have no opinion yet
 }
 function estV(k) { return G.player ? estAll()[k].v : 40; }
 function estOn(f) { return f === G.player && !!G.player && !GREAT[f]; }

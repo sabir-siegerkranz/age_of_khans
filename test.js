@@ -3,6 +3,16 @@ const src=['data','sim','move','turn','gov','muster','story','estates','culture'
 const ctx={console,Date,Math,module:undefined};vm.createContext(ctx);
 vm.runInContext(src+`
 ;function bot(){const f=G.player;if(!alive(f))return;const en=enemiesOf(f),inc=income(f),fs=F(f);if(!fs.res){const av=availTech(f);if(av.length){fs.res=av[0];}}aiChars(f);aiBuild(f);aiBuild(f);aiRecruit(f,inc,true);aiArmies(f,en);}globalThis.T={buildMoveGrid,bot,buildWorld,newGame,endTurn,W,get G(){return G},FACTIONS,QUESTS,QUESTS_ALL,qCheck,nProv,alive,armiesOf,income,fStr,provsOf,EVENTS,evChoose,whyFaults,FLAVOR,flavorChoose,flavorOk,F,SEA,BSEA,LAKE,WASTE,MAP,score,vassalsOf,fname,UNITS,knowRate,pid,TECH,BUILD};`,ctx);
+function lookAll(){ // everything the interface may ask of a foreign land and its ruler; nothing here may change the game
+  for(let p=0;p<G.prov.length;p++){incomeParts(p);orderWhy(p);growthWhy(p);orderTarget(p);popCap(p);govOf(p);if(G.prov[p].o!=='ind')growthInfo(p);}
+  for(const f in G.fac)if(alive(f)&&f!=='ind'){income(f);fStr(f);for(const k in EST)estVal(f,k);estConsent(f);cultLvl(f);cultTarget(f);cultOrder(f);rankNeeds(f);overload(f);compactBonus(f);taxForecast(f,F(f).tax);if(G.player&&f!==G.player){attitude(f,G.player);attitude(G.player,f);}}
+}
+function looks(seed,player,n){ // the first season at which the two games part, or 0
+  const same=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(y=>[y,x[y]])):x);
+  const play=look=>vm.runInContext(`((look,lookAll)=>{const out=[];newGame(${player?`'${player}'`:'null'},1,${seed});for(let i=0;i<${n}&&!G.over;i++){if(look)lookAll();endTurn();G.pend=[];G.reports=[];if(look)lookAll();out.push(JSON.stringify(G));}return out;})`,ctx)(look,vm.runInContext('('+lookAll+')',ctx)).map(x=>require('crypto').createHash('md5').update(same(JSON.parse(x))).digest('hex'));
+  const a=play(false),b=play(true);let at=0;for(let i=0;i<Math.max(a.length,b.length)&&!at;i++)if(a[i]!==b[i])at=i+1;
+  console.log('looked at every land, seed',seed,'player',player||'-','seasons',a.length,at?'THE GAMES PART AT SEASON '+at:'same game');return at;
+}
 function oneGame(seed){
   newGame(null,1,seed); const S={},R={seed,alive:{},f:S,wars:0,dead:[]},of=f=>S[f]||(S[f]={n0:0,n:0,free:0,won:0,lost:0,given:0,peak:0,gold:0,tech:0,vas:0,over:null,inc:0,str0:0,years:0});
   for(const f in G.fac)if(f!=='ind'){const x=of(f);x.n0=nProv(f);x.str0=Math.round(fStr(f));}
@@ -77,9 +87,10 @@ if(mode==='check'){
   for(const n of process.argv.slice(4)){const p=T.W.P[T.pid(n)];console.log(n,'adj:',p.adj.map(a=>T.W.P[a].name).join(', '));}
 }else if(mode==='table'){ // games without a player, one line of facts for each: node test.js table 1 20 — who lives to 1830, who grows and by what means; append the lines of several runs to one file and sum them up with: node test.js table sum FILE
   if(process.argv[3]==='sum')sumTable(process.argv[4]); else for(let sd=+process.argv[3]||1;sd<=(+process.argv[4]||sd);sd++)console.log('GAME '+JSON.stringify(vm.runInContext('('+oneGame+')',ctx)(sd)));
-}else if(mode==='names')names();
+}else if(mode==='look')process.exitCode=looks(+process.argv[3]||5,process.argv[4]||null,+process.argv[5]||328)?1:0; // a game in which every land is looked at each season is the same game: node test.js look 5 [realm] [seasons]
+else if(mode==='names')names();
 else if(mode==='flav'){
-  const nb=names();
+  const nb=names()+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
   let n=0,bad=0;
   for(const f in T.FACTIONS){ if(f==='ind'||f==='azd'||f==='rus'||f==='ott')continue; T.newGame(f,1,11); if(!T.alive(f))continue; why(f+' at the start');for(let i=0;i<4;i++)T.endTurn();why(f+' after a year');
     for(const e of T.FLAVOR){ const F0=T.FACTIONS[f]; if(e.own){ if(T.W.byName[e.own]===undefined){console.log('NO PROVINCE',e.own);continue;} T.G.prov[T.W.byName[e.own]].o=f; } else if(e.f&&!e.f.includes(f))continue; if(e.cul&&!e.cul.includes(F0[3]))continue; if(e.rel&&!e.rel.includes(F0[2]))continue;

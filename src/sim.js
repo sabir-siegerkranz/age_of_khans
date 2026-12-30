@@ -170,7 +170,7 @@ function newGame(player, diff, seed) {
   }
   for (const id in NATION) if (natV(id, 'gold')) F(id).gold += natV(id, 'gold');
   if (player && G.diff === 0) F(player).gold += 300;
-  scriptChars(); govInit(); if (player) { reigns(); yearBook(); }
+  scriptChars(); govInit(); for (const id in FACTIONS) if (id !== 'ind') cultOf(id); estSettle(); if (player) { reigns(); yearBook(); }
   return G;
 }
 // sons and grandsons of the house that rules in 1748: at the player's court they are seen from the cradle, not only from the year history first needs them
@@ -543,11 +543,11 @@ function orderWhy(p) { // public order as it stands: { total, target, parts: [[l
   if (Math.abs(target - sum) > 1e-9) parts.push([target < sum ? 'Order cannot rise above 100' : 'Order cannot fall below 0', target - sum]); const way = s.order - target; if (Math.abs(way) > 1e-9) parts.push([way < 0 ? 'Still rising: a third of the way each season' : 'Still falling: a third of the way each season', way, 'way']);
   return { total: s.order, target, parts };
 }
-function growthWhy(p) { // growth in percent of the people a season: { total, parts: [[label, percent]], stop }; stop says why nothing grows, or is empty
+function growthWhy(p) { // growth in percent of the people a season: { total, parts: [[label, percent]], stop }; stop says why nothing grows, or is empty; under siege the total is below zero
   const s = G.prov[p], ind = s.o === 'ind', gi = ind ? null : growthInfo(p), parts = []; let sum = 0; const put = (n, v) => { if (v) { parts.push([n, v]); sum += v; } };
   if (ind) put('Natural increase', .4); else { const g = growthParts(p); for (const x of g.add) put(x[0], x[1]); const base = sum; for (const x of g.mul) put(x[0], base * x[1]); if (sum < 0) put('A people does not shrink from taxes alone', -sum); }
-  const stop = ind ? (s.siege ? 'no growth under siege' : s.order <= 35 ? 'no growth while order is 35 or lower' : s.pop >= popCap(p) ? 'at its ceiling' : '') : gi.why, total = stop ? 0 : ind ? .4 : gi.rate * 100;
-  if (stop) put(stop[0].toUpperCase() + stop.slice(1), -sum); return { total, parts, stop };
+  const stop = ind ? (s.siege ? 'hunger and flight under siege' : s.order <= 35 ? 'no growth while order is 35 or lower' : s.pop >= popCap(p) ? 'at its ceiling' : '') : gi.why, total = s.siege ? (siegeLoss(s.pop) / s.pop - 1) * 100 : stop ? 0 : ind ? .4 : gi.rate * 100;
+  if (s.siege) { put('No one settles in a besieged town', -sum); put('Hunger and flight', total); } else if (stop) put(stop[0].toUpperCase() + stop.slice(1), -sum); return { total, parts, stop };
 }
 function roundParts(parts, total, d) { // the same rows rounded to d digits so that what is printed adds up to the printed figure
   const k = Math.pow(10, d || 0), want = Math.round(total * k), out = parts.map(x => { const y = x.slice(); y[1] = Math.floor(x[1] * k + 1e-9); return y; }); let miss = want; for (const y of out) miss -= y[1];
@@ -555,13 +555,12 @@ function roundParts(parts, total, d) { // the same rows rounded to d digits so t
   for (const y of out) y[1] /= k; return out.filter(y => y[1]);
 }
 function whyFaults() { // for the tests: every province whose reasons do not add up to its figure
-  const kept = Object.assign({}, aiEst); aiEst.t = -1; // the season's opinion of the computer's estates is remembered at the first question: the check must not ask it earlier than the game does
   const out = [], near = (a, b) => Math.abs(a - b) < 1e-6, sum = (l, k) => l.reduce((t, x) => t + (!k || x[2] === k ? x[1] : 0), 0);
   for (let p = 0; p < G.prov.length; p++) { const i = incomeParts(p), v = provIncome(p), o = orderWhy(p), g = growthWhy(p), gi = G.prov[p].o === 'ind' ? null : growthInfo(p), bad = (k, a, b) => { if (!near(a, b)) out.push(W.P[p].name + ' ' + k + ': ' + a + ' against ' + b); };
     bad('income', sum(i.parts), v.tax + v.res + v.trade); bad('order', sum(o.parts), G.prov[p].order); bad('order ahead', sum(o.parts.filter(x => x[2] !== 'way')), orderTarget(p)); bad('growth', sum(g.parts), gi ? gi.rate * 100 : g.total);
     const cut = i.total ? sum(i.parts.filter(x => x[2] !== 'all')) : 0; if (cut) for (const k of ['tax', 'res', 'trade']) bad(k, sum(i.parts, k) * i.total / cut, v[k]);
     for (const [w, d] of [[i, 0], [i, 1], [o, 0], [g, 2]]) bad('rounded', sum(roundParts(w.parts, w.total, d)), Math.round(w.total * Math.pow(10, d)) / Math.pow(10, d)); for (const x of i.parts.concat(o.parts, g.parts)) if (!x[0] || /undefined|NaN/.test(x[0]) || !isFinite(x[1])) out.push(W.P[p].name + ' bad row ' + x); }
-  Object.assign(aiEst, kept); return out;
+  return out;
 }
 function unitUpkeep(f) {
   let up = 0; const g10 = hasTech(f, 'guard') ? .9 : 1;
@@ -656,9 +655,10 @@ function popCapParts(p) { // what the land around a town can carry, as multiples
   return out;
 }
 function popCap(p) { let m = 0; for (const x of popCapParts(p)) m += x[1]; return W.P[p].pop0 * m; }
+const siegeLoss = pop => Math.max(1, pop * .99); // how many are left after a season of siege
 function growthInfo(p) { // population: seasonal growth, ceiling, and what holds it back
   const s = G.prov[p], P = W.P[p], fs = F(s.o), cap = popCap(p); let rate = 0, why = '';
-  if (s.siege) why = 'no growth under siege'; else if (s.order <= 35) why = 'no growth while order is 35 or lower'; else if (s.pop >= cap) why = 'at its ceiling'; else rate = growthParts(p).rate;
+  if (s.siege) { why = 'hunger and flight under siege'; rate = siegeLoss(s.pop) / s.pop - 1; } else if (s.order <= 35) why = 'no growth while order is 35 or lower'; else if (s.pop >= cap) why = 'at its ceiling'; else rate = growthParts(p).rate;
   return { cap, rate, why, next: (Math.floor(s.pop / 7) + 1) * 7 };
 }
 function buildCost(f, b, lvl, p) { let c = BUILD[b].cost[lvl - 1]; if (hasTech(f, 'bank')) c *= .9; const g = p != null && govOf(p); if (g && ctr(g, 'build')) c *= .8; const r = ruler(f); if (r && ctr(r, 'build')) c *= .9; c *= 1 + natV(f, 'build') + (b === 'fort' ? natV(f, 'fort') : 0); return Math.round(c); }
