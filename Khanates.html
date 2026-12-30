@@ -4013,7 +4013,7 @@ function refreshCities() {
   if (!GFX.on || !G) return;
   for (let p = 0; p < W.P.length; p++) {
     const P = W.P[p], s = G.prov[p], k = cityKey(p), hc = hAt(P.x, P.y);
-    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) g.dispose(); } const cg = cityGeometry(p), m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [cg, geoFar(cg, .3), geoFar(cg, .07)]; geoWeld(cg); { const sg = m.userData.g[2]; sg.deleteAttribute('normal'); sg.deleteAttribute('color'); geoWeld(sg); } /* the shadow's copy needs only its shape */ m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); { const sh = new THREE.Mesh(m.userData.g[2], GFX.cast); sh.castShadow = true; sh.matrixAutoUpdate = false; m.add(sh); } CT.scene.add(m); CT.mesh[p] = m; } // the shadow is thrown by a copy without the small parts
+    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) if (g) g.dispose(); } const cg = cityGeometry(p), near = !!(old && old.userData.g[0]) || cg.attributes.position.count > 100000, m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [near ? cg : null, geoFar(cg, .3), geoFar(cg, .07)]; m.userData.keep = cg.attributes.position.count > 100000; if (near) geoWeld(cg); geoWeld(m.userData.g[2]); if (!near) m.geometry = m.userData.g[2]; /* the whole town is kept only while the camera is by it, see townsLOD; the copy without its small parts serves from further off and throws the shadow */ m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); { const sh = new THREE.Mesh(m.userData.g[2], GFX.cast); sh.castShadow = true; sh.matrixAutoUpdate = false; m.add(sh); } CT.scene.add(m); CT.mesh[p] = m; } // the shadow is thrown by a copy without the small parts
     let fg = CT.flag[p];
     if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
     const cap = s.o !== 'ind' && F(s.o).cap === p, ph = CT.H[p] + (cap ? 3.6 : 2.3), sc = cap ? .78 : .55;
@@ -4029,6 +4029,15 @@ function refreshCities() {
   refreshVillages();
   for (let vi = 0; vi < W.vill.length; vi++) { const v = W.vill[vi], dv = G.vill[vi].d; if (!dv) continue; let sp = CT.smoke[i]; if (!sp) { sp = CT.smoke[i] = new THREE.Sprite(CT.smokeMat); CT.scene.add(sp); } const h = 3 + dv * .7; sp.scale.set(h * .5, h, 1); sp.position.set(v.x, hAt(v.x, v.y) + h / 2, v.y); sp.visible = true; i++; }
   for (; i < CT.smoke.length; i++) CT.smoke[i].visible = false;
+}
+// a town in full: built again from its seed when somebody comes to look. The same seed gives the same town to the last corner
+function townDetail(p) { const m = CT.mesh[p]; if (!m) return null; const u = m.userData; if (!u.g[0]) { const spot = typeof AR !== 'undefined' ? AR.spot : null; u.g[0] = geoWeld(cityGeometry(p)); if (spot) AR.spot = spot; } return m.geometry = u.g[0]; }
+function townPlain(p) { const m = CT.mesh[p], u = m && m.userData; if (!u || !u.g[0] || u.keep) return; m.geometry = u.g[2]; u.g[0].dispose(); u.g[0] = null; }
+// once a frame: the nearest town in view still without its small parts gets them, one at a time and not in every frame; those left far behind lose them
+function townsLOD() {
+  if (V.dist > 130) return; const R = 30 + V.dist * 1.5; let best = -1, bd = 1e9;
+  for (let p = 0; p < W.P.length; p++) { const m = CT.mesh[p]; if (!m) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz), has = !!m.userData.g[0]; if (!has && d < R && d < bd) { bd = d; best = p; } else if (has && d > R + 90) townPlain(p); }
+  if (best >= 0) { if ((CT.tick = (CT.tick | 0) + 1) % 3 === 0) townDetail(best); reqDraw(); }
 }
 const _cm = new THREE.Matrix4();
 // from high above, the towns of a quarter of the map are drawn as one thing (their larger faces only)
@@ -4505,6 +4514,9 @@ function campGeo(cul) { // where an army rests: every people pitches its own way
 function armyGroup(id, a, lv) {
   let g = AR.g[id]; const f = a.f, L = armyLayout(a, lv), key = f + L.key + GFX.q + figWhen(f), lo = L.lv >= 2;
   if (g && g.userData.key === key) return g;
+  // a closer look asks for finer figures. While they are being modelled, one to a frame, the army stands as it stood; one out of sight waits its turn
+  if (g && !AR.sync && g.userData.f === f) { if (AR.pos0 && Math.hypot(g.position.x - V.tx, g.position.z - V.tz) > V.dist * 1.6 + 70) return g; const sd = (id.charCodeAt(1) + id.length * 7) % 4, n = [[L.lead, sd], [L.bear, sd]]; if (L.lv > 0 && L.ni) n.push(['drum', sd], ['zurna', sd + 1], ['zurna', sd + 2]); for (const v of [0, 1, 2]) { if (L.ni > v) n.push(['inf', v, lo]); if (L.nc > v) n.push(['cav', v, lo]); } if (L.ng) n.push(['gun', 0]);
+    for (const q of n) if (!figReady(f, q[0], q[1], q[2])) { if (AR.made !== AR.frame) { AR.made = AR.frame; armyFig(f, q[0], q[1], q[2]); } reqDraw(); return g; } }
   if (g) { (AR.g0 || (AR.g0 = {}))[id] = g.userData; AR.scene.remove(g); }
   g = AR.g[id] = new THREE.Group(); const seed = (id.charCodeAt(1) + id.length * 7) % 4, rigs = [], ranks = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3();
   const blob = (x, z, rx, rz, rank) => { const sh = blobShadow(rx, rz); if (sh) { sh.position.x = x; sh.position.z = z; g.add(sh); if (rank) ranks.push(sh); } };
@@ -4524,7 +4536,7 @@ function armyGroup(id, a, lv) {
   const bar = new THREE.Mesh(AR.barGeo, AR.barMat); bar.position.set(-1, -3.6, 0); pivot.add(bar); g.add(pivot);
   const ring = new THREE.Mesh(AR.ringGeo, AR.ringMat); ring.position.y = .4; ring.visible = false; g.add(ring);
   const camp = new THREE.Mesh(campGeo(FACTIONS[f][3]), GFX.pmat); camp.castShadow = true; camp.visible = false; g.add(camp);
-  g.userData = { key, pivot, ring, bar, camp, rigs, ranks, ph: seed * 1.7, mv: 0, cav: mounted, hw: L.hw }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; } } AR.scene.add(g); return g;
+  g.userData = { key, f, pivot, ring, bar, camp, rigs, ranks, ph: seed * 1.7, mv: 0, cav: mounted, hw: L.hw }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; } } AR.scene.add(g); return g;
 }
 const _UPV = new THREE.Vector3(0, 1, 0), _tc = new THREE.Color();
 const AR_PACE = .8; // on the march the men go at a run, the horses at a canter
@@ -4533,7 +4545,7 @@ function armyPace() { return clamp(4 * 5.15 * .96 * Math.sin(RIG_SW(AR_PACE)) * 
 // how many trees stand where the ranks would: an army draws up in the open
 function treesAt(x, y, an) { let n = 0; for (let d = 0; d <= 9; d += 3) for (let s = -6; s <= 6; s += 3) if (treeHit(x + Math.sin(an) * d + Math.cos(an) * s, y + Math.cos(an) * d - Math.sin(an) * s, 1.4)) n++; return n; }
 function updateArmies(now) {
-  if (!G) return; const seen = {}, k = clamp(V.dist / 190, .18, 3.2), stack = {}, yaw = V.yaw, lvNow = k < .24 ? 3 : k < .38 ? 2 : k < .62 ? 1 : 0; if (AR.lv == null || Math.abs(k - (AR.lvK || 0)) > .03 || lvNow < AR.lv) { if (lvNow !== AR.lv) AR.lvK = k; AR.lv = lvNow; } const lv = AR.lv; AR.pos = {}; AR.k = k;
+  if (!G) return; AR.frame = (AR.frame | 0) + 1; AR.pos0 = 1; const seen = {}, k = clamp(V.dist / 190, .18, 3.2), stack = {}, yaw = V.yaw, lvNow = k < .24 ? 3 : k < .38 ? 2 : k < .62 ? 1 : 0; if (AR.lv == null || Math.abs(k - (AR.lvK || 0)) > .03 || lvNow < AR.lv) { if (lvNow !== AR.lv) AR.lvK = k; AR.lv = lvNow; } const lv = AR.lv; AR.pos = {}; AR.k = k;
   const place = (id, a, x, y, hd, moving) => {
     let cav = 0, art = 0; const n = a.units.length; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; }
     const g = armyGroup(id, a, lv), gy = gAt(x, y), U = g.userData;
@@ -5280,8 +5292,9 @@ const figYear = () => typeof G !== 'undefined' && G && G.year || 1748, figEra = 
 function figSarbaz(f) { if (figYear() < 1807 || FACTIONS[f][3] !== 'ir' && FACTIONS[f][3] !== 'az') return false; const P = W.P.find(P => P.key === 'Tabriz'); return !!P && G.prov[P.id].o === f; }
 const figWhen = f => figEra() + (figSarbaz(f) ? 's' : '');
 // one figure of an army, cached: role = lead_gen | lead_cav | lead_inf | bear | bear_cav | inf | cav | gun
+const figKey = (f, role, v, lo) => 'fig|' + f + '|' + role + '|' + v + (lo ? '|lo' : '') + '|' + figWhen(f), figReady = (f, role, v, lo) => !!AR.geo[figKey(f, role, v, lo)];
 function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole formation is drawn
-  const key = 'fig|' + f + '|' + role + '|' + v + (lo ? '|lo' : '') + '|' + figWhen(f); if (AR.geo[key]) return AR.geo[key];
+  const key = figKey(f, role, v, lo); if (AR.geo[key]) return AR.geo[key];
   const mb = new MB(), col = hex(FACTIONS[f][1]).map(x => x / 255), cul = FACTIONS[f][3], seed = (f.charCodeAt(0) * 31 + f.charCodeAt(1) * 7 + v * 13 + role.length * 5) | 0;
   const lead = role.startsWith('lead') || role.startsWith('bear'); RG.q = lead ? 1 : lo ? .45 : .62; figSet(seed, role === 'lead_gen' ? { girth: 1.06, beard: 2, old: 0 } : null);
   const D = dressOf(cul, col, role === 'lead_gen' ? 1 : 0, v), era = figEra(); D.era = era; if (cul !== 'ru' && cul !== 'ir' && cul !== 'ot' && cul !== 'st' && era === 0) D.kit = { gazyr: 0, horn: 0, pouch: 1 };
@@ -5914,11 +5927,11 @@ function auditLife() {
 }
 // ---- armies: none on top of buildings, walls or water
 // an army at a town keeps its place as one zooms; and a man seen from near is neither a giant beside a house nor a speck before its door
-function auditZoom() { const out = [], d0 = V.dist, now = performance.now(), seen = {};
+function auditZoom() { AR.sync = 1; const out = [], d0 = V.dist, now = performance.now(), seen = {};
   for (const d of [28, 60, 130, 280]) { V.dist = d; updateArmies(now); for (const id in G.armies) { const a = G.armies[id]; if (a.city == null || !AR.pos[id] || anims[id]) continue; const P = W.P[a.city], b = Math.atan2(AR.pos[id][0] - P.x, AR.pos[id][2] - P.y); if (seen[id] == null) seen[id] = b; else if (Math.abs(Math.atan2(Math.sin(b - seen[id]), Math.cos(b - seen[id]))) > .06) { out.push({ t: 'army-moves-with-zoom', x: AR.pos[id][0], y: AR.pos[id][2], s: id + ' at ' + P.name, v: b - seen[id] }); seen[id] = b; } } }
   V.dist = d0; updateArmies(now);
   const K = typeof lifeK === 'function' && LF.geo && LF.geo.peasant ? lifeK('peasant') : null; if (K) { const man = K.top * K.bs * LIFE_ZN, wall = 1.5 * OS * 1.35, r = man / wall; if (r < .55 || r > 1.1) out.push({ t: 'man-out-of-scale-with-house', x: 0, y: 0, s: 'man ' + man.toFixed(2) + ' wall ' + wall.toFixed(2), v: r }); }
-  return out; }
+  AR.sync = 0; return out; }
 function auditArmies() { const out = []; for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
 // ---- the still world: towns, villages, yards, fields
 function auditStatic() {
@@ -6004,12 +6017,12 @@ function auditMesh(name, g) {
 }
 // no flagstaff grows out of a roof
 function auditPole(p) {
-  const m = CT.mesh[p], fg = CT.flag[p]; if (!m || !fg) return []; const q = m.geometry.attributes.position, ix = m.geometry.index, N = ix ? ix.count : q.count, s = m.scale.x, x = (fg.position.x - m.position.x) / s + .013, z = (fg.position.z - m.position.z) / s + .021, base = CT.pole && CT.pole[p] ? CT.pole[p][1] / s : 0; // a hair off the middle, or a dome's very tip slips between its faces
+  const m = CT.mesh[p], fg = CT.flag[p]; if (!m || !fg) return []; townDetail(p); const q = m.geometry.attributes.position, ix = m.geometry.index, N = ix ? ix.count : q.count, s = m.scale.x, x = (fg.position.x - m.position.x) / s + .013, z = (fg.position.z - m.position.z) / s + .021, base = CT.pole && CT.pole[p] ? CT.pole[p][1] / s : 0; // a hair off the middle, or a dome's very tip slips between its faces
   for (let t = 0; t < N; t += 3) { const v = [0, 1, 2].map(i => ix ? ix.getX(t + i) : t + i), X = v.map(i => q.getX(i) - x), Z = v.map(i => q.getZ(i) - z); if (Math.max(q.getY(v[0]), q.getY(v[1]), q.getY(v[2])) < base + .6) continue; const c = [0, 1, 2].map(i => X[i] * Z[(i + 1) % 3] - X[(i + 1) % 3] * Z[i]); if ((c[0] > 0 && c[1] > 0 && c[2] > 0) || (c[0] < 0 && c[1] < 0 && c[2] < 0)) return [{ t: 'flagstaff-through-roof', x: fg.position.x, y: fg.position.z, s: 'town:' + W.P[p].name, v: 1 }]; } return [];
 }
 // nothing in a town hangs in the air: its parts are joined where their boxes touch, and every such cluster must somewhere reach the ground (or the water, for boats)
 function auditFloat(p) {
-  const m = CT.mesh[p], g = m && m.geometry; if (!g) return []; const q = g.attributes.position, ix = g.index, N = ix ? ix.count : q.count, key = new Map(), par = [], vid = new Int32Array(N), find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, X = m.position.x, Y = m.position.y, Z = m.position.z, sx = m.scale.x;
+  const m = CT.mesh[p], g = m && townDetail(p); if (!g) return []; const q = g.attributes.position, ix = g.index, N = ix ? ix.count : q.count, key = new Map(), par = [], vid = new Int32Array(N), find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, X = m.position.x, Y = m.position.y, Z = m.position.z, sx = m.scale.x;
   for (let i = 0; i < N; i++) { const v = ix ? ix.getX(i) : i, k = Math.round(q.getX(v) * 500) + '|' + Math.round(q.getY(v) * 500) + '|' + Math.round(q.getZ(v) * 500); let id = key.get(k); if (id == null) { id = par.length; par.push(id); key.set(k, id); } vid[i] = id; }
   for (let t = 0; t < N; t += 3) { const a = find(vid[t]); par[find(vid[t + 1])] = a; par[find(vid[t + 2])] = a; }
   const bx = new Map(); for (let i = 0; i < N; i++) { const v = ix ? ix.getX(i) : i, r = find(vid[i]), x = q.getX(v) * sx, y = q.getY(v) * sx, z = q.getZ(v) * sx; let b = bx.get(r); if (!b) bx.set(r, b = [x, y, z, x, y, z, 1e9]); if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (z < b[2]) b[2] = z; if (x > b[3]) b[3] = x; if (y > b[4]) b[4] = y; if (z > b[5]) b[5] = z; const gap = y + Y - Math.max(0, hAt(X + x, Z + z)); if (gap < b[6]) b[6] = gap; }
@@ -6023,8 +6036,9 @@ function auditMeshes() {
   for (const ro of ['lead_gen', 'lead_inf', 'bear', 'inf', 'cav', 'gun', 'drum', 'zurna']) for (const v of auditMesh('army:' + ro, armyFig(G.player, ro, 0))) out.push(v);
   for (let p = 5; p < W.P.length; p += 60) for (const v of auditMesh('siege:' + W.P[p].name, siegeGeo(p))) out.push(v);
   for (const c of ['az', 'st', 'ru', 'dg', 'ot', 'ge']) for (const v of auditMesh('camp:' + c, campGeo(c))) out.push(v);
-  const seen = {}; for (let p = 0; p < W.P.length; p++) { const st = styleOf(W.P[p]) + '|' + (G.prov[p].pop >= 9 ? 'big' : 'small'); if ((seen[st] && !SIGHTS[W.P[p].key] && p % 6) || !CT.mesh[p]) continue; seen[st] = 1; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry)) out.push(v); }
+  const seen = {}; for (let p = 0; p < W.P.length; p++) { const st = styleOf(W.P[p]) + '|' + (G.prov[p].pop >= 9 ? 'big' : 'small'); if ((seen[st] && !SIGHTS[W.P[p].key] && p % 6) || !CT.mesh[p]) continue; seen[st] = 1; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', townDetail(p))) out.push(v); }
   for (const p in CT.mesh) for (const v of auditFloat(+p).concat(auditPole(+p))) out.push(v);
+  for (const p in CT.mesh) townPlain(+p);
   { const done = new Set(); for (const k in PR.inst) { const g = PR.inst[k].userData.g ? PR.inst[k].userData.g[0] : PR.inst[k].geometry; if (done.has(g)) continue; done.add(g); for (const v of auditMesh('house:' + k.split('@')[0], g)) out.push(v); } }
   return out;
 }
@@ -6032,7 +6046,7 @@ function auditMeshes() {
 function auditLevels(per) {
   const out = [], pick = {}; W.P.forEach((P, i) => { const s = styleOf(P); (pick[s] = pick[s] || []).push(i); });
   for (const st in pick) { const L = pick[st], N = Math.min(per || 6, L.length); for (let j = 0; j < N; j++) { const p = L[Math.floor(j * L.length / N)], lv = j % 3 + 1, b = G.prov[p].b; for (const k of ['faith', 'court', 'market', 'barracks', 'works', 'stable', 'school', 'mint', 'mission', 'fort']) b[k] = Math.min(lv, k === 'mint' || k === 'mission' ? 1 : 3); if (W.P[p].coast) b.port = Math.min(lv, 3); G.prov[p].pop = [6, 11, 16][lv - 1]; } }
-  refreshCities(); for (const st in pick) { const L = pick[st], N = Math.min(per || 6, L.length); for (let j = 0; j < N; j++) { const p = L[Math.floor(j * L.length / N)]; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry).concat(auditFloat(p), auditPole(p))) { v.s += ' level ' + (j % 3 + 1); out.push(v); } } } return out;
+  refreshCities(); for (const st in pick) { const L = pick[st], N = Math.min(per || 6, L.length); for (let j = 0; j < N; j++) { const p = L[Math.floor(j * L.length / N)]; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', townDetail(p)).concat(auditFloat(p), auditPole(p))) { v.s += ' level ' + (j % 3 + 1); out.push(v); } } } return out;
 }
 // ---- T7: how the living behave. A recorder that watches every creature while the land runs, and a judgement at the end.
 // The stride is worked out here from the walk as the shader draws it (hip swing over the half-cycle the foot is down), not from the game's own book-keeping.
@@ -6241,7 +6255,7 @@ function houseLOD() { const lv = V.dist > 470 ? 1 : V.dist > (GFX.hl === 3 ? 205
 function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) { im.userData.sh.visible = !far; } } }
 function gfxRender(now) {
   if (!GFX.on) return; dayUpdate(now); camUpdate(); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
-  landOrder(); farLOD(); houseLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
+  landOrder(); farLOD(); houseLOD(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
   postRender(now);
 }
 
