@@ -501,17 +501,67 @@ function adminCap(f) { if (GREAT[f]) return 999; const fs = F(f), r = ruler(f), 
 function provCor(p) { const b = inBey(p); return b ? b.cor * (hasTech(b.f, 'reform') ? .85 : 1) : 0; } // theft lives where there is a level between the ruler and the land
 function slots(p) { const s = G.prov[p]; return Math.min(10, 3 + Math.floor(s.pop / 7) + (F(s.o) && F(s.o).cap === p ? 2 : 0)); }
 function razedShare(p) { const vs = W.P[p].vill; if (!vs.length) return 0; let n = 0; for (const i of vs) if (G.vill[i].d) n++; return n / vs.length; }
-function provIncome(p, np) {
+function provIncome(p, np, why) { // why: if given, { tax: [], trade: [] } collects every share added to the two, as [label, share]
   const s = G.prov[p], P = W.P[p], f = s.o; if (f === 'ind') return { tax: 0, res: 0, trade: 0 };
   const fs = F(f), T = fs.tech, ord = (s.order < 30 ? .5 : s.order < 50 ? .8 : 1) * (s.siege ? .3 : 1) * (1 - .2 * razedShare(p)), g = govOf(p), r = ruler(f), capCourt = fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0;
   let tax = s.pop * 1.1 * taxAt(TAX_M, fs.tax) * (1 + .08 * (s.b.farm || 0)) * ord;
-  tax *= 1 + (T.survey ? .12 : 0) + (T.taxcode ? .08 : 0) + advLvl(f, 'a_land') * .03 + modSum(f, 'tax') + compactBonus(f) * .02 + (P.rel !== FACTIONS[f][2] ? estOtherTax(f) : 0) + natV(f, 'tax') + capCourt * .04 + (g ? cst(g, 'adm') * .04 + ctr(g, 'taxg') : 0) + (r ? cst(r, 'adm') * .015 : 0);
+  let m = 1; const add = (list, v, n) => { m += v; if (list && v) list.push([n(), v]); }, addMods = (list, k) => { m += modSum(f, k); if (list) for (const x of modList(f, k)) list.push([x.n, x.v]); }, addNat = (list, k) => { m += natV(f, k); if (list) list.push(...natParts(f, k)); };
+  const wt = why && why.tax, wm = why && why.trade;
+  add(wt, T.survey ? .12 : 0, () => TECH.survey.n); add(wt, T.taxcode ? .08 : 0, () => TECH.taxcode.n); add(wt, advLvl(f, 'a_land') * .03, () => 'Husbandry (level ' + advLvl(f, 'a_land') + ')'); addMods(wt, 'tax'); add(wt, compactBonus(f) * .02, () => 'A realm the divan can truly govern');
+  add(wt, P.rel !== FACTIONS[f][2] ? estOtherTax(f) : 0, () => estOtherTax(f) > 0 ? 'People of another faith pay willingly' : 'People of another faith hide what they can'); addNat(wt, 'tax'); add(wt, capCourt * .04, () => BUILD.court.n[capCourt - 1] + ' in the capital');
+  add(wt, g ? cst(g, 'adm') * .04 + ctr(g, 'taxg') : 0, () => (inBey(p) ? 'Beylerbey ' : 'Governor ') + g.n); add(wt, r ? cst(r, 'adm') * .015 : 0, () => r.n + "'s Stewardship"); tax *= m;
   const rk = P.res; let rm = 1; if (T.seri && (rk === 'silk' || rk === 'cotton' || rk === 'madder')) rm += .3; if (T.naphtha && (rk === 'oil' || rk === 'salt' || rk === 'copper' || rk === 'iron')) rm += .4;
   let res = 0; for (const vi of P.vill) res += villOut(vi) * (1 + estCraft(f, W.vill[vi].res)); res *= ord * (1 + natV(f, 'res'));
   if (np == null) np = partners(f);
-  let trade = (s.b.market || 0) * (2.2 + np * .55 * (T.charter ? 1.4 : 1)) * (1 + (T.caravan ? .2 : 0) + (T.bank ? .15 : 0) + advLvl(f, 'a_trade') * .04 + modSum(f, 'trade') + natV(f, 'trade') + workSum(f, 'trade') + estTrade(f) + (g ? ctr(g, 'trade') : 0));
+  m = 1; add(wm, T.caravan ? .2 : 0, () => TECH.caravan.n); add(wm, T.bank ? .15 : 0, () => TECH.bank.n); add(wm, advLvl(f, 'a_trade') * .04, () => 'Commerce (level ' + advLvl(f, 'a_trade') + ')'); addMods(wm, 'trade'); addNat(wm, 'trade'); add(wm, workSum(f, 'trade'), () => 'Books that remain');
+  add(wm, estTrade(f), () => estTrade(f) > 0 ? 'The merchants trust the court' : 'The merchants hold back their goods'); add(wm, g ? ctr(g, 'trade') : 0, () => (inBey(p) ? 'Beylerbey ' : 'Governor ') + g.n);
+  let trade = (s.b.market || 0) * (2.2 + np * .55 * (T.charter ? 1.4 : 1)) * m;
   if (s.b.port) trade += s.b.port * (3 + (trading(f, 'rus') || f === 'rus' ? 3 : 0)) * (T.ship ? 1.5 : 1) * (1 + natV(f, 'port'));
   return { tax, res, trade: trade * ord };
+}
+// ---------- reasons: what a figure on the screen is made of. The amounts are not rounded and always add up to the figure ----------
+function natParts(f, k) { const out = []; for (const x of NATION[f] || []) if (x[2][k]) out.push([x[0], x[2][k]]); return out; }
+function incomeParts(p) { // the income of a province in gold a season: { total, tax, res, trade, parts: [[label, gold, group]] }, group being 'tax', 'res', 'trade' or 'all'
+  const s = G.prov[p], P = W.P[p], f = s.o, parts = []; if (f === 'ind') return { total: 0, tax: 0, res: 0, trade: 0, parts };
+  const fs = F(f), T = fs.tech, np = partners(f), why = { tax: [], trade: [] }, inc = provIncome(p, np, why), put = (n, v, k) => { if (Math.abs(v) > 1e-9) parts.push([n, v, k]); };
+  // taxes: the people at the customary rate, then what each thing adds to it
+  const people = s.pop * 1.1, rate = taxAt(TAX_M, fs.tax), farm = .08 * (s.b.farm || 0), base = people * rate * (1 + farm);
+  put(s.pop.toFixed(1) + 'k people at the customary tax', people, 'tax'); put(taxName(fs.tax) + ' taxes (' + Math.round(fs.tax) + '%)', people * (rate - 1), 'tax'); if (farm) put(BUILD.farm.n[s.b.farm - 1], people * rate * farm, 'tax'); let tax = base; for (const x of why.tax) { put(x[0], base * x[1], 'tax'); tax += base * x[1]; }
+  // produce of the villages
+  let bare = 0, art = 0, shop = 0, craft = 0, n = 0; for (const vi of P.vill) { const out = villOut(vi), noShop = out / (1 + .3 * (s.b.works || 0)), plain = RES[W.vill[vi].res][1] * .36 * VILL_OUT[G.vill[vi].l]; if (!out) continue; n++; bare += plain; art += noShop - plain; shop += out - noShop; craft += out * estCraft(f, W.vill[vi].res); }
+  put(n + (n === 1 ? ' working village' : ' working villages'), bare, 'res'); put([T.seri && TECH.seri.n, T.naphtha && TECH.naphtha.n].filter(Boolean).join(', '), art, 'res'); if (shop) put(BUILD.works.n[s.b.works - 1], shop, 'res'); put(craft > 0 ? 'Content craftsmen' : 'Discontented craftsmen', craft, 'res');
+  let res = bare + art + shop + craft; { const r0 = res; for (const x of natParts(f, 'res')) { put(x[0], r0 * x[1], 'res'); res += r0 * x[1]; } }
+  // trade: the bazaar, then the harbour
+  const mk = s.b.market || 0; let trade = 0; if (mk) { const own = mk * 2.2, far = mk * np * .55 * (T.charter ? 1.4 : 1), b = own + far; put(BUILD.market.n[mk - 1], own, 'trade'); put('Trade with ' + np + ' realm' + (np === 1 ? '' : 's') + (T.charter ? ' (' + TECH.charter.n + ')' : ''), far, 'trade'); trade = b; for (const x of why.trade) { put(x[0], b * x[1], 'trade'); trade += b * x[1]; } }
+  if (s.b.port) { const b = s.b.port * 3, ru = trading(f, 'rus') || f === 'rus' ? s.b.port * 3 : 0, sh = T.ship ? (b + ru) * .5 : 0; let t = b + ru + sh; put(BUILD.port.n[s.b.port - 1], b, 'trade'); put('Russian ships in the harbour', ru, 'trade'); if (sh) put(TECH.ship.n, sh, 'trade'); { const t0 = t; for (const x of natParts(f, 'port')) { put(x[0], t0 * x[1], 'trade'); t += t0 * x[1]; } } trade += t; }
+  // what is lost over all three
+  let left = tax + res + trade; const cut = (n, k) => { put(n, left * (k - 1), 'all'); left *= k; }; if (s.order < 50) cut('Low order (' + Math.floor(s.order) + ')', s.order < 30 ? .5 : .8); if (s.siege) cut('Under siege', .3); const rz = razedShare(p); if (rz) cut('Burnt villages', 1 - .2 * rz);
+  return { total: inc.tax + inc.res + inc.trade, tax: inc.tax, res: inc.res, trade: inc.trade, parts };
+}
+function orderWhy(p) { // public order as it stands: { total, target, parts: [[label, amount]] }; without the row marked 'way' the rows add up to the target
+  const s = G.prov[p], parts = orderParts(p).filter(x => x[1]).map(x => [x[0], x[1]]), target = orderTarget(p); let sum = 0; for (const x of parts) sum += x[1];
+  if (Math.abs(target - sum) > 1e-9) parts.push([target < sum ? 'Order cannot rise above 100' : 'Order cannot fall below 0', target - sum]); const way = s.order - target; if (Math.abs(way) > 1e-9) parts.push([way < 0 ? 'Still rising: a third of the way each season' : 'Still falling: a third of the way each season', way, 'way']);
+  return { total: s.order, target, parts };
+}
+function growthWhy(p) { // growth in percent of the people a season: { total, parts: [[label, percent]], stop }; stop says why nothing grows, or is empty
+  const s = G.prov[p], ind = s.o === 'ind', gi = ind ? null : growthInfo(p), parts = []; let sum = 0; const put = (n, v) => { if (v) { parts.push([n, v]); sum += v; } };
+  if (ind) put('Natural increase', .4); else { const g = growthParts(p); for (const x of g.add) put(x[0], x[1]); const base = sum; for (const x of g.mul) put(x[0], base * x[1]); if (sum < 0) put('A people does not shrink from taxes alone', -sum); }
+  const stop = ind ? (s.siege ? 'no growth under siege' : s.order <= 35 ? 'no growth while order is 35 or lower' : s.pop >= popCap(p) ? 'at its ceiling' : '') : gi.why, total = stop ? 0 : ind ? .4 : gi.rate * 100;
+  if (stop) put(stop[0].toUpperCase() + stop.slice(1), -sum); return { total, parts, stop };
+}
+function roundParts(parts, total, d) { // the same rows rounded to d digits so that what is printed adds up to the printed figure
+  const k = Math.pow(10, d || 0), want = Math.round(total * k), out = parts.map(x => { const y = x.slice(); y[1] = Math.floor(x[1] * k + 1e-9); return y; }); let miss = want; for (const y of out) miss -= y[1];
+  const idx = parts.map((x, i) => i).sort((a, b) => (parts[b][1] * k - out[b][1]) - (parts[a][1] * k - out[a][1])); for (let i = 0; miss > 0 && idx.length; i = (i + 1) % idx.length, miss--) out[idx[i]][1]++; for (let i = idx.length - 1; miss < 0 && idx.length; i = (i + idx.length - 1) % idx.length, miss++) out[idx[i]][1]--;
+  for (const y of out) y[1] /= k; return out.filter(y => y[1]);
+}
+function whyFaults() { // for the tests: every province whose reasons do not add up to its figure
+  const kept = Object.assign({}, aiEst); aiEst.t = -1; // the season's opinion of the computer's estates is remembered at the first question: the check must not ask it earlier than the game does
+  const out = [], near = (a, b) => Math.abs(a - b) < 1e-6, sum = (l, k) => l.reduce((t, x) => t + (!k || x[2] === k ? x[1] : 0), 0);
+  for (let p = 0; p < G.prov.length; p++) { const i = incomeParts(p), v = provIncome(p), o = orderWhy(p), g = growthWhy(p), gi = G.prov[p].o === 'ind' ? null : growthInfo(p), bad = (k, a, b) => { if (!near(a, b)) out.push(W.P[p].name + ' ' + k + ': ' + a + ' against ' + b); };
+    bad('income', sum(i.parts), v.tax + v.res + v.trade); bad('order', sum(o.parts), G.prov[p].order); bad('order ahead', sum(o.parts.filter(x => x[2] !== 'way')), orderTarget(p)); bad('growth', sum(g.parts), gi ? gi.rate * 100 : g.total);
+    const cut = i.total ? sum(i.parts.filter(x => x[2] !== 'all')) : 0; if (cut) for (const k of ['tax', 'res', 'trade']) bad(k, sum(i.parts, k) * i.total / cut, v[k]);
+    for (const [w, d] of [[i, 0], [i, 1], [o, 0], [g, 2]]) bad('rounded', sum(roundParts(w.parts, w.total, d)), Math.round(w.total * Math.pow(10, d)) / Math.pow(10, d)); for (const x of i.parts.concat(o.parts, g.parts)) if (!x[0] || /undefined|NaN/.test(x[0]) || !isFinite(x[1])) out.push(W.P[p].name + ' bad row ' + x); }
+  Object.assign(aiEst, kept); return out;
 }
 function unitUpkeep(f) {
   let up = 0; const g10 = hasTech(f, 'guard') ? .9 : 1;
