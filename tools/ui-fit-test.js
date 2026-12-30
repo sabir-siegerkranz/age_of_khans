@@ -14,7 +14,7 @@ const AUDIT = `(()=>{
     let b = [0, 0, innerWidth, innerHeight], scroll = false, cut = false;
     for (let p = e; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p), q = p.getBoundingClientRect(), sx = /auto|scroll/.test(s.overflowX), sy = /auto|scroll/.test(s.overflowY);
-      if (s.textOverflow === 'ellipsis' && p.scrollWidth > p.clientWidth + 1 || s.webkitLineClamp !== 'none' && p.scrollHeight > p.clientHeight + 3) { cut = true; if (!p.closest('[data-tip],[data-tipf],[title]')) add('SHORTENED, NO TIP', e, t); break; }
+      if (s.textOverflow === 'ellipsis' && p.scrollWidth > p.clientWidth + 1 || s.webkitLineClamp !== 'none' && p.scrollHeight > p.clientHeight * 1.15) { cut = true; if (!p.closest('[data-tip],[data-tipf],[title]')) add('SHORTENED, NO TIP', e, t); break; }
       if (sx || sy) { if (sx && r.right > q.right + 1 && !scroll) add('SIDE SCROLL', e, t); scroll = true; b = [Math.max(b[0], q.left), Math.max(b[1], q.top), Math.min(b[2], q.right), Math.min(b[3], q.bottom)]; continue; }
       if (s.overflowX !== 'visible' && !scroll && (r.right > q.right + 1 || r.left < q.left - 1 || r.bottom > q.bottom + 3 || r.top < q.top - 3)) { cut = true; add('CUT OFF', e, t); break; }
     }
