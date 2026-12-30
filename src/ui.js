@@ -51,7 +51,7 @@ function recolor() {
   refreshCities();
 }
 function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; gfxResize(w, h, dpr); ov.width = w * dpr; ov.height = h * dpr; reqDraw(); }
-function clampView() { V.tx = clamp(V.tx, -30, MAP.W + 30); V.tz = clamp(V.tz, -30, MAP.H + 30); V.dist = clamp(V.dist, 26, 1900); }
+function clampView() { V.tx = clamp(V.tx, -30, MAP.W + 30); V.tz = clamp(V.tz, -30, MAP.H + 30); V.dist = clamp(V.dist, 9, 1900); }
 function centerAt(x, y) { V.tx = x; V.tz = y; clampView(); reqDraw(); }
 function center(p) { centerAt(W.P[p].x, W.P[p].y); }
 // ---------- animation ----------
@@ -107,6 +107,7 @@ function drawOverlay() {
     const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
+    if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
     if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const big = cap && V.dist < 500;
     plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : null, lw: p === V.sel ? 2 : 1 });
@@ -189,7 +190,7 @@ function initInput() {
     V.army = null; V.vill = null; V.sel = hc >= 0 ? hc : null; refresh();
   });
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  const zoom = (e, nd) => { const [sx, sy] = sxy(e), g0 = pickGround(sx, sy); V.dist = clamp(nd, 26, 1900); camUpdate(); if (g0) { const g1 = pickPlane(sx, sy, gAt(g0[0], g0[1])); if (g1) { V.tx += g0[0] - g1[0]; V.tz += g0[1] - g1[1]; clampView(); } } reqDraw(); };
+  const zoom = (e, nd) => { const [sx, sy] = sxy(e), g0 = pickGround(sx, sy); V.dist = clamp(nd, 9, 1900); camUpdate(); if (g0) { const g1 = pickPlane(sx, sy, gAt(g0[0], g0[1])); if (g1) { V.tx += g0[0] - g1[0]; V.tz += g0[1] - g1[1]; clampView(); } } reqDraw(); };
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e, V.dist * Math.exp(e.deltaY * (e.ctrlKey ? .012 : .0022))); }, { passive: false });
   let gz = 1; cv.addEventListener('gesturestart', e => { e.preventDefault(); gz = V.dist; }); cv.addEventListener('gesturechange', e => { e.preventDefault(); zoom(e, gz / e.scale); });
   window.addEventListener('resize', resize);
@@ -210,7 +211,7 @@ function initInput() {
     if (e.key === 'Enter') A.endTurn(); else if (e.key === 'd') A.diplo(); else if (e.key === 'c') A.court(); else if (e.key === 't') A.tech(); else if (e.key === 'r') A.realm(); else if (e.key === 'q') A.chron(); else if (e.key === 'm') A.mode();
     else if (e.key === 'ArrowLeft') pan(-st, 0); else if (e.key === 'ArrowRight') pan(st, 0); else if (e.key === 'ArrowUp') pan(0, st); else if (e.key === 'ArrowDown') pan(0, -st);
     else if (e.key === ',' || e.key === '[') { V.yaw -= .2; reqDraw(); } else if (e.key === '.' || e.key === ']') { V.yaw += .2; reqDraw(); } else if (e.key === 'n') { V.yaw = 0; reqDraw(); }
-    else if (e.key === '+' || e.key === '=') { V.dist = Math.max(26, V.dist / 1.25); reqDraw(); } else if (e.key === '-') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
+    else if (e.key === '+' || e.key === '=') { V.dist = Math.max(9, V.dist / 1.25); reqDraw(); } else if (e.key === '-') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
     else if (e.key === ' ') { const as = armiesOf(G.player).filter(a => a.mp >= 6), i = as.findIndex(a => a.id === V.army), a = as[(i + 1) % as.length]; if (a) A.selArmy(a.id); e.preventDefault(); }
   });
 }
