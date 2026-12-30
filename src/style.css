@@ -257,3 +257,4 @@ table.wkt td:first-child,table.wkt th:first-child{width:22px}table.wkt tr.dim td
 .firman .art.slow.avail span{color:#8a7a62}
 .tleg em.t2{color:#7a5a22}
 .ests:has(>.est:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}.ests:has(>.est:nth-child(4):last-child) select{max-width:100%}
+#tip:has(.why){max-width:340px}#tip .why{width:100%}#tip .why td.n{padding:0 0 0 12px;text-align:right;white-space:nowrap;vertical-align:top}#tip .why .grp td{color:#f4e3b5;border-top:1px solid #3a2f25;padding-top:3px}#tip .why .grp~tr:not(.grp):not(.tot) td:first-child{padding-left:9px}
