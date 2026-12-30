@@ -78,6 +78,55 @@ function deedsProbe(){ // every deed of the chronicle: can it be done at all, is
   return{bad,odd,n:lists.reduce((a,x)=>a+x[1].length,0)};
 }
 function deeds(){const o=JSON.parse(vm.runInContext('JSON.stringify(('+deedsProbe+')())',ctx));for(const x of o.bad.concat(o.odd))console.log('THE DEED IS WRONG',x);console.log('deeds checked',o.n,'faults',o.bad.length+o.odd.length);return o.bad.length+o.odd.length;}
+// the windows of the interface: node test.js windows. The real code of src/ui opens each window that asks for a decision, every button is pressed from the same state, and the words are held against what has changed
+const UI_FILES=['core','diplo','events','realm','court'];
+function windowsLoad(){
+  const el=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k==='style'||k==='classList'?el():k==='querySelectorAll'?()=>[]:k in t?t[k]:el(),set:()=>true,apply:()=>el()});
+  Object.assign(ctx,{document:el(),localStorage:{getItem:()=>null,setItem(){}},performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},innerWidth:1200,innerHeight:800,addEventListener(){}});ctx.window=ctx;
+  vm.runInContext("const TX={},CP={cache:{}};var artImg=()=>'',portrait=()=>'',pPort=()=>'',artKeyFor=()=>'',flagCanvas=()=>({toDataURL:()=>''}),themeVars=()=>({}),courtStyle=()=>'',headScene=()=>{},facetKey=()=>'',paintCity=()=>null,centerAt=()=>{},PIC_EV={},PIC_FL={},V3={};",ctx);
+  for(const f of UI_FILES)vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});
+  vm.runInContext("var WIN=null;modal=(h,b)=>{WIN={h,b:(b||[]).filter(Boolean)};};closeModal=()=>{};refresh=()=>{};after=()=>{};pump=()=>{WIN=null;};toast=()=>{};UI.hook=()=>{};A.realm=()=>{};",ctx);
+}
+function windowsProbe(){
+  const strip=h=>h.replace(/<br>/g,' ').replace(/<[^>]*>/g,'').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&amp;/g,'&').replace(/−/g,'-').replace(/\s+/g,' ').trim(),out=[];
+  newGame('shr',1,7);for(let i=0;i<8;i++)endTurn();G.pend=[];const me='shr',nb=neighborsOf(me).filter(o=>!GREAT[o]&&!friendly(me,o)&&!atWar(me,o)),o1=nb[0],o2=nb[1];for(const o of vassalsOf(me))F(o).over=null;
+  F(me).gold=3000;F(me).pres=200;for(const p of provsOf(me))G.prov[p].order=50;cultOf(me).v=50;while(charsOf(me).filter(c=>!c.fam).length<5)mkChar(me,{});for(const c of charsOf(me)){c.cun=5;c.cmd=5;c.adm=5;if(c.role!=='ruler')c.loy=50;c.army=null;c.mis=null;c.gov=null;}for(const o in G.fac)if(o!==me&&o!=='ind'){G.rel[K(me,o)]=10;F(o).gold=2000;}
+  const base=JSON.stringify(G),men=()=>charsOf(me).filter(c=>!c.fam&&c.role!=='ruler'),spy=()=>charsOf(o1).find(c=>c.role!=='ruler')||mkChar(o1,{});
+  const snap=()=>{const s={gold:Math.round(F(me).gold),pres:Math.round(F(me).pres),cult:cultOf(me).v,rel:{},war:{},loy:{},ord:{},cor:{},ch:{},over:F(me).over,vas:vassalsOf(me).join(),trade:{},ally:{},truce:{}};for(const o in G.fac)if(o!==me&&o!=='ind'&&alive(o)){const k=K(me,o);s.rel[o]=Math.round(rel(me,o));if(atWar(me,o))s.war[o]=1;if(G.trade[k])s.trade[o]=1;if(G.ally[k])s.ally[o]=1;if((G.truce[k]||0)>G.turn)s.truce[o]=G.truce[k]-G.turn;}for(const c of charsOf(me)){s.loy[c.id]=c.loy;s.ch[c.id]=c.role==='ruler'||c.fam?2:1;}for(const p of provsOf(me))s.ord[p]=G.prov[p].order;for(const b of beysOf(me))s.cor[b.id]=[b.cor,b.fund,b.keep];return s;};
+  const run=(id,setup,open,named)=>{ // named: the texts of tips, when the words are not in the window itself
+    G=JSON.parse(base);const x=setup()||{};const st=JSON.stringify(G);let n=0;for(let i=0;i<n||!i;i++){G=JSON.parse(st);WIN=null;open(x);if(!WIN){out.push({id,miss:1});return;}n=WIN.b.length;const btn=WIN.b[i],ps=[...WIN.h.matchAll(/<p class="opt">(.*?)<\/p>/g)].map(m=>strip(m[1])),bs=[...WIN.h.matchAll(/<button class="opt[^>]*>(.*?)<\/button>/g)].map(m=>strip(m[1])),L=ps.length===n?ps:bs.length===n?bs:null,body=strip(WIN.h),label=strip(btn[0]);
+      const t=L?L[i]:body+' | '+label+' '+(btn[2]||''),a=snap();if(btn[1])btn[1]();out.push({id,label,t,L:!!L,a,b:snap(),who:Object.fromEntries(Object.keys(G.fac).map(o=>[o,fname(o)]))});}
+  };
+  const pend=(id,p,setup)=>run(id,()=>{const q=(setup&&setup())||{};return Object.assign({},p,q);},p=>showPend(p));
+  pend('a loan is asked',{k:'asklend',from:o1});pend('our spy is taken',{k:'ransom',f:o1,g:130},()=>{const c=men()[0];c.mis={type:'jail',f:o1,p:0,t:99};return{c:c.id};});
+  pend('a spy at our court',{k:'spy'},()=>{const c=spy();c.mis={type:'jail',f:me,p:0,t:99};return{c:c.id};});
+  pend('peace is offered',{k:'peace',from:o1,gold:150},()=>{declareWar(o1,me,{noCall:1});G.pend=[];});pend('submission is demanded',{k:'demand',from:o1});pend('submission is demanded of a lord of vassals',{k:'demand',from:o1},()=>{F(o2).over=me;});
+  pend('trade is offered',{k:'offer',from:o1},()=>{delete G.trade[K(me,o1)];});const war3=()=>{const e=nb[2]||o2;declareWar(e,o1,{noCall:1});G.pend=[];return{foe:e};};pend('an ally calls',{k:'call',ally:o1},()=>{G.ally[K(me,o1)]=1;return war3();});pend('one we guard calls',{k:'call',ally:o1,guar:1},()=>{gmap('guar')[kDir(me,o1)]=G.turn+20;return war3();});
+  pend('a disputed succession',{k:'crisis',x:'x'},()=>({c:F(me).ruler}));pend('an invitation',{k:'invite',f:o1},()=>{const h=mkChar(me,{fam:1,born:G.year-20});h.cun=5;F(me).heir=h.id;});pend('a protege arrives',{k:'arrive'},()=>({x:mkProtege(me,Object.keys(rolesOf(me))[0])}));
+  const bey=()=>{const ps=[];const all=provsOf(me).filter(p=>p!==F(me).cap);for(const p of all)for(const q of W.P[p].adj)if(!ps.length&&all.includes(q))ps.push(p,q);const c=men()[0],b={id:'b1',f:me,n:'East',ps,gov:c.id,lastGov:c.id,plan:'bal',keep:.25,fund:300,since:G.turn,hist:[],cor:.1,dyn:0,kin:0,audit:0,sentY:0,sentP:0,stolenY:0,calm:0,grudge:0,chief:0};G.bey=[b];c.bey='b1';c.loy=30;for(const p of ps)G.prov[p].bey='b1';return b;};
+  pend('a beylerbey is dead',{k:'beysucc',id:'b1',old:'x'},()=>{const b=bey(),h=mkChar(me,{fam:1,born:G.year-30});h.cmd=5;G.chars[b.gov].alive=false;b.gov=null;});pend('a beylerbey demands',{k:'beydemand',id:'b1'},()=>{bey();});
+  run('a beylerbey is dismissed',()=>{bey();},()=>A.beyOut('b1'));run('a beylerbeylik is dissolved',()=>{bey();},()=>A.beyEnd('b1'));
+  // the buttons of diplomacy: every one that would be agreed to
+  let bows=0;const oa=answer,ow=wouldAccept;answer=function(t){const a=oa.apply(null,arguments);if(t!=='ultim'||bows)a.ok=!a.why;return a;};wouldAccept=()=>1;
+  const states={peace(){delete G.trade[K(me,o1)];},ties(){G.trade[K(me,o1)]=1;G.ally[K(me,o1)]=1;const e=nb[2]||o2;declareWar(me,e,{noCall:1});G.pend=[];},war(){declareWar(me,o1,{noCall:1});G.pend=[];},vassal(){F(o1).over=me;},lord(){F(me).over=o1;},hostage(){gmap('host')[kDir(o1,me)]=G.turn+20;},lordOfVassals(){F(o2).over=me;},bows(){bows=1;}};
+  for(const s in states){G=JSON.parse(base);states[s]();DV.tab='open';const st=JSON.stringify(G),h=openHtml(o1);for(const m of h.matchAll(/<button class="[^"]*" (disabled)? ?data-tip="([^"]*)" onclick="A\.dip\('(\w+)','(\w+)'(?:,([^)]*))?\)">(.*?)<\/button>/g)){if(m[1]||/They will refuse/.test(m[2])&&m[3]!=='ultim')continue;G=JSON.parse(st);WIN=null;const a=snap(),arg=m[5]===undefined?undefined:m[5][0]==="'"?m[5].slice(1,-1):+m[5];const dip0=A.diplo;A.diplo=()=>{};try{A.dip(m[3],m[4],arg);const say=WIN?' | '+strip(WIN.h):'';if(WIN)WIN.b[0][1]();const tip=strip(m[2].replace(/&lt;/g,'<').replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/<table>.*?<\/table>/g,''));out.push({id:'diplomacy, '+s,label:strip(m[6]),t:tip+say+' '+strip(m[6]),L:true,a,b:snap(),who:Object.fromEntries(Object.keys(G.fac).map(o=>[o,fname(o)]))});}finally{A.diplo=dip0;}}}
+  answer=oa;wouldAccept=ow;return out;
+}
+function windowsFaults(x){
+  const{a,b,t}=x,bad=[],say=s=>bad.push(s),num=v=>new RegExp('(^|[^\\d.])'+Math.abs(v)+'([^\\d%]|$)').test(t),signed=[...t.matchAll(/([+-]\d+)(?![\d%–-])/g)].map(m=>+m[1]),seen=[];
+  const war=Object.keys(b.war).filter(o=>!a.war[o]),dg=b.gold-a.gold,dp=b.pres-a.pres;seen.push(dg,dp);
+  if(dg&&!num(dg)&&!/Gold at once/.test(t))say('silent: gold '+dg);if(dp&&!(num(dp)&&/prestige/i.test(t))&&!/costs prestige|you may shine/i.test(t))say('silent: prestige '+dp);if(b.cult!==a.cult&&!/culture/i.test(t)&&!/you may shine/.test(t))say('silent: culture '+(b.cult-a.cult));
+  const R={};for(const o in a.rel)if(o in b.rel){const d=b.rel[o]-a.rel[o];if(d)(R[d]=R[d]||[]).push(o);}for(const d in R){seen.push(+d);if(!signed.includes(+d)&&!(war.length&&+d<=-40)&&!(+d===15&&b.over!==a.over)&&!(+d===15&&b.vas!==a.vas)&&!/trust of every realm/.test(t))say('silent: relations '+d+' with '+(R[d].length>3?R[d].length+' realms':R[d].map(o=>x.who[o]).join(', ')));}
+  const L={};for(const c in a.loy)if(c in b.loy){const d=Math.round(b.loy[c]-a.loy[c]);if(d)L[d]=(L[d]||0)+1;}for(const d in L){seen.push(+d);if(!(num(+d)&&/loyal/i.test(t))&&!/grumble/.test(t))say('silent: loyalty '+d+' of '+L[d]+(L[d]>1?' men':' man'));}
+  const O=[...new Set(Object.keys(a.ord).filter(p=>p in b.ord).map(p=>Math.round(b.ord[p]-a.ord[p])))].filter(v=>v);for(const d of O){seen.push(d);if(!num(d))say('silent: order '+d);}
+  for(const v of signed)if(!seen.includes(v)&&!/^web/.test(t)&&!(v===6&&/already love/.test(t)))say('promises '+(v>0?'+':'')+v+', does not happen');
+  const lost=Object.keys(a.ch).filter(c=>!(c in b.ch));if(lost.length&&!/execut|make an example|dead|heard of him/i.test(t))say('silent: a man is lost');
+  if(war.length&&!/\bwar\b/i.test(t))say('silent: war');if(b.over!==a.over){if(b.over){if(!/15%/.test(t))say('silent: the vassal pays 15% of the revenue');if(/a tenth/.test(t))say('says a tenth of the revenue, it is 15%');}else if(!/allegiance|renounce/i.test(t))say('silent: vassalage ends');}
+  if(a.vas!==b.vas&&!/vassal/i.test(t))say('silent: our vassals change');if(b.over&&!a.over&&a.vas&&!b.vas&&!/our vassals|our own vassals/i.test(t))say('silent: our own vassals go free');
+  for(const o in a.ally)if(!b.ally[o]&&!war.includes(o)&&!/alliance|abandon/i.test(t))say('silent: the alliance ends');for(const o in b.truce)if(!a.truce[o]&&!/truce|year/i.test(t))say('silent: a truce of '+b.truce[o]/4+' years with '+x.who[o]);
+  return bad;
+}
+function windows(){windowsLoad();const out=JSON.parse(vm.runInContext('JSON.stringify(('+windowsProbe+')())',ctx)),seen={};let bad=0,n=0;for(const x of out){if(x.miss){bad++;console.log('A WINDOW DID NOT OPEN',x.id);continue;}n++;for(const f of windowsFaults(x)){const k=x.label+f;if(seen[k])continue;seen[k]=1;bad++;console.log('THE WINDOW IS WRONG',x.id,'|',x.label,'|',f);}}console.log('window answers checked',n,'faults',bad);return bad;}
 function lookAll(){ // everything the interface may ask of a foreign land and its ruler; nothing here may change the game
   for(let p=0;p<G.prov.length;p++){incomeParts(p);orderWhy(p);growthWhy(p);orderTarget(p);popCap(p);govOf(p);if(G.prov[p].o!=='ind')growthInfo(p);}
   for(const f in G.fac)if(alive(f)&&f!=='ind'){income(f);fStr(f);for(const k in EST){estVal(f,k);estWhy(k,f);}for(const c of charsOf(f))loyWhy(c);presWhy(f);knowWhy(f);upkeepWhy(f);if(G.player&&f!==G.player)relWhy(f);estConsent(f);cultLvl(f);cultTarget(f);cultOrder(f);rankNeeds(f);overload(f);compactBonus(f);taxForecast(f,F(f).tax);if(G.player&&f!==G.player){attitude(f,G.player);attitude(G.player,f);}}
@@ -165,6 +214,7 @@ if(mode==='check'){
 }else if(mode==='look')process.exitCode=looks(+process.argv[3]||5,process.argv[4]||null,+process.argv[5]||328)?1:0; // a game in which every land is looked at each season is the same game: node test.js look 5 [realm] [seasons]
 else if(mode==='names')names();
 else if(mode==='words')process.exitCode=words()?1:0;
+else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
 else if(mode==='flav'){
   const nb=names()+words()+deeds()+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
