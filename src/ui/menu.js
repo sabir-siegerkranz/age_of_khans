@@ -80,7 +80,7 @@ function pickHtml() {
   <aside class="pkr"><div class="pkruler"><img src="${portrait({ id: 'menu_' + f, n: R[0], f, role: 'ruler', tr: trs, _age: 1748 - R[1] })}" alt=""><div><h2>${esc(R[0])}</h2><p>${FACTIONS[f][5]}, ${1748 - R[1]} years old</p><div class="pkst">${[['Command', R[2]], ['Stewardship', R[3]], ['Cunning', R[4]]].map(x => `<span>${x[0]}<b>${x[1]}</b></span>`).join('')}</div></div></div>
   <div class="pktr">${trs.map(t => `<span class="tag" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + TRAITS[t].d)}">${TRAITS[t].n}</span>`).join('')}</div>
   <div class="pktxt">${C ? `<h3>${esc(C.title)}</h3><p>${esc(C.txt)}</p>` : `<p>${esc(azText(STORY[f] || ''))}</p>`}${typeof natHtml === 'function' ? natHtml(f) : ''}<p class="dim">${ps.length} provinces around ${W.P[pid(FACTIONS[f][4])].name}, ${r0(ps.reduce((t, P) => t + P.pop0, 0))} thousand people. ${REL_NAME[FACTIONS[f][2]]} faith. ${done ? `${done} of ${qn.length} deeds done in earlier games.` : `${qn.length} deeds to be done.`}</p></div>
-  <div class="pksc">${(() => { const u = typeof PICS !== 'undefined' && (PICS['court_' + f] || PICS['court_' + courtStyle(f)]); return u ? `<img src="${u}" alt="">` : ''; })()}</div>
+  <div class="pksc">${(() => { const u = typeof PICS !== 'undefined' && (PICS['court_' + f] || PICS['court_' + courtStyle(f)]); return u ? `<img src="${u}" ${hallOf(f).own ? 'style="object-position:50% 95%"' : ''} alt="">` : ''; })()}</div>
   <div class="pkgo"><div class="pkd">${DIFF.map((d, i) => `<button class="${pickD === i ? 'on' : ''}" onclick="A.diff(${i})" data-tip="${esc('<b>' + d[0] + '</b><br>' + d[1])}">${d[0]}</button>`).join('')}</div><button class="begin" onclick="A.goNew()">Begin, spring 1748</button></div></aside></div>`;
 }
 A.pickTab = t => { MN.tab = t; showMenu('pick'); };
@@ -116,7 +116,7 @@ window.addEventListener('load', () => { // the title is already there (index.tpl
 const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy a green mark means they would agree.', 'A library, a school and a great house of prayer draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
 function curtainFill(f, sub) {
   const c = $('curtain'); if (!c) return; const pic = f && PICS['court_' + f] || f && PICS['court_' + courtStyle(f)];
-  if (pic) c.querySelector('.cpic').style.backgroundImage = `url(${pic})`;
+  if (pic) { c.querySelector('.cpic').style.backgroundImage = `url(${pic})`; c.classList.toggle('chall', !!hallOf(f).own); }
   if (f) c.querySelector('.cwho').innerHTML = `<img src="${flagURL(f)}" alt=""><h1>${esc(started && G && G.player === f ? fname(f) : FACTIONS[f][0])}</h1>`;
   if (sub) c.querySelector('p').textContent = sub;
 }
