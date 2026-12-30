@@ -158,8 +158,8 @@ function drawMini() {
   const m = $('mini'); if (!m) return; const x = m.getContext('2d'), w = m.width, h = m.height; x.imageSmoothingEnabled = true; x.drawImage(miniCv, 0, 0, w, h);
   const sx = w / MAP.W, sy = h / MAP.H, me = G.player;
   for (const id in G.armies) { const a = G.armies[id]; if (a.f !== me && !placeSeen(a.x, a.y)) continue; if (a.f === me) { x.fillStyle = '#fff'; x.fillRect(a.x * sx - 1.5, a.y * sy - 1.5, 3, 3); } else if (me && atWar(a.f, me)) { x.fillStyle = '#ff3020'; x.fillRect(a.x * sx - 1, a.y * sy - 1, 2, 2); } }
-  const c = [[0, 0], [GFX.w, 0], [GFX.w, GFX.h], [0, GFX.h]].map(p => pickPlane(p[0], p[1], 0)); if (c.every(Boolean)) { x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); c.forEach((p, i) => i ? x.lineTo(p[0] * sx, p[1] * sy) : x.moveTo(p[0] * sx, p[1] * sy)); x.closePath(); x.stroke(); }
-  else { x.strokeStyle = '#fff'; x.strokeRect(V.tx * sx - 8, V.tz * sy - 6, 16, 12); }
+  const c = [[0, 0], [GFX.w, 0], [GFX.w, GFX.h], [0, GFX.h]].map(p => pickPlane(p[0], p[1], 0)); if (c.every(Boolean)) { x.strokeStyle = '#c4322a'; x.lineWidth = 2.4; x.beginPath(); c.forEach((p, i) => i ? x.lineTo(p[0] * sx, p[1] * sy) : x.moveTo(p[0] * sx, p[1] * sy)); x.closePath(); x.stroke(); }
+  else { x.strokeStyle = '#c4322a'; x.lineWidth = 2.4; x.strokeRect(V.tx * sx - 8, V.tz * sy - 6, 16, 12); }
 }
 function provAt(x, y) { if (x < 0 || y < 0 || x >= MAP.W || y >= MAP.H) return -1; const id = W.grid[(y | 0) * MAP.W + (x | 0)]; return id >= 0xFFF0 ? -1 : id; }
 function armyHit(sx, sy) { let best = null, bd = 1e9; for (const h of V.hitA || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best ? G.armies[best] : null; }

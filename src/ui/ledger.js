@@ -1,7 +1,5 @@
 'use strict';
 // ===================== THE BOOK OF THE DIVAN: the treasury on the left, the lands on the right; what its buttons do stands in realm.js =====================
-const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENW = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
-const numWord = n => n < 20 ? NUMW[n] : n < 100 ? TENW[n / 10 | 0] + (n % 10 ? '-' + NUMW[n % 10] : '') : String(n);
 Object.assign(RV, { fp: 'prov', col: 'gov', lp: 'town', men: false });
 const words = (l, on, go) => l.map(x => `<button class="${on === x[0] ? 'on' : ''}" onclick="${go(x[0])}"${x[2] ? ` data-tip="${esc(x[2])}"` : ''}>${x[1]}</button>`).join(''); // a choice made in words
 const deed = (t, go, dis, tip, soft) => `<button class="${soft ? '' : 'act'}" ${dis ? 'disabled' : ''} onclick="${go}"${tip ? ` data-tip="${esc(tip)}"` : ''}>${t}</button>`;
