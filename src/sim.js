@@ -443,10 +443,10 @@ function resolveProvince(a) {
   if (s.o === G.player) plog(`${fname(f)} has laid siege to ${W.P[p].name}!`, 'bad');
   if (f === G.player) plog(`We have laid siege to ${W.P[p].name}.`, 'war');
 }
-function siegeNeed(p) {
-  const s = G.prov[p], f = s.siege.f; let n = 2 + (s.b.fort || 0) * 2, art = 0, g = null;
-  for (const a of armiesAt(p)) if (a.f === f) { for (const u of a.units) if (UNITS[u.t].sg >= 4) art++; const c = a.gen && G.chars[a.gen]; if (c && ctr(c, 'siege')) g = c; }
-  n -= Math.min(2, Math.floor(art / 2)); if (hasTech(f, 'mining')) n -= 2; if (g) n -= 2; if (hasTech(s.o, 'bastion')) n += 1;
+function siegeNeed(p) { // how many seasons hunger needs to open the gates; of a town nobody besieges, by its walls and bastions alone
+  const s = G.prov[p], f = s.siege && s.siege.f; let n = 2 + (s.b.fort || 0) * 2, art = 0, g = null;
+  if (f) for (const a of armiesAt(p)) if (a.f === f) { for (const u of a.units) if (UNITS[u.t].sg >= 4) art++; const c = a.gen && G.chars[a.gen]; if (c && ctr(c, 'siege')) g = c; }
+  n -= Math.min(2, Math.floor(art / 2)); if (f && hasTech(f, 'mining')) n -= 2; if (g) n -= 2; if (hasTech(s.o, 'bastion')) n += 1;
   return Math.max(2, n);
 }
 function assault(p) {
