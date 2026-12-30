@@ -72,14 +72,21 @@ def wig(M, c):
     through); here: the underlay, two rolled curls over each ear and a queue with a black ribbon."""
     m = clothmat(M, 'wig', [q * .9 for q in c], .95, 60, .8, .02, .5); cy = M.hcy; ez = M.ez; x0 = M.hrx + .05
     lod0 = M.lod; M.lod = max(lod0, .85)   # the wig keeps its strands even on the small figures of the court scenes
-    o, hp = lathe(M, 'wigcap', [(-.02, -.3), (.02, -.05), (.03, .25), (-.01, .55), (-.2, .8), (-.5, .93), (-.79, .97)], ez + .3, math.radians(-25), dr=.0); _subs(o); o.data.materials.append(m)
+    o, hp = lathe(M, 'wigcap', [(-.02, -.3), (.02, -.05), (.03, .25), (-.01, .55), (-.2, .8), (-.5, .93), (-.79, .97)], ez + .34, math.radians(-40), dr=.0); _subs(o); o.data.materials.append(m)
     # combed hair lying on the underlay, drawn back from the forehead
     prof = [(-.015, -.3), (.02, -.05), (.03, .25), (-.01, .55), (-.2, .8), (-.5, .93), (-.76, .97)]; n = 36000; rng = M.rng; a = rng.uniform(0, 2 * math.pi, n); t = rng.uniform(0, 1, n) ** .8 * (len(prof) - 1)
     i0 = np.minimum(t.astype(int), len(prof) - 2); f = t - i0; pr = np.array(prof); rr = pr[i0, 0] * (1 - f) + pr[i0 + 1, 0] * f; zz = pr[i0, 1] * (1 - f) + pr[i0 + 1, 1] * f
     R = np.array([hp(a[i], rr[i] + .012, zz[i]) for i in range(n)]); cen = np.array([0, cy, ez + .35]); nn = R - cen; nn /= np.linalg.norm(nn, axis=1)[:, None]
     back = np.array([0, 1., -.3]); d = back[None] - (nn @ back)[:, None] * nn + nn * .0 + np.stack([np.sign(R[:, 0]) * .12, 0 * a, 0 * a], 1)
-    M.hairs('wighair', R - nn * .004, d, rng.uniform(.14, .28, n), 7, .0032, M.hairmat('wigh', c, .14, 0, .6), curl=.003 * np.ones(n), grav=.1, jit=.035, tip=.4, rigid=True)
+    M.hairs('wighair', R - nn * .004, d, rng.uniform(.26, .46, n), 8, .0032, M.hairmat('wigh', c, .14, 0, .6), curl=.002 * np.ones(n), grav=.1, jit=.014, tip=.4, rigid=True)
     wm = M.hairmat('wigh2', c, .14, 0, .6); lump = [.75, 1.1, .9, 1.12, .9, 1.12, .9, 1.1, .75]
+    # the toupet: hair rolled up and back from the brow, higher in the middle
+    A_ = np.linspace(-math.pi / 2 - 1.05, -math.pi / 2 + 1.05, 13); P_ = np.array([hp(q, -.045, -.235) for q in A_]); r0 = .085
+    lm = np.array([.55, .8, .95, 1.05, 1.15, 1.25, 1.3, 1.25, 1.15, 1.05, .95, .8, .55]); tube(M, [tuple(q) for q in P_], r0, m, radii=list(lm), res=6)
+    k_ = 9000; u = rng.uniform(0, 12, k_); j_ = np.minimum(u.astype(int), 11); f_ = (u - j_)[:, None]; C_ = P_[j_] * (1 - f_) + P_[j_ + 1] * f_; rad = r0 * 1.02 * (lm[j_] * (1 - f_[:, 0]) + lm[j_ + 1] * f_[:, 0])
+    out_ = C_ - np.array([0, cy, 0]); out_[:, 2] = 0; out_ /= np.linalg.norm(out_, axis=1)[:, None]; up_ = np.array([0, 0, 1.]); ph = rng.uniform(-1.1, 1.9, k_)
+    Nn = out_ * np.cos(ph)[:, None] + up_ * np.sin(ph)[:, None]; Td = -out_ * np.sin(ph)[:, None] + up_ * np.cos(ph)[:, None]
+    M.hairs('toupet', C_ + Nn * rad[:, None], Td + (.1 - .1 * ph)[:, None] * Nn - .7 * np.clip(ph, 0, 2)[:, None] * out_, rng.uniform(.17, .33, k_), 9, .003, wm, jit=.012, tip=.35, rigid=True)
     for s in (1, -1):
         for z, r, y0, y1 in ((ez + .05, .105, -.3, .2), (ez - .17, .1, -.26, .23)):
             tube(M, [(s * (x0 - .03 * abs(t - .5)), cy + y0 + (y1 - y0) * t, z - .03 * t) for t in np.linspace(0, 1, 9)], r, m, radii=lump, res=6)
