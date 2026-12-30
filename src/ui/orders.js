@@ -29,25 +29,25 @@ function doMarch(a, tgt) {
   if (r.merged) { V.army = r.merged; if (st) toast(`The army was full: ${st.units.length} units stay behind.`); }
   V.reachKey = null; refresh(); startAnim(id, r.trail, ghost, () => { if (V.army && !G.armies[V.army]) V.army = null; after(); });
 }
-const oddsWord = r => r > 2 ? 'overwhelming' : r > 1.35 ? 'favourable' : r > .95 ? 'even' : r > .65 ? 'poor' : 'hopeless';
 function attackPreview(a, tgt, tb) {
-  const me = G.player; let my = aStr(a), need, head, sub, body;
+  const me = G.player, m = marchOdds(a, tb ? { army: tb.id } : tgt); let head, sub, body;
   if (tb) {
-    need = 0; let en = 0; for (const id in G.armies) { const c = G.armies[id]; if (c.city == null && atWar(c.f, me) && Math.hypot(c.x - tb.x, c.y - tb.y) < 26) { need += aStr(c); en += c.units.length; } else if (c !== a && c.city == null && c.f === me && Math.hypot(c.x - tb.x, c.y - tb.y) < 26) my += aStr(c); }
+    let en = 0; for (const id in G.armies) { const c = G.armies[id]; if (c.city == null && atWar(c.f, me) && Math.hypot(c.x - tb.x, c.y - tb.y) < 26) en += c.units.length; }
     head = `Attack the army of ${esc(fname(tb.f))}?`; sub = `Near ${W.P[tb.p].name}, ${TER_NAME[W.P[tb.p].ter]}`; body = `<p>${fl(tb.f)} has <b>${en}</b> unit${en === 1 ? '' : 's'} in the field here.</p>`;
   } else {
-    const p = tgt.city, s = G.prov[p], P = W.P[p], fort = s.b.fort || 0; for (const b of armiesAt(p)) if (b.f === me) my += aStr(b); need = defStr(p, me);
+    const p = tgt.city, s = G.prov[p], P = W.P[p], fort = s.b.fort || 0;
     let en = 0; for (const b of armiesAt(p)) if (atWar(b.f, me)) en += b.units.length;
     head = `March on ${P.name}?`; sub = `${esc(fname(s.o))}, ${TER_NAME[P.ter]}, ${fort ? BUILD.fort.n[fort - 1] : 'unwalled'}`; body = `<p>Enemy units in the town: <b>${en}</b>, plus the garrison.</p><p class="dim">${fort ? 'If the enemy stays behind the walls we will lay siege; the place falls in time, or you may order an assault.' : 'There are no walls: beat the defenders and the town is ours.'}</p>`;
   }
-  askWin({ t: head, sub, k: 'war', x: `${oddsBar(my, need)}${body}<p class="dim">If the army cannot reach them this season it will march on when the season ends and attack on arrival, unless you give it other orders.</p>` }, [['Attack', () => doMarch(a, tgt)], ['Cancel', null]]);
+  askWin({ t: head, sub, k: 'war', x: `${oddsBar(m.my, m.his, m.odds)}<p>${m.kind === 'siege' ? 'If we stormed the walls: ' : m.kind === 'out' ? 'They will come out to meet us: ' : 'By our reckoning '}${oddsTen(m.odds)}.</p>${body}<p class="dim">If the army cannot reach them this season it will march on when the season ends and attack on arrival, unless you give it other orders.</p>` }, [['Attack', () => doMarch(a, tgt)], ['Cancel', null]]);
 }
 A.selArmy = id => { const a = G.armies[id]; if (!a) return; closeModal(); V.army = id; V.sel = null; V.vill = null; V.alist = false; V.reachKey = null; centerAt(a.x, a.y); refresh(); };
 A.setGen = (id, c) => { if (c) setGeneral(G.chars[c], G.armies[id]); refresh(); };
 A.stance = (id, v) => { G.armies[id].st = +v; };
 A.assault = p => { // the same count of strength as before a march, and a question before men are sent up the ladders
   const me = G.player, s = G.prov[p], my = armiesAt(p).filter(b => b.f === me).reduce((t, b) => t + aStr(b), 0), need = defStr(p, me), left = Math.max(1, siegeNeed(p) - s.siege.t);
-  askWin({ t: `Storm ${W.P[p].name}?`, sub: `${esc(fname(s.o))}, ${s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'unwalled'}`, k: 'war', x: `${oddsBar(my, need)}<p>Men die on ladders even when they win. If we only wait, hunger should open the gates in about ${left} season${left > 1 ? 's' : ''}.</p>` }, [['Storm the walls', () => { assault(p); after(); }], ['Wait', null]]);
+  const so = stormOdds(p);
+  askWin({ t: `Storm ${W.P[p].name}?`, sub: `${esc(fname(s.o))}, ${s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'unwalled'}`, k: 'war', x: `${oddsBar(my, need, so)}<p>By our reckoning ${oddsTen(so)}. Men die on ladders even when they win. If we only wait, hunger should open the gates in about ${left} season${left > 1 ? 's' : ''}.</p>` }, [['Storm the walls', () => { assault(p); after(); }], ['Wait', null]]);
 };
 A.sally = p => { sally(p); after(); };
 A.joinMode = id => { V.join = true; toast('Now click the army to join.'); };

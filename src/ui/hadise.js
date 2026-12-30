@@ -14,8 +14,8 @@ function evWin(o, btns) {
 }
 // a question before a deed: the same sheet, the deed itself in red on the right, the way back beside it. Enter does nothing here
 const askWin = (o, btns) => { if (document.activeElement) document.activeElement.blur(); evWin(Object.assign({}, o, { cls: 'qn ' + (o.cls || '') }), btns); };
-// say: the words between the two numbers, when the rules have their own forecast
-const oddsBar = (my, need, say) => { const r = my / Math.max(1, need), w = clamp(my / Math.max(1, my + need) * 100, 3, 97); return `<div class="odd"><div><b>Ours ${r0(my)}</b>${say || `<strong class="${r > 1.35 ? 'good' : r > .95 ? '' : 'bad'}">the odds look ${oddsWord(r)}</strong>`}<b>Theirs, roughly ${r0(need)}</b></div><p><i style="width:${w}%"></i></p></div>`; };
+// strength against strength, and what the rules expect of the fight: x is the share of such battles that we would win
+const oddsBar = (my, need, x) => `<div class="odd"><div><b>Ours ${r0(my)}</b><strong class="${x > .65 ? 'good' : x > .35 ? '' : 'bad'}">the odds look ${oddsSay(x)}</strong><b>Theirs, roughly ${r0(need)}</b></div><p><i style="width:${clamp(my / Math.max(1, my + need) * 100, 3, 97)}%"></i></p></div>`;
 const goldNo = n => F(G.player).gold < n ? `Not enough gold: we have ${r0(F(G.player).gold)}` : '';
 // the keys 1 to 9 choose an answer, Enter turns the page of tidings
 function evKey(e) {
