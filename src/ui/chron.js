@@ -7,7 +7,7 @@ function deedLines(f, c) {
   for (const k in c) {
     const v = c[k];
     if (k === 'own') for (const n of v) yes('Hold ' + W.P[pid(n)].name, 'own', [n]);
-    else if (k === 'sub') for (const x of v) yes('Bring ' + fname(x) + ' to obedience', 'sub', [x]);
+    else if (k === 'sub') for (const x of v) yes(landName(x) + (v.length > 1 ? ' obeys' : ' obeys us'), 'sub', [x]);
     else if (k === 'n') num('Provinces', nProv(f), v);
     else if (k === 'b') yes(bName(v[1], v[2], W.P[fs.cap] ? W.P[fs.cap].rel : 'sh') + (v[0] === '*' ? ' in any town' : ' at ' + W.P[pid(v[0])].name), k, v);
     else if (k === 'tech') yes('Learn ' + TECH[v].n, k, v);
@@ -53,8 +53,8 @@ function deedsHtml() {
   let s = open.concat(done, fail).find(x => x[0] === CH.sel); if (!s) { s = open[0] || done[0] || fail[0]; CH.sel = s ? s[0] : null; }
   const past = x => { const d = st[x[0]] === 'done'; return `<button class="ps ${d ? 'd' : 'f'} ${x[0] === CH.sel ? 'sel' : ''}" onclick="CH.sel='${x[0]}';A.chron()"><i>${d ? CH_OK : ''}</i><div><b>${esc(x[1])}</b><span class="${d ? '' : 'bad'}">${d ? 'It brought ' + esc(deedPrize(x[4]).join(', ')) : 'Missed. ' + esc(deedWhy(x[0]))}</span></div></button>`; };
   const L = s && !st[s[0]] ? deedLines(me, s[3]) : [], w = L.filter(x => !x[1]).length, at = L.length ? deedPlace(s) : -1;
-  return `<div class="dl"><div class="op"><h4>Still to be done<small>${open.length}</small></h4><div class="scroll g">${open.map(deedCard).join('') || '<p>Nothing more is asked of you: the scribe has laid down his pen.</p>'}</div></div>
-  <div class="scroll dn"><h4>Done<small>${done.length}</small></h4>${done.map(past).join('') || '<p class="nil">Nothing yet.</p>'}${fail.length ? `<h4>The hour has passed<small>${fail.length}</small></h4>${fail.map(past).join('')}` : ''}</div></div>
+  return `<div class="dl ${open.length ? '' : 'all'}">${open.length ? `<div class="op"><h4>Still to be done<small>${open.length}</small></h4><div class="scroll g">${open.map(deedCard).join('')}</div></div>` : ''}
+  <div class="scroll dpast"><h4>Done<small>${done.length}</small></h4>${done.map(past).join('') || '<p class="nil">Nothing yet.</p>'}${fail.length ? `<h4>The hour has passed<small>${fail.length}</small></h4>${fail.map(past).join('')}` : ''}</div></div>
   ${s ? `<div class="cans"><div><b>${esc(s[1])}</b><span>${st[s[0]] === 'done' ? 'Done' : st[s[0]] ? 'Missed' : w ? `${w} of ${L.length} still wanting` : 'All is ready'}</span></div><p>${esc(deedText(s))}</p>${at >= 0 ? `<button class="db" onclick="A.selProv(${at})">Show on the map</button>` : ''}</div>` : ''}`;
 }
 function annalsHtml() {
