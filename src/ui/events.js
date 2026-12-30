@@ -87,16 +87,17 @@ function showPend(p) {
 // the towns that fell last, in the season the house fell: who took each and what stood on its walls
 function lastTowns() {
   const me = G.player, l = G.prov.map((s, p) => [s, p]).filter(x => x[0].prevO === me && x[0].o !== me && x[0].capT >= 0), t = Math.max(...l.map(x => x[0].capT)); if (!l.length) return '';
-  const now = l.filter(x => x[0].capT === t).sort((a, b) => G.prov[b[1]].pop - G.prov[a[1]].pop), rows = now.slice(0, 8).map(([s, p]) => { const R = G.reports.filter(r => r.p === p && r.D.f === me && r.win === 'A').pop(); return `<tr><td><b>${W.P[p].name}</b></td><td>${s.o === 'ind' ? 'its own elders' : fl(s.o)}</td><td>${R ? `${R.D.m0} of ours against ${R.A.m0}` : ''}</td></tr>`; });
-  return `<h3>The last to fall</h3><table class="led">${rows.join('')}${now.length > 8 ? `<tr><td class="dim" colspan="3">and ${now.length - 8} more</td></tr>` : ''}</table>`;
+  const now = l.filter(x => x[0].capT === t).sort((a, b) => G.prov[b[1]].pop - G.prov[a[1]].pop), rows = now.slice(0, 5).map(([s, p]) => { const R = G.reports.filter(r => r.p === p && r.D.f === me && r.win === 'A').pop(); return `<tr><td><b>${W.P[p].name}</b></td><td>${s.o === 'ind' ? 'its own elders' : fl(s.o)}</td><td>${R ? `${R.D.m0} of ours against ${R.A.m0}` : ''}</td></tr>`; });
+  return `<h3>The last to fall</h3><table class="led">${rows.join('')}${now.length > 5 ? `<tr><td class="dim">and ${now.length - 5} more</td><td></td><td></td></tr>` : ''}</table>`;
 }
 function showOver(fin) {
   const me = G.player, sc = score(me), fs = F(me), q = Object.values(fs.q).filter(x => x === 'done').length;
   const rank = sc > 900 ? 'Shadow of God upon the Caucasus' : sc > 600 ? 'A Second Nadir' : sc > 400 ? 'Great Khan' : sc > 250 ? 'Renowned Prince' : sc > 120 ? 'A Survivor' : 'A Footnote';
   const head = G.over === 'lost' ? ['Your house has fallen', 'The last of your lands is gone. Your name will be a line in another man\'s chronicle.'] : G.over === 'pension' ? ['A Pension and a Quiet House', 'You lived out your days comfortably, watched by polite officers. Your country became a province.'] : G.over === 'exodus' ? ['The Great Return', 'Seven months and three thousand versts. Of the hundred and seventy thousand who left the Volga, barely a third reached the Ili. But they reached it.'] : ['1830 — The Age of the Khanates Ends', 'Eighty-two years after the death of Nadir Shah, the map has been redrawn. This is what you made of it.'];
   const R = reigns(), W_ = cultOf(me).works, st = fs.st, cell = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
-  modal(`${G.over === 'lost' ? artImg('death', 1) : artImg('court', 1)}<h2>${head[0]}</h2><p>${head[1]}</p>${G.over === 'lost' ? lastTowns() : ''}
+  modal(`${G.over === 'lost' ? artImg('death', 1) : artImg('court', 1)}<h2>${head[0]}</h2><p>${head[1]}</p>
   <div class="finr"><div class="finm"><figure><img src="${realmMap(1)}" alt=""><figcaption>1748</figcaption></figure><figure><img src="${realmMap(0)}" alt=""><figcaption>${G.year}${G.over === 'pension' ? ', a Russian province' : G.over === 'exodus' ? ', the camps are empty' : ''}</figcaption></figure></div><div><div class="frank"><b>${rank}</b><span>${esc(fname(me))}, ${sc} points</span></div><div class="fcell">${cell(nProv(me), G.over === 'pension' ? 'provinces given up' : G.over === 'exodus' ? 'provinces left behind' : 'province' + (nProv(me) === 1 ? '' : 's'))}${cell(vassalsOf(me).length, 'vassals')}${cell(st.wins, 'battles won')}${cell(st.taken || 0, 'towns taken')}${cell(Object.keys(fs.tech).length, 'arts mastered')}${cell(q, 'deeds of the Chronicle')}</div></div></div>
+  ${G.over === 'lost' ? lastTowns() : ''}
   ${(G.hist || []).length > 2 ? yearCharts() : ''}
   <h3>The house</h3><div class="freign">${R.slice(-9).map((x, i, a) => { const c = G.chars[x.c]; return `<div>${c ? `<img src="${portrait(c)}" alt="">` : ''}<b>${esc(x.n)}</b><span>${x.y || 'before'}–${a[i + 1] ? a[i + 1].y : G.over === 'lost' ? G.year : ''}</span></div>`; }).join('')}</div>
   ${W_.length ? `<h3>What remains</h3><p>${W_.slice(-14).map(w => `${esc(w.n)} by ${esc(w.by)} (${w.y})`).join('; ')}.</p>` : ''}`,
