@@ -139,15 +139,15 @@ function drawOverlay() {
     if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
     const thr = s.o === me && dg.find(t => t.p === p);
     if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
-    const big = cap && V.dist < 500;
+    const big = cap && V.dist < 500; if (q[1] + R * .8 + 13 * u < 58 * u && p !== V.sel) continue; /* hidden by the strip at the top */
     const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
     V.plC.push([plaque(P.name, q[0], q[1] + R * .8 + 13 * u, { u, title: 1, size: Math.max(15, (big ? 25 : 23) * u), col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#c98a2c' : '#c4322a'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, q[1] + R * .8 + 13 * u, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
   // villages
-  V.hitV = [];
+  V.hitV = []; const names = [];
   if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if (!provShown(v.p)) continue; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
-    if (V.dist < 150 && V.dist > 15 || i === V.vill) V.plV.push([plaque((v.real ? v.name : RES[v.res][0]) + (st.d ? ', burnt' : ''), q[0], q[1] + rad + 9 * u, { u, size: Math.max(14, 16 * u), col: st.d ? '#ff9a6a' : i === V.vill ? '#ffe6b0' : '#cdb48a', on: i === V.vill }), i]); } }
+    if (V.dist < 150 && V.dist > 15 || i === V.vill) names.push([i, (v.real ? v.name : RES[v.res][0]) + (st.d ? ', burnt' : ''), q[0], q[1] + rad + 9 * u, { u, size: Math.max(14, 16 * u), col: st.d ? '#ff9a6a' : i === V.vill ? '#ffe6b0' : '#cdb48a', on: i === V.vill }]); } }
   // armies: a cloth over the banner with the number of men
   V.hitA = []; V.plA = []; const k = AR.k || 1, list = [], far = V.dist > 900 ? 2 : V.dist > 520 ? 1 : 0;
   for (const id in AR.pos) {
@@ -156,6 +156,9 @@ function drawOverlay() {
     V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 24.6 : 23) * k, y); if (b) list.push([id, a, b[0], b[1] - 12 * u]);
   }
   drawCloths(list, far, u);
+  // the names of villages come last and give way: to the armies with their banners, to the names of towns and to the strip at the top
+  const taken = V.plC.map(r => r[0]).concat(V.plA.map(([r, id]) => { const t = V.hitA.find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2]), r[1], Math.max(r[2], t[0] + t[2]), t[1] + t[2]] : r; }));
+  for (const [i, t, x, y, o] of names) { cx.font = `500 ${o.size}px ${TEXT_F}`; const w2 = cx.measureText(t).width / 2 + 3, h2 = o.size * .6; if (i !== V.vill && (y < 58 * u || taken.some(r => x - w2 < r[2] && x + w2 > r[0] && y - h2 < r[3] && y + h2 > r[1]))) continue; V.plV.push([plaque(t, x, y, o), i]); }
 }
 // one element for every army in sight; it is moved by transform alone and written anew only when its words change
 const CL = { by: {}, box: null };
