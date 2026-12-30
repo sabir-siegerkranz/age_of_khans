@@ -3,10 +3,22 @@
 const GFX = { on: false, q: 1, anim: true };
 const QUAL = [{ n: 'Light', dpr: 1, shadow: 0, trees: .45 }, { n: 'Balanced', dpr: 1.5, shadow: 2048, trees: .75 }, { n: 'Rich', dpr: 2, shadow: 4096, trees: 1 }];
 const SUN_DIR = new THREE.Vector3(-.62, .5, .44).normalize();
+// A shadow's edge is softened over sixteen points of the shadow map, and three.js reads them all for every point of the picture. Nearly everywhere all sixteen say the same:
+// so the four corners and the four in the middle are asked first, and the other eight only where those disagree.
+function softShadow() {
+  const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, i = s.indexOf('shadow = (', s.indexOf('defined( SHADOWMAP_TYPE_PCF_SOFT )')), end = '* ( 1.0 / 9.0 );', j = s.indexOf(end, i); if (i < 0 || j < 0) return false;
+  C.shadowmap_pars_fragment = s.slice(0, i) + `
+#define SQ(X, Y) texture2DCompare(shadowMap, uv + vec2(X, Y) * texelSize, shadowCoord.z)
+      float sIn = SQ(0., 0.) + SQ(1., 0.) + SQ(0., 1.) + SQ(1., 1.), s00 = SQ(-1., -1.), s10 = SQ(2., -1.), s01 = SQ(-1., 2.), s11 = SQ(2., 2.), sAll = sIn + s00 + s10 + s01 + s11;
+      if (sAll < .5) shadow = 0.; else if (sAll > 7.5) shadow = 1.;
+      else shadow = (sIn + mix(SQ(-1., 0.), SQ(2., 0.), f.x) + mix(SQ(-1., 1.), SQ(2., 1.), f.x) + mix(SQ(0., -1.), SQ(0., 2.), f.y) + mix(SQ(1., -1.), SQ(1., 2.), f.y) + mix(mix(s00, s10, f.x), mix(s01, s11, f.x), f.y)) / 9.;
+` + s.slice(j + end.length); return true;
+}
 function gfxInit(canvas) {
+  softShadow();
   try { const q = +localStorage.getItem('kh_q'); if (q >= 0 && q <= 2 && localStorage.getItem('kh_q') != null) GFX.q = q; GFX.anim = localStorage.getItem('kh_anim') !== '0'; } catch (e) { }
   const Q = QUAL[GFX.q];
-  const r = GFX.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
+  const r = GFX.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' }); // the last pass has no need of it, but the soldiers' cards (unitCard) are painted straight on this canvas
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.22; r.shadowMap.enabled = Q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
   const scene = GFX.scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c4dc); scene.fog = new THREE.Fog(0xa9c4dc, 600, 3000);
   GFX.cam = new THREE.PerspectiveCamera(36, 1.6, 1.5, 9000);
