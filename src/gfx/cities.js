@@ -12,15 +12,23 @@ function styleOf(P) {
   return { az: 'pers', ir: 'pers', ku: 'pers', ge: 'geo', dg: 'aul', nc: 'aul', st: 'yurt', ru: 'rus', ot: 'ott' }[FACTIONS[P.o0][3]];
 }
 // ---------- building blocks ----------
+// an opening in a wall of some thickness: a frame standing out, its four cheeks running back into the wall (the upper one in shade, the sill in the light), and at the bottom of it the dark of the room or the leaf of a door. u the middle, v the foot, D the face of the wall
+function opening(mb, u, v, D, w, h, frame, back, out, sill) {
+  const e = .045, x0 = u - w / 2, x1 = u + w / 2, y1 = v + h, X0 = x0 - e, X1 = x1 + e, Y0 = sill ? v - e : v, Y1 = y1 + e, zf = D + (out || .1), zb = D + .025, dk = shade(frame, .42), md = shade(frame, .66), lt = shade(frame, 1.1), q = (a, b, c, d, col) => mb.quad(a, b, c, d, col);
+  q([X0, Y0, zf], [x0, Y0, zf], [x0, Y1, zf], [X0, Y1, zf], frame); q([x1, Y0, zf], [X1, Y0, zf], [X1, Y1, zf], [x1, Y1, zf], frame); q([x0, y1, zf], [x1, y1, zf], [x1, Y1, zf], [x0, Y1, zf], frame);
+  q([X1, Y0, zf], [X1, Y0, D], [X1, Y1, D], [X1, Y1, zf], frame); q([X0, Y0, D], [X0, Y0, zf], [X0, Y1, zf], [X0, Y1, D], frame); q([X0, Y1, zf], [X1, Y1, zf], [X1, Y1, D], [X0, Y1, D], frame);
+  q([x0, v, zf], [x0, v, zb], [x0, y1, zb], [x0, y1, zf], md); q([x1, v, zb], [x1, v, zf], [x1, y1, zf], [x1, y1, zb], md); q([x0, y1, zb], [x1, y1, zb], [x1, y1, zf], [x0, y1, zf], dk);
+  if (sill) { q([x0, Y0, zf], [x1, Y0, zf], [x1, v, zf], [x0, v, zf], frame); q([x0, v, zf], [x1, v, zf], [x1, v, zb], [x0, v, zb], lt); } q([x0, v, zb], [x1, v, zb], [x1, y1, zb], [x0, y1, zb], back);
+}
 function house(mb, st, x, y, z, w, d, h, r) {
   const q = r(), q2 = r(), fz = z + d / 2, dk = K_.dark, glass = [[.16, .2, .26], [.12, .3, .34], [.3, .22, .12]][(q2 * 3) | 0];
   // a window and a door: a frame standing out of the wall, the dark of the room or the leaf of the door set in it
-  const win = (wx, wy, ww, wh, frame, bars) => { mb.box(wx, wy, fz + .012, ww + .09, wh + .09, .05, frame); mb.box(wx, wy + .045, fz + .03, ww, wh, .05, glass); if (bars) { mb.box(wx, wy + .045, fz + .05, .025, wh, .04, frame); mb.box(wx, wy + .045 + wh * .5, fz + .05, ww, .025, .04, frame); } };
-  const door = (dx, dw, dh, frame, leaf) => { mb.box(dx, y, fz + .012, dw + .13, dh + .07, .05, frame); mb.box(dx, y, fz + .03, dw, dh, .05, leaf); mb.box(dx, y, fz + .05, .025, dh, .04, shade(leaf, .7)); mb.box(dx + dw * .2, y + dh * .46, fz + .07, .04, .05, .04, K_.bronze); };
-  const side = (wy, wh, frame) => { mb.box(x + w / 2 + .012, wy, z + d * .1, .05, wh + .08, d * .16 + .08, frame); mb.box(x + w / 2 + .03, wy + .04, z + d * .1, .05, wh, d * .16, glass); };
+  const win = (wx, wy, ww, wh, frame, bars) => { opening(mb, wx, wy + .045, fz, ww, wh, frame, glass, .1, 1); if (bars) { mb.box(wx, wy + .045, fz + .05, .025, wh, .04, frame); mb.box(wx, wy + .045 + wh * .5, fz + .05, ww, .025, .04, frame); } };
+  const door = (dx, dw, dh, frame, leaf) => { mb.box(dx, y, fz + .02, dw, dh, .045, leaf); opening(mb, dx, y, fz + .032, dw, dh, frame, leaf, .1); mb.box(dx, y, fz + .05, .025, dh, .04, shade(leaf, .7)); mb.box(dx + dw * .2, y + dh * .46, fz + .07, .04, .05, .04, K_.bronze); };
+  const side = (wy, wh, frame) => mb.sub(x, 0, z, 1.5708, 1, () => opening(mb, -d * .1, wy + .04, w / 2, d * .16, wh, frame, glass, .1, 1));
   // the other three walls: f 1 the right side, 2 the back, 3 the left; wood: the frame's colour
   const wall = (f, grow, fn) => mb.sub(x, y, z, f * 1.5708, 1, () => fn(f === 2 ? w : d, (f === 2 ? d : w) / 2 + grow));
-  const pane = (u, v, D, ww, wh, frame, lat) => { mb.box(u, v - .035, D + .012, ww + .08, wh + .075, .05, frame); mb.box(u, v, D + .025, ww, wh, .05, glass); if (lat) { mb.box(u, v, D + .038, .022, wh, .045, frame); mb.box(u, v + wh * .5, D + .042, ww, .022, .045, frame); } };
+  const pane = (u, v, D, ww, wh, frame, lat) => { opening(mb, u, v, D, ww, wh, frame, glass, .09, 1); if (lat) { mb.box(u, v, D + .038, .022, wh, .045, frame); mb.box(u, v + wh * .5, D + .042, ww, .022, .045, frame); } };
   if (st === 'yurt') { const rr = Math.min(w, d) * .55, f = q < .5 ? K_.felt : K_.feltD; const N = 18, dz = z + rr * .985; mb.cyl(x, y, z, rr * 1.02, h * .5, N, f, rr); mb.cyl(x, y + h * .5, z, rr * 1.05, h * .06, N, shade(f, .8), rr * 1.03); mb.cyl(x, y + h * .55, z, rr * 1.03, h * .2, N, shade(f, .97), rr * .72); mb.cyl(x, y + h * .75, z, rr * .72, h * .2, N, shade(f, .92), rr * .36); mb.cyl(x, y + h * .95, z, rr * .36, h * .07, N, shade(f, .86), rr * .22);
     mb.cyl(x, y + h * 1.02, z, rr * .24, .08, 12, K_.wood, rr * .24, dk); mb.bar([x - rr * .23, y + h * 1.02 + .1, z], [x + rr * .23, y + h * 1.02 + .1, z], .035, K_.woodL); mb.bar([x, y + h * 1.02 + .105, z - rr * .23], [x, y + h * 1.02 + .105, z + rr * .23], .035, K_.woodL); // felt walls, a roof in three slopes, the smoke ring with its cross
     for (const by of [.14, .34]) mb.cyl(x, y + h * by, z, rr * 1.032, .06, N, [.46, .3, .2]); for (let i = 0; i < N; i += 2) { const a = i / N * 6.2832 + .1, P = (r2, yy) => [x + Math.cos(a) * r2, yy, z + Math.sin(a) * r2]; mb.bar(P(rr * 1.06, y + h * .54), P(rr * .76, y + h * .765), .022, [.4, .28, .2]); }
@@ -28,7 +36,7 @@ function house(mb, st, x, y, z, w, d, h, r) {
   const qa = r(); houseExtras(mb, st, x, y, z, w, d, h, qa, r());
   if (st === 'pers') {
     const c = [K_.mud, K_.mud2, K_.mud3, K_.white][(q * 4) | 0], c2 = shade(c, .86), tr = q2 < .5 ? K_.woodL : K_.wood;
-    mb.box(x, y, z, w + .1, h * .1, d + .1, shade(K_.stone, .96)); mb.box(x, y, z, w, h, d, c, c2); mb.box(x, y + h, z, w + .2, .09, d + .2, shade(c, .78));
+    mb.box(x, y, z, w + .1, h * .15, d + .1, shade(K_.stone, .9), shade(K_.stone, 1.08)); mb.box(x, y, z, w, h, d, c, c2); mb.box(x, y + h * .9, z, w + .035, h * .1 - .012, d + .035, shade(c, .56)); mb.box(x, y + h, z, w + .34, .09, d + .34, shade(c, .74), shade(c, .9)); // a plinth of stone, and under the wide eaves the shadow they throw
     mb.box(x, y + h + .09, z - d / 2 + .02, w + .08, .17, .1, c2); for (const sd of [-1, 1]) mb.box(x + sd * (w / 2 - .02), y + h + .09, z + .05, .1, .17, d - .1, c2);
     for (let i = -2; i <= 2; i++) mb.box(x + i * w * .2, y + h * .85, fz + .1, .08, .08, .24, K_.wood);
     const v = r(), up = v < .28 ? h : 0; // behind: small high windows, the rain-spouts of the roof, a plinth, the ends of the beams, a niche or a stack of dung-cakes drying on the wall
@@ -47,8 +55,8 @@ function house(mb, st, x, y, z, w, d, h, r) {
   else if (st === 'aul') { // stone, a flat earthen roof, a wooden gallery along the front
     const c = [shade(K_.stone, .96), shade(K_.mud3, .95), shade(K_.stone, 1.08)][(q * 3) | 0], c2 = shade(c, .82), lt = shade(c, 1.14), rf = shade(K_.earth, 1.12), e = k => (q * 97.3 + q2 * 31.7 + k * .377) % 1, gh = h * .5, up = e(1) < .5;
     mb.box(x, y - 1.1, z, w + .1, 1.13, d + .1, shade(K_.stoneD, .95), K_.stoneD); /* the footing reaches down the slope */ mb.box(x, y, z, w, h, d, c, c2); for (const a of [-1, 1]) for (const b of [-1, 1]) for (let k = 0; k < 4; k++) mb.box(x + a * (w / 2 - (k % 2 ? .05 : .09)), y + .04 + k * h * .235, z + b * (d / 2 - (k % 2 ? .09 : .05)), k % 2 ? .16 : .24, h * .2, k % 2 ? .24 : .16, lt);
-    mb.box(x, y + h, z, w + .26, .07, d + .26, K_.wood); mb.box(x, y + h + .07, z, w + .2, .09, d + .2, rf, shade(rf, 1.08));
-    const wn = (u, v, D, ww, wh) => { mb.box(u, v - .02, D + .012, ww + .07, wh + .05, .05, lt); mb.box(u, v, D + .025, ww, wh, .05, K_.dark); mb.box(u, v + wh, D + .03, ww + .16, .05, .08, K_.woodL); mb.box(u, v, D + .035, .022, wh, .05, K_.woodL); };
+    mb.box(x, y + h * .91, z, w + .035, h * .09 - .012, d + .035, shade(c, .5)); mb.box(x, y + h, z, w + .34, .07, d + .34, K_.wood); mb.box(x, y + h + .07, z, w + .2, .09, d + .2, rf, shade(rf, 1.08));
+    const wn = (u, v, D, ww, wh) => { opening(mb, u, v, D, ww, wh, lt, K_.dark, .09, 1); mb.box(u, v + wh, D + .03, ww + .16, .05, .08, K_.woodL); mb.box(u, v, D + .035, .022, wh, .05, K_.woodL); };
     for (const f of [1, 2, 3]) mb.sub(x, y, z, f * 1.5708, 1, () => { const L = f === 2 ? w : d, D = (f === 2 ? d : w) / 2; for (let k = 0; k < 4; k++) mb.box((k - 1.5) * L * .26, h - .09, D + .08, .07, .07, .2, K_.wood); mb.box(0, h * .47, D + .005, L * .96, .05, .04, K_.woodL); wn(-L * .2, h * .58, D, .15, h * .19); wn(L * .2, h * .58, D, .15, h * .19); if (f !== 3) wn(L * .08, h * .18, D, .09, h * .12); });
     // two tiers of gallery along the front: posts with carved capitals, a railing, the door below and a door above
     mb.box(x, y + gh, fz + .3, w * .98, .06, .58, K_.wood, K_.woodL); mb.box(x, y, fz + .3, w * .98, .07, .6, K_.stone); for (let i = -2; i <= 2; i++) { const u = x + i * w * .235; mb.box(u, y + .07, fz + .54, .075, h * .9, .075, K_.wood); for (const v of [gh - .07, h * .92]) mb.box(u, y + v, fz + .54, .24, .06, .09, K_.woodL); } for (const v of [.08, .22]) mb.box(x, y + gh + v, fz + .55, w * .96, .035, .035, K_.woodL); for (let i = -6; i <= 6; i++) mb.box(x + i * w * .0755, y + gh + .06, fz + .55, .028, .17, .028, K_.woodL);
@@ -62,14 +70,14 @@ function house(mb, st, x, y, z, w, d, h, r) {
   }
   else if (st === 'geo') { // a stone ground floor, a wooden balcony, a tiled roof
     const c = [K_.stone, K_.white, K_.stoneD][(q * 3) | 0], t = q2 < .75 ? K_.tile : K_.tileD;
-    mb.box(x, y, z, w + .04, h * .42, d + .04, shade(K_.stoneD, .95)); mb.box(x, y, z, w, h, d, c); mb.gable(x, y + h, z, w * 1.14, d * 1.16, h * .55, t, c); mb.box(x + w * .3, y + h * 1.2, z - d * .15, .22, h * .5, .22, K_.brick, dk);
+    mb.box(x, y, z, w + .04, h * .42, d + .04, shade(K_.stoneD, .95)); mb.box(x, y, z, w, h, d, c); mb.box(x, y + h * .9, z, w + .035, h * .1 - .012, d + .035, shade(c, .56)); mb.gable(x, y + h, z, w * 1.14, d * 1.16, h * .55, t, c); mb.box(x + w * .3, y + h * 1.2, z - d * .15, .22, h * .5, .22, K_.brick, dk);
     mb.box(x, y + h * .46, fz + .3, w * .96, .06, .52, K_.wood); mb.box(x, y + h * .46 + .22, fz + .54, w * .96, .04, .04, K_.woodL); for (let i = -1; i <= 1; i++) mb.box(x + i * w * .46, y + h * .46 + .06, fz + .54, .07, h * .5, .07, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .115, y + h * .46 + .06, fz + .54, .03, .17, .03, K_.woodL);
     for (const f of [2, 3]) wall(f, .02, (L, D) => { for (const u of f === 2 ? [-.28, 0, .28] : [-.2, .2]) { pane(u * L, h * .57, D - .02, L * .13, h * .24, K_.woodL, 1); if (u) pane(u * L, h * .13, D, L * .08, h * .14, shade(K_.stone, 1.12)); } mb.box(0, h * .42, D, L, .06, .05, K_.brick); });
     door(x, w * .18, h * .4, K_.wood, shade(K_.wood, .8)); win(x - w * .28, y + h * .58, w * .12, h * .22, K_.woodL, 1); win(x + w * .28, y + h * .58, w * .12, h * .22, K_.woodL, 1); mb.box(x, y + h * .52, fz + .02, w * .13, h * .32, .05, shade(K_.wood, .7)); side(y + h * .56, h * .2, K_.woodL);
   }
   else if (st === 'ott') { // a stone floor below, a plastered upper floor jutting over it, a low tiled roof with wide eaves
     const c = [K_.white, K_.mud3, [.86, .8, .7]][(q * 3) | 0], t = q2 < .7 ? K_.tile : K_.tileD;
-    mb.box(x, y, z, w, h * .5, d, K_.stone, K_.stoneD); mb.box(x, y + h * .5, z + .07, w + .14, h * .52, d + .16, c); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .24, y + h * .5 - .08, fz + .1, .08, .08, .2, K_.wood);
+    mb.box(x, y, z, w, h * .5, d, K_.stone, K_.stoneD); mb.box(x, y + h * .5, z + .07, w + .14, h * .52, d + .16, c); mb.box(x, y + h * .9, z + .07, w + .17, h * .07, d + .19, shade(c, .6)); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .24, y + h * .5 - .08, fz + .1, .08, .08, .2, K_.wood);
     mb.pyr(x, y + h * 1.02, z + .07, w * 1.34, d * 1.38, h * .36, t); mb.box(x, y + h * 1.02 - .07, z + .07, w * 1.3, .04, d * 1.34, K_.wood);
     for (let i = -1; i <= 1; i++) { mb.box(x + i * w * .32, y + h * .62, fz + .16, w * .16, h * .28, .05, K_.wood); mb.box(x + i * w * .32, y + h * .62 + .04, fz + .18, w * .11, h * .22, .05, glass); }
     // the light upper floor shows its timbers: posts, a rail, a brace at each corner; a row of windows; a stone stack through the roof
@@ -82,7 +90,7 @@ function house(mb, st, x, y, z, w, d, h, r) {
     if (log) { // round logs notched at the corners, their sawn ends standing out
       mb.box(x, y, z, w - .1, h, d - .1, shade(c, .6)); const R = 5, rr = h / R * .5, NS = 6; const beam = (ax, u, v0, v1, yy, cc) => { const pt = (v, j) => { const a = j / NS * 6.2832 + .23, q = Math.cos(a) * rr * .98, e = yy + Math.sin(a) * rr; return ax ? [x + u + q, e, z + v] : [x + v, e, z + u + q]; }; for (let j = 0; j < NS; j++) { const A = pt(v0, j), B = pt(v0, j + 1), C = pt(v1, j + 1), D = pt(v1, j); if (ax) mb.quad(A, B, C, D, cc); else mb.quad(B, A, D, C, cc); } const e = [.8, .66, .45]; for (let j = 1; j < NS - 1; j++) { if (ax) { mb.tri(pt(v1, 0), pt(v1, j), pt(v1, j + 1), e); mb.tri(pt(v0, 0), pt(v0, j + 1), pt(v0, j), e); } else { mb.tri(pt(v1, 0), pt(v1, j + 1), pt(v1, j), e); mb.tri(pt(v0, 0), pt(v0, j), pt(v0, j + 1), e); } } };
       for (let k = 0; k < R; k++) for (const sg of [-1, 1]) { const cc = shade(c, .86 + ((k * 3 + (sg > 0 ? 1 : 0)) % 4) * .07); beam(0, sg * (d / 2 - rr * .55), -w / 2 - .11, w / 2 + .11, y + rr + k * rr * 2, cc); beam(1, sg * (w / 2 - rr * .55), -d / 2 - .11, d / 2 + .11, y + rr * (k ? 0 : .6) + k * rr * 2, shade(cc, .95)); }
-    } else mb.box(x, y, z, w, h, d, c);
+    } else { mb.box(x, y, z, w + .1, h * .14, d + .1, shade(K_.stone, .92)); mb.box(x, y, z, w, h, d, c); mb.box(x, y + h * .9, z, w + .035, h * .1 - .012, d + .035, shade(c, .6)); }
     { const al = w * 1.16 >= d * 1.18, ew = w * .58, ed = d * .59, bw = K_.white; for (const q3 of [-1, 1]) for (const q4 of [-1, 1]) { if (al) mb.bar([x + q3 * (ew + .02), y + h - .02, z + q4 * ed], [x + q3 * (ew + .02), y + h * 1.75 + .02, z - q4 * .04], .07, bw); else mb.bar([x + q4 * ew, y + h - .02, z + q3 * (ed + .02)], [x - q4 * .04, y + h * 1.75 + .02, z + q3 * (ed + .02)], .07, bw); } } // white bargeboards
     { const sc = q2 < .33 ? [.2, .36, .3] : q2 < .66 ? [.46, .2, .16] : K_.white; for (const u of [-w * .2, w * .12]) { for (const q3 of [-1, 1]) mb.box(x + u + q3 * w * .125, y + h * .42, fz + .035, w * .075, h * .28, .035, sc); mb.pyr(x + u, y + h * .73, fz + .04, w * .2, .07, .09, K_.white); } } // shutters and a carved crest over each window
     for (const f of [2, 3]) wall(f, .015, (L, D) => { for (const u of f === 2 ? [-.24, .2] : [-.22, .22]) pane(u * L, h * .42, D, L * .13, h * .26, K_.white, 1); });
