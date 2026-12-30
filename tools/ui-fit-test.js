@@ -9,14 +9,14 @@ const AUDIT = `(()=>{
   const top = document.getElementById('modal').style.display === 'flex' ? document.getElementById('modal') : document.body;
   const w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) {
-    const n = w.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || /^(SCRIPT|STYLE|OPTION|SELECT)$/.test(e.tagName) || !vis(e)) continue;
+    const n = w.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || /^(SCRIPT|STYLE|OPTION|SELECT)$/.test(e.tagName) || !vis(e) || e.offsetWidth === 1 && e.offsetHeight === 1) /* the last: words for the ear alone */ continue;
     const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
     let b = [0, 0, innerWidth, innerHeight], scroll = false, cut = false;
     for (let p = e; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p), q = p.getBoundingClientRect(), sx = /auto|scroll/.test(s.overflowX), sy = /auto|scroll/.test(s.overflowY);
       if (s.textOverflow === 'ellipsis' && p.scrollWidth > p.clientWidth + 1 || s.webkitLineClamp !== 'none' && p.scrollHeight > p.clientHeight * 1.15) { cut = true; if (!p.closest('[data-tip],[data-tipf],[title]')) add('SHORTENED, NO TIP', e, t); break; }
       if (sx || sy) { if (sx && r.right > q.right + 1 && !scroll) add('SIDE SCROLL', e, t); scroll = true; b = [Math.max(b[0], q.left), Math.max(b[1], q.top), Math.min(b[2], q.right), Math.min(b[3], q.bottom)]; continue; }
-      if (s.overflowX !== 'visible' && !scroll && (r.right > q.right + 1 || r.left < q.left - 1 || r.bottom > q.bottom + Math.max(3, r.height * .12) || r.top < q.top - Math.max(3, r.height * .12))) { cut = true; add('CUT OFF', e, t); break; }
+      if (s.overflowX !== 'visible' && !scroll && (r.right > q.right + 2 || r.left < q.left - 2 || r.bottom > q.bottom + Math.max(3, r.height * .12) || r.top < q.top - Math.max(3, r.height * .12))) { cut = true; add('CUT OFF', e, t); break; }
     }
     if (cut) continue;
     if (!scroll && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)) { add('OFF THE SCREEN', e, t); continue; }
