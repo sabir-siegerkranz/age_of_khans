@@ -116,11 +116,12 @@ function drawOverlay() {
   // villages
   V.hitV = [];
   if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
-    if (V.dist < 150 || i === V.vill) plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }); } }
+    if (V.dist < 150 && V.dist > 15 || i === V.vill) plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }); } }
   // armies: strength badge by the banner
   V.hitA = []; const k = AR.k || 1;
   for (const id in AR.pos) {
     const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
+    if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the badges of far armies */
     const ppu = pxPerUnit(x, gy, y); V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * ppu), id]);
     const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 24.6 : 23) * k, y); if (!b) continue; const own = a.f === me, r = own ? 11 : 9.5;
     cx.globalAlpha = own && a.mp < 6 ? .7 : 1; cx.fillStyle = FACTIONS[a.f][1]; cx.beginPath(); cx.arc(b[0], b[1], r, 0, 7); cx.fill(); cx.lineWidth = id === V.army ? 3 : 1.6; cx.strokeStyle = id === V.army ? '#ffe866' : own ? '#fff' : 'rgba(20,14,8,.9)'; cx.stroke();
@@ -622,7 +623,8 @@ A.help = () => modal(`<h2>How to play</h2>
 <p><b>Characters.</b> Give every army a general and every rich province a governor. Generals gain levels in battle and learn skills; courtiers can be sent on secret missions (select a foreign province → Send agent). Watch the loyalty of those who are not of your blood.</p>
 <p><b>Economy.</b> Taxes come from people, produce from each province's resource (build Workshops), trade from Bazaars and trade agreements. More provinces than your administrative reach means corruption and unrest.</p>
 <p><b>Knowledge.</b> See the Technology screen: most of the powerful arts must be borrowed from better-equipped neighbours through trade, alliance, vassalage, missions or theft.</p>
-<p><b>History.</b> The great events of 1748–1829 will arrive on schedule — Karim Khan, Agha Mohammad, Zubov, Tsitsianov, Gulistan, Turkmenchay. How they end for you is not written yet. Your Chronicle (Q) lists the deeds your house is remembered for.</p>`, [['Close', null]], { wide: 1 });
+<p><b>History.</b> The great events of 1748–1829 will arrive on schedule — Karim Khan, Agha Mohammad, Zubov, Tsitsianov, Gulistan, Turkmenchay. How they end for you is not written yet. Your Chronicle (Q) lists the deeds your house is remembered for.</p>
+<p class="dim">Horse model: “Bay Horse” by vinish.dev (vinish.dev/free-3d-models), CC BY 4.0, adapted.</p>`, [['Close', null]], { wide: 1 });
 // ---------- main menu ----------
 let pickF = 'kar', pickD = 1;
 function menuMap(f) { // the realm's lands picked out on a small map
