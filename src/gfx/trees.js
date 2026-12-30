@@ -69,14 +69,14 @@ function treeGeos() {
   G.broad.push(broad(2.1, 1.75, 3.6, 4, [.22, .4, .19], [.27, .45, .2], .24, .9));
   G.broad.push(broad(1.15, 2.05, 2.5, 5, [.31, .49, .2], [.37, .54, .23], .22, 1.08));
   { const t = T(), cc = [0, 3, 0]; limb(t, [[0, -.1, 0, .34], [.1, 2.2, 0, .2]], bark, 3); lump(t, [-.5, 2.6, .3], [1.45, 1.25, 1.45], [.25, .44, .19], cc, 5, 2); lump(t, [.75, 3, -.35], [1.3, 1.15, 1.3], [.3, .49, .21], cc, 5, 2); lump(t, [.1, 3.9, .1], [1.15, 1, 1.15], [.29, .48, .2], cc, 5, 2); LO.broad = done(t); }
-  // ---- poplar and cypress
+  // ---- poplars
   { const t = T(), cc = [0, 3.4, 0]; limb(t, [[0, -.1, 0, .3], [0, .3, 0, .2], [0, 1.3, 0, .15]], barkL, 5); for (let i = 0; i < 6; i++) { const y = 1.15 + i * .92, r = [.62, .74, .72, .62, .48, .3][i]; leafy(t, [(R() - .5) * .16, y, (R() - .5) * .16], [r, .8, r], i % 2 ? [.3, .48, .2] : [.26, .44, .2], cc, 10, .72); } G.poplar.push(done(t)); }
-  { const t = T(), cc = [0, 3, 0]; limb(t, [[0, -.1, 0, .22], [0, .5, 0, .15]], barkD, 5); leafy(t, [0, 1.5, 0], [.62, 1.5, .62], [.13, .28, .18], cc, 16, .62); leafy(t, [0, 3.2, 0], [.52, 1.9, .52], [.14, .3, .19], cc, 17, .56); leafy(t, [0, 4.9, 0], [.3, 1.5, .3], [.16, .32, .2], cc, 11, .44); G.poplar.push(done(t)); }
+  { const t = T(), cc = [0, 3, 0]; limb(t, [[0, -.1, 0, .24], [0, .3, 0, .15], [.06, 1.2, .03, .11]], barkL, 5); for (let i = 0; i < 5; i++) { const y = 1.05 + i * .95, r = [.44, .55, .52, .42, .25][i]; leafy(t, [.05 + (R() - .5) * .2, y, (R() - .5) * .2], [r, .82, r], i % 2 ? [.32, .47, .23] : [.27, .42, .21], cc, 9, .6); } G.poplar.push(done(t)); } // a younger one, slimmer; the cypress is a garden tree and stands in the towns
   { const t = T(), cc = [0, 3.2, 0]; limb(t, [[0, -.1, 0, .26], [0, 1.2, 0, .15]], barkL, 4); lump(t, [0, 2, 0], [.72, 1.3, .72], [.26, .44, .2], cc, 6, 2, .3); lump(t, [0, 4.1, 0], [.56, 1.7, .56], [.3, .48, .2], cc, 6, 2, .3); LO.poplar = done(t); }
   // ---- fir and pine
   { const t = T(); limb(t, [[0, -.1, 0, .3], [0, .5, 0, .2], [0, 5.2, 0, .05]], barkD, 5); const N = 6; for (let i = 0; i < N; i++) { const k = i / (N - 1), y0 = .75 + k * 3.9; const rr = 1.95 - k * 1.45, cl = i % 2 ? [.14, .32, .2] : [.17, .36, .22]; skirt(t, y0, y0 + 1.5 - k * .35, rr * .74, shade(cl, .62), 7, [0, 3, 0]); const nb = Math.round(10 - k * 5); for (let b = 0; b < nb; b++) { const a = b / nb * 6.283 + i * .5, d = rr * .62; card(t, [Math.cos(a) * d, y0 + .22 + (1 - k) * .05, Math.sin(a) * d], [Math.cos(a) * .35, 1, Math.sin(a) * .35], rr * .98, cl, [0, 2.4, 0], 1, 0); } } G.conifer.push(done(t)); }
   { const t = T(); limb(t, [[0, -.1, 0, .26], [0, .4, 0, .17], [0, 4.2, 0, .05]], barkD, 5); const N = 5; for (let i = 0; i < N; i++) { const k = i / (N - 1), y0 = .6 + k * 3.1; const rr = 1.5 - k * 1.05, cl = i % 2 ? [.16, .34, .21] : [.19, .39, .23]; skirt(t, y0, y0 + 1.3 - k * .3, rr * .74, shade(cl, .62), 7, [0, 2.6, 0]); const nb = Math.round(9 - k * 4); for (let b = 0; b < nb; b++) { const a = b / nb * 6.283 + i * .7, d = rr * .62; card(t, [Math.cos(a) * d, y0 + .2, Math.sin(a) * d], [Math.cos(a) * .35, 1, Math.sin(a) * .35], rr * 1.0, cl, [0, 2.0, 0], 1, 0); } } G.conifer.push(done(t)); }
-  { const t = T(), cc = [0, 4.3, 0]; limb(t, [[0, -.1, 0, .32], [.05, .5, 0, .22], [.25, 2.4, .1, .17], [.2, 3.9, .15, .12]], [.5, .3, .2], 6); for (const q of [[.9, 3.7, .2, 0], [-.8, 3.9, -.5, 0], [.1, 3.8, .95, 0]]) limb(t, [[.22, 3.1, .12, .09], [q[0] * .6, q[1] - .1, q[2] * .6, .05]], [.5, .3, .2], 4); leafy(t, [.95, 4, .2], [1.15, .62, 1.05], [.16, .34, .2], cc, 11, .95); leafy(t, [-.85, 4.2, -.5], [1.1, .6, 1], [.14, .31, .2], cc, 11, .95); leafy(t, [.1, 4.1, 1], [1, .56, .95], [.17, .36, .22], cc, 11, .95); leafy(t, [.15, 4.7, .1], [1.05, .62, 1.05], [.19, .38, .22], cc, 11, .95); G.conifer.push(done(t)); }
+  { const t = T(), cc = [0, 4.3, 0]; limb(t, [[0, -.1, 0, .32], [.03, .5, 0, .22], [.13, 2.4, .06, .16], [.18, 3.9, .12, .11]], [.37, .27, .2], 7); for (const q of [[.9, 3.7, .2, 0], [-.8, 3.9, -.5, 0], [.1, 3.8, .95, 0]]) limb(t, [[.22, 3.1, .12, .09], [q[0] * .6, q[1] - .1, q[2] * .6, .05]], [.42, .28, .19], 4); leafy(t, [.95, 4, .2], [1.15, .62, 1.05], [.16, .34, .2], cc, 11, .95); leafy(t, [-.85, 4.2, -.5], [1.1, .6, 1], [.14, .31, .2], cc, 11, .95); leafy(t, [.1, 4.1, 1], [1, .56, .95], [.17, .36, .22], cc, 11, .95); leafy(t, [.15, 4.7, .1], [1.05, .62, 1.05], [.19, .38, .22], cc, 11, .95); G.conifer.push(done(t)); }
   { const t = T(); limb(t, [[0, -.1, 0, .28], [0, 1.2, 0, .16]], barkD, 3); for (let i = 0; i < 3; i++) skirt(t, .8 + i * 1.55, 2.9 + i * 1.5 - i * .3, 1.85 - i * .6, i % 2 ? [.13, .3, .19] : [.16, .34, .21], 5, [0, 3, 0]); LO.conifer = done(t); }
   // ---- shrubs
   { const t = T(), cc = [0, .3, 0]; leafy(t, [0, .45, 0], [1, .85, 1], [.36, .45, .23], cc, 13, .75); leafy(t, [.8, .35, .4], [.7, .62, .7], [.42, .49, .26], cc, 9, .6); leafy(t, [-.55, .3, -.6], [.6, .5, .6], [.32, .42, .23], cc, 8, .55); G.bush.push(done(t)); }
@@ -134,8 +134,8 @@ function buildTrees(scene, cells) {
   for (const k in cells) {
     const a = cells[k], n = a.length / 6, type = k.split('|')[0], ti = TREE_KINDS.indexOf(type), im = new THREE.InstancedMesh(geos.lo[type], PR.mats[type], n), nv = geos.hi[type].length;
     for (let i = 0; i < n; i++) {
-      const o = i * 6, id = all.length / 8, v = ((a[o] * 7.3 + a[o + 2] * 3.1) | 0) % nv, dark = type === 'poplar' && v === 1 ? .55 : 1, sy = a[o + 3] * (.9 + (i % 5) * .05);
-      Pv.set(a[o], a[o + 1], a[o + 2]); Q.setFromAxisAngle(up, a[o + 4]); S.set(a[o + 3], sy, a[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(a[o + 5] * dark, a[o + 5] * (.94 + (i % 3) * .04) * dark, a[o + 5] * .92 * dark); im.setColorAt(i, col);
+      const o = i * 6, id = all.length / 8, v = ((a[o] * 7.3 + a[o + 2] * 3.1) | 0) % nv, sy = a[o + 3] * (.9 + (i % 5) * .05);
+      Pv.set(a[o], a[o + 1], a[o + 2]); Q.setFromAxisAngle(up, a[o + 4]); S.set(a[o + 3], sy, a[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(a[o + 5], a[o + 5] * (.94 + (i % 3) * .04), a[o + 5] * .92); im.setColorAt(i, col);
       all.push(a[o], a[o + 1], a[o + 2], a[o + 3], sy, a[o + 4], a[o + 5] * (.94 + (i % 3) * .04), ti * 8 + v);
       const b = ((a[o] / TREE_B) | 0) + ((a[o + 2] / TREE_B) | 0) * 1000; let L = bk.get(b); if (!L) bk.set(b, L = []); L.push(id);
     }
@@ -158,7 +158,7 @@ function treesUpdate(now) {
       if (ids.length <= TREE_CAP || R < 40) break; R *= .78;
     }
     const by = {}; for (const im of PR.treeHi) { by[im.userData.key] = im; im.count = 0; }
-    for (const id of ids) { const o = id * 8, im = by[all[o + 7]]; if (!im || im.count >= TREE_CAP) continue; const i = im.count++, dark = all[o + 7] === 17 ? .55 : 1; Pv.set(all[o], all[o + 1], all[o + 2]); Q.setFromAxisAngle(up, all[o + 5]); S.set(all[o + 3], all[o + 4], all[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(all[o + 6] * dark, all[o + 6] * dark, all[o + 6] * .92 * dark); im.setColorAt(i, col); }
+    for (const id of ids) { const o = id * 8, im = by[all[o + 7]]; if (!im || im.count >= TREE_CAP) continue; const i = im.count++; Pv.set(all[o], all[o + 1], all[o + 2]); Q.setFromAxisAngle(up, all[o + 5]); S.set(all[o + 3], all[o + 4], all[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(all[o + 6], all[o + 6], all[o + 6] * .92); im.setColorAt(i, col); }
     for (const im of PR.treeHi) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
     F = PR.treeFill = { x: V.tx, z: V.tz, want, R: ids.length > TREE_CAP ? 0 : R + TREE_PAD };
   }
