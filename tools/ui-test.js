@@ -18,7 +18,7 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   log('pick Şirvan', await clickText('#menu button', 'Şirvan'));
   await sleep(300); log('picked', await ev('pickF'));
   log('begin', await clickText('button', 'Begin, spring')); await sleep(2500); await shot('02_start');
-  log('intro modal', await ev(`document.getElementById('modal').style.display`)); log('close intro', await clickText('#mbtn button', 'Begin')); await sleep(600);
+  log('intro modal', await ev(`document.getElementById('modal').style.display`)); log('close intro', await clickText('#mbody button', '“Let us begin')); await sleep(600);
   // --- frame rate in real time with the living land
   const fps = await ev(`new Promise(res=>{let n=0,t0=performance.now();const g0=gfxRender;let rn=0;gfxRender=function(t){rn++;return g0(t);};const f=()=>{n++;if(performance.now()-t0<4000)requestAnimationFrame(f);else{gfxRender=g0;res('raf '+(n/4).toFixed(1)+'/s, scene renders '+(rn/4).toFixed(1)+'/s, life '+LF.list.length+', calls '+GFX.r.info.render.calls+', tris '+GFX.r.info.render.triangles);}};requestAnimationFrame(f);})`);
   log('frame rate', fps);

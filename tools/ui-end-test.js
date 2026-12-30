@@ -13,6 +13,6 @@ const { open } = require('./cdp.js');
   ok('the house is lost', (await ev('G.over')) === 'lost'); ok('the end is told at once', t2.includes('Your house has fallen'), t2.slice(0, 60)); const n = await ev('W.P.filter((P,p)=>G.prov[p].prevO===G.player).length'); ok('the last losses stand on it', t2.includes('The last to fall') && t2.includes(await ev('W.P[c0].name')), n + ' towns'); if (out) await B.shot(out + '/ui-10-fallen.jpg', { jpg: 1 });
   // the save of a fallen house opens on its end, not on the windows of its last season
   await ev(`(()=>{const g=JSON.stringify(G);started=false;closeModal();G=JSON.parse(g);enter();})();0`); const t3 = await shown(); ok('a loaded game tells the end first', t3.includes('Your house has fallen') && t3.includes('The last to fall'), t3.slice(0, 60));
-  ok('the only way on is the main menu', (await ev(`[...document.querySelectorAll('#mbtn button')].map(b=>b.textContent).join()`)) === 'Main menu');
+  ok('the only way on is the main menu', (await ev(`[...document.querySelectorAll('.k-ends button')].map(b=>b.textContent).join()`)) === 'Main menu');
   ok('no errors on the page', !B.errs.length, B.errs.slice(0, 2).join(' | ')); console.log(bad ? 'END TEST FAILED ' + bad : 'END TEST CLEAN'); await B.close(); process.exit(bad ? 1 : 0);
 })();
