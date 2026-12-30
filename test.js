@@ -3,6 +3,27 @@ const src=['data','sim','move','turn','gov','muster','story','estates','culture'
 const ctx={console,Date,Math,module:undefined};vm.createContext(ctx);
 vm.runInContext(src+`
 ;function bot(){const f=G.player;if(!alive(f))return;const en=enemiesOf(f),inc=income(f),fs=F(f);if(!fs.res){const av=availTech(f);if(av.length){fs.res=av[0];}}aiChars(f);aiBuild(f);aiBuild(f);aiRecruit(f,inc,true);aiArmies(f,en);}globalThis.T={buildMoveGrid,bot,buildWorld,newGame,endTurn,W,get G(){return G},FACTIONS,QUESTS,QUESTS_ALL,qCheck,nProv,alive,armiesOf,income,fStr,provsOf,EVENTS,evChoose,whyFaults,FLAVOR,flavorChoose,flavorOk,F,SEA,BSEA,LAKE,WASTE,MAP,score,vassalsOf,fname,UNITS,knowRate,pid,TECH,BUILD};`,ctx);
+function oneGame(seed){
+  newGame(null,1,seed); const S={},R={seed,alive:{},f:S,wars:0,dead:[]},of=f=>S[f]||(S[f]={n0:0,n:0,free:0,won:0,lost:0,given:0,peak:0,gold:0,tech:0,vas:0,over:null,inc:0,str0:0,years:0});
+  for(const f in G.fac)if(f!=='ind'){const x=of(f);x.n0=nProv(f);x.str0=Math.round(fStr(f));}
+  const c0=capture,t0=transfer,a0=annex,w0=declareWar,d0=destroyFaction;
+  capture=function(p,by,how){const o=G.prov[p].o;const r=c0(p,by,how);if(G.prov[p].o===by&&o!==by){if(by!=='ind')of(by)[o==='ind'?'free':'won']++;if(o!=='ind')of(o).lost++;}return r;};
+  transfer=function(n,to){const p=pid(n),o=G.prov[p].o;const r=t0(n,to);if(o!==to){if(to!=='ind')of(to).given++;if(o!=='ind')of(o).lost++;}return r;};
+  annex=function(v,by,q){const n=nProv(v),ok=alive(v)&&alive(by);const r=a0(v,by,q);if(ok){of(by).given+=n;of(v).lost+=n;}return r;};
+  declareWar=function(a,b,o){const k=K(a,b),h=G.war[k]!==undefined;const r=w0(a,b,o);if(!h&&G.war[k]!==undefined)R.wars++;return r;};
+  destroyFaction=function(f,by){if(alive(f)&&f!=='ind')R.dead.push([f,G.year,by||null]);return d0(f,by);};
+  try{for(let i=0;i<328;i++){endTurn();G.pend=[];G.reports=[];G.notes=[];if(G.season===0){const l=Object.keys(G.fac).filter(f=>alive(f)&&f!=='ind');if([1760,1780,1800,1815,1830].includes(G.year))R.alive[G.year]=l.length;for(const f of l){const x=of(f);x.years++;x.peak=Math.max(x.peak,nProv(f));}}}}
+  finally{capture=c0;transfer=t0;annex=a0;declareWar=w0;destroyFaction=d0;}
+  for(const f in S)if(alive(f)){const x=S[f];x.n=nProv(f);x.gold=Math.round(F(f).gold);x.tech=Object.keys(F(f).tech).length;x.vas=vassalsOf(f).length;x.over=F(f).over;x.inc=Math.round(income(f).net);}
+  return R;
+}
+function sumTable(file){
+  const g=fs.readFileSync(file,'utf8').split('\n').filter(l=>l.startsWith('GAME ')).map(l=>JSON.parse(l.slice(5))),N=g.length,av=l=>l.reduce((a,b)=>a+b,0)/Math.max(1,l.length),r=(v,d)=>v.toFixed(d==null?1:d); console.log('games',N,'seeds',g.map(x=>x.seed).join(' '));
+  console.log('alive by year',[1760,1780,1800,1815,1830].map(y=>y+': '+r(av(g.map(x=>x.alive[y])))).join('  '),' wars a game',r(av(g.map(x=>x.wars)),0));
+  const F=[...new Set(g.flatMap(x=>Object.keys(x.f)))].filter(f=>f!=='azd'),row=f=>{const x=g.map(q=>q.f[f]),k=n=>av(x.map(y=>y[n])),live=x.filter(y=>y.n>0),die=g.flatMap(q=>q.dead.filter(d=>d[0]===f)),by={};for(const d of die)by[d[2]||'?']=(by[d[2]||'?']||0)+1;const ov={};for(const y of live)if(y.over)ov[y.over]=(ov[y.over]||0)+1;return{f,s:live.length,n0:k('n0'),str:k('str0'),n:k('n'),min:Math.min(...x.map(y=>y.n)),max:Math.max(...x.map(y=>y.n)),free:k('free'),won:k('won'),given:k('given'),lost:k('lost'),gold:av(live.map(y=>y.gold)),inc:av(live.map(y=>y.inc)),tech:av(live.map(y=>y.tech)),first:g.filter(q=>Object.keys(q.f).filter(z=>z!=='rus'&&z!=='ott').sort((a,b)=>q.f[b].n-q.f[a].n)[0]===f).length,dy:av(die.map(d=>d[1])),by:Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>e.join(' ')).join(', '),ov:Object.entries(ov).map(e=>e.join(' ')).join(', ')};};
+  console.log('| Realm | Alive | First | Start | 1830 | min–max | free land | taken | given by events | lost | gold | income | vassal of | falls about, to whom |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+  for(const x of F.map(row).sort((a,b)=>b.n-a.n))console.log('| '+[x.f,x.s+'/'+N,x.first||'',r(x.n0,0),r(x.n),x.min+'–'+x.max,r(x.free),r(x.won),r(x.given),r(x.lost),x.s?r(x.gold,0):'',x.s?r(x.inc,0):'',x.ov,x.s<N?r(x.dy,0)+': '+x.by:''].join(' | ')+' |');
+}
 // every story of the age and of the court is told in worlds where realms are gone or the men of the chronicles are dead: it may name only those who are there
 function names(){const R=vm.runInContext('('+storyNames+')',ctx)();for(const l of R.out)console.log('FALSE NAME',l);console.log('stories told',R.told,'kept silent',R.silent,'names that are not there',R.bad);return R.bad;}
 function storyNames(){
@@ -54,6 +75,8 @@ if(mode==='check'){
   // faction contiguity
   for(const f in T.FACTIONS){ if(f==='ind')continue; const ps=T.provsOf(f); if(!ps.length)continue; const s2=new Set([ps[0]]),qq=[ps[0]]; while(qq.length){const c=qq.pop();for(const n of T.W.P[c].adj)if(T.G.prov[n].o===f&&!s2.has(n)){s2.add(n);qq.push(n);}} if(s2.size!==ps.length)console.log('NONCONTIG',f,ps.filter(p=>!s2.has(p)).map(p=>T.W.P[p].name).join(',')); }
   for(const n of process.argv.slice(4)){const p=T.W.P[T.pid(n)];console.log(n,'adj:',p.adj.map(a=>T.W.P[a].name).join(', '));}
+}else if(mode==='table'){ // games without a player, one line of facts for each: node test.js table 1 20 — who lives to 1830, who grows and by what means; append the lines of several runs to one file and sum them up with: node test.js table sum FILE
+  if(process.argv[3]==='sum')sumTable(process.argv[4]); else for(let sd=+process.argv[3]||1;sd<=(+process.argv[4]||sd);sd++)console.log('GAME '+JSON.stringify(vm.runInContext('('+oneGame+')',ctx)(sd)));
 }else if(mode==='names')names();
 else if(mode==='flav'){
   const nb=names();
