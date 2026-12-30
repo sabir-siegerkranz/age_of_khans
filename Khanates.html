@@ -3387,6 +3387,13 @@ function portrait(c) {
 'use strict';
 // ===================== TERRAIN, WATER, GROUND SHADER =====================
 const TR = { uni: null, chunks: [] };
+// where towns stand: r, how trodden the ground is; g, where it is cobbled
+function townFloor(old) { // with a texture given, the same one is painted anew: towns grow
+  const w = MAP.W, h = MAP.H, d = old ? old.image.data.fill(0) : new Uint8Array(w * h * 2);
+  for (const P of W.P) { const st = styleOf(P), pop = G ? G.prov[P.id].pop : 6, walled = !!(G && G.prov[P.id].b.fort), R = townReach(P) * (walled ? 1 : pop >= 9 ? .95 : pop >= 5 ? .82 : .7), rag = walled ? 0 : 1, cob = st !== 'yurt' && st !== 'aul' && pop >= 5 ? (pop >= 9 ? .62 : .5) : 0, k = st === 'yurt' ? .55 : 1, E = Math.ceil(R * 1.3);
+    for (let y = Math.max(0, (P.y | 0) - E); y <= Math.min(h - 1, (P.y | 0) + E); y++) for (let x = Math.max(0, (P.x | 0) - E); x <= Math.min(w - 1, (P.x | 0) + E); x++) { const an = Math.atan2(y - P.y, x - P.x), q = Math.hypot(x + .5 - P.x, y + .5 - P.y) / R * (1 + rag * (.17 * Math.sin(an * 3 + P.id) + .11 * Math.sin(an * 5 + P.id * 2.3) + .07 * Math.sin(an * 11 + P.id * 4.1))), o = (y * w + x) * 2, r = 255 * k * clamp((1.22 - q) / .4, 0, 1), g = cob ? 255 * clamp((cob - q) / .3 + .5, 0, 1) : 0; if (r > d[o]) d[o] = r; if (g > d[o + 1]) d[o + 1] = g; } }
+  if (old) { old.needsUpdate = true; return old; } const t = new THREE.DataTexture(d, w, h, THREE.RGFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
+}
 function buildTerrain(scene) {
   const hw = HT.hw, hh = HT.hh, H = HT.H, CH = 8;
   const gt = new THREE.CanvasTexture(groundCanvas()); gt.flipY = false; gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8; gt.generateMipmaps = true; gt.minFilter = THREE.LinearMipmapLinearFilter;
@@ -3395,7 +3402,7 @@ function buildTerrain(scene) {
   const pol = TR.pol = new THREE.DataTexture(TR.polData, MAP.W, MAP.H, THREE.RGBAFormat); pol.colorSpace = THREE.SRGBColorSpace; pol.magFilter = pol.minFilter = THREE.LinearFilter; pol.needsUpdate = true;
   TR.reachData = new Uint8Array(MV.cw * MV.ch * 4);
   const rch = TR.reach = new THREE.DataTexture(TR.reachData, MV.cw, MV.ch, THREE.RGBAFormat); rch.magFilter = rch.minFilter = THREE.LinearFilter; rch.needsUpdate = true;
-  const uni = TR.uni = { tGround: { value: gt }, tGrain: { value: gr }, tPol: { value: pol }, uBord: { value: 1 }, tReach: { value: rch }, uSize: { value: new THREE.Vector2(MAP.W, MAP.H) }, uCell: { value: new THREE.Vector2(MV.cw * CS, MV.ch * CS) }, uSnow: { value: 0 }, uTint: { value: 0 }, uDry: { value: 0 }, uGT: { value: 0 }, uGM: { value: [0, 1, 2].map(() => new THREE.Vector3(.5, .5, .5)) } };
+  const uni = TR.uni = { tGround: { value: gt }, tGrain: { value: gr }, tPol: { value: pol }, uBord: { value: 1 }, tReach: { value: rch }, uSize: { value: new THREE.Vector2(MAP.W, MAP.H) }, uCell: { value: new THREE.Vector2(MV.cw * CS, MV.ch * CS) }, uSnow: { value: 0 }, uTint: { value: 0 }, uDry: { value: 0 }, uGT: { value: 0 }, tTown: { value: townFloor() }, uGM: { value: [0, 1, 2].map(() => new THREE.Vector3(.5, .5, .5)) } };
   // photographed ground (CC0, Poly Haven): meadow, steppe, bare earth, rock, sand, crag — they give the map's own colours a real surface
   { const names = ['meadow', 'steppe', 'dirt', 'rock', 'sand', 'crag'], blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true; let left = 0; for (const nm of names) { uni['tG_' + nm] = { value: blank }; const src = typeof TEXS !== 'undefined' && GFX.q > 0 && TEXS['g_' + nm]; if (!src) continue; left++; const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; uni['tG_' + nm].value = t; { const mi = ['meadow', 'steppe', 'dirt'].indexOf(nm); if (mi >= 0) { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0; for (let k = 0; k < 256; k += 4) { r += Math.pow(d[k] / 255, 2.2); g += Math.pow(d[k + 1] / 255, 2.2); b += Math.pow(d[k + 2] / 255, 2.2); } uni.uGM.value[mi].set(r / 64 + .004, g / 64 + .004, b / 64 + .004); } } if (--left === 0) { uni.uGT.value = 1; if (typeof reqDraw === 'function') reqDraw(); } }; im.src = src; } }
   const mat = TR.mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -3404,7 +3411,7 @@ function buildTerrain(scene) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWp; varying vec3 vWn;
-uniform sampler2D tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uGM[3];
+uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uGM[3];
 // a photographed surface at two sizes (fine near the eye, broad far off), as light and shade about its own mean colour
 vec3 gSurf(sampler2D t, vec2 p, vec2 dx, vec2 dy, float far, vec3 mean) { vec3 a = vec3(0.0), b = vec3(0.0); if (far < 0.995) a = textureGrad(t, p * 0.19, dx * 0.19, dy * 0.19).rgb; if (far > 0.005) b = textureGrad(t, p * 0.043 + 0.37, dx * 0.043, dy * 0.043).rgb; return mix(a, b, far) / mean; }
 vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z); return textureGrad(t, p.zy * k, dx.zy * k, dy.zy * k).rgb * w.x + textureGrad(t, p.xz * k, dx.xz * k, dy.xz * k).rgb * w.y + textureGrad(t, p.xy * k, dx.xy * k, dy.xy * k).rgb * w.z; }`).replace('#include <map_fragment>', `
@@ -3421,7 +3428,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       if (green > 0.005) { vec3 md = gSurf(tG_meadow, vWp.xz, wdx.xz, wdy.xz, far, uGM[0]); det = mix(det, md, green); }
       g = g0 * (0.9 + 0.2 * gr2) * (0.88 + 0.24 * gr3) * mix(vec3(1.0), det, 0.82 - 0.25 * far);
       if (green > 0.005 && far < 0.995) g = mix(g, textureGrad(tG_meadow, vWp.xz * 0.19, wdx.xz * 0.19, wdy.xz * 0.19).rgb * 1.2, green * 0.16 * (1.0 - far));
-      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.16) * 1.05; g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); // meadow, not lime g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
+      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.16) * 1.05; g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); /* meadow, not lime */ g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
       float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
       if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
     }
@@ -3435,6 +3442,16 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
     g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
     vec3 rock = mix(vec3(0.115, 0.1, 0.085), vec3(0.26, 0.235, 0.2), gr2) * (0.65 + 0.7 * gr1); g = mix(g, rock, rockW * 0.85);
     g = mix(g, vec3(0.36, 0.3, 0.19) * (0.7 + 0.6 * gr1), sandW);
+  }
+  vec2 tw = texture2D(tTown, guv).rg;
+  if (tw.r > 0.004) { // within a town no grass outlives the feet: beaten earth up to the walls, and river cobbles round the middle
+    float wr = smoothstep(0.25, 0.7, tw.r + (gr1 - 0.5) * 0.3 + (gr2 - 0.5) * 0.3); vec3 e = vec3(0.4, 0.295, 0.165) * (0.84 + 0.32 * gr2) * (0.86 + 0.28 * gr1); if (uGT > 0.5) e *= mix(vec3(1.0), gSurf(tG_dirt, vWp.xz, wdx.xz, wdy.xz, far, uGM[2]), 0.7);
+    g = mix(g, e, wr * 0.92);
+    float cw = smoothstep(0.3, 0.62, tw.g + (gr1 - 0.5) * 0.35 + (gr2 - 0.5) * 0.2), nearC = 1.0 - smoothstep(35.0, 95.0, cdist);
+    if (cw > 0.004) { vec3 cb = vec3(0.33, 0.285, 0.21) * (0.85 + 0.3 * gr2);
+      if (nearC > 0.004) { vec2 q = vWp.xz * 3.1, iq = floor(q), fq = fract(q); float f1 = 9.0, f2 = 9.0, id = 0.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 o = vec2(float(i), float(j)), c2 = iq + o; vec2 h2 = fract(sin(vec2(dot(c2, vec2(127.1, 311.7)), dot(c2, vec2(269.5, 183.3)))) * 43758.5453); float d2 = length(o + 0.18 + h2 * 0.64 - fq); if (d2 < f1) { f2 = f1; f1 = d2; id = h2.x; } else if (d2 < f2) f2 = d2; }
+        vec3 st = mix(vec3(0.2, 0.155, 0.1), mix(vec3(0.38, 0.34, 0.28), vec3(0.4, 0.3, 0.2), step(0.7, id)) * (0.7 + 0.55 * id) * (1.12 - 0.5 * f1), smoothstep(0.03, 0.16, f2 - f1)); cb = mix(cb, st, nearC); }
+      g = mix(g, cb, cw * 0.88); }
   }
   g = mix(g, vec3(0.02, 0.045, 0.06), smoothstep(-0.4, -7.5, vWp.y));
   float line = mix(52.0, 1.5, uSnow) + (gr2 - 0.5) * 16.0 + (gr3 - 0.5) * 12.0;
@@ -5946,7 +5963,7 @@ function gfxInit(canvas) {
 }
 function gfxAnim() { clearInterval(GFX.timer); if (GFX.anim) GFX.timer = setInterval(() => { if (typeof started !== 'undefined' && started && !document.hidden) reqDraw(); }, 34); }
 function gfxSeason(s) { // 0 spring 1 summer 2 autumn 3 winter
-  if (!GFX.on) return; const u = TR.uni; u.uSnow.value = s === 3 ? 1 : 0; u.uDry.value = s === 2 ? .55 : s === 1 ? .2 : 0;
+  if (!GFX.on) return; const u = TR.uni; u.uSnow.value = s === 3 ? 1 : 0; if (s === 0 && G) townFloor(u.tTown.value); u.uDry.value = s === 2 ? .55 : s === 1 ? .2 : 0;
   const sky = [0xa9c4dc, 0xb4cde0, 0xc9c4b4, 0xc6d0da][s]; GFX.scene.background.setHex(sky); GFX.scene.fog.color.setHex(sky);
   GFX.sun.intensity = [5.3, 5.6, 5.1, 3.9][s]; GFX.sun.color.setHex([0xffe8c4, 0xffecc8, 0xffd9a4, 0xf4f0f4][s]); GFX.hemi.intensity = [1.15, 1.1, 1.1, 1.6][s]; GFX.hemi.color.setHex([0xcfe2ff, 0xd4e4ff, 0xd8dcec, 0xdfe8ff][s]);
   if (POST.on) { const u = POST.mOut.uniforms; u.uHaze.value.set(...[[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s]); u.uTone.value.set(...[[1.05, 1, .93], [1.07, 1, .9], [1.09, .99, .88], [1, 1, 1.02]][s]); POST.cloud = [.5, .3, .55, .6][s]; }
