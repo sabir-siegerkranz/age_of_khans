@@ -117,7 +117,7 @@ function plaque(text, x, y, o) {
 function covered(b, w, h, u) {
   const hit = (l, t, r, d) => b[0] < r && b[2] > l && b[1] < d && b[3] > t;
   if (MN.scr === 'pick') return hit(0, 0, 35 * 10 * u, h) || hit(w - 470 * u, 0, w, h);
-  return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 370 * u, h - 104 * u, w / 2 + 370 * u, h);
+  return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 480 * u, h - 104 * u, w / 2 + 480 * u, h);
 }
 const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
 function drawOverlay() {
