@@ -4061,7 +4061,7 @@ function refreshCities() {
     let fg = CT.flag[p];
     if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
     const cap = s.o !== 'ind' && F(s.o).cap === p, ph = CT.H[p] + (cap ? 3.6 : 2.3), sc = cap ? .78 : .55;
-    const po = CT.pole[p] || [0, 0, 0], pt = ph + 3.9 * sc * .5; fg.position.set(P.x + po[0], hc, P.y + po[2]); CT.poles.setMatrixAt(p, _cm.makeScale(.7, pt - po[1], .7).setPosition(P.x + po[0], hc + po[1], P.y + po[2])); CT.fins.setMatrixAt(p, _cm.makeScale(.62, .62, .62).setPosition(P.x + po[0], hc + pt, P.y + po[2])); CT.fins.instanceMatrix.needsUpdate = true; CT.poles.instanceMatrix.needsUpdate = true; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc);
+    const po = CT.pole[p] || [0, 0, 0], pt = ph + 3.9 * sc * .5; fg.position.set(P.x + po[0], hc, P.y + po[2]); CT.poles.setMatrixAt(p, _cm.makeScale(.7, pt - po[1], .7).setPosition(P.x + po[0], hc + po[1], P.y + po[2])); CT.fins.setMatrixAt(p, _cm.makeScale(.62, .62, .62).setPosition(P.x + po[0], hc + pt, P.y + po[2])); if (FOG.pm) delete FOG.pm[p]; fogPole(p); CT.fins.instanceMatrix.needsUpdate = true; CT.poles.instanceMatrix.needsUpdate = true; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc);
     if (fg.userData.o !== s.o) { fg.userData.o = s.o; fg.userData.fl.material = flagMatOf(s.o); }
     // siege camp
     let camp = CT.camp[p];
@@ -4080,7 +4080,7 @@ function townPlain(p) { const m = CT.mesh[p], u = m && m.userData; if (!u || !u.
 // once a frame: the nearest town in view still without its small parts gets them, one at a time and not in every frame; those left far behind lose them
 function townsLOD() {
   if (V.dist > 130) return; const R = 30 + V.dist * 1.5; let best = -1, bd = 1e9;
-  for (let p = 0; p < W.P.length; p++) { const m = CT.mesh[p]; if (!m) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz), has = !!m.userData.g[0]; if (!has && d < R && d < bd) { bd = d; best = p; } else if (has && d > R + 90) townPlain(p); }
+  for (let p = 0; p < W.P.length; p++) { const m = CT.mesh[p]; if (!m || !provSeen(p)) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz), has = !!m.userData.g[0]; if (!has && d < R && d < bd) { bd = d; best = p; } else if (has && d > R + 90) townPlain(p); }
   if (best >= 0) { if ((CT.tick = (CT.tick | 0) + 1) % 3 === 0) townDetail(best); reqDraw(); }
 }
 const _cm = new THREE.Matrix4();
@@ -4273,7 +4273,7 @@ function treesUpdate(now) {
       if (ids.length <= TREE_CAP || R < 40) break; R *= .78;
     }
     const by = {}; for (const im of PR.treeHi) { by[im.userData.key] = im; im.count = 0; }
-    for (const id of ids) { const o = id * 8, im = by[all[o + 7]]; if (!im || im.count >= TREE_CAP) continue; const i = im.count++; Pv.set(all[o], all[o + 1], all[o + 2]); Q.setFromAxisAngle(up, all[o + 5]); S.set(all[o + 3], all[o + 4], all[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(all[o + 6], all[o + 6], all[o + 6] * .92); im.setColorAt(i, col); }
+    for (const id of ids) { const o = id * 8, im = by[all[o + 7]]; if (!im || !fogFree(all[o], all[o + 2]) || im.count >= TREE_CAP) continue; const i = im.count++; Pv.set(all[o], all[o + 1], all[o + 2]); Q.setFromAxisAngle(up, all[o + 5]); S.set(all[o + 3], all[o + 4], all[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(all[o + 6], all[o + 6], all[o + 6] * .92); im.setColorAt(i, col); }
     for (const im of PR.treeHi) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
     F = PR.treeFill = { x: V.tx, z: V.tz, want, R: ids.length > TREE_CAP ? 0 : R + TREE_PAD };
   }
@@ -4395,7 +4395,7 @@ function buildProps(scene) {
   }
   for (const f of late) f();
   PR.yardMB = Object.values(vb);
-  const hgeo = {}; for (const key in cnt) { const gk = key.split('@')[0]; if (!hgeo[gk]) { const mb = new MB(), r = srand(gk.charCodeAt(0) + gk.charCodeAt(gk.length - 1)); mb.box(0, -.9, 0, 1.94, .9, 1.64, K_.mud3); house(mb, gk.slice(0, -1), 0, 0, 0, 1.9, 1.6, 1.5, r); const g = mb.geo(); hgeo[gk] = [g, geoFar(g, .16), geoFar(g, .07), geoFar(g, .09)]; hgeo[gk].forEach(geoWeld); } const im = new THREE.InstancedMesh(hgeo[gk][0], GFX.pmat, cnt[key]), hb = hbox[key]; im.castShadow = false; im.receiveShadow = true; im.boundingSphere = new THREE.Sphere(new THREE.Vector3((hb[0] + hb[2]) / 2, hb[4] / 2, (hb[1] + hb[3]) / 2), Math.hypot(hb[2] - hb[0], hb[3] - hb[1], hb[4]) / 2 + 4); im.matrixAutoUpdate = false; im.userData.g = hgeo[gk]; { const sh = new THREE.InstancedMesh(hgeo[gk][2], GFX.cast, cnt[key]); sh.instanceMatrix = im.instanceMatrix; sh.boundingSphere = im.boundingSphere; sh.castShadow = true; sh.matrixAutoUpdate = false; sh.userData.caster = 1; scene.add(sh); im.userData.sh = sh; } scene.add(im); PR.inst[key] = im; }
+  const hgeo = {}; for (const key in cnt) { const gk = key.split('@')[0]; if (!hgeo[gk]) { const mb = new MB(), r = srand(gk.charCodeAt(0) + gk.charCodeAt(gk.length - 1)); mb.box(0, -.9, 0, 1.94, .9, 1.64, K_.mud3); house(mb, gk.slice(0, -1), 0, 0, 0, 1.9, 1.6, 1.5, r); const g = mb.geo(); hgeo[gk] = [g, geoFar(g, .16), geoFar(g, .07), geoFar(g, .09)]; hgeo[gk].forEach(geoWeld); } const im = new THREE.InstancedMesh(hgeo[gk][0], GFX.pmat, cnt[key]), hb = hbox[key]; im.castShadow = false; im.receiveShadow = true; im.boundingSphere = new THREE.Sphere(new THREE.Vector3((hb[0] + hb[2]) / 2, hb[4] / 2, (hb[1] + hb[3]) / 2), Math.hypot(hb[2] - hb[0], hb[3] - hb[1], hb[4]) / 2 + 4); im.matrixAutoUpdate = false; im.userData.g = hgeo[gk]; { const sh = new THREE.InstancedMesh(hgeo[gk][2], GFX.cast, cnt[key]); im.userData.aC = new Float32Array(cnt[key] * 3).fill(1); im.setColorAt(0, new THREE.Color(1, 1, 1)); /* the caster keeps the whole set, the drawn one is refilled by housesCull */ sh.boundingSphere = im.boundingSphere; sh.castShadow = true; sh.matrixAutoUpdate = false; sh.userData.caster = 1; scene.add(sh); im.userData.sh = sh; } scene.add(im); PR.inst[key] = im; }
   buildTrees(scene, cells); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   buildRibbons(scene, rr); buildClutter(scene);
 }
@@ -4460,9 +4460,17 @@ function refreshVillages() {
   if (!G || !G.vill) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), touched = {};
   for (let vi = 0; vi < W.vill.length; vi++) {
     const st = G.vill[vi], key = st.l + '|' + (st.d ? 1 : 0); if (PR.vkey[vi] === key) continue; PR.vkey[vi] = key; const show = 3 + st.l * 2;
-    PR.vh[vi].forEach((h, i) => { const im = PR.inst[h[0]], sc = i < show ? h[6] : 0; Pv.set(h[2], h[3], h[4]); Q.setFromAxisAngle(up, h[5]); S.set(sc, st.d ? sc * .55 : sc, sc); M.compose(Pv, Q, S); im.setMatrixAt(h[1], M); if (st.d) col.setRGB(.16, .13, .12); else col.setRGB(1, 1, 1); im.setColorAt(h[1], col); touched[h[0]] = 1; });
+    PR.vh[vi].forEach((h, i) => { const im = PR.inst[h[0]], sc = i < show ? h[6] : 0; Pv.set(h[2], h[3], h[4]); Q.setFromAxisAngle(up, h[5]); S.set(sc, st.d ? sc * .55 : sc, sc); M.compose(Pv, Q, S); im.userData.sh.setMatrixAt(h[1], M); if (st.d) col.setRGB(.16, .13, .12); else col.setRGB(1, 1, 1); col.toArray(im.userData.aC, h[1] * 3); touched[h[0]] = 1; });
   }
-  for (const k in touched) { PR.inst[k].instanceMatrix.needsUpdate = true; if (PR.inst[k].instanceColor) PR.inst[k].instanceColor.needsUpdate = true; }
+  for (const k in touched) PR.inst[k].userData.sh.instanceMatrix.needsUpdate = true; PR.cullKey = null; PR.vrev = (PR.vrev || 0) + 1;
+}
+// a set holds the like houses of a whole district; only those before the camera and not under the haze are drawn (all of them were: they made most of the triangles of a near view)
+const _hf = new THREE.Frustum(), _hs = new THREE.Sphere(new THREE.Vector3(), 3.4), _hm = new THREE.Matrix4();
+function housesCull() {
+  const cam = GFX.cam, key = cam.matrixWorld.elements.join() + cam.projectionMatrix.elements.join(); if (key === PR.cullKey) return; PR.cullKey = key; _hf.setFromProjectionMatrix(_hm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  for (const k in PR.inst) { const im = PR.inst[k], u = im.userData; if (!u.sh) continue; if (!(im.layers.mask & 1) || !_hf.intersectsSphere(im.boundingSphere)) { im.visible = false; continue; }
+    const a = u.sh.instanceMatrix.array, m = im.instanceMatrix.array, c = im.instanceColor.array, n = u.sh.count; let j = 0, sum = 0; for (let i = 0; i < n; i++) { const o = i * 16; if (a[o + 5] === 0) continue; const x = a[o + 12], z = a[o + 14]; _hs.center.set(x, a[o + 13] + 1, z); if (!_hf.intersectsSphere(_hs) || !fogFree(x, z)) continue; for (let q = 0; q < 16; q++) m[j * 16 + q] = a[o + q]; for (let q = 0; q < 3; q++) c[j * 3 + q] = u.aC[i * 3 + q]; j++; sum += (i + 1) * (i + 7); }
+    im.count = j; im.visible = j > 0; sum += j * 1e7 + (PR.vrev || 0) * 1e10; if (sum !== u.sum) { u.sum = sum; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }
 }
 function propsSeason(s) {
   treesSeason(s);
@@ -4709,7 +4717,7 @@ function treesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n =
 function housesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n = 0; for (let d = -4.6; d <= 11; d += 1.2) { const w = d < -2.8 ? 4.8 : 7; for (let s = -w; s <= w; s += 1.2) if (occHit(x + sa * d + ca * s, y + ca * d - sa * s, .5, OK_.bld | OK_.wall)) n++; } return n; }
 function updateArmies(now) {
   if (!G) return; AR.ms = 0; AR.want = AR.next; AR.next = 0; AR.open = 1; for (const id in AR.g) { AR.open = 0; break; } const seen = {}, k = clamp(V.dist / 190, .26, 3.2) * 1.375, stack = {}, yaw = V.yaw; AR.pos = {}; AR.k = k; hostBegin();
-  const place = (id, a, x, y, hd, moving) => {
+  const place = (id, a, x, y, hd, moving) => { if (a.f !== G.player && !placeSeen(x, y)) return; /* what the player cannot see is not made */
     const g = armyGroup(id, a, 0, x, y), gy = gAt(x, y); if (!g) { seen[id] = 1; AR.pos[id] = [x, gy, y]; return; } const U = g.userData;
     g.position.set(x, gy, y); g.scale.setScalar(k * .8);
     // on the march it looks where it goes; halted, it turns back to face the usual camera and stays so, whatever the camera does; only besiegers face the town (hd)
@@ -4925,7 +4933,7 @@ function clutterUpdate() { if (!PR.clutter) return; const on = V.dist < 190, r2 
 // legs as separate little meshes so that they can swing while the figure walks
 function smokeUpdate(now) { // thin smoke over the hearths of nearby towns
   if (!LF.smk) { const c = mkCanvas(64, 64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 30); g.addColorStop(0, 'rgba(225,222,215,.8)'); g.addColorStop(1, 'rgba(225,222,215,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; LF.smk = []; for (let i = 0; i < 14; i++) { const sp = new THREE.Sprite(paleMat(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: true }))); sp.visible = false; GFX.scene.add(sp); LF.smk.push(sp); } LF.smkT = 0; LF.smkList = []; }
-  if (now - LF.smkT > 900) { LF.smkT = now; const R = V.dist * 1.4 + 60; LF.smkList = V.dist < 260 ? W.P.filter(P => Math.hypot(P.x - V.tx, P.y - V.tz) < R).sort((a, b) => Math.hypot(a.x - V.tx, a.y - V.tz) - Math.hypot(b.x - V.tx, b.y - V.tz)).slice(0, 7) : []; }
+  if (now - LF.smkT > 900) { LF.smkT = now; const R = V.dist * 1.4 + 60; LF.smkList = V.dist < 260 ? W.P.filter(P => provSeen(P.id) && Math.hypot(P.x - V.tx, P.y - V.tz) < R).sort((a, b) => Math.hypot(a.x - V.tx, a.y - V.tz) - Math.hypot(b.x - V.tx, b.y - V.tz)).slice(0, 7) : []; }
   for (let i = 0; i < LF.smk.length; i++) { const sp = LF.smk[i], P = LF.smkList[i >> 1]; if (!P || G.prov[P.id].siege) { sp.visible = false; continue; } const ph = ((now / 5200) + i * .37) % 1, R = (CT.R[P.id] || 4) * .5, a = i * 2.3 + P.id; sp.visible = true; sp.position.set(P.x + Math.cos(a) * R + ph * 1.6, hAt(P.x, P.y) + 1 + ph * 5.5, P.y + Math.sin(a) * R); const sc = .9 + ph * 2.4; sp.scale.set(sc, sc, 1); sp.material.opacity = (1 - ph) * .42 * Math.min(1, ph * 6); }
 }
 function houseExtras(mb, st, x, y, z, w, d, h, qa, qb) { // courtyards, wind-catchers, awnings: no two houses quite alike
@@ -5974,7 +5982,7 @@ function lifeAdd(kind, o) {
   const wide = o.rp ? Math.min(K.hw, K.hl) * K.bs * .9 : lifePR(kind), e = Object.assign({ m, kind, parts, bs, K, pr: wide * bs / K.bs, prNow: wide * bs / K.bs * LIFE_ZF, dusty: /camel|rider|guard|bey|nomad|mule|donkey|cart|ox/.test(kind), rig: K.rig ? b : null, mvk: 0, graze: K.graze, ph: (LF.phn = (LF.phn || 0) + 1) * 2.4, gait: K.gait || 4, pace: lifePace(o.sp || 0), stride: K.rig ? rigStride(K.geo, lifePace(o.sp || 0)) : 0, vmax: lifeVmax(K, o.sp || 0, bs), vmin: K.rig && lifeMan(K) ? rigStride(K.geo, 0) * bs * .5 : 0, sway: K.sway, nod: K.nod }, o);
   if (e.still) { e.px = e.x; e.py = e.y; e.occ = occAdd(e.x, e.y, (e.sr || e.pr * LIFE_ZF), OK_.still, e); }
   if (e.px == null && e.x != null) { e.px = e.x; e.py = e.y; } m.rotation.order = 'YXZ'; e.four = !!K.rig && !lifeMan(K) && kind !== 'flock';
-  LF.list.push(e); return e;
+  m.userData.life = 1; LF.list.push(e); return e;
 }
 // a party on a road: each member keeps its place behind the head by the real length of the bodies before it
 function lifeParty(rp, s0, dir, sp, list, o) { // list: [kind, lat, gap | 'side', extra]
@@ -6049,7 +6057,7 @@ function lifeUpdate(now) {
   if (!LF.geo) LF.geo = lifeGeos();
   const dt = Math.max(0, Math.min(.1, (now - LF.last) / 1000 || 0)); LF.last = now; const R = V.dist * 1.5 + 110, close = V.dist < 330, zf = clamp(V.dist / 85, LIFE_ZN, LIFE_ZF); // people are drawn a little larger from afar, like the armies
   if (G.cvEv && G.cvEv.length) { const ev = G.cvEv.shift(), cp = F(G.player).cap; if (close && cp >= 0 && Math.hypot(W.P[cp].x - V.tx, W.P[cp].y - V.tz) < R) playerCaravan(ev); }
-  if (close && LF.list.length < 72 && Math.random() < .3) lifeSpawn();
+  if (close && LF.list.length < 72 && Math.random() < .3 && placeSeen(V.tx, V.tz)) lifeSpawn();
   for (let i = LF.list.length - 1; i >= 0; i--) {
     const e = LF.list[i], m = e.m; let x, y, hd, h, moving = true;
     if (e.rp) { const pt = e.pt; if (pt.t !== now) { pt.t = now; pt.ak = clamp((pt.ak || 0) + (pt.aside > now ? 1 : -1) * dt * 1.2, 0, 1); if (!(pt.stop > now) && !(pt.aside > now)) pt.s += pt.dir * Math.min(pt.sp * LIFE_V, pt.vmax) * zf * dt; } if (pt.aside > now) moving = false; if (pt.stop > now) moving = false; e.s = pt.s - pt.dir * e.back * zf; const rp = e.rp; if (e.wait0 && (e.s < 0 || e.s > rp.len) && (e.s < 0 ? e.dir > 0 : e.dir < 0)) { m.visible = false; continue; } e.wait0 = 0; if (e.s < 0 || e.s > rp.len || (e.endS != null && (e.s - e.endS) * e.dir > 0)) { e.gone = 1; } else { let k = 1; while (k < rp.cum.length - 1 && rp.cum[k] < e.s) k++; const u = (e.s - rp.cum[k - 1]) / (rp.cum[k] - rp.cum[k - 1] || 1), a = rp.pts[k - 1], b = rp.pts[k], ddx = (b[0] - a[0]) * e.dir, ddy = (b[1] - a[1]) * e.dir, dl = Math.hypot(ddx, ddy) || 1; const lt = (e.lat + .34 + (pt.ak || 0) * 1.3) * zf; x = a[0] + (b[0] - a[0]) * u + ddy / dl * lt; y = a[1] + (b[1] - a[1]) * u - ddx / dl * lt; const th = Math.atan2(ddx, ddy); if (e.hd == null) e.hd = th; let df = th - e.hd; df = Math.atan2(Math.sin(df), Math.cos(df)); e.hd += clamp(df * Math.min(1, dt * 3), -LIFE_TURN * dt, LIFE_TURN * dt); hd = e.hd; if (e.back === 0 || e.K.hl > 3 || pt.aside > now - 2000) { const fx = Math.sin(th), fy = Math.cos(th), ah = e.K.hl * e.bs * zf + .5; for (const q of LF.list) { if (q.pt === pt || q.fly || q.sail || q.px == null || q.ghost || !q.m.visible || (q.pt && q.pt.id > pt.id && q.fx != null && q.fx * fx + q.fy * fy < -.3)) continue; const ox = q.px - x, oy = q.py - y, al = ox * fx + oy * fy, sd = Math.abs(ox * fy - oy * fx); const oncoming = q.pt && q.fx != null && q.fx * fx + q.fy * fy < -.3; if (oncoming && q.pt.id < pt.id) { if (al > -3 && al < ah + 9 && sd < 3.4) pt.aside = now + 1300; continue; } if (oncoming && pt.ak < .05 && (q.pt.ak || 0) > .8) continue; if (al > 0 && al < ah + q.prNow + (q.half || 0) * .7 && sd < (e.prNow + q.prNow) * 1.25 + .15 + (q.half || 0) * .5) { pt.stop = now + 500; break; } } } } } // the party halts for whoever is in its way
@@ -6068,7 +6076,7 @@ function lifeUpdate(now) {
     else if (e.still) { x = e.x; y = e.y; if (e.look) { const L = e.look; e.hd = Math.atan2((L.px != null ? L.px : L[0]) - x, (L.py != null ? L.py : L[1]) - y); } hd = e.hd; moving = false; if (e.town != null && G.prov[e.town].siege) e.gone = 1; }
     else if (e.fly) { e.ang += e.sp / e.rad * dt; x = e.cx + Math.cos(e.ang) * e.rad; y = e.cy + Math.sin(e.ang) * e.rad; hd = Math.atan2(-Math.sin(e.ang), Math.cos(e.ang)); }
     else { e.x += Math.sin(e.ang) * e.sp * dt; e.y += Math.cos(e.ang) * e.sp * dt; x = e.x; y = e.y; hd = e.ang; if (x < 3 || y < 3 || x > MAP.W - 3 || y > MAP.H - 3 || hAt(x, y) > -.7) { e.ang += 2.2; e.x += Math.sin(e.ang) * .8; e.y += Math.cos(e.ang) * .8; } }
-    if (e.gone || !close || (e.fly && V.dist < 55) || Math.hypot(x - V.tx, y - V.tz) > R) { lifeDrop(i); continue; }
+    if (e.gone || !close || !placeSeen(x, y) || (e.fly && V.dist < 55) || Math.hypot(x - V.tx, y - V.tz) > R) { lifeDrop(i); continue; }
     e.px = x; e.py = y; if (hd != null && (e.rp || e.K.hl > e.K.hw * 1.5)) { e.fx = Math.sin(hd); e.fy = Math.cos(hd); if (e.K.hl > e.K.hw * 1.5) e.half = (e.K.hl - e.K.hw) * m.scale.x * .85; }
     h = e.fly ? gAt(x, y) + e.alt : e.sail ? Math.sin(now / 700 + i) * .05 : hAt(x, y); const brd = e.rp ? bridgeAt(x, y) : 0; if (brd) h = brd;
     if (!e.fly && !e.sail && h < .3) { lifeDrop(i); continue; }
@@ -6130,7 +6138,7 @@ function auditField() { const out = [], id = Object.keys(G.armies).find(k => G.a
   for (const v of W.vill) { a.x = v.x; a.y = v.y; updateArmies(performance.now()); const q = AR.pos[id]; if (treeHit(q[0], q[2], 1.6)) trees++; if (occHit(q[0], q[2], 1.6, OK_.bld | OK_.wall)) out.push({ t: 'camp-on-houses', x: +q[0].toFixed(1), y: +q[2].toFixed(1), s: v.name, v: 1 }); }
   if (trees > W.vill.length * .01) out.push({ t: 'camps-in-trees', x: 0, y: 0, s: 'of ' + W.vill.length, v: trees }); // deep in a forest there is no clearing to be had: one in a hundred is let pass
   a.x = sv[0]; a.y = sv[1]; a.city = sv[2]; V.dist = d0; updateArmies(performance.now()); return out; }
-function auditArmies() { const out = auditRanks().concat(auditField(), auditTrio()); for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
+function auditArmies() { const out = auditRanks().concat(auditField(), auditTrio(), auditFog()); for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
 // ---- the still world: towns, villages, yards, fields
 function auditStatic() {
   const out = auditPaint().concat(auditBanks()), add = (t, x, y, s, v) => out.push({ t, x: +x.toFixed(1), y: +y.toFixed(1), s, v: +(+v).toFixed(2) }), seen = new Set(), items = [];
@@ -6283,6 +6291,12 @@ function motionEnd() {
 }
 // an army is exactly three figures, whatever the distance
 function auditTrio() { const out = [], d0 = V.dist; AR.sync = 1; for (const d of [9, 26, 105, 700]) { V.dist = d; updateArmies(performance.now()); for (const id in AR.g) { const n = AR.g[id].userData.trio.length; if (d === 700 && G.armies[id] && G.armies[id].city != null && !anims[id] && hAt(AR.g[id].position.x, AR.g[id].position.z) < .3) out.push({ t: 'army-in-sea-from-afar', x: AR.g[id].position.x, y: AR.g[id].position.z, s: id, v: 1 }); if (n !== 3) out.push({ t: 'army-not-three', x: AR.g[id].position.x, y: AR.g[id].position.z, s: id + ' at ' + d, v: n }); } } V.dist = d0; updateArmies(performance.now()); AR.sync = 0; return out; }
+// the unknown lands: for three realms, what is seen is one's own, one's friends', their neighbours' and the land round one's armies, and no foreign army stands in what is not seen
+function auditFog() { const out = [], me = G.player, off = FOG.off; FOG.off = false; for (const f of ['bak', 'kar', 'geo', me]) { if (!G.fac[f] || !alive(f)) continue; G.player = f; FOG.g = null; const now = performance.now(); fogUpdate(now); AR.sync = 1; updateArmies(now); const nb = neighborsOf(f), mine = provsOf(f);
+    for (const p of mine) if (!provSeen(p)) out.push({ t: 'own-land-unseen', x: W.P[p].x, y: W.P[p].y, s: f, v: 1 }); for (const n of nb) for (const p of provsOf(n)) if (!provSeen(p)) out.push({ t: 'neighbour-unseen', x: W.P[p].x, y: W.P[p].y, s: f + ' ' + n, v: 1 });
+    for (const P of W.P) if (provSeen(P.id)) { const o = G.prov[P.id].o; if (o === f || nb.includes(o) || G.fac[o] && G.fac[o].over === f || G.fac[f].over === o || allied(o, f) || P.adj.some(q => mine.includes(q)) || Object.values(G.armies).some(a => a.f === f && (a.city === P.id || a.city != null && W.P[a.city].adj.includes(P.id) || a.city == null))) continue; if (!Object.keys(G.fac).some(g => g !== f && (allied(g, f) || G.fac[g].over === f || G.fac[f].over === g) && (neighborsOf(g).includes(o) || provsOf(g).some(q => W.P[q].adj.includes(P.id))))) out.push({ t: 'seen-too-far', x: P.x, y: P.y, s: f + ' ' + o, v: 1 }); }
+    for (const id in AR.pos) if (G.armies[id] && G.armies[id].f !== f && !anims[id] && !placeSeen(G.armies[id].x, G.armies[id].y)) out.push({ t: 'army-shown-in-haze', x: AR.pos[id][0], y: AR.pos[id][2], s: f + ' ' + id, v: 1 }); }
+  G.player = me; FOG.off = off; FOG.g = null; fogUpdate(performance.now()); updateArmies(performance.now()); AR.sync = 0; return out; }
 
 'use strict';
 // ===================== THE DAY GOING ROUND: morning, noon, a golden evening, blue dusk, a moonlit night with lamps in the windows =====================
@@ -6317,6 +6331,57 @@ function dayUpdate(now) {
 }
 
 'use strict';
+// ===================== THE UNKNOWN LANDS =====================
+// The player sees his own lands, those of his vassals, allies and overlord, the whole of every state bordering on them, and the country round his armies. Over the rest lies a haze:
+// the relief and the coasts can be guessed through it, nothing else. One question, provSeen(p), serves the map, the names, the small map, clicks and tooltips. The computer players and the turn know nothing of this.
+const FOG = { off: false, S: 4, seen: null, sig: '', t: 0, now: null, want: null, tex: null, mix: 1 };
+const fogOn = () => !FOG.off && !FOG.obs && typeof G !== 'undefined' && !!G && !!G.player && !!G.fac[G.player] && G.fac[G.player].alive && !G.over;
+const provSeen = p => p < 0 || !fogOn() || !FOG.seen || !!FOG.seen[p];
+// has the haze over the town already parted: names wait for it
+const provShown = p => provSeen(p) && (!FOG.moving || !fogOn() || FOG.cur[(W.P[p].y / FOG.S | 0) * FOG.w + (W.P[p].x / FOG.S | 0)] > 150);
+// a place on the map, land or sea: seen or not
+function placeSeen(x, y) { if (!fogOn() || !FOG.want) return true; const p = provAt(x, y); if (p >= 0) return provSeen(p); const i = clamp(x / FOG.S | 0, 0, FOG.w - 1), j = clamp(y / FOG.S | 0, 0, FOG.h - 1); return FOG.want[j * FOG.w + i] > 110; }
+function fogSeen() { // which provinces are seen now
+  const me = G.player, n = W.P.length, s = new Uint8Array(n), own = { [me]: 1 }; for (const f in G.fac) if (f !== me && f !== 'ind' && alive(f) && (G.fac[f].over === me || G.fac[me].over === f || allied(f, me))) own[f] = 1;
+  const states = Object.assign({}, own); for (let p = 0; p < n; p++) if (own[G.prov[p].o]) { s[p] = 1; for (const q of W.P[p].adj) { s[q] = 1; const o = G.prov[q].o; if (o !== 'ind') states[o] = 1; } }
+  for (let p = 0; p < n; p++) if (states[G.prov[p].o]) s[p] = 1;
+  for (const id in G.armies) { const a = G.armies[id]; if (a.f !== me) continue; const p = a.city != null ? a.city : provAt(a.x, a.y); if (p >= 0) { s[p] = 1; for (const q of W.P[p].adj) s[q] = 1; } } return s; }
+function fogBlur(a, w, h, r, times) { const b = new Float32Array(a.length), k = 2 * r + 1; for (let t = 0; t < times; t++) { for (let y = 0; y < h; y++) { let s = 0; for (let x = -r; x <= r; x++) s += a[y * w + clamp(x, 0, w - 1)]; for (let x = 0; x < w; x++) { b[y * w + x] = s / k; s += a[y * w + Math.min(w - 1, x + r + 1)] - a[y * w + Math.max(0, x - r)]; } } for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += b[clamp(y, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = s / k; s += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x]; } } } return a; }
+function fogInit() { // once: the soft picture of the relief that shows through (light on the slopes, and where the land ends)
+  const S = FOG.S, w = FOG.w = Math.ceil(MAP.W / S), h = FOG.h = Math.ceil(MAP.H / S), H = new Float32Array(w * h), L = new Float32Array(w * h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const z = hAt(Math.min(MAP.W - 1, i * S + 2), Math.min(MAP.H - 1, j * S + 2)); H[j * w + i] = Math.max(0, z); L[j * w + i] = z > .3 ? 255 : 0; }
+  fogBlur(H, w, h, 1, 2); fogBlur(L, w, h, 1, 2); const d = FOG.data = new Uint8Array(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i, dx = H[j * w + Math.min(w - 1, i + 1)] - H[j * w + Math.max(0, i - 1)], dy = H[Math.min(h - 1, j + 1) * w + i] - H[Math.max(0, j - 1) * w + i]; d[q * 4] = 255; d[q * 4 + 1] = clamp(128 - (dx * .8 + dy * .6) * 15, 0, 255); d[q * 4 + 2] = L[q]; d[q * 4 + 3] = clamp(H[q] * 3, 0, 255); }
+  const t = FOG.tex = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; FOG.cur = new Float32Array(w * h).fill(255); FOG.want = null; }
+function fogTarget() { const w = FOG.w, h = FOG.h, S = FOG.S, a = new Float32Array(w * h), land = new Float32Array(w * h), s = FOG.seen; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = provAt(i * S + 2, j * S + 2); if (p >= 0) { a[j * w + i] = s[p] ? 1 : 0; land[j * w + i] = 1; } }
+  const near = fogBlur(Float32Array.from(a), w, h, 5, 2); for (let i = 0; i < a.length; i++) if (!land[i]) a[i] = near[i] > .04 ? 1 : 0; // the sea is seen off coasts that are seen
+  const soft = fogBlur(Float32Array.from(a), w, h, 3, 2); for (let i = 0; i < a.length; i++) soft[i] = clamp(soft[i] * 1.6, 0, 1) * 255; return soft; }
+// called every frame: looks a few times a second whether anything has changed, and lets the haze part or close over a second and a half
+function fogUpdate(now) {
+  if (!FOG.tex) { fogInit(); if (!POST.on) fogSheet(); } if (FOG.sheet) FOG.sheet.visible = fogOn(); const on = fogOn(); if (on !== FOG.was || FOG.g !== G) { FOG.was = on; FOG.sig = ''; FOG.fresh = 1; FOG.t = 0; FOG.g = G; }
+  if (!on) { if (FOG.fresh) { FOG.fresh = 0; FOG.seen = FOG.want = null; FOG.cur.fill(255); fogPaint(); fogHide(); V.polSig = null; if (typeof mapDirty !== 'undefined') mapDirty = true; } FOG.last = now; return; }
+  if (now - FOG.t > 250 || !FOG.seen) { FOG.t = now; const s = fogSeen(), sig = s.join(''); if (sig !== FOG.sig) { FOG.sig = sig; FOG.seen = s; FOG.want = fogTarget(); FOG.moving = 1; if (FOG.fresh) { FOG.cur.set(FOG.want); FOG.fresh = 0; } fogHide(); V.polSig = null; mapDirty = true; reqDraw(); } }
+  if (FOG.moving) { const c = FOG.cur, t = FOG.want, st = Math.min(60, now - (FOG.last || now)) / 1500 * 255; let left = 0; for (let i = 0; i < c.length; i++) { const d = t[i] - c[i]; if (d) { c[i] = Math.abs(d) <= st ? t[i] : c[i] + Math.sign(d) * st; if (c[i] !== t[i]) left = 1; } } fogPaint(); if (!left) FOG.moving = 0; reqDraw(); } FOG.last = now; }
+function fogPaint() { const d = FOG.data, c = FOG.cur; for (let i = 0; i < c.length; i++) d[i * 4] = c[i]; FOG.tex.needsUpdate = true; }
+// what stands wholly under the haze is not drawn at all (a layer is taken from it, so that whoever shows and hides it for other reasons is not disturbed)
+const FOG_B = new THREE.Box3(), FOG_V = new THREE.Vector3();
+function fogBox(o) { const u = o.userData; if (u.fogB) return u.fogB; o.updateWorldMatrix(true, false); if (o.isInstancedMesh) { o.boundingBox = null; o.computeBoundingBox(); FOG_B.copy(o.boundingBox).applyMatrix4(o.matrixWorld); } else { if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); FOG_B.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); } return u.fogB = [FOG_B.min.x, FOG_B.min.z, FOG_B.max.x, FOG_B.max.z]; }
+function fogOne(o) { if (!FOG.want) { o.layers.enable(0); return; } const [x0, y0, x1, y1] = fogBox(o), S = FOG.S, w = FOG.w; let any = 0; for (let j = clamp((y0 - 6) / S | 0, 0, FOG.h - 1); j <= clamp((y1 + 6) / S | 0, 0, FOG.h - 1) && !any; j++) for (let i = clamp((x0 - 6) / S | 0, 0, w - 1); i <= clamp((x1 + 6) / S | 0, 0, w - 1); i++) if (FOG.want[j * w + i] > 3) { any = 1; break; } if (any) o.layers.enable(0); else o.layers.disable(0); }
+// the flagpoles of all towns are one set: a pole in the unknown lands is folded away and its place remembered
+function fogPole(p) { const hide = !provSeen(p), pm = FOG.pm || (FOG.pm = {}), fg = CT.flag[p]; if (fg) fg.visible = !hide; if (hide && !pm[p]) { const z = new THREE.Matrix4().makeScale(0, 0, 0); pm[p] = [CT.poles, CT.fins].map(m => { const q = new THREE.Matrix4(); m.getMatrixAt(p, q); m.setMatrixAt(p, z); return q; }); } else if (!hide && pm[p]) { [CT.poles, CT.fins].forEach((m, i) => m.setMatrixAt(p, pm[p][i])); delete pm[p]; } }
+const fogFree = (x, y) => !FOG.want || FOG.want[(clamp(y / FOG.S, 0, FOG.h - 1) | 0) * FOG.w + (clamp(x / FOG.S, 0, FOG.w - 1) | 0)] > 3;
+function fogHide() { FOG.n = [0, 0]; PR.treeFill = null; PR.cullKey = null; if (CT.poles) { for (let p = 0; p < W.P.length; p++) if (CT.flag[p]) fogPole(p); CT.poles.instanceMatrix.needsUpdate = CT.fins.instanceMatrix.needsUpdate = true; } GFX.scene.traverse(o => { if (!o.isMesh || o.userData.land || !fogStill(o)) return; fogOne(o); FOG.n[o.layers.mask ? 0 : 1]++; }); }
+function fogStill(o) { if (o === FOG.sheet || PR.treeHi && PR.treeHi.includes(o)) return false; if (o.frustumCulled === false && !o.isInstancedMesh) return false; if (o.material === GFX.fmat || o.material === GFX.fdepth) return false; for (let q = o; q; q = q.parent) { if (q.userData.trio || q.userData.life) return false; } return !!o.geometry && !o.geometry.isInstancedBufferGeometry; }
+// the shader's part: the haze over a point of the world
+const FOG_GLSL = `uniform sampler2D uFogT; uniform vec2 uFogS; uniform float uFogOn;
+vec3 fogOver(vec3 c, vec3 wp, float far) { if (uFogOn < .5) return c; vec2 q = wp.xz; float a = n2(q * .035 + uT * vec2(.05, .02)), b = n2(q * .09 - uT * vec2(.03, .05) + 9.); vec4 m = texture2D(uFogT, (q + (vec2(a, b) - .5) * 26.) * uFogS), g = texture2D(uFogT, q * uFogS); vec3 dv = wp - uCam; float up = max(0., wp.y - g.a * 85. - .4); if (up > 0. && dv.y < 0.) { q += dv.xz / -dv.y * min(up, 14.); g = texture2D(uFogT, q * uFogS); } /* whatever stands up out of the ground takes the look of the ground behind it, or its outline would show */
+  float k = 1. - smoothstep(.1, .9, m.r + (a * .6 + b * .4 - .5) * .5 * smoothstep(0., .3, m.r) * smoothstep(1., .7, m.r)); if (k < .002) return c;
+  float land = smoothstep(.3, .7, g.b), drift = fbm(q * .011 + uT * vec2(.008, .003)); vec3 f = mix(vec3(.27, .36, .45), vec3(.54, .50, .42), land); f *= 1. + (g.g - .5) * 1.7 * land; f = mix(f, vec3(.74, .75, .76), .12 + .5 * smoothstep(.3, .75, drift)); return mix(c, f * .78, k * k * (3. - 2. * k)); }
+`;
+// without the last pass over the frame (the Light setting, old graphics cards) the haze is a sheet hung over the land
+function fogSheet() { const w = FOG.w >> 1, h = FOG.h >> 1, S = FOG.S * 2, P = [], U = [], I = []; for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { const x = Math.min(MAP.W - 1, i * S), y = Math.min(MAP.H - 1, j * S); let z = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) z = Math.max(z, hAt(clamp(x + a * 4, 0, MAP.W - 1), clamp(y + b * 4, 0, MAP.H - 1))); P.push(x, z + 2.5, y); U.push(x / (FOG.w * FOG.S), y / (FOG.h * FOG.S)); if (i < w && j < h) { const q = j * (w + 1) + i; I.push(q, q + w + 1, q + 1, q + 1, q + w + 1, q + w + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: FOG.tex } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D t; varying vec2 u; void main() { vec4 g = texture2D(t, u); float k = 1. - smoothstep(.22, .78, g.r), land = smoothstep(.3, .7, g.b); if (k < .004) discard; vec3 f = mix(vec3(.62, .69, .75), vec3(.76, .73, .67), land) * (1. + (g.g - .5) * .8 * land); gl_FragColor = vec4(f, k); }' });
+  FOG.sheet = new THREE.Mesh(g, m); FOG.sheet.renderOrder = 50; FOG.sheet.frustumCulled = false; GFX.scene.add(FOG.sheet); }
+
+'use strict';
 // ===================== ONE PASS OVER THE FINISHED FRAME: cloud shadows, haze, glow, colour, vignette =====================
 // The scene is drawn in open-range light into an off-screen frame; this pass reads its colour and depth,
 // lays drifting cloud shadows and valley haze over everything alike (land, towns, people), adds the glow
@@ -6345,8 +6410,9 @@ float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
 float fbm(vec2 p) { return n2(p) * .5 + n2(p * 2.03 + 7.1) * .27 + n2(p * 4.1 + 3.3) * .15 + n2(p * 8.3 + 1.7) * .08; }
 vec3 aces(vec3 v) { v *= uExp / .6; const mat3 A = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777); const mat3 B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602); v = A * v; v = (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .4329510) + .238081); return clamp(B * v, 0., 1.); }
+${FOG_GLSL}
 void main() {
-  vec3 c = texture2D(tS, vUv).rgb; float z = uDepth > .5 ? texture2D(tZ, vUv).x : 1.;
+  vec3 fwp = vec3(0.); float ffar = -1.; vec3 c = texture2D(tS, vUv).rgb; float z = uDepth > .5 ? texture2D(tZ, vUv).x : 1.;
   { // edge smoothing: where brightness steps sharply, blend along the edge
     float lM = lum(c), lNW = lum(texture2D(tS, vUv + uPx * vec2(-.5, -.5)).rgb), lNE = lum(texture2D(tS, vUv + uPx * vec2(.5, -.5)).rgb), lSW = lum(texture2D(tS, vUv + uPx * vec2(-.5, .5)).rgb), lSE = lum(texture2D(tS, vUv + uPx * vec2(.5, .5)).rgb);
     float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
@@ -6356,13 +6422,13 @@ void main() {
     }
   }
   if (z < .99999) {
-    vec4 w = uInv * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec3 wp = w.xyz / w.w; float far = distance(wp, uCam);
+    vec4 w = uInv * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec3 wp = w.xyz / w.w; float far = distance(wp, uCam); fwp = wp; ffar = far;
     vec2 cp = (wp.xz + uSun.xz * (max(wp.y, 0.) / uSun.y)) * .0042 + uT * vec2(.011, .0045);
     float cl = smoothstep(.5, .72, fbm(cp)) * uCloud * smoothstep(60., 260., far);
     c *= mix(vec3(1.), vec3(.6, .66, .78), cl);
     float low = exp(-max(wp.y, 0.) * .055), hz = (1. - exp(-far * .00022)) * low * uHz; c = mix(c, uHaze, clamp(hz, 0., .4));
   }
-  c += texture2D(tB, vUv).rgb * uGlow;
+  c += texture2D(tB, vUv).rgb * uGlow; if (ffar > 0.) c = fogOver(c, fwp, ffar);
   c = aces(c);
   float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.2);
   c *= mix(vec3(.93, .97, 1.06), uTone, smoothstep(.08, .7, l));
@@ -6370,7 +6436,7 @@ void main() {
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .3;
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
   gl_FragColor = vec4(c + (h2(vUv * 913. + uT) - .5) / 255., 1.);
-}`, { tS: { value: null }, tB: { value: null }, tZ: { value: null }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() }, uHaze: { value: new THREE.Vector3(.62, .7, .8) }, uTone: { value: new THREE.Vector3(1.05, 1, .93) }, uT: { value: 0 }, uCloud: { value: .5 }, uHz: { value: 1 }, uExp: { value: 1.22 }, uGlow: { value: .55 }, uDepth: { value: 1 }, uPx: { value: new THREE.Vector2() } });
+}`, { tS: { value: null }, tB: { value: null }, tZ: { value: null }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() }, uHaze: { value: new THREE.Vector3(.62, .7, .8) }, uTone: { value: new THREE.Vector3(1.05, 1, .93) }, uFogT: { value: null }, uFogS: { value: new THREE.Vector2(1, 1) }, uFogOn: { value: 0 }, uT: { value: 0 }, uCloud: { value: .5 }, uHz: { value: 1 }, uExp: { value: 1.22 }, uGlow: { value: .55 }, uDepth: { value: 1 }, uPx: { value: new THREE.Vector2() } });
   POST.on = true; r.info.autoReset = false;
 }
 function postResize(w, h) {
@@ -6388,7 +6454,7 @@ function postRender(now) {
   POST.mBright.uniforms.tS.value = POST.rt.texture; POST.mBright.uniforms.uPx.value.set(1 / POST.w, 1 / POST.h); pass(POST.mBright, POST.a);
   const bu = POST.mBlur.uniforms;
   for (let i = 0; i < 2; i++) { bu.tS.value = POST.a.texture; bu.uDir.value.set((1 + i) / POST.bw, 0); pass(POST.mBlur, POST.b); bu.tS.value = POST.b.texture; bu.uDir.value.set(0, (1 + i) / POST.bh); pass(POST.mBlur, POST.a); }
-  const u = POST.mOut.uniforms, cam = GFX.cam; u.tS.value = POST.rt.texture; u.tB.value = POST.a.texture; u.tZ.value = POST.rt.depthTexture; u.uPx.value.set(1 / POST.w, 1 / POST.h); u.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); u.uCam.value.copy(cam.position); u.uT.value = GFX.anim ? now / 1000 : 0; u.uCloud.value = POST.cloud; u.uHz.value = POST.haze; u.uExp.value = r.toneMappingExposure;
+  const u = POST.mOut.uniforms, cam = GFX.cam; u.tS.value = POST.rt.texture; u.tB.value = POST.a.texture; u.tZ.value = POST.rt.depthTexture; u.uPx.value.set(1 / POST.w, 1 / POST.h); u.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); u.uCam.value.copy(cam.position); u.uT.value = GFX.anim ? now / 1000 : 0; u.uCloud.value = POST.cloud; u.uFogOn.value = FOG.want ? 1 : 0; if (FOG.tex) { u.uFogT.value = FOG.tex; u.uFogS.value.set(1 / (FOG.w * FOG.S), 1 / (FOG.h * FOG.S)); } u.uHz.value = POST.haze; u.uExp.value = r.toneMappingExposure;
   pass(POST.mOut, null); r.info.render.triangles = tri; r.info.render.calls = calls + 6;
 }
 
@@ -6465,8 +6531,8 @@ function shadowLOD() {
 function houseLOD() { const lv = V.dist > 470 ? 1 : V.dist > (GFX.hl === 3 ? 205 : 220) ? 3 : 0; if (lv === GFX.hl) return; GFX.hl = lv; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) im.geometry = im.userData.g[lv]; } if (CT.fins) CT.fins.visible = lv === 0; }
 function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) { im.userData.sh.visible = !far; } } }
 function gfxRender(now) {
-  if (!GFX.on) return; dayUpdate(now); camUpdate(); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
-  landOrder(); farLOD(); houseLOD(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
+  if (!GFX.on) return; dayUpdate(now); camUpdate(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
+  landOrder(); farLOD(); houseLOD(); housesCull(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
   postRender(now);
 }
 
@@ -6811,6 +6877,7 @@ function recolor() {
   for (let cy = 0, c = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, c++) {
     const id = g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)], j = c * 4; let col;
     if (id === SEA || id === BSEA || id === LAKE) col = [44, 84, 112]; else if (id === WASTE) col = [140, 128, 100]; else { const q = fc[ow[id].o], b = W.P[id]; col = [q[0] * .82 + 22, q[1] * .82 + 22, q[2] * .82 + 22]; }
+    if (!placeSeen(cx2 * CS + 3, cy * CS + 3)) col = id === SEA || id === BSEA || id === LAKE ? [128, 142, 154] : [168, 162, 148]; // the unknown lands
     d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
   }
   miniCv.getContext('2d').putImageData(miniImg, 0, 0);
@@ -6856,6 +6923,7 @@ function drawOverlay() {
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
   // realm names when looking from afar
   if (V.dist > 380) for (const L of V.labels) {
+    if (!placeSeen(L.x, L.y)) continue;
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
     const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', '').toUpperCase(), fs = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.25, 11, 44);
     cx.font = `600 ${fs}px Georgia`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
@@ -6872,7 +6940,7 @@ function drawOverlay() {
   // towns
   V.hitC = []; const all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
-    const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
+    if (!provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
     if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
@@ -6883,7 +6951,7 @@ function drawOverlay() {
   }
   // villages
   V.hitV = [];
-  if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
+  if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if (!provShown(v.p)) continue; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
     if (V.dist < 150 && V.dist > 15 || i === V.vill) plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }); } }
   // armies: strength badge by the banner
   V.hitA = []; const k = AR.k || 1;
@@ -6900,7 +6968,7 @@ function drawOverlay() {
 function drawMini() {
   const m = $('mini'); if (!m) return; const x = m.getContext('2d'), w = m.width, h = m.height; x.imageSmoothingEnabled = true; x.drawImage(miniCv, 0, 0, w, h);
   const sx = w / MAP.W, sy = h / MAP.H, me = G.player;
-  for (const id in G.armies) { const a = G.armies[id]; if (a.f === me) { x.fillStyle = '#fff'; x.fillRect(a.x * sx - 1.5, a.y * sy - 1.5, 3, 3); } else if (me && atWar(a.f, me)) { x.fillStyle = '#ff3020'; x.fillRect(a.x * sx - 1, a.y * sy - 1, 2, 2); } }
+  for (const id in G.armies) { const a = G.armies[id]; if (a.f !== me && !placeSeen(a.x, a.y)) continue; if (a.f === me) { x.fillStyle = '#fff'; x.fillRect(a.x * sx - 1.5, a.y * sy - 1.5, 3, 3); } else if (me && atWar(a.f, me)) { x.fillStyle = '#ff3020'; x.fillRect(a.x * sx - 1, a.y * sy - 1, 2, 2); } }
   const c = [[0, 0], [GFX.w, 0], [GFX.w, GFX.h], [0, GFX.h]].map(p => pickPlane(p[0], p[1], 0)); if (c.every(Boolean)) { x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); c.forEach((p, i) => i ? x.lineTo(p[0] * sx, p[1] * sy) : x.moveTo(p[0] * sx, p[1] * sy)); x.closePath(); x.stroke(); }
   else { x.strokeStyle = '#fff'; x.strokeRect(V.tx * sx - 8, V.tz * sy - 6, 16, 12); }
 }
@@ -6933,6 +7001,7 @@ function initInput() {
     const hv = a || hc >= 0 ? -1 : villHit(sx, sy);
     if (!a && p < 0) { tip.style.display = 'none'; return; }
     tip.style.display = 'block'; tip.style.left = e.clientX + 16 + 'px'; tip.style.top = e.clientY + 16 + 'px';
+    if (!a && !provSeen(p)) { tip.innerHTML = '<span class="dim">These lands are unknown to us.</span>'; return; }
     if (a) { const g = a.gen && G.chars[a.gen]; tip.innerHTML = `<b>Army of ${esc(fname(a.f))}</b><br>${a.units.length} units · ${a.units.reduce((t, u) => t + u.men, 0)} men${g ? '<br>' + esc(g.n) + ' (Command ' + cst(g, 'cmd') + ')' : ''}${a.f === me ? '<br>Movement left: ' + r0(a.mp) + (ar && ar.f === me && ar.id !== a.id ? '<br><span class="good">Right-click: the selected army marches here and joins (up to ' + ARMY_MAX + ' units)</span>' : '') : atWar(a.f, me) ? '<br><span class="bad">Enemy</span>' : ''}`; return; }
     if (hv >= 0) { const v = W.vill[hv], st = G.vill[hv]; tip.innerHTML = `<b>${esc(v.name)}</b> · ${fl(G.prov[v.p].o)}<br>${v.real ? VILL_NAME[v.res][0].toUpperCase() + VILL_NAME[v.res].slice(1) : RES[v.res][0]} · level ${st.l}${st.d ? ' · <span class="bad">burnt</span>' : ' · +' + villOut(hv).toFixed(1) + ' gold'}`; return; }
     const s = G.prov[p];
@@ -6956,6 +7025,7 @@ function initInput() {
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = ha.city != null ? ha.city : null; V.vill = null; refresh(); return; }
     if (ha) { V.army = ha.id; V.sel = ha.city; V.vill = null; refresh(); return; }
     if (hv >= 0) { V.vill = hv; V.army = null; V.sel = null; refresh(); return; }
+    if (!provSeen(p)) toast('These lands are unknown to us.');
     V.army = null; V.vill = null; V.sel = hc >= 0 ? hc : null; refresh();
   });
   cv.addEventListener('contextmenu', e => e.preventDefault());
