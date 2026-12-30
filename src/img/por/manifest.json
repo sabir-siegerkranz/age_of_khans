@@ -1958,5 +1958,155 @@
 "expr": "proud",
 "ruler": "ime",
 "name": "Solomon I"
+},
+{
+"id": "r_ime_3",
+"people": "ge",
+"face": 1,
+"age": 30,
+"role": "ruler",
+"expr": "firm",
+"ruler": "ime",
+"name": "Solomon II"
+},
+{
+"id": "r_min_2",
+"people": "ge",
+"face": 4,
+"age": 36,
+"role": "ruler",
+"expr": "firm",
+"ruler": "min",
+"name": "Katsia II Dadiani"
+},
+{
+"id": "r_ava_2",
+"people": "dg",
+"face": 1,
+"age": 30,
+"role": "ruler",
+"expr": "proud",
+"ruler": "ava",
+"name": "Umma Khan the Great"
+},
+{
+"id": "r_gaz_2",
+"people": "dg",
+"face": 2,
+"age": 64,
+"role": "ruler",
+"expr": "firm",
+"ruler": "gaz",
+"name": "Surkhay Khan II"
+},
+{
+"id": "r_kai_2",
+"people": "dg",
+"face": 4,
+"age": 40,
+"role": "ruler",
+"expr": "firm",
+"ruler": "kai",
+"name": "Amir Hamza Utsmi"
+},
+{
+"id": "r_che_2",
+"people": "nc",
+"face": 4,
+"age": 30,
+"role": "ruler",
+"expr": "pious",
+"ruler": "che",
+"name": "Sheikh Mansur"
+},
+{
+"id": "r_kal_2",
+"people": "st",
+"face": 3,
+"age": 28,
+"role": "ruler",
+"expr": "tired",
+"ruler": "kal",
+"name": "Ubashi Khan"
+},
+{
+"id": "r_adl_2",
+"people": "ku",
+"face": 1,
+"age": 42,
+"role": "ruler",
+"expr": "firm",
+"ruler": "adl",
+"name": "Khosrow Khan Ardalan"
+},
+{
+"id": "r_adl_3",
+"people": "ku",
+"face": 1,
+"age": 36,
+"role": "ruler",
+"expr": "proud",
+"ruler": "adl",
+"name": "Amanollah Khan Ardalan"
+},
+{
+"id": "r_znd_2",
+"people": "ir",
+"face": 2,
+"age": 45,
+"role": "ruler",
+"expr": "firm",
+"ruler": "znd",
+"name": "Sadeq Khan Zand"
+},
+{
+"id": "r_znd_3",
+"people": "ir",
+"face": 2,
+"age": 21,
+"role": "ruler",
+"expr": "proud",
+"ruler": "znd",
+"name": "Lotf Ali Khan Zand"
+},
+{
+"id": "r_qaj_2",
+"people": "ir",
+"face": 4,
+"age": 52,
+"role": "ruler",
+"expr": "firm",
+"ruler": "qaj",
+"name": "Agha Mohammad Khan"
+},
+{
+"id": "r_qaj_3",
+"people": "ir",
+"face": 4,
+"age": 38,
+"role": "ruler",
+"expr": "proud",
+"ruler": "qaj",
+"name": "Fath-Ali (Baba Khan)"
+},
+{
+"id": "r_qaj_4",
+"people": "ir",
+"face": 4,
+"age": 36,
+"role": "ruler",
+"expr": "firm",
+"ruler": "qaj",
+"name": "Abbas Mirza"
+},
+{
+"id": "r_afs_2",
+"people": "ir",
+"face": 1,
+"age": 18,
+"role": "ruler",
+"expr": "tired",
+"ruler": "afs",
+"name": "Shahrokh Mirza"
 }
 ]
