@@ -31,6 +31,9 @@ function campGeo(cul) { // where an army rests: every people pitches its own way
 function armyGroup(id, a, lv) {
   let g = AR.g[id]; const f = a.f, L = armyLayout(a, lv), key = f + L.key + GFX.q + figWhen(f), lo = L.lv >= 2;
   if (g && g.userData.key === key) return g;
+  // a closer look asks for finer figures. While they are being modelled, one to a frame, the army stands as it stood; one out of sight waits its turn
+  if (g && !AR.sync && g.userData.f === f) { if (AR.pos0 && Math.hypot(g.position.x - V.tx, g.position.z - V.tz) > V.dist * 1.6 + 70) return g; const sd = (id.charCodeAt(1) + id.length * 7) % 4, n = [[L.lead, sd], [L.bear, sd]]; if (L.lv > 0 && L.ni) n.push(['drum', sd], ['zurna', sd + 1], ['zurna', sd + 2]); for (const v of [0, 1, 2]) { if (L.ni > v) n.push(['inf', v, lo]); if (L.nc > v) n.push(['cav', v, lo]); } if (L.ng) n.push(['gun', 0]);
+    for (const q of n) if (!figReady(f, q[0], q[1], q[2])) { if (AR.made !== AR.frame) { AR.made = AR.frame; armyFig(f, q[0], q[1], q[2]); } reqDraw(); return g; } }
   if (g) { (AR.g0 || (AR.g0 = {}))[id] = g.userData; AR.scene.remove(g); }
   g = AR.g[id] = new THREE.Group(); const seed = (id.charCodeAt(1) + id.length * 7) % 4, rigs = [], ranks = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3();
   const blob = (x, z, rx, rz, rank) => { const sh = blobShadow(rx, rz); if (sh) { sh.position.x = x; sh.position.z = z; g.add(sh); if (rank) ranks.push(sh); } };
@@ -50,7 +53,7 @@ function armyGroup(id, a, lv) {
   const bar = new THREE.Mesh(AR.barGeo, AR.barMat); bar.position.set(-1, -3.6, 0); pivot.add(bar); g.add(pivot);
   const ring = new THREE.Mesh(AR.ringGeo, AR.ringMat); ring.position.y = .4; ring.visible = false; g.add(ring);
   const camp = new THREE.Mesh(campGeo(FACTIONS[f][3]), GFX.pmat); camp.castShadow = true; camp.visible = false; g.add(camp);
-  g.userData = { key, pivot, ring, bar, camp, rigs, ranks, ph: seed * 1.7, mv: 0, cav: mounted, hw: L.hw }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; } } AR.scene.add(g); return g;
+  g.userData = { key, f, pivot, ring, bar, camp, rigs, ranks, ph: seed * 1.7, mv: 0, cav: mounted, hw: L.hw }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; } } AR.scene.add(g); return g;
 }
 const _UPV = new THREE.Vector3(0, 1, 0), _tc = new THREE.Color();
 const AR_PACE = .8; // on the march the men go at a run, the horses at a canter
@@ -59,7 +62,7 @@ function armyPace() { return clamp(4 * 5.15 * .96 * Math.sin(RIG_SW(AR_PACE)) * 
 // how many trees stand where the ranks would: an army draws up in the open
 function treesAt(x, y, an) { let n = 0; for (let d = 0; d <= 9; d += 3) for (let s = -6; s <= 6; s += 3) if (treeHit(x + Math.sin(an) * d + Math.cos(an) * s, y + Math.cos(an) * d - Math.sin(an) * s, 1.4)) n++; return n; }
 function updateArmies(now) {
-  if (!G) return; const seen = {}, k = clamp(V.dist / 190, .18, 3.2), stack = {}, yaw = V.yaw, lvNow = k < .24 ? 3 : k < .38 ? 2 : k < .62 ? 1 : 0; if (AR.lv == null || Math.abs(k - (AR.lvK || 0)) > .03 || lvNow < AR.lv) { if (lvNow !== AR.lv) AR.lvK = k; AR.lv = lvNow; } const lv = AR.lv; AR.pos = {}; AR.k = k;
+  if (!G) return; AR.frame = (AR.frame | 0) + 1; AR.pos0 = 1; const seen = {}, k = clamp(V.dist / 190, .18, 3.2), stack = {}, yaw = V.yaw, lvNow = k < .24 ? 3 : k < .38 ? 2 : k < .62 ? 1 : 0; if (AR.lv == null || Math.abs(k - (AR.lvK || 0)) > .03 || lvNow < AR.lv) { if (lvNow !== AR.lv) AR.lvK = k; AR.lv = lvNow; } const lv = AR.lv; AR.pos = {}; AR.k = k;
   const place = (id, a, x, y, hd, moving) => {
     let cav = 0, art = 0; const n = a.units.length; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; }
     const g = armyGroup(id, a, lv), gy = gAt(x, y), U = g.userData;

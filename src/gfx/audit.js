@@ -30,11 +30,11 @@ function auditLife() {
 }
 // ---- armies: none on top of buildings, walls or water
 // an army at a town keeps its place as one zooms; and a man seen from near is neither a giant beside a house nor a speck before its door
-function auditZoom() { const out = [], d0 = V.dist, now = performance.now(), seen = {};
+function auditZoom() { AR.sync = 1; const out = [], d0 = V.dist, now = performance.now(), seen = {};
   for (const d of [28, 60, 130, 280]) { V.dist = d; updateArmies(now); for (const id in G.armies) { const a = G.armies[id]; if (a.city == null || !AR.pos[id] || anims[id]) continue; const P = W.P[a.city], b = Math.atan2(AR.pos[id][0] - P.x, AR.pos[id][2] - P.y); if (seen[id] == null) seen[id] = b; else if (Math.abs(Math.atan2(Math.sin(b - seen[id]), Math.cos(b - seen[id]))) > .06) { out.push({ t: 'army-moves-with-zoom', x: AR.pos[id][0], y: AR.pos[id][2], s: id + ' at ' + P.name, v: b - seen[id] }); seen[id] = b; } } }
   V.dist = d0; updateArmies(now);
   const K = typeof lifeK === 'function' && LF.geo && LF.geo.peasant ? lifeK('peasant') : null; if (K) { const man = K.top * K.bs * LIFE_ZN, wall = 1.5 * OS * 1.35, r = man / wall; if (r < .55 || r > 1.1) out.push({ t: 'man-out-of-scale-with-house', x: 0, y: 0, s: 'man ' + man.toFixed(2) + ' wall ' + wall.toFixed(2), v: r }); }
-  return out; }
+  AR.sync = 0; return out; }
 function auditArmies() { const out = []; for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
 // ---- the still world: towns, villages, yards, fields
 function auditStatic() {
@@ -53,6 +53,7 @@ function auditStatic() {
   for (let i = 0; i < W.roads.length; i++) { const rp = roadPts(i); let wg = 0, wc = 0, at = null; for (let k = 1; k < rp.pts.length; k++) { const a = rp.pts[k - 1], b = rp.pts[k], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .2) continue; const n = Math.max(1, Math.round(L)); for (let q = 0; q < n; q++) { const x = a[0] + (b[0] - a[0]) * (q + .5) / n, y = a[1] + (b[1] - a[1]) * (q + .5) / n, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L; if (hAt(x, y) < .6 || riverD(x, y) < 1.6) continue; { const ki = Math.floor(y / HS) * HT.hw + Math.floor(x / HS), L = HT.land; if (!(L[ki] && L[ki + 1] && L[ki + HT.hw] && L[ki + HT.hw + 1] && L[ki - 1] && L[ki - HT.hw] && L[ki + 2] && L[ki + 2 * HT.hw])) continue; } const g = Math.abs(hAt(x + ux * .8, y + uy * .8) - hAt(x - ux * .8, y - uy * .8)) / 1.6, c = Math.abs(hAt(x + uy * .9, y - ux * .9) - hAt(x - uy * .9, y + ux * .9)) / 1.8; if (g > wg) { wg = g; at = [x, y]; } if (c > wc) { wc = c; if (c > .3) at = [x, y]; } } } if (wg > 1.2 || wc > .85) add(wg > 1.2 ? 'road-too-steep' : 'road-tilted-sideways', at[0], at[1], 'road ' + i, Math.max(wg, wc)); else if (wg > .6 || wc > .3) (AUD.roadNote = AUD.roadNote || []).push([i, +wg.toFixed(2), +wc.toFixed(2)]); } // (between .6 and 1 a short ramp is noted for the terrain stage, not failed)
   // villages with nothing built (no room was found)
   W.vill.forEach((v, vi) => { if (!PR.vh[vi] || PR.vh[vi].length < 5) add('village-too-small', v.x, v.y, v.name, PR.vh[vi] ? PR.vh[vi].length : 0); if (!v.yard) add('village-no-yard', v.x, v.y, v.name + ' ' + v.res, 0); });
+  { let k = 0; GFX.scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || !(o.material && o.material.vertexColors) || !o.geometry.attributes.position) return; const p = o.geometry.attributes.position, e = o.matrixWorld.elements; for (let q = 0; q < p.count; q++) if (Math.abs(p.getX(q) + e[12]) < 6 && Math.abs(p.getZ(q) + e[14]) < 6 && p.getY(q) + e[13] > Math.max(0, hAt(1, 1)) + 1) k++; }); if (k > 60) out.push({ t: 'stray', s: 'a building left at the corner of the map', v: k, ex: [] }); } // a builder that forgot where it stood
   return out;
 }
 // ---- the scene itself: broken geometry, things that are never culled
@@ -119,12 +120,12 @@ function auditMesh(name, g) {
 }
 // no flagstaff grows out of a roof
 function auditPole(p) {
-  const m = CT.mesh[p], fg = CT.flag[p]; if (!m || !fg) return []; const q = m.geometry.attributes.position, ix = m.geometry.index, N = ix ? ix.count : q.count, s = m.scale.x, x = (fg.position.x - m.position.x) / s + .013, z = (fg.position.z - m.position.z) / s + .021, base = CT.pole && CT.pole[p] ? CT.pole[p][1] / s : 0; // a hair off the middle, or a dome's very tip slips between its faces
+  const m = CT.mesh[p], fg = CT.flag[p]; if (!m || !fg) return []; townDetail(p); const q = m.geometry.attributes.position, ix = m.geometry.index, N = ix ? ix.count : q.count, s = m.scale.x, x = (fg.position.x - m.position.x) / s + .013, z = (fg.position.z - m.position.z) / s + .021, base = CT.pole && CT.pole[p] ? CT.pole[p][1] / s : 0; // a hair off the middle, or a dome's very tip slips between its faces
   for (let t = 0; t < N; t += 3) { const v = [0, 1, 2].map(i => ix ? ix.getX(t + i) : t + i), X = v.map(i => q.getX(i) - x), Z = v.map(i => q.getZ(i) - z); if (Math.max(q.getY(v[0]), q.getY(v[1]), q.getY(v[2])) < base + .6) continue; const c = [0, 1, 2].map(i => X[i] * Z[(i + 1) % 3] - X[(i + 1) % 3] * Z[i]); if ((c[0] > 0 && c[1] > 0 && c[2] > 0) || (c[0] < 0 && c[1] < 0 && c[2] < 0)) return [{ t: 'flagstaff-through-roof', x: fg.position.x, y: fg.position.z, s: 'town:' + W.P[p].name, v: 1 }]; } return [];
 }
 // nothing in a town hangs in the air: its parts are joined where their boxes touch, and every such cluster must somewhere reach the ground (or the water, for boats)
 function auditFloat(p) {
-  const m = CT.mesh[p], g = m && m.geometry; if (!g) return []; const q = g.attributes.position, ix = g.index, N = ix ? ix.count : q.count, key = new Map(), par = [], vid = new Int32Array(N), find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, X = m.position.x, Y = m.position.y, Z = m.position.z, sx = m.scale.x;
+  const m = CT.mesh[p], g = m && townDetail(p); if (!g) return []; const q = g.attributes.position, ix = g.index, N = ix ? ix.count : q.count, key = new Map(), par = [], vid = new Int32Array(N), find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, X = m.position.x, Y = m.position.y, Z = m.position.z, sx = m.scale.x;
   for (let i = 0; i < N; i++) { const v = ix ? ix.getX(i) : i, k = Math.round(q.getX(v) * 500) + '|' + Math.round(q.getY(v) * 500) + '|' + Math.round(q.getZ(v) * 500); let id = key.get(k); if (id == null) { id = par.length; par.push(id); key.set(k, id); } vid[i] = id; }
   for (let t = 0; t < N; t += 3) { const a = find(vid[t]); par[find(vid[t + 1])] = a; par[find(vid[t + 2])] = a; }
   const bx = new Map(); for (let i = 0; i < N; i++) { const v = ix ? ix.getX(i) : i, r = find(vid[i]), x = q.getX(v) * sx, y = q.getY(v) * sx, z = q.getZ(v) * sx; let b = bx.get(r); if (!b) bx.set(r, b = [x, y, z, x, y, z, 1e9]); if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (z < b[2]) b[2] = z; if (x > b[3]) b[3] = x; if (y > b[4]) b[4] = y; if (z > b[5]) b[5] = z; const gap = y + Y - Math.max(0, hAt(X + x, Z + z)); if (gap < b[6]) b[6] = gap; }
@@ -138,8 +139,9 @@ function auditMeshes() {
   for (const ro of ['lead_gen', 'lead_inf', 'bear', 'inf', 'cav', 'gun', 'drum', 'zurna']) for (const v of auditMesh('army:' + ro, armyFig(G.player, ro, 0))) out.push(v);
   for (let p = 5; p < W.P.length; p += 60) for (const v of auditMesh('siege:' + W.P[p].name, siegeGeo(p))) out.push(v);
   for (const c of ['az', 'st', 'ru', 'dg', 'ot', 'ge']) for (const v of auditMesh('camp:' + c, campGeo(c))) out.push(v);
-  const seen = {}; for (let p = 0; p < W.P.length; p++) { const st = styleOf(W.P[p]) + '|' + (G.prov[p].pop >= 9 ? 'big' : 'small'); if ((seen[st] && !SIGHTS[W.P[p].key] && p % 6) || !CT.mesh[p]) continue; seen[st] = 1; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry)) out.push(v); }
+  const seen = {}; for (let p = 0; p < W.P.length; p++) { const st = styleOf(W.P[p]) + '|' + (G.prov[p].pop >= 9 ? 'big' : 'small'); if ((seen[st] && !SIGHTS[W.P[p].key] && p % 6) || !CT.mesh[p]) continue; seen[st] = 1; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', townDetail(p))) out.push(v); }
   for (const p in CT.mesh) for (const v of auditFloat(+p).concat(auditPole(+p))) out.push(v);
+  for (const p in CT.mesh) townPlain(+p);
   { const done = new Set(); for (const k in PR.inst) { const g = PR.inst[k].userData.g ? PR.inst[k].userData.g[0] : PR.inst[k].geometry; if (done.has(g)) continue; done.add(g); for (const v of auditMesh('house:' + k.split('@')[0], g)) out.push(v); } }
   return out;
 }
@@ -147,7 +149,7 @@ function auditMeshes() {
 function auditLevels(per) {
   const out = [], pick = {}; W.P.forEach((P, i) => { const s = styleOf(P); (pick[s] = pick[s] || []).push(i); });
   for (const st in pick) { const L = pick[st], N = Math.min(per || 6, L.length); for (let j = 0; j < N; j++) { const p = L[Math.floor(j * L.length / N)], lv = j % 3 + 1, b = G.prov[p].b; for (const k of ['faith', 'court', 'market', 'barracks', 'works', 'stable', 'school', 'mint', 'mission', 'fort']) b[k] = Math.min(lv, k === 'mint' || k === 'mission' ? 1 : 3); if (W.P[p].coast) b.port = Math.min(lv, 3); G.prov[p].pop = [6, 11, 16][lv - 1]; } }
-  refreshCities(); for (const st in pick) { const L = pick[st], N = Math.min(per || 6, L.length); for (let j = 0; j < N; j++) { const p = L[Math.floor(j * L.length / N)]; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry).concat(auditFloat(p), auditPole(p))) { v.s += ' level ' + (j % 3 + 1); out.push(v); } } } return out;
+  refreshCities(); for (const st in pick) { const L = pick[st], N = Math.min(per || 6, L.length); for (let j = 0; j < N; j++) { const p = L[Math.floor(j * L.length / N)]; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', townDetail(p)).concat(auditFloat(p), auditPole(p))) { v.s += ' level ' + (j % 3 + 1); out.push(v); } } } return out;
 }
 // ---- T7: how the living behave. A recorder that watches every creature while the land runs, and a judgement at the end.
 // The stride is worked out here from the walk as the shader draws it (hip swing over the half-cycle the foot is down), not from the game's own book-keeping.

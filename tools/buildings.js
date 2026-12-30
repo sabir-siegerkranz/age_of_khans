@@ -1,0 +1,13 @@
+// Buildings on open ground, one after another: node tools/buildings.js OUTDIR "maiden,shahs,palace:ott:2,mosque:pers:2" [dist=20] [yaw=.6] [season=1]
+//   a bare word is a landmark of extra.js; name:style:level calls that builder of cities.js / town.js
+const { open } = require('./cdp'), path = require('path'), fs = require('fs');
+const a = Object.fromEntries(process.argv.slice(4).map(x => x.split('=')));
+(async () => { const dir = process.argv[2]; fs.mkdirSync(dir, { recursive: true }); const B = await open(); await B.load(); await B.start('kar'); let i = 0;
+  await B.ev(`(()=>{const P=W.P[F(G.player).cap];let s=null;for(let d=20;d<200&&!s;d+=4)for(let k=0;k<12&&!s;k++){const x=P.x+Math.cos(k*.52)*d,y=P.y+Math.sin(k*.52)*d;if(slopeAt(x,y,7)<.05&&hAt(x,y)>1&&!occHit(x,y,13,255)&&!treeHit(x,y,9)&&roadD(x,y)>6&&!W.vill.some(v=>Math.hypot(v.x-x,v.y-y)<16))s=[x,y];}
+    window.__s=s||[P.x+30,P.y+30];lifeUpdate=function(){};for(let i=LF.list.length-1;i>=0;i--)lifeDrop(i);for(const id in AR.g)AR.g[id].visible=false;gfxSeason(${+(a.season || 1)});V.tx=__s[0];V.tz=__s[1];V.dist=30;camUpdate();camUpdate=function(){};})()`);
+  for (const w of process.argv[3].split(',')) {
+    const r = await B.ev(`(()=>{const w=${JSON.stringify(w)}.split(':'),s=__s,mb=new MB();if(window.__m){GFX.scene.remove(__m);__m.geometry.dispose();}
+      if(w.length===1)sight(mb,w[0],0,0,0,W.P[F(G.player).cap]);else{const f={palace:typeof palace!=='undefined'&&palace,mosque:typeof mosque!=='undefined'&&mosque,church:typeof church!=='undefined'&&church,khurul:typeof khurul!=='undefined'&&khurul}[w[0]];if(!f)return 'NO '+w[0];if(w[0]==='church')f(mb,0,0,0,+w[2],w[3]||'ch',w[1]);else if(w[0]==='palace')f(mb,0,0,0,+w[2],w[1]);else f(mb,0,0,0,+w[2],w[1]);}
+      const n=mb.p.length/9;const m=window.__m=new THREE.Mesh(mb.geo(),Object.values(CT.mesh).find(Boolean).material);m.castShadow=m.receiveShadow=true;const h0=hAt(s[0],s[1]);m.position.set(s[0],h0,s[1]);m.scale.setScalar(OS);GFX.scene.add(m);m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,H=b.max.y*OS,D=${+a.dist || 0}||Math.max(H*2.1,(b.max.x-b.min.x)*OS*1.25,6),y=${+(a.yaw || .55)};GFX.cam.position.set(s[0]+Math.sin(y)*D,h0+H*.5+D*${+(a.tilt || .38)},s[1]+Math.cos(y)*D);GFX.cam.lookAt(s[0],h0+H*.42,s[1]);GFX.cam.updateMatrixWorld();reqDraw();return w.join(':')+' '+n+' tris, height '+b.max.y.toFixed(1);})()`);
+    await B.sleep(500); await B.shot(path.join(dir, String(++i).padStart(2, '0') + '.jpg'), { jpg: 1, clip: { x: 0, y: 42, width: 1440, height: 606 } }); console.log(i, r); }
+  if (B.errs.length) console.log('ERRS', B.errs.slice(0, 3)); await B.close(); })();
