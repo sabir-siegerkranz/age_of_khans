@@ -288,12 +288,12 @@ function yearly() {
   for (const k of Object.keys(G.truce)) if (G.truce[k] <= G.turn) delete G.truce[k];
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind' || f === 'azd') continue; const r = ruler(f);
-    fs.pres += nProv(f) / 6 + (fs.tech.poets ? 2 : 0) + (fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0) + cultPres(f) + workSum(f, 'pres') + natV(f, 'pres');
+    fs.pres += presYear(f);
     if (fs.ob) fs.ob = Math.round(fs.ob * .6);
     rankYear(f); beyYear(f); if (!fs.alive) continue;
     const cs = charsOf(f);
     for (const c of cs) {
-      const a = age(c); fs.pres += ctr(c, 'pres') / 2;
+      const a = age(c); fs.pres += presMan(c);
       if (GREAT[f] && c.role === 'ruler') continue;
       const dc = a < 50 ? .004 : a < 60 ? .03 : a < 70 ? .07 : .16; if (a >= 16 && rnd() < dc) { killChar(c, 'has died of ' + pick(['a fever', 'old age', 'an illness', 'a fall from his horse'])); continue; }
       if (c.gov != null && rnd() < .15 && c.adm < 9) c.adm++;
