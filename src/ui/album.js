@@ -15,7 +15,7 @@ function manSays(c) { // one sentence out of his own state; the same man says th
   if (!c.fam && c.loy < 30) return two(`A man may serve one house, my ${L}, and be remembered by another.`, 'My horse stands saddled. It is only a habit.');
   if (c.army) return two('Give me men who have eaten, and I will give you a road.', 'I do not count the enemy. I ask where he sleeps.');
   if (c.gov != null) return two(`${esc(W.P[c.gov].name)} pays what it can, my ${L}. I ask no more, and it knows.`, 'A province is like a mill. Leave it alone and it stops.');
-  if (c.id === F(G.player).heir) return two('I listen, father, and I say little. You taught me that.', 'They greet me lower every year. I notice who began it.');
+  if (c.id === F(G.player).heir) return two(`I listen, my ${L}, and I say little. I learned that in this room.`, 'They greet me lower every year. I notice who began it.');
   if (c.tr.includes('ambit')) return two('I have sat too long near the door.', 'Others were given less and did less with it.');
   if (c.tr.includes('greedy')) return 'Gold does not spoil a man. It only shows him.';
   if (c.fam) return two('Blood opens the door. After that a man walks by himself.', `I ask for work, my ${L}, not for bread.`);
