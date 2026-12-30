@@ -14,7 +14,7 @@ function gfxInit(canvas) {
   const sun = GFX.sun = new THREE.DirectionalLight(0xfff0d8, 3.1); scene.add(sun); scene.add(sun.target);
   if (Q.shadow) { sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -.0006; sun.shadow.normalBias = .6; }
   GFX.pmat = townMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  postInit(); GFX.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
+  postInit(); GFX.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide }); /* by default the far faces throw the shadow: a gatehouse then left the wall beside it lit and ribbed */ GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
   buildTerrain(scene); buildProps(scene); townFloor(TR.uni.tTown.value); initCities(scene); initArmies(scene);
   GFX.on = true; gfxSeason(0); gfxAnim();
 }
