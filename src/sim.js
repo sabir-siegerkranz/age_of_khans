@@ -662,7 +662,7 @@ function hasSource(f, t) {
   return false;
 }
 // endless studies: when the borrowed arts are exhausted there is still something to refine
-const ADV = { a_arms: { n: 'Art of War', br: 'mil', d: 'Drill, discipline and the lessons of our own campaigns. +3% to our soldiers in every battle, each time it is completed.' }, a_trade: { n: 'Commerce', br: 'eco', d: 'Better weights, safer roads, wider credit. +4% trade income each time.' }, a_land: { n: 'Husbandry', br: 'eco', d: 'Canals cleared, registers kept, fallow land sown. +3% tax and room for 8% more people in every town, each time.' }, a_adm: { n: 'Administration', br: 'sta', d: 'More scribes, better registers, trusted naibs. +2 administrative reach each time: less corruption.' } };
+const ADV = { a_arms: { n: 'Art of War', br: 'mil', d: 'Drill, discipline and the lessons of our own campaigns. +3% to our soldiers in every battle, each time it is completed.' }, a_trade: { n: 'Commerce', br: 'eco', d: 'Better weights, safer roads, wider credit. +4% income from bazaars each time.' }, a_land: { n: 'Husbandry', br: 'eco', d: 'Canals cleared, registers kept, fallow land sown. +3% tax and room for up to 5% more people in every town, each time.' }, a_adm: { n: 'Administration', br: 'sta', d: 'More scribes, better registers, trusted naibs. +2 administrative reach each time.' } };
 function advLvl(f, k) { const fs = G.fac[f]; return fs && fs.adv ? fs.adv[k] || 0 : 0; }
 function advCost(f, k) { return Math.round(300 * Math.pow(1.3, advLvl(f, k))); }
 function techSpeed(f, t) { if (ADV[t]) return 1; const tier = TECH[t].tier; if (tier === 1 || GREAT[f]) return 1; return hasSource(f, t) ? 1 : tier === 2 ? .6 : .25; }

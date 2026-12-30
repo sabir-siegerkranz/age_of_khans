@@ -127,6 +127,89 @@ function windowsFaults(x){
   return bad;
 }
 function windows(){windowsLoad();const out=JSON.parse(vm.runInContext('JSON.stringify(('+windowsProbe+')())',ctx)),seen={};let bad=0,n=0;for(const x of out){if(x.miss){bad++;console.log('A WINDOW DID NOT OPEN',x.id);continue;}n++;for(const f of windowsFaults(x)){const k=x.label+f;if(seen[k])continue;seen[k]=1;bad++;console.log('THE WINDOW IS WRONG',x.id,'|',x.label,'|',f);}}console.log('window answers checked',n,'faults',bad);return bad;}
+// what the traits of the realms, the arts and the buildings promise: node test.js promises. The figures of the game are taken with the thing and without it; a number that is not so, and a change no word speaks of, are faults
+function promisesProbe(){
+  const out=[],me0='kar',real={rnd,inBey,compactBonus,overload,cultLoy,cultPres,cultOrder,cultKnow,nearDagestan,ros:ROSTER.az},U0=JSON.stringify(UNITS),B0=JSON.stringify(BUILD),R0=JSON.stringify(RES),N0=Object.assign({},NATION);
+  rnd=()=>.5;compactBonus=overload=cultLoy=cultPres=cultOrder=cultKnow=()=>0;nearDagestan=()=>false;for(const t in UNITS)UNITS[t].cost*=1e4;for(const b in BUILD)BUILD[b].cost=BUILD[b].cost.map(c=>c*1e4);for(const r in RES)RES[r][1]*=1e4;
+  let f,p,q,o,man,spy,base;
+  const start=me=>{ // a bare realm: no arts, no buildings, everyone at the middle of the scale
+    newGame(me,1,11);f=me;const fs=F(f),gold=fs.gold;p=fs.cap>=0&&G.prov[fs.cap].o===f?fs.cap:provsOf(f)[0];if(p===undefined){p=fs.cap>=0?fs.cap:0;G.prov[p].o=f;}fs.cap=p;q=provsOf(f).find(x=>x!==p);if(q===undefined){q=W.P[p].adj[0];G.prov[q].o=f;}o=Object.keys(G.fac).find(x=>x!==f&&x!=='ind'&&!GREAT[x]&&alive(x)&&x!=='azd');
+    G.season=0;G.mods=[];G.trade={};G.ally={};G.armies={};G.war={};G.rel={};fs.tech={};F(o).tech={};fs.tax=50;fs.gold=1e12;fs.over=null;fs.adv={};for(const x of provsOf(f)){const s=G.prov[x];s.b={};s.order=60;s.pop=14;s.siege=null;s.conq=0;for(const i of W.P[x].vill){G.vill[i].d=0;G.vill[i].l=1;}}const e=estAll();for(const k in e)e[k].v=40;
+    for(const x of[f,o])for(const c of charsOf(x)){c.cmd=c.adm=c.cun=0;c.tr=[];c.gov=null;c.army=null;c.guard=0;}man=mkChar(f,{});spy=mkChar(o,{});for(const c of[man,spy]){c.born=G.year-35;c.tr=[];c.cmd=c.adm=c.cun=5;}man=man.id;spy=spy.id;base=JSON.stringify(G);return gold;};
+  const reset=()=>{G=JSON.parse(base);};
+  const income1=(b,np)=>{const s=G.prov[p],was=s.b;s.b=Object.assign({},was,b);const v=provIncome(p,np).trade;s.b=was;return v;};
+  const goods=r=>{const v=W.P[p].vill,was=v.map(i=>W.vill[i].res);for(const i of v)W.vill[i].res=r;const x=provIncome(p,0).res;v.forEach((i,n)=>W.vill[i].res=was[n]);return x;};
+  const fake=()=>({id:'x',n:'x',f:'ind',tr:[],cmd:0,adm:0,cun:0,xp:0,lvl:9,born:G.year-35});
+  const fight=(t,men)=>{const D={f:o,armies:[],units:[{t:'levy',men,xp:0}],gen:fake(),men0:men,st:0},A={f,armies:[],units:[{t,men:1e6,xp:0}],gen:fake(),men0:1e6,st:0};return battle(A,D,p,{});};
+  const shot=t=>{const T=UNITS[t],m=T.m,c=T.ch;T.m=T.ch=0;const r=fight(t,1e9).D.lost;T.m=m;T.ch=c;return r;};
+  const nerve=()=>{let a=1e4,b=1e9;for(let i=0;i<40;i++){const m=Math.sqrt(a*b);if(fight('levy',Math.round(m)).rounds===1)b=m;else a=m;}const r=fight('levy',Math.round(b)).A;return r.lost/r.m0/.04;};
+  const figures=()=>{ // everything a trait, an art or a building may touch
+    const g={},s=G.prov[p],P=W.P[p],b0=s.b,own=FACTIONS[f][2],rel0=P.rel,sum=l=>l.reduce((t,x)=>t+x[1],0),raw=(x,r)=>{const was=W.P[x].rel;W.P[x].rel=r;const v=sum(orderParts(x));W.P[x].rel=was;return v;};P.rel=own;
+    g.tax=provIncome(p,0).tax;g.silk=goods('silk');g.ore=goods('oil');g.goods=goods(Object.keys(RES).find(r=>!['silk','cotton','madder','oil','salt','copper','iron'].includes(r)));
+    g.bazaar=income1({market:1,port:0},0);g.partner=(income1({market:1,port:0},1)-g.bazaar)/g.bazaar;g.harbour=income1({market:0,port:1},0);
+    g.town=income1({},0);g.townPartner=income1({},1)-g.town;{const k=K(f,'rus');G.trade[k]=1;g.townRus=income1({market:0},0)-(delete G.trade[k],income1({market:0},0));}
+    g.growth=growthParts(p).rate;g.room=sum(popCapParts(p));g.roomBare=sum(popCapParts(q));g.supply=supplyOf(p,f);
+    const a=mkArmy(f,q,['levy','elat']);g.upkeep=unitUpkeep(f);g.march=armyMP(a);G.season=3;g.winter=armyMP(a)/g.march>.95?1:0;G.season=0;delete G.armies[a.id];
+    g.foot=unitCost(f,'levy',p)/1e4;g.horse=unitCost(f,'elat',W.P[p].res==='horses'?null:p)/1e4;g.guns=unitCost(f,'top',p)/1e4;g.hired=unitCost(f,'lezgi',p)/g.foot/1e4;g.build=buildCost(f,'farm',1,p);g.walls=buildCost(f,'fort',1,p)/g.build;
+    g.order=raw(q,own);g.orderHere=raw(p,own)-g.order;const other=own==='ch'||own==='ar'?'sh':'ch';g.resent=raw(q,own)-raw(q,other);g.know=knowRate(f);g.pres=presYear(f);g.loyal=loyAim(G.chars[man]);g.talks=dipBonus(f);g.reach=adminCap(f);g.levy=recMax(p);g.levyFar=recMax(q);g.caravans=caravanMax()-(b0.market||0);
+    s.b=Object.assign({},b0,{fort:b0.fort||2});g.garrison=garrison(p).length;g.wall=wallMul(p,0);s.siege={f:o,t:0};g.held=siegeNeed(p);s.siege=null;s.b=b0;{const e=provsOf(o)[0],t=G.prov[e],w=t.b;t.b={fort:3};t.siege={f,t:0};g.take=siegeNeed(e);t.siege=null;t.b=w;}
+    g.shotFoot=shot('tuf');g.shotHorse=shot('elat');g.shotGuns=shot('top');g.nerve=nerve();g.command=cst(G.chars[man],'cmd');g.ours=missionChance(G.chars[man],'steal',o);g.theirs=missionChance(G.chars[spy],'steal',f);
+    inBey=()=>({f,cor:.2});g.theft=provCor(q);inBey=real.inBey;ROSTER.az=['lezgi'];const c3=FACTIONS[f][3];FACTIONS[f][3]='az';g.hire=/^Requires/.test(canRecruit(p,'lezgi')||'')?0:1;FACTIONS[f][3]=c3;ROSTER.az=real.ros;
+    g.teacher=hasSource(f,'nizam')?1:0;g.places=cultSlots(f);g.culture=(cultParts(f)||[]).reduce((t,x)=>t+x[1],0);g.courtiers=courtCap(f);g.guests=arrivalChance(f);{const i=income(f);g.all=(i.gross-i.base)/(i.tax+i.res+i.trade);}g.favour=estBuilt(f,'nobles')+estBuilt(f,'ulema')+estBuilt(f,'bazaar')+estBuilt(f,'crafts');
+    s.b=Object.assign({},b0);s.rec=0;{const n=s.rec,was=F(f).gold;ROSTER.az=['levy'];FACTIONS[f][3]='az';const op=ownPeople(f,p);if(op){recruit(p,'levy');const x=Object.values(G.armies).find(a=>a.f===f&&a.p===p);g.skill=x?x.units[0].xp:0;if(x)delete G.armies[x.id];}else g.skill=0;F(f).gold=was;s.rec=n;FACTIONS[f][3]=c3;ROSTER.az=real.ros;}
+    {const e=provsOf(o)[0],i=W.P[e].vill[0];g.plunder=sackVillage(i,f);}{const pop=provsOf(f).map(x=>[x,G.prov[x].pop]);rnd=()=>.25;randomEvent();rnd=()=>.5;let l=0;for(const[x,n]of pop)l+=1-G.prov[x].pop/n;g.plague=l;}{G.rel[K(f,o)]=50;rnd=()=>.99;yearly();rnd=()=>.5;g.fade=50-G.rel[K(f,o)];}
+    P.rel=rel0;reset();return g;};
+  const diff=(a,b)=>{const d={};for(const k in b)if(Math.abs(b[k]-a[k])>1e-6)d[k]=[+a[k].toFixed(6),+b[k].toFixed(6)];return d;};
+  const put=(kind,id,name,t,d,extra)=>out.push(Object.assign({kind,id,name,t,d},extra||{}));
+  try{
+    for(const id in N0){if(!FACTIONS[id])continue;NATION[id]=[];const g0=start(id),a=figures();for(const x of N0[id]){NATION[id]=[x];const d=diff(a,figures());if(x[2].gold){const g1=start(id);d.purse=[g0,g1];NATION[id]=[];start(id);}put('trait',id,x[0],Object.keys(x[2]).map(k=>NAT_TXT[k]?NAT_TXT[k](x[2][k]):'no words for '+k).join(', '),d);}NATION[id]=N0[id];}
+    NATION[me0]=[];start(me0);const a=figures();
+    const opens=(t,on)=>{const l=[];F(f).tech=on?{[t]:1}:{};for(const b in BUILD)BUILD[b].t.forEach((x,i)=>{if(x!==t)return;G.prov[p].b=i?{[b]:i}:{};const c=W.P[p].coast;W.P[p].coast=1;if(!/^Requires/.test(canBuild(p,b)||''))l.push(BUILD[b].n[i]);W.P[p].coast=c;});for(const u in UNITS){const T=UNITS[u];if(T.t!==t||!Object.keys(ROSTER).some(c=>c!=='ot'&&c!=='ru'&&ROSTER[c].includes(u)))continue;ROSTER.az=[u];G.prov[p].b=T.b?{[T.b[0]]:T.b[1]}:{};if(!/^Requires/.test(canRecruit(p,u)||''))l.push(T.n);}ROSTER.az=real.ros;reset();return l;};
+    for(const t in TECH){F(f).tech[t]=1;const s=JSON.stringify(G),b=base;base=s;const g=figures();base=b;reset();put('art',t,TECH[t].n,TECH[t].d,diff(a,g),{open:opens(t,1).filter(x=>!opens(t,0).includes(x)),ord:TV_ORDER[t]||0,rch:TV_REACH[t]||0});}
+    for(const t in ADV){F(f).adv={[t]:1};const b=base;base=JSON.stringify(G);const g=figures();base=b;reset();put('art',t,ADV[t].n,ADV[t].d,diff(a,g),{open:[]});}
+    for(const b in BUILD){let was=a;const lv=[];for(let l=1;l<=BUILD[b].n.length;l++){G.prov[p].b={[b]:l};const k=base;base=JSON.stringify(G);const g=figures();base=k;reset();lv.push(diff(was,g));was=g;}
+      const un=Object.keys(UNITS).filter(u=>UNITS[u].b&&UNITS[u].b[0]===b).length;put('building',b,BUILD[b].n[0],BUILD[b].d,diff(a,was),{lv,units:un});}
+  }finally{Object.assign(NATION,N0);for(const[o,s]of[[UNITS,U0],[BUILD,B0],[RES,R0]]){const x=JSON.parse(s);for(const k in x)Object.assign(o[k],x[k]);}rnd=real.rnd;inBey=real.inBey;compactBonus=real.compactBonus;overload=real.overload;cultLoy=real.cultLoy;cultPres=real.cultPres;cultOrder=real.cultOrder;cultKnow=real.cultKnow;nearDagestan=real.nearDagestan;ROSTER.az=real.ros;}
+  return out;
+}
+const SAYS=[ // [the words, the figures they speak of, how: % a share, + a number, up or down a direction, to what the figure becomes]
+  [/([+-][\d.]+)% (?:taxes|tax income|tax\b)/g,['tax'],'%'],[/([+-][\d.]+)% from villages/g,['silk','ore','goods'],'%'],[/([+-][\d.]+)% income from silk, cotton and madder/g,['silk'],'%'],[/([+-][\d.]+)% income from naphtha, salt, copper and iron/g,['ore'],'%'],
+  [/([+-][\d.]+)% (?:trade income|trade|income from bazaars|from bazaars)/g,['bazaar'],'%','trade'],[/([+-][\d.]+)% from harbours/g,['harbour'],'%'],[/ports earn ([\d.]+)% more/g,['harbour'],'%'],[/trade partner is worth ([\d.]+)% more/g,['partner'],'%'],
+  [/([+-][\d.]+)% growth(?: of the people)?/g,['growth'],'%'],[/room for (?:up to )?([\d.]+)% more people/g,['room','roomBare'],'%'],[/([+-][\d.]+)% (?:army )?upkeep/g,['upkeep'],'%'],
+  [/([+-][\d.]+)% cost of buildings/g,['build'],'%'],[/buildings cost ([\d.]+)% less/g,['build'],'-%'],[/([+-][\d.]+)% cost of walls/g,['walls'],'%'],[/([+-][\d.]+)% cost of foot/g,['foot'],'%'],[/([+-][\d.]+)% cost of horse/g,['horse'],'%'],[/([+-][\d.]+)% cost of guns/g,['guns'],'%'],[/([+-][\d.]+)% cost of hired swords/g,['hired'],'%'],
+  [/Units cost ([\d.]+)% less/g,['foot','horse','guns'],'-%'],[/Mercenaries ([\d.]+)% cheaper/g,['hired'],'-%'],[/horsemen cost ([\d.]+)% less/g,['horse'],'-%'],[/available everywhere/g,['hire'],'up'],
+  [/([+-][\d.]+) (?:public )?order(?: everywhere)?/g,['order'],'+'],[/([+-][\d.]+) knowledge (?:a|per) season/gi,['know'],'+'],[/([+-][\d.]+) prestige (?:a|each) year/g,['pres'],'+'],[/([+-][\d.]+) in every negotiation/g,['talks'],'+'],[/([+-][\d.]+) loyalty at court/g,['loyal'],'+'],
+  [/([+-][\d.]+) (?:provinces the divan can govern|administrative reach)/g,['reach'],'+'],[/([+-][\d.]+) recruits? a season in the capital/g,['levy'],'+'],[/([+-][\d.]+) to (?:every march|the march of every army)/g,['march'],'+'],[/([+-][\d.]+) caravans?/g,['caravans'],'+'],[/([+-][\d.]+) gold at the start/g,['purse'],'+'],
+  [/winter does not slow our armies/g,['winter'],'up'],[/other faiths resent us ([\d.]+)% less/g,['resent'],'-%'],[/No unrest from foreign faiths/g,['resent'],'to',0],[/([+-][\d.]+)% plunder from villages/g,['plunder'],'%'],
+  [/([+-][\d.]+)% wall strength/g,['wall'],'%'],[/Sieges end ([\d.]+) seasons sooner/g,['take'],'-'],[/our own walls hold (?:out )?([\d.]+|a|one) seasons? longer/g,['held'],'+'],[/([+-][\d.]+)% infantry firepower/g,['shotFoot'],'%'],[/([+-][\d.]+)% firepower/g,['shotFoot','shotHorse','shotGuns'],'%'],[/([+-][\d.]+) morale/g,['nerve'],'+'],[/generals ([+-][\d.]+) Command/g,['command'],'+'],[/([+-][\d.]+)% to our soldiers in every battle/g,['shotFoot','shotHorse','shotGuns'],'%'],
+  [/Agent missions ([+-][\d.]+)% success/g,['ours'],'pt'],[/foreign plots ([+-][\d.]+)%/g,['theirs'],'pt'],[/foreign plots fail more often/g,['theirs'],'down'],[/Plague carries off half as many/g,['plague'],'to',.5],[/([+-][\d.]+)% corruption/g,['theft'],'%'],[/accepted more readily/g,['talks'],'up'],[/relations decay slower/g,['fade'],'down'],
+  // what the buildings say in words alone
+  [/more taxes|tax efficiency/gi,['tax'],'up'],[/faster growth/g,['growth'],'up'],[/room for more people/gi,['room'],'up'],[/larger armies can be supplied/g,['supply'],'up'],[/trade income|sea trade/gi,['town'],'up'],[/grows with every trade partner/g,['townPartner'],'up'],[/Astrakhan|Həştərxan/g,['townRus'],'up'],[/one more caravan/gi,['caravans'],'up'],
+  [/income from the villages/g,['silk','ore','goods'],'up'],[/garrison/gi,['garrison'],'up'],[/\bwalls\b/g,['wall'],'up'],[/longer sieges/g,['held'],'up'],[/more recruits per season in this town/g,['levy'],'up'],[/Arsenal sends out seasoned men/g,['skill'],'up'],
+  [/public order|order in the capital/gi,['orderHere'],'up'],[/\bprestige\b/g,['pres'],'up'],[/more courtiers/g,['courtiers'],'up'],[/administrative reach/g,['reach'],'up'],[/protégés?/g,['places'],'up'],[/([+-][\d.]+)% to (?:all income|the income of every province)/g,['all'],'%'],[/source for foreign technologies|teaches every foreign art/g,['teacher'],'up'],
+  [/draws poets, scribes and scholars/gi,['guests'],'up'],[/splendour|culture/gi,['culture'],'up'],[/\bknowledge\b/gi,['know'],'up'],
+];
+const FOLLOWS={culture:1,guests:1,favour:1}; // small echoes of a building, shown elsewhere: its splendour and who will be glad of it
+function promisesFaults(x){
+  let t=x.t.replace(/−/g,'-');const T0=t,bad=[],d=x.d,said={};
+  if(x.id==='school'&&x.lv){const m=/([+\d./ ]+) a season/.exec(t),v=m?m[1].split('/').map(Number):[];let s=0;x.lv.forEach((l,i)=>{s+=l.know?l.know[1]-l.know[0]:0;if(Math.abs((v[i]||0)-s)>.005)bad.push(`says knowledge ${v[i]} at level ${i+1}, does ${s.toFixed(1)}`);});said.know=1;t=t.replace(m?m[0]:'',' ');}
+  for(const[re,figs,how,to]of SAYS)t=t.replace(re,(all,n)=>{const v=typeof n==='string'&&how!=='up'&&how!=='down'?(/^(a|one)$/.test(n)?1:+n):null;
+    for(const k of figs){said[k]=1;const c=d[k];if(!c){bad.push(`says "${all}", ${k} does not change`);continue;}const[a,b]=c,r=a?(b/a-1)*100:0,df=b-a;let ok=true,does=how.includes('%')?r.toFixed(1)+'%':df.toFixed(2);
+      if(how==='up')ok=df>0;else if(how==='down')ok=df<0;else if(how==='to'){ok=Math.abs(b/(a||1)-to)<.02;does='×'+(b/(a||1)).toFixed(2);}else if(v===null)ok=df<0;else if(how==='pt'){ok=Math.abs(df*100-v)<.05;does=(df*100).toFixed(1)+' points';}else if(/up to/.test(all))ok=r>0&&r<v+.15&&(k!=='roomBare'||r>v-.15);else if(how==='%')ok=Math.abs(r-v)<.15;else if(how==='-%')ok=Math.abs(r+v)<.15;else if(how==='+')ok=Math.abs(df-v)<.02;else if(how==='-')ok=Math.abs(df+v)<.02;
+      if(!ok)bad.push(`says "${all}", ${k} does ${does}`);}return ' ';});
+  for(const k in d)if(!said[k]&&!(x.kind==='building'&&FOLLOWS[k])&&!(k==='room'&&said.roomBare)&&!(k==='roomBare'&&said.room))bad.push(`silent: ${k} ${d[k][0]} to ${d[k][1]}`);
+  if(x.lv)x.lv.forEach((l,i)=>{if(!Object.keys(l).some(k=>k!=='favour')&&x.id!=='stable')bad.push(`level ${i+1} does nothing`);});
+  if(x.units&&!/unlocks/i.test(T0))bad.push('silent: it unlocks troops');
+  if(x.open){const key=n=>n.split(/[^\p{L}]+/u).filter(w=>w.length>3&&!/^(Great|Grand|Khan|House|Noble|Order|Infantry|Camel)$/.test(w)).map(w=>w.slice(0,6).toLowerCase()),m=/Unlocks ([^.;]+)/i.exec(T0),l=m?m[1].split(/,| and /).map(s=>s.trim()).filter(Boolean):[];
+    for(const n of x.open)if(!l.some(s=>key(n).some(w=>s.toLowerCase().includes(w))))bad.push('silent: it unlocks '+n);for(const s of l)if(!x.open.some(n=>key(n).some(w=>s.toLowerCase().includes(w))))bad.push('says it unlocks '+s+', it does not');t=t.replace(/Unlocks [^.;]+/i,' ');}
+  const od=d.order?d.order[1]-d.order[0]:0,rc=d.reach?d.reach[1]-d.reach[0]:0;if(x.ord!==undefined&&(x.ord!==od||x.rch!==rc))bad.push(`the window of arts says order ${x.ord}, reach ${x.rch}; it is ${od}, ${rc}`);
+  for(const q of t.matchAll(/[+-]?\d+(?:\.\d+)?%?/g))bad.push('not understood: '+t.slice(Math.max(0,q.index-15),q.index+25).trim());return[...new Set(bad)];
+}
+function promisesLoad(){ // the words of the menu, of the window of arts and the size of a court live in the interface
+  const get=(f,re)=>{const m=re.exec(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8'));if(!m)throw new Error('no such line in '+f+': '+re);return m[0].replace(/^const /,'var ');};
+  if(vm.runInContext("typeof NAT_TXT==='undefined'",ctx))vm.runInContext([['menu',/^const pct = .*num = .*$/m],['menu',/^const NAT_TXT = .*$/m],['tech',/^const TV_ORDER = .*$/m],['court',/^function courtCap\(f\).*$/m]].map(a=>get(...a)).join('\n'),ctx);
+}
+function promises(){promisesLoad();const out=JSON.parse(vm.runInContext('JSON.stringify(('+promisesProbe+')())',ctx));let bad=0;for(const x of out)for(const b of promisesFaults(x)){bad++;console.log('THE PROMISE IS WRONG',x.kind,x.id,'|',x.name,'|',x.t,'|',b);}console.log('promises checked',out.length,'faults',bad);return bad;}
 // every realm of the menu played to 1830: node test.js reigns [realm …]. Each is played twice: as it falls out, by the simple bot, and kept alive by a full treasury and by giving its capital back, so that the last years are seen as well.
 // Every window is opened by the code of the interface and answered, each time with another answer; saving and loading must not change the next season
 function reignsLoad(){windowsLoad();ctx.DVORSEAT=JSON.parse(fs.readFileSync(__dirname+'/src/img/dvor/seats.json','utf8'));ctx.DVORPIC=Object.fromEntries(Object.keys(ctx.DVORSEAT).map(k=>[k,['','','']]));for(const f of['chron','tech','dvor'])vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});vm.runInContext('A.selProv=()=>{};A.map=()=>{};var courtPic=()=>"";realmMap=()=>"";'+/const PPL_NAME = .*/.exec(fs.readFileSync(__dirname+'/src/ui/map.js','utf8'))[0],ctx);}
@@ -248,6 +331,7 @@ else if(mode==='names')names();
 else if(mode==='words')process.exitCode=words()?1:0;
 else if(mode==='reigns'){process.exitCode=reigns(process.argv.slice(3))?1:0;}
 else if(mode==='threats'){process.exitCode=threatened(process.argv.length>3?process.argv.slice(3):['kar','shr','geo','qub','shk','gan','eri','tab','urm','bak'],200)?1:0;}
+else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
 else if(mode==='flav'){
@@ -259,7 +343,7 @@ else if(mode==='flav'){
       for(let i=0;i<e.o.length;i++){ try{ if(e.if&&!e.if())continue; const x=typeof e.x==='function'?e.x():e.x; if(!x||/undefined|NaN/.test(x))throw new Error('bad text '+x); T.flavorChoose(e.id,i,e._n); for(const o in T.G.relW||{})if(T.G.relW[o][e.t])throw new Error('a choice moves relations and does not say why: '+o); n++; }catch(err){ bad++; console.log('FLAV ERR',f,e.id,i,err.message); } }  T.G.year=y0; T.G.season=s0; }
     T.G.year=1749; T.G.season=0; T.endTurn(); }
   console.log('reasons checked',whyN,'times, faults',whyBad);
-  const wb=windows();console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
+  const wb=windows()+promises();console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
 }else{
   const player=mode==='ai'?null:mode; const seed=+(process.argv[3]||7);
   T.newGame(player,1,seed); t0=Date.now();
