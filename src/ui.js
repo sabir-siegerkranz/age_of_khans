@@ -324,7 +324,7 @@ function artImg(key, seed, pic) { // an old master where we have one, otherwise 
   if (pic && typeof PICS !== 'undefined' && PICS[pic]) return `<figure class="evpic"><img src="${PICS[pic]}" alt=""><figcaption>${esc(PIC_CAP[pic] || '')}</figcaption></figure>`;
   if (key === 'throne') { const u = courtPic(G.player); if (u) return `<div class="evscene throne" style="background-image:url(${u})"></div>`; key = 'court'; }
   const k0 = 'S' + key + ((seed || 0) % 3) + G.season + G.player; if (CP.cache[k0]) return `<div class="evscene" style="background-image:url(${CP.cache[k0]})"></div>`;
-  const id = 'sc' + (artImg.n = (artImg.n || 0) + 1); setTimeout(() => { const e = $(id); if (!e || !started) return; const u = paintScene(key, seed || 0); if (u) { e.style.backgroundImage = `url(${u})`; e.classList.add('in'); } else e.remove(); }, 40); return `<div class="evscene" id="${id}"></div>`; }
+  const id = 'sc' + (artImg.n = (artImg.n || 0) + 1); setTimeout(() => { const e = $(id); if (!e || !started) return; const u = paintScene(key, seed || 0); if (u) { e.style.backgroundImage = `url(${u})`; e.classList.add('in'); } else { const c = courtPic(G.player); if (c) { e.style.backgroundImage = `url(${c})`; e.classList.add('throne'); } else e.remove(); } }, 40); return `<div class="evscene" id="${id}"></div>`; }
 A.flav = (id, i, n) => { closeModal(); flavorChoose(id, i, n); mapDirty = true; after(); };
 function after() { refresh(); pump(); }
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 3200); }
@@ -383,6 +383,7 @@ function showOver(fin) {
   const R = reigns(), W_ = cultOf(me).works, st = fs.st, cell = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
   modal(`${G.over === 'lost' ? artImg('death', 1) : artImg('court', 1)}<h2>${head[0]}</h2><p>${head[1]}</p>
   <div class="finr"><div class="finm"><figure><img src="${realmMap(1)}" alt=""><figcaption>1748</figcaption></figure><figure><img src="${realmMap(0)}" alt=""><figcaption>${G.year}</figcaption></figure></div><div><div class="frank"><b>${rank}</b><span>${esc(fname(me))}, ${sc} points</span></div><div class="fcell">${cell(nProv(me), 'provinces')}${cell(vassalsOf(me).length, 'vassals')}${cell(st.wins, 'battles won')}${cell(st.taken || 0, 'towns taken')}${cell(Object.keys(fs.tech).length, 'arts mastered')}${cell(q, 'deeds of the Chronicle')}</div></div></div>
+  ${(G.hist || []).length > 2 ? yearCharts() : ''}
   <h3>The house</h3><div class="freign">${R.slice(-9).map((x, i, a) => { const c = G.chars[x.c]; return `<div>${c ? `<img src="${portrait(c)}" alt="">` : ''}<b>${esc(x.n)}</b><span>${x.y || 'before'}–${a[i + 1] ? a[i + 1].y : G.over === 'lost' ? G.year : ''}</span></div>`; }).join('')}</div>
   ${W_.length ? `<h3>What remains</h3><p>${W_.slice(-14).map(w => `${esc(w.n)} by ${esc(w.by)} (${w.y})`).join('; ')}.</p>` : ''}`,
     G.over ? [['Main menu', () => { started = false; showMenu('main'); }]] : [['Keep playing', null], ['Main menu', () => { started = false; showMenu('main'); }]], { force: 1, wide: 1 });

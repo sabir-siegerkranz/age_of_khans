@@ -38,10 +38,26 @@ const SCENE = { // who stands there, the hour, how near we stand, where
   bazaar: { men: ['stall0', 'stall1', 'merchant', 'porter', 'chador', 'camelbare'], h: .2, d: 9 }, mosque: { men: ['mullah', 'seyid', 'elder', 'chador'], h: .02, d: 9 }, church: { men: ['elder', 'wplain', 'wchild', 'merchant'], h: .02, d: 9 }, death: { men: ['chador', 'elder', 'mullah', 'chador2'], h: .7, d: 8 }, plague: { men: ['chador', 'mullah'], h: .7, d: 10 }, quake: { men: ['wplain', 'elder', 'porter'], h: .715, d: 10 }, fire: { men: ['water', 'water', 'porter'], h: .7, d: 9 },
   land: { men: ['peasant', 'peasant2', 'wjug', 'boy'], h: .1, d: 8, at: 'vill' }, mountain: { men: ['rider', 'guard2'], h: .64, d: 10, at: 'high' }, steppe: { men: ['nomad', 'wrider', 'camel5', 'dog'], h: .645, d: 9, at: 'open' }, hunt: { men: ['rider', 'bey', 'dog', 'guard2'], h: .05, d: 8.5, at: 'open' }, war: { men: ['guard', 'guard2', 'rider', 'noker', 'guard', 'noker'], h: .655, d: 9, at: 'army' }, caravan: { men: ['driver', 'camel0', 'camel2', 'camel4', 'merchant'], h: .645, d: 9.5, at: 'open' }, ship: { men: ['merchant', 'porter', 'elder'], h: .64, d: 9, at: 'sea' },
 };
+function sceneShut(x, y, ux, uy, D) { // how much of the play is hidden from the painter: lines of sight to five places across it, 0 is clear, 8 is nothing seen
+  const cx = x + ux * D, cy = y + uy * D, ch = Math.max(gAt(x, y) + 2.1, gAt(cx, cy) + .8); let bad = 0;
+  for (const L of [-3.6, -1.8, 0, 1.8, 3.6]) { const tx = x - uy * L, ty = y + ux * L, th = gAt(tx, ty) + .5; for (let t = .1; t < .92; t += .1) { const X = cx + (tx - cx) * t, Y = cy + (ty - cy) * t; if (gAt(X, Y) > ch + (th - ch) * t || treeHit(X, Y, 1.9) || occHit(X, Y, .6, 255)) { bad += Math.abs(L) < 2 ? 2 : 1; break; } } }
+  return bad;
+}
 function sceneSpot(at, seed, D) { // level open ground near our capital that suits the play
-  const me = G.player, cap = F(me).cap, C = W.P[cap >= 0 ? cap : provsOf(me)[0]], vs = provsOf(me).flatMap(p => W.P[p].vill), coast = provsOf(me).filter(p => W.P[p].coast), high = provsOf(me).slice().sort((a, b) => hAt(W.P[b].x, W.P[b].y) - hAt(W.P[a].x, W.P[a].y))[0], a = armiesOf(me)[0], o = at === 'vill' && vs.length ? W.vill[vs[seed % vs.length]] : at === 'sea' && coast.length ? W.P[coast[seed % coast.length]] : at === 'high' ? W.P[high] : at === 'army' && a ? a : C; let best = null, bv = -1e9; const hosts = Object.values(AR.pos || {});
-  for (let r = 11; r < 44; r += 3) for (let k = 0; k < 16; k++) { const t = k * .3927 + seed, x = o.x + Math.cos(t) * r, y = o.y + Math.sin(t) * r; if (x < 8 || y < 8 || x > MAP.W - 8 || y > MAP.H - 8 || hAt(x, y) < .6 || slopeAt(x, y, 5) > .16 || occHit(x, y, 3.2, 255) || treeHit(x, y, 2)) continue; const ux = (x - o.x) / r, uy = (y - o.y) / r; let shut = at !== 'army' && hosts.some(h => Math.hypot(h[0] - x, h[2] - y) < 17 || Math.hypot(h[0] - x - ux * D * .6, h[2] - y - uy * D * .6) < 13); for (let q = 3; q <= D + 3 && !shut; q += 2) { const X = x + ux * q, Y = y + uy * q; if (X < 4 || Y < 4 || X > MAP.W - 4 || Y > MAP.H - 4 || occHit(X, Y, 1.6 + q * .12, 255) || treeHit(X, Y, 1.8) || gAt(X, Y) > gAt(x, y) + 2.6) shut = true; } if (shut) continue; const v = -r * .35 - slopeAt(x, y, 5) * 30 + (at === 'open' ? r * .5 : 0); if (v > bv) { bv = v; best = [x, y]; } }
-  return best ? { x: best[0], y: best[1], bx: o.x, by: o.y } : null;
+  const me = G.player, mine = provsOf(me), cap = F(me).cap, C = W.P[cap >= 0 ? cap : mine[0]], vs = mine.flatMap(p => W.P[p].vill), coast = mine.filter(p => W.P[p].coast), high = mine.slice().sort((a, b) => hAt(W.P[b].x, W.P[b].y) - hAt(W.P[a].x, W.P[a].y))[0], a = armiesOf(me)[0];
+  const o1 = at === 'vill' && vs.length ? W.vill[vs[seed % vs.length]] : at === 'sea' && coast.length ? W.P[coast[seed % coast.length]] : at === 'high' ? W.P[high] : at === 'army' && a ? a : C, hosts = Object.values(AR.pos || {});
+  // the place asked for, then the capital, then any of our towns
+  for (const o of [o1, C, ...mine.slice(0, 12).map(p => W.P[p])]) {
+    let best = null, bv = -1e9;
+    for (let r = 11; r < 44; r += 3) for (let k = 0; k < 24; k++) {
+      const t = k * .2618 + seed, ux = Math.cos(t), uy = Math.sin(t), x = o.x + ux * r, y = o.y + uy * r; if (x < 8 + D || y < 8 + D || x > MAP.W - 8 - D || y > MAP.H - 8 - D || hAt(x, y) < .6) continue;
+      const sl = slopeAt(x, y, 5); if (sl > .2 || occHit(x, y, 3.2, 255) || treeHit(x, y, 2) || occHit(x + ux * D, y + uy * D, 1.4, 255) || treeHit(x + ux * D, y + uy * D, 3.2)) continue;
+      if (at !== 'army' && hosts.some(h => Math.hypot(h[0] - x, h[2] - y) < 17 || Math.hypot(h[0] - x - ux * D * .6, h[2] - y - uy * D * .6) < 13)) continue;
+      const bad = sceneShut(x, y, ux, uy, D); if (bad > 2) continue; const v = -r * .35 - sl * 30 - bad * 6 + (at === 'open' ? r * .5 : 0); if (v > bv) { bv = v; best = [x, y]; }
+    }
+    if (best) return { x: best[0], y: best[1], bx: o.x, by: o.y };
+  }
+  return null;
 }
 function paintScene(key, seed) {
   const S = SCENE[key] || SCENE.court, ck = 'S' + key + (seed % 3) + G.season + G.player; if (CP.cache[ck]) return CP.cache[ck]; if (!GFX.on || !cv.width) return null; const D = S.d * 1.2 + 1.5, s = sceneSpot(S.at, seed % 7, D) || sceneSpot('', seed % 7, D); if (!s) return null; if (!LF.geo) LF.geo = lifeGeos();
