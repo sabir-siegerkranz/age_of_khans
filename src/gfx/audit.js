@@ -45,9 +45,19 @@ function auditField() { const out = [], id = Object.keys(G.armies).find(k => G.a
   if (trees > W.vill.length * .01) out.push({ t: 'camps-in-trees', x: 0, y: 0, s: 'of ' + W.vill.length, v: trees }); // deep in a forest there is no clearing to be had: one in a hundred is let pass
   a.x = sv[0]; a.y = sv[1]; a.city = sv[2]; V.dist = d0; updateArmies(performance.now()); return out; }
 function auditArmies() { const out = auditRanks().concat(auditField(), auditTrio(), auditFog()); for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
+// ---- things out of their place: a boat or a net away from the water, a moored boat aground, anything standing in the water or on a road, a house on the brink. tools/place.js asks the same without a browser
+function auditPlace() {
+  const out = [], add = (t, x, y, s, v) => out.push({ t, x: +x.toFixed(1), y: +y.toFixed(1), s: String(s), v: +(+v).toFixed(2) }), seen = new Set(), NM = { [OK_.bld]: 'house', [OK_.yard]: 'yard', [OK_.field]: 'field', [OK_.wall]: 'wall' };
+  for (const t of OCC.things || []) { if (t.k === 'afloat') { const h = hAt(t.x, t.y); if (h > -.05) add('moored-boat-aground', t.x, t.y, W.P[t.town].name, h); continue; } const far = t.k === 'boat' ? 2.5 : 4; if (!shoreAt(t.x, t.y, far)) { const w = shoreAt(t.x, t.y, 60); add(t.k + '-away-from-water', t.x, t.y, (W.P[W.grid[(t.y | 0) * MAP.W + (t.x | 0)]] || {}).name || '', w ? w[0] : 60); } }
+  for (const a of OCC.map.values()) for (const o of a) { if (seen.has(o) || !NM[o.k]) continue; seen.add(o); const n = NM[o.k], r = o.r; if (hAt(o.x, o.y) < .1 || (o.k !== OK_.wall && riverD(o.x, o.y) < r * .4)) add(n + '-in-water', o.x, o.y, o.tag, Math.min(hAt(o.x, o.y), riverD(o.x, o.y))); if (o.k !== OK_.wall && roadD(o.x, o.y) < r * .3 && !/^t/.test(o.tag)) add(n + '-on-road', o.x, o.y, o.tag, roadD(o.x, o.y));
+    if (o.k === OK_.bld && !/^t/.test(o.tag)) { let lo = 1e9, hi = -1e9; for (let k = 0; k < 12; k++) { const h = hAt(o.x + Math.cos(k * .5236) * r, o.y + Math.sin(k * .5236) * r); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > r * 1.4) add('house-on-the-brink', o.x, o.y, o.tag, (hi - lo) / r); } } // a fall of seven parts in ten from side to side
+  for (const a of (OCC.tg || new Map()).values()) for (let i = 0; i < a.length; i += 3) { const x = a[i], y = a[i + 1]; if (hAt(x, y) < .1 || riverD(x, y) < .1) add('tree-in-water', x, y, '', hAt(x, y)); if (roadD(x, y) < .8) add('tree-on-road', x, y, '', roadD(x, y)); }
+  { const A = PR.treeAll || []; for (let o = 0; o < A.length; o += 8) for (const T of W.P) if (Math.abs(A[o] - T.x) < 24 && Math.abs(A[o + 2] - T.y) < 24 && Math.hypot(A[o] - T.x, A[o + 2] - T.y) < wallReach(T.id, A[o], A[o + 2]) + .5) { add('tree-within-walls', A[o], A[o + 2], T.name, 1); break; } }
+  return out;
+}
 // ---- the still world: towns, villages, yards, fields
 function auditStatic() {
-  const out = auditPaint().concat(auditBanks()), add = (t, x, y, s, v) => out.push({ t, x: +x.toFixed(1), y: +y.toFixed(1), s, v: +(+v).toFixed(2) }), seen = new Set(), items = [];
+  const out = auditPaint().concat(auditBanks(), auditPlace()), add = (t, x, y, s, v) => out.push({ t, x: +x.toFixed(1), y: +y.toFixed(1), s, v: +(+v).toFixed(2) }), seen = new Set(), items = [];
   for (const a of OCC.map.values()) for (const o of a) if (!seen.has(o)) { seen.add(o); items.push(o); }
   for (const o of items) {
     const h = hAt(o.x, o.y);
