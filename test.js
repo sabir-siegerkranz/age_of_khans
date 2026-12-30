@@ -147,6 +147,18 @@ function reignProbe(f,kept){
   return{f,name:fname(f),kept,year:G.year,over:G.over||(G.flags.ended?'1830':'stopped'),n:alive(f)?nProv(f):0,peak,nw,kinds:Object.keys(kinds).length,q:Object.values(F(f).q).filter(x=>x==='done').length,err:E,D};
 }
 function reigns(list){reignsLoad();const no=vm.runInContext('NONPLAY',ctx),fs1=list.length?list:Object.keys(T.FACTIONS).filter(f=>!no[f]);let bad=0;for(const f of fs1)for(const kept of[0,1]){const x=JSON.parse(vm.runInContext('JSON.stringify(('+reignProbe+')('+JSON.stringify(f)+','+kept+'))',ctx)),n=Object.keys(x.err).length;bad+=n;console.log('REIGN',f,kept?'kept':'bot',x.year,x.over,'provinces',x.n,'peak',x.peak,'windows',x.nw,'kinds',x.kinds,'deeds',x.q,'faults',n);for(const k in x.err)console.log('  FAULT',f,k,'×'+x.err[k]);console.log('  YEARS',f,kept?'kept':'bot',JSON.stringify(x.D));}console.log('reigns played',fs1.length*2,'faults',bad);return bad;}
+// the warning before the blow: node test.js threats [realm …]. Before every season the towns that threats() names are written down, after it the towns that fell; asking must change nothing, and it may see no more than the fog shows
+function threatsProbe(list,n){
+  const oc=capture,tot={seasons:0,fell:0,told:0,surprise:0,named:0,first:0,firstFell:0,faults:[]};let L=[];capture=function(p,by){if(G.prov[p].o===G.player&&by!=='ind')L.push([p,by]);return oc.apply(null,arguments);};
+  try{for(const f of list){newGame(f,1,21);for(let i=0;i<n&&!G.over&&alive(f);i++){bot();const s=JSON.stringify(G),T=threats(f),see=seenBy(f);if(JSON.stringify(G)!==s)tot.faults.push(f+' '+G.year+': asking has changed the game');if(typeof fogSeen==='function'&&fogSeen().join()!==see.join())tot.faults.push(f+' '+G.year+': the fog and seenBy differ');
+    for(const t of T)if(!t.armies.length||t.armies.some(id=>!see[G.armies[id].p])||!atWar(t.f,f)||G.prov[t.p].o!==f||!isFinite(t.str)||!isFinite(t.need))tot.faults.push(f+' '+G.year+': a wrong warning '+JSON.stringify(t));
+    const en=enemiesOf(f);L=[];endTurn();G.pend=[];G.reports=[];tot.seasons++;const fell=new Map(L);for(const[p,by]of fell){tot.fell++;if(T.some(t=>t.p===p))tot.told++;else if(!en.includes(by))tot.surprise++;}
+    const seen={};for(const t of T){if(!seen[t.p]){seen[t.p]=1;tot.named++;}}for(const p of new Set(T.filter(t=>t.first).map(t=>t.p))){tot.first++;if(fell.has(p))tot.firstFell++;}}}}finally{capture=oc;}
+  return tot;
+}
+function threatened(list,n){const m=/function fogSeen\(\)[\s\S]*?return s; }/.exec(fs.readFileSync(__dirname+'/src/gfx/fog.js','utf8'));vm.runInContext('var provAt=(x,y)=>{const a=Object.values(G.armies).find(a=>a.x===x&&a.y===y);return a?a.p:-1;};var '+m[0].replace('function fogSeen','fogSeen=function')+';',ctx);
+  const t=JSON.parse(vm.runInContext('JSON.stringify(('+threatsProbe+')('+JSON.stringify(list)+','+n+'))',ctx));for(const x of t.faults.slice(0,10))console.log('THE WARNING IS WRONG',x);let bad=t.faults.length;if(t.fell>=10&&t.told/(t.fell-t.surprise)<.7){bad++;console.log('THE WARNING IS WRONG: too many towns fall unforeseen');}
+  console.log('warnings: seasons',t.seasons,'towns fell',t.fell,'foretold',t.told,'by a war declared that season',t.surprise,'| named',t.named,'| named first',t.first,'of them fell',t.firstFell,'| faults',bad);return bad;}
 function lookAll(){ // everything the interface may ask of a foreign land and its ruler; nothing here may change the game
   for(let p=0;p<G.prov.length;p++){incomeParts(p);orderWhy(p);growthWhy(p);orderTarget(p);popCap(p);govOf(p);if(G.prov[p].o!=='ind')growthInfo(p);}
   for(const f in G.fac)if(alive(f)&&f!=='ind'){income(f);fStr(f);for(const k in EST){estVal(f,k);estWhy(k,f);}for(const c of charsOf(f))loyWhy(c);presWhy(f);knowWhy(f);upkeepWhy(f);if(G.player&&f!==G.player)relWhy(f);estConsent(f);cultLvl(f);cultTarget(f);cultOrder(f);rankNeeds(f);overload(f);compactBonus(f);taxForecast(f,F(f).tax);if(G.player&&f!==G.player){attitude(f,G.player);attitude(G.player,f);}}
@@ -235,10 +247,11 @@ if(mode==='check'){
 else if(mode==='names')names();
 else if(mode==='words')process.exitCode=words()?1:0;
 else if(mode==='reigns'){process.exitCode=reigns(process.argv.slice(3))?1:0;}
+else if(mode==='threats'){process.exitCode=threatened(process.argv.length>3?process.argv.slice(3):['kar','shr','geo','qub','shk','gan','eri','tab','urm','bak'],200)?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
 else if(mode==='flav'){
-  const nb=names()+words()+deeds()+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
+  const nb=names()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
   let n=0,bad=0;
   for(const f in T.FACTIONS){ if(f==='ind'||f==='azd'||f==='rus'||f==='ott')continue; T.newGame(f,1,11); if(!T.alive(f))continue; why(f+' at the start');for(let i=0;i<4;i++)T.endTurn();why(f+' after a year');
     for(const e of T.FLAVOR){ const F0=T.FACTIONS[f]; if(e.own){ if(T.W.byName[e.own]===undefined){console.log('NO PROVINCE',e.own);continue;} T.G.prov[T.W.byName[e.own]].o=f; } else if(e.f&&!e.f.includes(f))continue; if(e.cul&&!e.cul.includes(F0[3]))continue; if(e.rel&&!e.rel.includes(F0[2]))continue;
