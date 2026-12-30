@@ -3057,7 +3057,9 @@ function buildHeights() {
     for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri), Q = []; for (let q = 1; q < L.length; q++) { const a = L[q - 1], b = L[q], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / .5)); for (let t = 0; t < m; t++) Q.push([a[0] + (b[0] - a[0]) * t / m, a[1] + (b[1] - a[1]) * t / m, l ? (b[0] - a[0]) / l : 0, l ? (b[1] - a[1]) / l : 0]); }
       const bad = q => riverD(q[0], q[1]) >= 4 && Math.abs(at(q[0], q[1]) - (at(q[0] - q[2] * .8, q[1] - q[3] * .8) + at(q[0] + q[2] * .8, q[1] + q[3] * .8)) / 2) > .33;
       { const lift = new Map(); for (const q of Q) { if (riverD(q[0], q[1]) < 4) continue; const h = at(q[0], q[1]); if (h < 3) continue; const ci = Math.round(q[0] / HS), cj = Math.round(q[1] / HS); for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const k = (cj + dj) * hw + ci + di; if (land[k] || H[k] > h - 1.5) continue; const d = Math.hypot((ci + di) * HS - q[0], (cj + dj) * HS - q[1]); if (d < 3.4) lift.set(k, 1); } } // a road along the brink of a lake stands on a bank of its own, not half over the water
-        for (const k of lift.keys()) { let m = 0, c = 0; for (const e of [-1, 1, -hw, hw, -hw - 1, -hw + 1, hw - 1, hw + 1]) if (land[k + e]) { m += H[k + e]; c++; } if (c) H[k] = m / c; } }
+        for (const k of lift.keys()) { let m = 0, c = 0; for (const e of [-1, 1, -hw, hw, -hw - 1, -hw + 1, hw - 1, hw + 1]) if (land[k + e]) { m += H[k + e]; c++; } if (c) H[k] = m / c; }
+        if (lift.size) { const ring = new Set(); for (const k of lift.keys()) for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) { const c = k + dj * hw + di; if (c > hw && c < n - hw && !townCore[c]) ring.add(c); } for (const q of Q) { const ci = Math.round(q[0] / HS), cj = Math.round(q[1] / HS); for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) if (Math.hypot((ci + di) * HS - q[0], (cj + dj) * HS - q[1]) < 2.9) ring.delete((cj + dj) * hw + ci + di); }
+          for (let it = 0; it < 3; it++) { const N = []; for (const k of ring) N.push([k, (H[k] * 4 + (H[k - 1] + H[k + 1] + H[k - hw] + H[k + hw]) * 2 + H[k - hw - 1] + H[k - hw + 1] + H[k + hw - 1] + H[k + hw + 1]) / 16]); for (const [k, h] of N) H[k] = h; } } } // and its foot runs into the water as a curve, not in steps
       for (let it = 0; it < 4; it++) { const B = []; Q.forEach((q, i) => { if (bad(q)) B.push(i); }); if (!B.length) break; const i0 = Math.max(0, B[0] - 14), i1 = Math.min(Q.length - 1, B[B.length - 1] + 14); if (i1 - i0 > 90) break; // the whole broken stretch becomes one even slope between its two sound ends, and the ground beside it a shoulder
         const h0 = at(Q[i0][0], Q[i0][1]), h1 = at(Q[i1][0], Q[i1][1]), near = new Map(); for (let i = i0; i <= i1; i++) { const ci = Math.round(Q[i][0] / HS), cj = Math.round(Q[i][1] / HS); for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const a = ci + di, b = cj + dj, k = b * hw + a; if (a < 1 || b < 1 || a >= hw - 1 || b >= hh - 1 || townCore[k]) continue; const d = Math.hypot(a * HS - Q[i][0], b * HS - Q[i][1]), o = near.get(k); if (!o || d < o[0]) near.set(k, [d, h0 + (h1 - h0) * (i - i0) / (i1 - i0)]); } }
         for (const [k, o] of near) { const w = clamp((5.6 - o[0]) / 2.4, 0, 1); H[k] += (o[1] - H[k]) * w; } } } }
@@ -4560,7 +4562,7 @@ function initArmies(scene) {
   const pos = fg.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * .7) * .55 + Math.sin(pos.getY(i) * .6 + pos.getX(i) * .3) * .15); fg.computeVertexNormals();
   const fr = AR.fringeGeo = new THREE.PlaneGeometry(.5, 7, 1, 1); fr.translate(10.6 + .2 + .25, 0, Math.sin(10.8 * .7) * .55); AR.fringeMat = new THREE.MeshLambertMaterial({ color: 0xd8b24a, side: THREE.DoubleSide });
   const rg = AR.ringGeo = new THREE.RingGeometry(6.2, 7.5, 32); rg.rotateX(-Math.PI / 2); AR.ringMat = new THREE.MeshBasicMaterial({ color: 0xffe866, transparent: true, opacity: .9, depthWrite: false });
-  AR.barGeo = new THREE.BoxGeometry(.8, 1, .8); AR.barGeo.translate(0, .5, 0); AR.barMat = new THREE.MeshLambertMaterial({ color: 0xf2e6c0 });
+  AR.barMat = new THREE.MeshLambertMaterial({ color: 0xf2e6c0 });
   AR.poleGeo = new THREE.CylinderGeometry(.13, .16, 1, 6); AR.poleGeo.translate(0, .5, 0); AR.poleMat = new THREE.MeshLambertMaterial({ color: 0x4a3320 }); AR.finGeo = new THREE.ConeGeometry(.34, 1.3, 6); AR.finGeo.translate(0, .65, 0);
 }
 function campGeo(cul) { // where an army rests: every people pitches its own way — khans' round pavilions, black goat-hair tents of the hills, felt yurts of the steppe, ridge tents in a line for the Russians, high striped pavilions for the Ottomans
@@ -4582,36 +4584,32 @@ function campGeo(cul) { // where an army rests: every people pitches its own way
   return AR.geo[key] = mb.geo();
 }
 function armyGroup(id, a, lv, x, y) { // null: out of sight and not modelled yet
-  let g = AR.g[id]; const f = a.f, L = armyLayout(a, lv), key = f + L.key + GFX.q + figWhen(f), lo = L.lv >= 2;
+  let g = AR.g[id]; const f = a.f, L = armyTrio(a), key = f + L.key + GFX.q + figWhen(f);
   if (g && g.userData.key === key) return g;
   // figures are modelled a few milliseconds to a frame, those in plain view first in line. A closer look asks for finer ones: meanwhile the army stands as it stood. An army is not drawn at all until it is ready; the ones in view when the game opens are made at once
   const away = Math.hypot(x - V.tx, y - V.tz) > V.dist * 1.6 + 70;
-  if (!AR.sync && !(AR.open && !away) && (!g || g.userData.f === f)) { if (g && away) return g; if (!g && away && AR.want) return null; const sd = (id.charCodeAt(1) + id.length * 7) % 4, n = [[L.lead, sd], [L.bear, sd]]; if (L.lv > 0 && L.ni) n.push(['drum', sd], ['zurna', sd + 1], ['zurna', sd + 2]); for (let v = 0; v < 5; v++) { if (L.ni) n.push(['inf', v, lo]); if (v < 3 && L.nc > v) n.push(['cav', v, lo]); } if (L.ng) n.push(['gun', 0]);
+  if (!AR.sync && !(AR.open && !away) && (!g || g.userData.f === f)) { if (g && away) return g; if (!g && away && AR.want) return null; const sd = (id.charCodeAt(1) + id.length * 7) % 4, n = [[L.lead, sd], [L.bear, sd], [L.third, L.tv(sd)]];
     for (const q of n) if (!figReady(f, q[0], q[1], q[2])) { if (AR.ms > (g || away ? 0 : 14)) { reqDraw(); if (!g && !away) AR.next = 1; return g || null; } const t0 = performance.now(); armyFig(f, q[0], q[1], q[2]); AR.ms += performance.now() - t0 + .01; }
     if (!g && AR.ms > 14) { reqDraw(); if (!away) AR.next = 1; return null; } }
   const made0 = performance.now();
   if (g) { (AR.g0 || (AR.g0 = {}))[id] = g.userData; AR.scene.remove(g); }
-  g = AR.g[id] = new THREE.Group(); const seed = (id.charCodeAt(1) + id.length * 7) % 4, rigs = [], ranks = [], M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pp = new THREE.Vector3();
-  const blob = (x, z, rx, rz, rank) => { const sh = blobShadow(rx, rz); if (sh) { sh.position.x = x; sh.position.z = z; g.add(sh); if (rank) ranks.push(sh); } };
-  const one = (role, v, x, z, sc, rank) => { const m = rigMesh(armyFig(f, role, v)); m.position.set(x, 0, z); m.scale.setScalar(sc); g.add(m); rigs.push(m); if (rank) ranks.push(m); const mt = role.includes('gen') || role.includes('cav'); blob(x, z, mt ? 2.6 * sc : 2 * sc, mt ? 5 * sc : 2 * sc, rank); return m; };
-  const many = (role, v, spots, sc) => { if (!spots.length) return; const geo = armyFig(f, role, v, lo), m = new THREE.InstancedMesh(geo, GFX.fmat, spots.length); spots.forEach((p, i) => { const k = sc * (.94 + ((i * 7 + seed * 3) % 10) / 80); const dl = FACTIONS[f][3] === 'ru' || figSarbaz(f) ? .25 : 1, jx = (nhash(i * 3 + v, seed + 5) - .5) * dl, jz = (nhash(i + 11, seed * 7 + v) - .5) * dl, jr = (nhash(i * 7 + 2, v + seed) - .5) * dl; Q.setFromAxisAngle(_UPV, jr * .3); S.set(k, k, k); Pp.set(p[0] + jx * .8, 0, p[1] + jz * 1.0); /* a levy keeps its ranks, but no ruler was laid along them; drilled foot stands straighter */ M4.compose(Pp, Q, S); m.setMatrixAt(i, M4); const tn = .86 + ((i * 37 + seed * 11) % 17) / 17 * .24; m.setColorAt(i, _tc.setRGB(tn * (1 + ((i * 13) % 7 - 3) * .012), tn, tn * (1 - ((i * 13) % 7 - 3) * .014))); }); m.instanceMatrix.needsUpdate = true; m.castShadow = true; m.computeBoundingSphere(); m.boundingSphere.radius += 14; rigHooks(m); m.userData.sc = sc; g.add(m); rigs.push(m); ranks.push(m); };
-  const mounted = L.bear === 'bear_cav'; one(L.lead, seed, 0, 2.5, 1, 0); one(L.bear, seed, -5.2, -.6, .95, 0); // the standard is carried a pace behind and to the side, and flies clear above the leader's head
-  const px = -5.2 + 1.5 * .95, pz = -.6 + 1.05 * .95, poleH = mounted ? 27 : 25, pole = new THREE.Mesh(AR.poleGeo, AR.poleMat); pole.position.set(px, mounted ? 3 : 0, pz); pole.scale.y = poleH - (mounted ? 3 : 0); pole.castShadow = true; g.add(pole);
-  if (L.lv > 0 && L.ni) { one('drum', seed, 5.0, -.4, .86, 1); one('zurna', seed + 1, 7.4, -.4, .86, 1); if (L.lv > 1 && L.ni > 30) one('zurna', seed + 2, 9.6, -.4, .86, 1); } // the band stands on the leader's other hand
-  // ranks: foot in files four abreast, horse on the wings, the gun at the tail
-  const iV = [[], [], [], [], []], cA = [], cB = [], cC = []; for (let i = 0; i < L.ni; i++) { const row = (i / L.cols) | 0, c = i % L.cols, inRow = Math.min(L.cols, L.ni - row * L.cols), x = (c - (inRow - 1) / 2) * 3.3 + (row % 2 ? .5 : 0), z = -3.6 - row * 4; iV[(nhash(i, seed + 3) * 5) | 0].push([x, z]); }
-  const back = -3.6 - L.rows * 4; for (let i = 0; i < L.nc; i++) { const side = i % 2 ? 1 : -1, r = (i / 2) | 0, col = r % L.wing, rk = (r / L.wing) | 0; [cA, cB, cC][(i * 2 + ((i / 5) | 0)) % 3].push(L.ni ? [side * (L.half + 4.5 + col * 3.8 + (L.lv ? 0 : rk * 1.5)), -2 - rk * 6.5] : [side * (3 + col * 3.8 + (L.lv ? 0 : rk * 3.6)), -5 - rk * 6]); }
-  iV.forEach((q, v) => many('inf', v, q, .84)); many('cav', 0, cA, .86); many('cav', 1, cB, .86); many('cav', 2, cC, .86);
-  for (let j = 0; j < L.ng; j++) one('gun', 0, (L.ni ? 0 : 5) + (j - (L.ng - 1) / 2) * 7.5, back - 3, .9, 1);
-  if (L.ni) blob(0, -3.6 - L.rows * 2 + 2, L.half + 6, L.rows * 2.4 + 1.5, 1); for (const p of cA.concat(cB, cC)) blob(p[0], p[1], 2.3, 4.4, 1);
+  g = AR.g[id] = new THREE.Group(); const seed = (id.charCodeAt(1) + id.length * 7) % 4, rigs = [];
+  const blob = (x, z, rx, rz) => { const sh = blobShadow(rx, rz); if (sh) { sh.position.x = x; sh.position.z = z; g.add(sh); } };
+  const one = (role, v, x, z, sc) => { const m = rigMesh(armyFig(f, role, v)); m.position.set(x, 0, z); m.scale.setScalar(sc); g.add(m); rigs.push(m); const mt = role.includes('gen') || role.includes('cav'); blob(x, z, mt ? 2.6 * sc : 2 * sc, mt ? 5 * sc : 2 * sc); return m; };
+  // an army is three figures, at every distance (the user, 30.12.2026): the general in front, half a pace behind him the standard-bearer and one man more, who shows what the army has most of — a horseman, a man on foot with his musket, or a gunner at his gun
+  const mounted = L.bear === 'bear_cav', bx = mounted ? -4.1 : -3.5, bz = -1.4; one(L.lead, seed, 0, 2.4, 1); one(L.bear, seed, bx, bz, .95); one(L.third, L.tv(seed), L.third === 'gun' ? 7.2 : L.third === 'cav' ? 6.8 : 6.1, L.third === 'gun' ? -.8 : -.2, .95); /* as the army stands turned a little to the camera, the third would hide behind the general if he stood as close as the bearer */
+  const px = bx + 1.5 * .95, pz = bz + 1.05 * .95, poleH = mounted ? 27 : 25, pole = new THREE.Mesh(AR.poleGeo, AR.poleMat); pole.position.set(px, mounted ? 3 : 0, pz); pole.scale.y = poleH - (mounted ? 3 : 0); pole.castShadow = true; g.add(pole);
   const pivot = new THREE.Group(); pivot.position.set(px, poleH - 4, pz); const flag = new THREE.Mesh(AR.flagGeo, flagMatOf(f)); flag.castShadow = true; pivot.add(flag); pivot.add(new THREE.Mesh(AR.fringeGeo, AR.fringeMat));
   const fin = new THREE.Mesh(AR.finGeo, a.gen ? AR.fringeMat : AR.barMat); fin.position.set(0, 4, 0); pivot.add(fin);
-  const bar = new THREE.Mesh(AR.barGeo, AR.barMat); bar.position.set(-1, -3.6, 0); bar.visible = L.lv < 2; /* the tally of its strength is for the far view; near by one sees the men */ pivot.add(bar); g.add(pivot);
+  g.add(pivot);
   const ring = new THREE.Mesh(AR.ringGeo, AR.ringMat); ring.position.y = .4; ring.visible = false; g.add(ring);
   const camp = new THREE.Mesh(campGeo(FACTIONS[f][3]), GFX.pmat); camp.castShadow = true; camp.visible = false; g.add(camp);
-  g.userData = { key, f, pivot, ring, bar, camp, rigs, ranks, ph: seed * 1.7, mv: 0, cav: mounted, hw: L.hw }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; } } AR.scene.add(g); AR.ms += performance.now() - made0; return g;
+  g.userData = { key, f, pivot, ring, camp, rigs, ph: seed * 1.7, mv: 0, cav: mounted }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; g.userData.th = o.th; } } AR.scene.add(g); AR.ms += performance.now() - made0; return g;
 }
-const _UPV = new THREE.Vector3(0, 1, 0), _tc = new THREE.Color();
+// who the three are
+function armyTrio(a) { let cav = 0, art = 0, inf = 0; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; else inf++; }
+  const n = a.units.length || 1, third = art > inf && art >= cav ? 'gun' : cav > inf ? 'cav' : 'inf', lead = a.gen ? 'lead_gen' : cav > n / 2 ? 'lead_cav' : 'lead_inf', bear = cav > n / 2 ? 'bear_cav' : 'bear'; return { lead, bear, third, tv: sd => third === 'gun' ? 0 : third === 'cav' ? sd % 3 : sd % 5, key: lead + bear + third }; }
+const AR_FACE = .5; // which way a halted army looks: at the camera where it usually stands
 const AR_PACE = .8; // on the march the men go at a run, the horses at a canter
 // the speed at which a column covers the map: as fast as its men can run at the size they are drawn
 function armyPace() { return clamp(4 * 5.15 * .96 * Math.sin(RIG_SW(AR_PACE)) * (AR.k || .5) * .8 * 2.7, 6, 40); }
@@ -4621,28 +4619,27 @@ function treesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n =
 // houses of a neighbouring village where the ranks would stand, near and far
 function housesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n = 0; for (let d = -4.6; d <= 11; d += 1.2) { const w = d < -2.8 ? 4.8 : 7; for (let s = -w; s <= w; s += 1.2) if (occHit(x + sa * d + ca * s, y + ca * d - sa * s, .5, OK_.bld | OK_.wall)) n++; } return n; }
 function updateArmies(now) {
-  if (!G) return; AR.ms = 0; AR.want = AR.next; AR.next = 0; AR.open = 1; for (const id in AR.g) { AR.open = 0; break; } const seen = {}, k = clamp(V.dist / 190, .18, 3.2), stack = {}, yaw = V.yaw, lvNow = k < .24 ? 3 : k < .38 ? 2 : k < .62 ? 1 : 0; if (AR.lv == null || Math.abs(k - (AR.lvK || 0)) > .03 || lvNow < AR.lv) { if (lvNow !== AR.lv) AR.lvK = k; AR.lv = lvNow; } const lv = AR.lv; AR.pos = {}; AR.k = k;
+  if (!G) return; AR.ms = 0; AR.want = AR.next; AR.next = 0; AR.open = 1; for (const id in AR.g) { AR.open = 0; break; } const seen = {}, k = clamp(V.dist / 190, .26, 3.2) * 1.375, stack = {}, yaw = V.yaw; AR.pos = {}; AR.k = k;
   const place = (id, a, x, y, hd, moving) => {
-    let cav = 0, art = 0; const n = a.units.length; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; }
-    const g = armyGroup(id, a, lv, x, y), gy = gAt(x, y); if (!g) { seen[id] = 1; AR.pos[id] = [x, gy, y]; return; } const U = g.userData;
+    const g = armyGroup(id, a, 0, x, y), gy = gAt(x, y); if (!g) { seen[id] = 1; AR.pos[id] = [x, gy, y]; return; } const U = g.userData;
     g.position.set(x, gy, y); g.scale.setScalar(k * .8);
-    const th = hd != null ? hd : yaw + .5; g.rotation.y = th; U.pivot.rotation.y = yaw - th + (GFX.anim ? Math.sin(now / 480 + x) * .18 : 0);
+    // on the march it looks where it goes; halted, it turns back to face the usual camera and stays so, whatever the camera does; only besiegers face the town (hd)
+    const want = hd != null ? hd : AR_FACE; if (U.th == null || AR.sync) U.th = want; else { const df = Math.atan2(Math.sin(want - U.th), Math.cos(want - U.th)); U.th = Math.abs(df) < .004 ? want : U.th + df * Math.min(1, Math.min(.1, Math.max(0, (now - (U.t || now)) / 1000)) * (moving ? 9 : 4)); } const th = U.th; g.rotation.y = th; U.pivot.rotation.y = yaw - th + (GFX.anim ? Math.sin(now / 480 + x) * .18 : 0);
     const dt = Math.min(.1, Math.max(0, (now - (U.t || now)) / 1000)); U.t = now; U.mv += ((moving ? 1 : 0) - U.mv) * Math.min(1, dt * 6); if (U.lx != null) { const ds = Math.hypot(x - U.lx, y - U.lz); if (ds < 12) U.dist = (U.dist || 0) + ds / (k * .8); } U.lx = x; U.lz = y; // the column's legs keep time with the ground it covers
     const camped = !moving && a.city == null && !!G.armies[id], far = V.dist > 520 || Math.hypot(x - V.tx, y - V.tz) > V.dist * 2.2 + 160;
     for (const m of U.rigs) { const st = m.userData.stride || (m.userData.stride = rigStride(m.geometry, AR_PACE)); m.userData.gait.set(U.ph = (U.dist || 0) / (st * (m.userData.sc || m.scale.x)) * 6.2832, U.mv, now / 1000, AR_PACE); }
     if (moving && !far && now - (U.dT || 0) > (U.cav ? 170 : 260)) { U.dT = now; const bk = (2 + Math.random() * 9) * k * .8; dustPuff(x - Math.sin(th) * bk, gy, y - Math.cos(th) * bk, (U.cav ? 5.5 : 4) * k, now); }
-    for (const m of U.ranks) m.visible = !far && !(camped && U.mv < .05);
     U.camp.visible = camped && U.mv < .05;
-    U.ring.visible = id === V.army; U.bar.scale.y = Math.max(.4, n / 20 * 7);
+    U.ring.visible = id === V.army;
     seen[id] = 1; AR.pos[id] = [x, gy, y];
   };
   for (const id in G.armies) {
     const a = G.armies[id], an = anims[id]; let x = a.x, y = a.y, hd = null, mv = false;
-    if (an) { const p = animPos(an, now); x = p[0]; y = p[1]; hd = p[3]; mv = true; if (p[2]) delete anims[id]; }
+    if (an) { const p = animPos(an, now); x = p[0]; y = p[1]; hd = p[3]; mv = true;  if (p[2]) delete anims[id]; }
     else if (a.city != null) { // drawn up outside the walls, on dry and fairly level ground
       const wR = an => townPlan(a.city) && CT.wp[a.city] ? Math.max(...[-.35, 0, .35].map(q => wallAt(CT.wp[a.city], 1.5708 - an - q))) * OS : wallMax(a.city), i = stack[a.city] = (stack[a.city] || 0) + 1, a0 = .95 + (i - 1) * .8 * (i % 2 ? 1 : -1); let best = a0, bs = -1e9;
       const ck = AR.spot[a.city + '|' + i]; let off = 0; if (ck != null) { best = ck[0]; off = ck[1]; } else { for (const e of [0, 2.5, 5]) { if (e && bs > -25) break; for (let t = 0; t < 40; t++) { const an = a0 + (t % 2 ? -1 : 1) * Math.ceil(t / 2) * .15, R0 = wR(an) + 7, px = W.P[a.city].x + Math.sin(an) * (R0 + e), py = W.P[a.city].y + Math.cos(an) * (R0 + e), h0 = hAt(px, py), h1 = hAt(px - Math.sin(an + .5) * 5, py - Math.cos(an + .5) * 5), s0 = (h0 > .8 ? 0 : -100) + (h1 > .8 ? 0 : -60) + (hAt(px + Math.sin(an) * 7, py + Math.cos(an) * 7) > .6 ? 0 : -80) - Math.abs(h0 - h1) * 4 - t * .6 - (occHit(px, py, 2.6, OK_.bld | OK_.wall | OK_.yard) ? 200 : 0) - (onMarket(W.P[a.city], px, py) ? 300 : 0) - (riverD(px, py) < 1.5 ? 60 : 0) - e * 2; if (s0 <= bs) continue; const s1 = s0 - treesAt(px, py, an) * 9; if (s1 <= bs) continue; const sc = s1 - housesAt(px, py, an) * 25; if (sc > bs) { bs = sc; best = an; off = e; } } } AR.spot[a.city + '|' + i] = [best, off]; } // hemmed in on every side, it draws up a little farther from the walls
-      const R = wR(best) + 2.2 + 8 * k; /* a long narrow town is approached to its near wall, not kept off by its farthest corner */ x = W.P[a.city].x + Math.sin(best) * (R + off); y = W.P[a.city].y + Math.cos(best) * (R + off); if (lv > 0) hd = best + Math.PI; } // drawn up before the town, facing it: the ranks stand away from the wall behind their leader
+      const c3 = AR.spot[a.city + '|' + i]; if (c3[2] == null) { const r0 = wR(best) + off; let q = 3; while (q < 32 && hAt(W.P[a.city].x + Math.sin(best) * (r0 + q + 1.5), W.P[a.city].y + Math.cos(best) * (r0 + q + 1.5)) > .6) q += .5; c3[2] = q; } /* seen from afar an army is drawn large and stands farther off, but never out in the sea */ const R = wR(best) + Math.min(2.2 + 5.8 * k, Math.max(c3[2], 4.3)); /* a long narrow town is approached to its near wall, not kept off by its farthest corner */ x = W.P[a.city].x + Math.sin(best) * (R + off); y = W.P[a.city].y + Math.cos(best) * (R + off); const sg = G.prov[a.city].siege; if (sg && sg.f === a.f) hd = best + Math.PI; }
     else { const key = 'f' + Math.round(x) + '|' + Math.round(y); let sp = AR.spot[key]; if (sp === undefined) { const mk = OK_.bld | OK_.wall | OK_.yard; const o = { mask: mk, river: .2, dry: .6 }; sp = AR.spot[key] = occHit(x, y, 2.4, mk) || treeHit(x, y, 2) ? siteNear(x, y, 2.4, 10, o, (X, Y) => !treeHit(X, Y, 2)) || (occHit(x, y, 2.4, mk) ? siteNear(x, y, 2.4, 10, o) || siteNear(x, y, 1.7, 16, o) : null) : null; } if (sp) { x = sp[0]; y = sp[1]; } } // an army halts beside a village, not on its roofs, and in a clearing if there is one
     place(id, a, x, y, hd, mv);
   }
@@ -5419,16 +5416,6 @@ function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole 
   }
   RG.q = 1; const g = mb.geo(); g.userData.tris = mb.p.length / 9; return AR.geo[key] = g;
 }
-// where everybody stands: leader in front, the standard at his side, ranks behind
-// how many figures stand for an army: a handful seen from afar, a whole formation seen from near (lv 0..3)
-function armyLayout(a, lv) { lv = lv || 0;
-  let inf = 0, cav = 0, art = 0; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; else inf++; }
-  const n = a.units.length, mounted = cav * 2 > n, light = GFX.q === 0, cap = light ? .5 : 1;
-  const ni = Math.min((light ? [6, 12, 24, 40] : [12, 30, 72, 140])[lv], Math.round(Math.max(inf ? 2 : 0, inf * [.8, 2.2, 5, 9][lv]) * cap)), nc = Math.min((light ? [3, 6, 10, 16] : [6, 14, 30, 48])[lv], Math.round(Math.max(cav ? 1 : 0, cav * [.6, 1.5, 3, 5][lv]) * cap)), ng = art ? Math.min(art, [1, 1, 2, 4][lv]) : 0;
-  const cols = lv === 0 ? 4 : clamp(Math.ceil(Math.sqrt(ni * 2.2)), 4, 18), wing = lv === 0 ? 1 : lv === 1 ? 2 : 3, half = ni ? (Math.min(cols, ni) - 1) / 2 * 3.3 + 2 : 0, hw = half + (nc ? 4.5 + (wing - 1) * 3.8 + 2 : 2), rows = Math.ceil(ni / cols);
-  return { lead: a.gen ? 'lead_gen' : mounted ? 'lead_cav' : 'lead_inf', bear: mounted ? 'bear_cav' : 'bear', ni, nc, ng, cols, wing, half, hw, rows, lv, key: (a.gen ? 'g' : mounted ? 'c' : 'i') + ni + '.' + nc + '.' + ng + '.' + lv };
-}
-
 // ===================== WOMEN, CAMELS, SMALL BEASTS, AND THE PEOPLE OF THE ROADS =====================
 // o: { col, scarf, carry: jug | tray | child | none, chador, girl }
 function rigWoman(mb, o) {
@@ -6040,7 +6027,7 @@ function auditLife() {
 // ---- armies: none on top of buildings, walls or water
 // an army at a town keeps its place as one zooms; and a man seen from near is neither a giant beside a house nor a speck before its door
 function auditZoom() { AR.sync = 1; const out = [], d0 = V.dist, now = performance.now(), seen = {};
-  for (const d of [28, 60, 130, 280]) { V.dist = d; updateArmies(now); for (const id in G.armies) { const a = G.armies[id]; if (a.city == null || !AR.pos[id] || anims[id]) continue; const P = W.P[a.city], b = Math.atan2(AR.pos[id][0] - P.x, AR.pos[id][2] - P.y); if (seen[id] == null) seen[id] = b; else if (Math.abs(Math.atan2(Math.sin(b - seen[id]), Math.cos(b - seen[id]))) > .06) { out.push({ t: 'army-moves-with-zoom', x: AR.pos[id][0], y: AR.pos[id][2], s: id + ' at ' + P.name, v: b - seen[id] }); seen[id] = b; } } }
+  for (const d of [10, 28, 60, 130, 280]) { V.dist = d; updateArmies(now); for (const id in G.armies) { const a = G.armies[id]; if (a.city == null || !AR.pos[id] || anims[id]) continue; const P = W.P[a.city], b = Math.atan2(AR.pos[id][0] - P.x, AR.pos[id][2] - P.y); if (seen[id] == null) seen[id] = b; else if (Math.abs(Math.atan2(Math.sin(b - seen[id]), Math.cos(b - seen[id]))) > .06 || (AR.g[id] && Math.abs(AR.g[id].rotation.y - (seen[id + 'r'] == null ? seen[id + 'r'] = AR.g[id].rotation.y : seen[id + 'r'])) > .001)) { out.push({ t: 'army-moves-with-zoom', x: AR.pos[id][0], y: AR.pos[id][2], s: id + ' at ' + P.name, v: b - seen[id] }); seen[id] = b; } } }
   V.dist = d0; updateArmies(now);
   const K = typeof lifeK === 'function' && LF.geo && LF.geo.peasant ? lifeK('peasant') : null; if (K) { const man = K.top * K.bs * LIFE_ZN, wall = 1.5 * OS * 1.35, r = man / wall; if (r < .55 || r > 1.1) out.push({ t: 'man-out-of-scale-with-house', x: 0, y: 0, s: 'man ' + man.toFixed(2) + ' wall ' + wall.toFixed(2), v: r }); }
   AR.sync = 0; return out; }
@@ -6053,7 +6040,7 @@ function auditField() { const out = [], id = Object.keys(G.armies).find(k => G.a
   for (const v of W.vill) { a.x = v.x; a.y = v.y; updateArmies(performance.now()); const q = AR.pos[id]; if (treeHit(q[0], q[2], 1.6)) trees++; if (occHit(q[0], q[2], 1.6, OK_.bld | OK_.wall)) out.push({ t: 'camp-on-houses', x: +q[0].toFixed(1), y: +q[2].toFixed(1), s: v.name, v: 1 }); }
   if (trees > W.vill.length * .01) out.push({ t: 'camps-in-trees', x: 0, y: 0, s: 'of ' + W.vill.length, v: trees }); // deep in a forest there is no clearing to be had: one in a hundred is let pass
   a.x = sv[0]; a.y = sv[1]; a.city = sv[2]; V.dist = d0; updateArmies(performance.now()); return out; }
-function auditArmies() { const out = auditRanks().concat(auditField()); for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
+function auditArmies() { const out = auditRanks().concat(auditField(), auditTrio()); for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
 // ---- the still world: towns, villages, yards, fields
 function auditStatic() {
   const out = auditPaint().concat(auditBanks()), add = (t, x, y, s, v) => out.push({ t, x: +x.toFixed(1), y: +y.toFixed(1), s, v: +(+v).toFixed(2) }), seen = new Set(), items = [];
@@ -6204,6 +6191,8 @@ function motionEnd() {
     if (G.season === 3 && (e.work || (e.kind === 'flock' && e.vill))) out.push({ t: 'out-of-season', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 3 }); }
   return out;
 }
+// an army is exactly three figures, whatever the distance
+function auditTrio() { const out = [], d0 = V.dist; AR.sync = 1; for (const d of [9, 26, 105, 700]) { V.dist = d; updateArmies(performance.now()); for (const id in AR.g) { const n = AR.g[id].userData.rigs.filter(m => m.visible).reduce((t, m) => t + (m.isInstancedMesh ? m.count : 1), 0); if (d === 700 && G.armies[id] && G.armies[id].city != null && !anims[id] && hAt(AR.g[id].position.x, AR.g[id].position.z) < .3) out.push({ t: 'army-in-sea-from-afar', x: AR.g[id].position.x, y: AR.g[id].position.z, s: id, v: 1 }); if (n !== 3) out.push({ t: 'army-not-three', x: AR.g[id].position.x, y: AR.g[id].position.z, s: id + ' at ' + d, v: n }); } } V.dist = d0; updateArmies(performance.now()); AR.sync = 0; return out; }
 
 'use strict';
 // ===================== THE DAY GOING ROUND: morning, noon, a golden evening, blue dusk, a moonlit night with lamps in the windows =====================
@@ -6344,10 +6333,15 @@ function gfxSeason(s) { // 0 spring 1 summer 2 autumn 3 winter
 }
 // ground height averaged over a wide ring: the camera rides this, so it glides over ridges instead of jumping
 function hSmooth(x, y, r) { let t = Math.max(gAt(x, y), 0) * 2; for (let i = 0; i < 8; i++) { const a = i * .7854; t += gAt(clamp(x + Math.cos(a) * r, 0, MAP.W - 1), clamp(y + Math.sin(a) * r, 0, MAP.H - 1)) + gAt(clamp(x + Math.cos(a + .39) * r * .5, 0, MAP.W - 1), clamp(y + Math.sin(a + .39) * r * .5, 0, MAP.H - 1)); } return t / 18; }
+// 0 at the usual heights, 1 when the camera has come right up to a man
+const nearK = d => { const t = clamp((30 - d) / 20, 0, 1); return t * t * (3 - 2 * t); };
+// how high the eye must be to clear the houses and walls it would otherwise pass through: rises gradually as one comes near
+function camClear(x, y) { let top = -9; const c = OCC.cs || 8, R = 3.2; for (let j = Math.floor((y - 7) / c); j <= Math.floor((y + 7) / c); j++) for (let i = Math.floor((x - 7) / c); i <= Math.floor((x + 7) / c); i++) { const a = OCC.map && OCC.map.get(j * 4096 + i); if (!a) continue; for (const o of a) { if (!(o.k & (OK_.bld | OK_.wall))) continue; const gap = Math.hypot(o.x - x, o.y - y) - o.r; if (gap > R) continue; const h = o.k & OK_.wall ? 4.6 : typeof o.tag === 'string' && o.tag[0] === 't' ? Math.min(9, 2.6 + o.r * 2.2) : 4, t = clamp((R - gap) / R, 0, 1); top = Math.max(top, gAt(o.x, o.y) + h * t * (2 - t)); } } return top; }
 function camUpdate() {
-  const cam = GFX.cam, d = V.dist, p = clamp(.74 + (d - 60) / 1500 * .44, .7, 1.2), ty = hSmooth(V.tx, V.tz, 30 + d * .25); V.pitch = p; V.ty = ty;
+  const cam = GFX.cam, d = V.dist, nr = nearK(d), p = clamp(.74 + (d - 60) / 1500 * .44, .7, 1.2) * (1 - nr) + .36 * nr, ty = hSmooth(V.tx, V.tz, 30 + d * .25) * (1 - nr) + (nr ? (hSmooth(V.tx, V.tz, 2) + 2.7) * nr : 0); V.pitch = p; V.ty = ty; // coming close it bends down from above to the height of a rider's breast
   const ex = V.tx + Math.sin(V.yaw) * Math.cos(p) * d, ez = V.tz + Math.cos(V.yaw) * Math.cos(p) * d; let ey = ty + Math.sin(p) * d;
-  const gh = hSmooth(clamp(ex, 0, MAP.W - 1), clamp(ez, 0, MAP.H - 1), 14) + 6; if (ey < gh) ey += (gh - ey) * .9;
+  const cxx = clamp(ex, 0, MAP.W - 1), czz = clamp(ez, 0, MAP.H - 1), gh = (hSmooth(cxx, czz, 14) + 6) * (1 - nr) + (nr ? (Math.max(hSmooth(cxx, czz, 3), gAt(cxx, czz)) + 1.6) * nr : 0); if (ey < gh) ey += (gh - ey) * .9; if (nr) ey = Math.max(ey, camClear(ex, ez) * nr + ey * (1 - nr));
+  const np = clamp(d * .05, .4, 1.5); if (Math.abs(np - cam.near) > .01) { cam.near = np; cam.updateProjectionMatrix(); }
   cam.position.set(ex, ey, ez); cam.lookAt(V.tx, ty, V.tz); cam.updateMatrixWorld();
   const f = GFX.scene.fog; f.near = d * 1.25 + 120; f.far = d * 4.4 + 900;
   const sun = GFX.sun, sx = V.tx - Math.sin(V.yaw) * d * .16, sz = V.tz - Math.cos(V.yaw) * d * .16; sun.position.set(sx + SUN_DIR.x * 1200, ty + SUN_DIR.y * 1200, sz + SUN_DIR.z * 1200); sun.target.position.set(sx, ty, sz); sun.target.updateMatrixWorld();
@@ -6735,7 +6729,7 @@ function recolor() {
   refreshCities();
 }
 function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; gfxResize(w, h, dpr); ov.width = w * dpr; ov.height = h * dpr; reqDraw(); }
-function clampView() { V.tx = clamp(V.tx, -30, MAP.W + 30); V.tz = clamp(V.tz, -30, MAP.H + 30); V.dist = clamp(V.dist, 26, 1900); }
+function clampView() { V.tx = clamp(V.tx, -30, MAP.W + 30); V.tz = clamp(V.tz, -30, MAP.H + 30); V.dist = clamp(V.dist, 9, 1900); }
 function centerAt(x, y) { V.tx = x; V.tz = y; clampView(); reqDraw(); }
 function center(p) { centerAt(W.P[p].x, W.P[p].y); }
 // ---------- animation ----------
@@ -6791,6 +6785,7 @@ function drawOverlay() {
     const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
+    if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
     if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const big = cap && V.dist < 500;
     plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : null, lw: p === V.sel ? 2 : 1 });
@@ -6873,7 +6868,7 @@ function initInput() {
     V.army = null; V.vill = null; V.sel = hc >= 0 ? hc : null; refresh();
   });
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  const zoom = (e, nd) => { const [sx, sy] = sxy(e), g0 = pickGround(sx, sy); V.dist = clamp(nd, 26, 1900); camUpdate(); if (g0) { const g1 = pickPlane(sx, sy, gAt(g0[0], g0[1])); if (g1) { V.tx += g0[0] - g1[0]; V.tz += g0[1] - g1[1]; clampView(); } } reqDraw(); };
+  const zoom = (e, nd) => { const [sx, sy] = sxy(e), g0 = pickGround(sx, sy); V.dist = clamp(nd, 9, 1900); camUpdate(); if (g0) { const g1 = pickPlane(sx, sy, gAt(g0[0], g0[1])); if (g1) { V.tx += g0[0] - g1[0]; V.tz += g0[1] - g1[1]; clampView(); } } reqDraw(); };
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e, V.dist * Math.exp(e.deltaY * (e.ctrlKey ? .012 : .0022))); }, { passive: false });
   let gz = 1; cv.addEventListener('gesturestart', e => { e.preventDefault(); gz = V.dist; }); cv.addEventListener('gesturechange', e => { e.preventDefault(); zoom(e, gz / e.scale); });
   window.addEventListener('resize', resize);
@@ -6894,7 +6889,7 @@ function initInput() {
     if (e.key === 'Enter') A.endTurn(); else if (e.key === 'd') A.diplo(); else if (e.key === 'c') A.court(); else if (e.key === 't') A.tech(); else if (e.key === 'r') A.realm(); else if (e.key === 'q') A.chron(); else if (e.key === 'm') A.mode();
     else if (e.key === 'ArrowLeft') pan(-st, 0); else if (e.key === 'ArrowRight') pan(st, 0); else if (e.key === 'ArrowUp') pan(0, st); else if (e.key === 'ArrowDown') pan(0, -st);
     else if (e.key === ',' || e.key === '[') { V.yaw -= .2; reqDraw(); } else if (e.key === '.' || e.key === ']') { V.yaw += .2; reqDraw(); } else if (e.key === 'n') { V.yaw = 0; reqDraw(); }
-    else if (e.key === '+' || e.key === '=') { V.dist = Math.max(26, V.dist / 1.25); reqDraw(); } else if (e.key === '-') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
+    else if (e.key === '+' || e.key === '=') { V.dist = Math.max(9, V.dist / 1.25); reqDraw(); } else if (e.key === '-') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
     else if (e.key === ' ') { const as = armiesOf(G.player).filter(a => a.mp >= 6), i = as.findIndex(a => a.id === V.army), a = as[(i + 1) % as.length]; if (a) A.selArmy(a.id); e.preventDefault(); }
   });
 }
