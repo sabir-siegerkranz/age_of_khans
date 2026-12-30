@@ -196,7 +196,6 @@ button.danger{color:#f3a28c;border-color:#7a4634}button.danger:hover:not(:disabl
 .bnm{display:flex;align-items:center;gap:8px;padding-left:0!important}.bpic{width:34px;height:29px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round;opacity:.5}.bpic .f{fill:none}.bpic.on{opacity:1}.bpic.on .f{fill:#c9a14e;fill-opacity:.55}.firman .bpic.on{color:var(--g1)}.firman .bpic.on .f{fill:var(--gold);fill-opacity:.75}.lv{display:block;font-style:normal;font-size:8px;letter-spacing:2px;color:#c9a14e;line-height:1}.firman .lv{color:var(--g2)}
 /* ---------- knowledge ---------- */
 
-.art{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;width:197px;height:22px;line-height:1;padding:0 8px!important;font-size:13px;text-align:left}
 
 /* ---------- events, reports, a man's page ---------- */
 .evw:has(.evpic){display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:20px;align-items:start}.evw h2{margin-top:0}.firman .evpic{background:#f9f1dd;border:2px solid var(--gold)}.firman .evpic img{max-height:430px;width:100%;object-fit:cover}.firman .evpic figcaption{color:#5b4a33;border-color:#dcc9a0}.firman .evart{border:2px solid var(--gold);max-height:190px;object-fit:cover}
