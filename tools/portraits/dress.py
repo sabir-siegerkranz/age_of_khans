@@ -45,7 +45,7 @@ def _make(M, d):
     bulk = d.get('bulk', 1.)
 
     def shell(name, off, top, neck, it=20, fold=.0, fseed=0, zmin=3.2, pad=0.):
-        r = np.hypot(BV[:, 0], (BV[:, 1] + .35) * .95); ok = ((BV[:, 2] > (1.3 if whole else zmin)) | (whole & M.arm)) & (BV[:, 2] < top) & ~(whole & M.hand) & ~((r < neck) & (BV[:, 2] > 6.0)); fs = [f for f in bf if all(ok[i] for i in f)]; S = BV + vn * off; nb = {}
+        r = np.hypot(BV[:, 0], (BV[:, 1] + .35) * .95); ok = ((BV[:, 2] > (1.3 if whole else zmin)) | (whole & M.arm)) & (BV[:, 2] < top) & ~(whole & (M.hand if M.nocloth is None else M.hand | M.nocloth)) & ~((r < neck) & (BV[:, 2] > 6.0)); fs = [f for f in bf if all(ok[i] for i in f)]; S = BV + vn * off; nb = {}
         if pad:  # square the shoulders (burka, padded coats)
             w = sm(5.6, 6.3, BV[:, 2]) * sm(.5, 1.5, abs(BV[:, 0])); S[:, 0] += np.sign(BV[:, 0]) * w * pad; S[:, 2] += w * pad * .45
         for f in fs:
@@ -227,6 +227,13 @@ def lower(M, d):
             prof = prof[:5] + [(.4, rx * 1.75, ry * 1.9, -.9), (-1.5, rx * 1.5, ry * 1.5, -1.3), (-4.2, rx * 1.7, ry * 1.55, -1.5)]
     ring_mesh('low_in', prof, 0, inner)
     if outer: ring_mesh('low_out', prof, .035, outer)
+    if getattr(M, 'muff', None):   # hands folded into the wide sleeves, or one hand laid in the breast of the robe
+        cu = clothmat(M, 'cuff', [q * .92 for q in lin(coatc if k not in ('robe', 'mail') else robec)], .85, 2.2, .5, .1, .45); tr = clothmat(M, 'cufft', lin(d.get('beltc', 'b98c3e') if isinstance(d.get('beltc'), str) else 'a8843a'), .6, 14, .3, .02, .5)
+        A, B_ = M.muff[1], M.muff[-1]; both = not A[2] and not B_[2]
+        for s_, (el, wr, hang) in M.muff.items():
+            if hang: continue
+            dv = (wr - el) / np.linalg.norm(wr - el); end = wr + dv * (.2 if both else .3) + np.array([0, -.02, 0])
+            L_w = np.linalg.norm(wr - el); tube(M, [tuple(el - dv * .18), tuple(el + dv * L_w * .12), tuple(el + dv * L_w * .45), tuple(el + dv * L_w * .8), tuple(wr), tuple(end)], .36, cu, radii=[1.15, 1.42, 1.3, 1.14, 1.14, 1.16 if both else .8], rigid=None); tube(M, [tuple(wr - dv * .42), tuple(wr - dv * .3)], .385, tr, radii=[1.03, 1.06], rigid=None)
     if d.get('belt', 1) and k != 'burka':   # sash round the waist
         bm = clothmat(M, 'belt', lin(d.get('beltc', 'b98c3e') if isinstance(d.get('beltc'), str) else 'a8843a'), .6, 14, .3, .02, .5)
         tube(M, [((rx - .16) * math.cos(a), y0 + (ry - .16) * math.sin(a), 2.95 + .05 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], .17, bm, cyclic=True, rigid=None)

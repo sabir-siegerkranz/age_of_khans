@@ -222,6 +222,7 @@ class Scene:
         """Put a man from the cast into the scene. rot: body turn in degrees (+ = towards +x); turn: how far the head turns back to the viewer."""
         C = dict([c for c, m_ in cast.everyone() if m_['id'] == pid][0]); C = {k: (dict(v) if isinstance(v, dict) else v) for k, v in C.items()}
         C['lod'] = self.lod; C['hands'] = True; C['arms'] = 24 if body != 'stand' else 50; C['dress']['body'] = body; C['pose'] = dict(yaw=-rot * turn, pitch=pitch, roll=0, cam=-rot - math.degrees(math.atan2(x, self.D)), el=3)
+        if body == 'stand': h_ = int(hashlib.md5((pid + 'f').encode()).hexdigest()[:4], 16); C['fold'] = None if C['dress'].get('legs') else 'both'; C['foldz'] = (h_ // 7 % 5) * .1 - .15
         for k, v in (over or {}).items():
             if isinstance(v, dict): C[k].update(v)
             else: C[k] = v

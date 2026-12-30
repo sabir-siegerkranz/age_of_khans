@@ -3,7 +3,7 @@
 import math, os
 import numpy as np
 import bpy
-from mathutils import Vector, Matrix, Euler
+from mathutils import Vector, Matrix, Euler, Quaternion
 from mathutils.bvhtree import BVHTree
 from mh import *
 import hats, dress
@@ -97,11 +97,23 @@ class Man:
         po = C.get('pose', {}); self.set_pose(po.get('yaw', 0), po.get('pitch', 0), po.get('roll', 0))
         V, UV, F, FU, G = person(C['P']); V[:, 1] += 8.08 - B(eyes(V)[0])[:, 2].mean(); BV = B(V)
         side = BV[:, 2] > 5.2 - 1.05 * abs(BV[:, 0]); self.arm = side & (abs(BV[:, 0]) > 2.0); self.hand = side & (abs(BV[:, 0]) > 4.42)   # arm and hand vertices, taken in the rest pose
+        X0 = BV[:, 0].copy()
         for s in (1, -1):  # lower the arms
             x = BV[:, 0] * s; w = sm(1.2, 2.1, x) * side; a = math.radians(C.get('arms', 50)) * w; dx = x - 1.45; dz = BV[:, 2] - 5.7
             nx = 1.45 + dx * np.cos(a) + dz * np.sin(a); nz_ = 5.7 - dx * np.sin(a) + dz * np.cos(a); m = x > 1.2; BV[m, 0] = nx[m] * s; BV[m, 2] = nz_[m]
+        self.muff = None; self.nocloth = None
+        if C.get('fold'):   # standing at court: the forearms turned in at the elbow so that the wrists meet before the belt; one arm may hang instead
+            zt = 3.25 + C.get('foldz', 0.); tor = ~self.arm & (abs(BV[:, 0]) < .8) & (abs(BV[:, 2] - zt) < .35); yt = BV[tor][:, 1].min() - .42; W_ = {}
+            for s in (1, -1):
+                side_ = side & (X0 * s > 0); el = BV[side_ & (abs(X0 * s - 3.12) < .16)].mean(0); wr_ = BV[side_ & (abs(X0 * s - 4.4) < .14)].mean(0); a_ = wr_ - el; L_a = np.linalg.norm(a_)
+                hang = C['fold'] == ('right' if s < 0 else 'left'); tg = np.array([s * (el[0] * s + .12), el[1] - .5, el[2] - 3.]) if hang else np.array([s * (.16 if C['fold'] == 'both' else .5), yt + (0 if C['fold'] == 'both' else .3), zt + (0 if C['fold'] == 'both' else .5)])
+                u_ = Vector(a_ / L_a); v_ = Vector((tg - el) / np.linalg.norm(tg - el)); q_ = u_.rotation_difference(v_); ix = np.where(side_ & (X0 * s > 2.75))[0]; w_ = sm(2.8, 3.45, X0[ix] * s)
+                for i, w in zip(ix, w_): BV[i] = el + np.array(Quaternion().slerp(q_, float(w)) @ Vector(BV[i] - el))
+                W_[s] = (el, BV[side_ & (abs(X0 * s - 4.3) < .16)].mean(0), hang)
+            self.muff = W_
+            self.nocloth = side & np.array([not W_[1 if x_ > 0 else -1][2] for x_ in X0]) & (abs(X0) > 3.3)   # the folded forearm wears a sleeve of its own
         self.BV = BV; ib = [i for i, g in enumerate(G) if g == 'body']; bf = [F[i] for i in ib]; self.bf = bf
-        hf_ = [k for k in ib if min(BV[i, 2] for i in F[k]) > 5.2 or (C.get('hands') and all(self.hand[i] for i in F[k]))]
+        hf_ = [k for k in ib if min(BV[i, 2] for i in F[k]) > 5.2 or (C.get('hands') and all(self.hand[i] for i in F[k]) and (not self.muff or self.muff[1 if X0[F[k][0]] > 0 else -1][2]))]
         ev, euv, ef, efu = eyes(V); EV = B(ev); ez = EV[:, 2].mean(); L_ = EV[:, 0] > 0
         ec = {1: (EV[L_].min(0) + EV[L_].max(0)) / 2, -1: (EV[~L_].min(0) + EV[~L_].max(0)) / 2}; ex = ec[1][0]
         for s in (1, -1): ec[s][1] = EV[:, 1].min() + (EV[L_][:, 0].max() - EV[L_][:, 0].min()) / 2
