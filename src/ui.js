@@ -346,7 +346,8 @@ A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };
 // queue of things the player must see
 function pump() {
   if (!G || !started || $('modal').style.display === 'flex') return;
-  for (const k in anims) return; // wait for the armies to finish marching
+  const now = performance.now(); let wait = 0; for (const k in anims) { const left = anims[k].t0 + anims[k].dur - now; if (left <= 0) delete anims[k]; else wait = Math.max(wait, left); } // a march is over when its time is over, drawn or not
+  if (wait) { if (G.reports.length || G.pend.length || G.over) { clearTimeout(pump.t); pump.t = setTimeout(pump, Math.min(wait, 700) + 20); } return; } // wait for the armies to finish marching, then try again
   const small = G.reports.filter(isSmall); if (small.length > 1) { G.reports = G.reports.filter(r => !isSmall(r)); showLosses(small); return; } // towns held only by their watch: one window for all
   if (G.reports.length) { showReport(G.reports.shift()); return; }
   if (G.pend.length) { showPend(G.pend.shift()); return; }
@@ -541,6 +542,7 @@ A.disband = id => { const a = G.armies[id], ix = checked(); if (!ix.length) { to
 A.mode = m => { V.mode = m || 'pol'; mapDirty = true; refresh(); };
 A.endTurn = () => {
   if (!G || G.over || $('modal').style.display === 'flex') return; const me = G.player;
+  if (G.reports.length || G.pend.length) { for (const k in anims) delete anims[k]; reqDraw(); pump(); if ($('modal').style.display === 'flex') return; } // what has happened is read before the next season begins
   if (!F(me).res && !G.flags.resWarned) { G.flags.resWarned = 1; modal('<h2>Nothing is being studied</h2><p>Your scribes are idle. Choose something to learn in the Knowledge window.</p>', [['Open Knowledge', () => A.tech()], ['End the season anyway', () => A.endTurn()]]); return; }
   $('busy').style.display = 'flex';
   setTimeout(() => { const before = {}; for (const id in G.armies) before[id] = [G.armies[id].x, G.armies[id].y]; try { endTurn(); save('auto'); gfxSeason(G.season); } catch (e) { console.error(e); toast('Error: ' + e.message); } $('busy').style.display = 'none'; if (V.army && !G.armies[V.army]) V.army = null; V.reachKey = null; mapDirty = true; let any = false; for (const id in G.armies) { const a = G.armies[id], b = before[id]; if (b && Math.hypot(a.x - b[0], a.y - b[1]) > 5) { startAnim(id, [b, [a.x, a.y]]); anims[id].dur = 700; any = true; } } refresh(); if (any) setTimeout(pump, 760); else pump(); }, 20);
