@@ -1,0 +1,64 @@
+menu flags: 0
+new game: true
+all realms: true
+pick Şirvan: true
+picked: shr
+begin: true
+intro modal: flex
+close intro: true
+frame rate: raf 57.5/s, scene renders 29.3/s, life 49, calls 360, tris 3354529
+army on screen: 875,546
+hover tip: block | Army of Şirvan Khanate9 units · 900 menHacı Məhəmmədəli xan 
+left click selects: true
+left click on ground: moved?: false, selection now null
+path preview: true
+during march: anim true mv 0.92 figures 3 dust 28
+march animates: true
+right click marched: 31.8 units, mp 82→49
+wheel zoom: 105→44
+drag pan: 933.8608574111717,877.652591656087 → 928,873
+Realm: true | true slider true
+caravans button: true
+caravan window: 3 send buttons
+send caravan: true
+gold after: 327→227, on road 1
+own caravan figures: 7
+Court: true | 3 portraits
+open character page: true
+char page: true Hacı Məhəmmədəli xan
+Estates: true
+estate tooltip: block | Favour 38Custom+26Modest payment+10Houses of praye
+Diplomacy: true | 41 realms, portrait true
+Knowledge: true | 36 arts, endless 4
+pick an art: true
+study it: true
+studying: zamb
+Chronicle: true | 2032 chars
+town selected: true
+build click: true
+construction queued: false→true
+Esc clears selection: true
+season 0: 0→1 Summer 1748
+  season 1 window: Hacı
+season 1: 1→2 Autumn 1748
+  season 2 window: Old Şamaxı and New
+season 2: 2→3 Winter 1748
+  season 3 window: The Singer's Debts
+season 3: 3→4 Spring 1749
+  season 4 window: A proposal from Cavad Khanate
+  season 4 window: Azad Khan the Afghan
+season 4: 4→5 Summer 1749
+  season 5 window: The Coppersmiths of Lahıc
+season 5: 5→6 Autumn 1749
+season 6: 6→7 Winter 1749
+  season 7 window: Məmməd
+season 7: 7→8 Spring 1750
+  season 8 window: The Tələbə Riot
+season 8: 8→9 Summer 1750
+season 9: 9→10 Autumn 1750
+season 10: 10→11 Winter 1750
+season 11: 11→12 Spring 1751
+errors: []
+saved: true
+continue button: true
+continued at: true turn 12 Spring 1751
