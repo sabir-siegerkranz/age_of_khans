@@ -59,10 +59,23 @@ function sceneSpot(at, seed, D) { // level open ground near our capital that sui
   }
   return null;
 }
+// The players of a scene wear what their own people wear. The figures of the street are dressed as in our eastern khanates; for the other peoples the same tailor is used who dresses their soldiers.
+const SCN = { bey: ['ride', 1], rider: ['ride', 0], noker: ['walk', 0, 1], guard: ['musket', 0, 1], guard2: ['slung', 0, 1], elder: ['staff', 0, 0, 1], merchant: ['walk', 1], peasant: ['walk', 0], peasant2: ['staff', 0], porter: ['walk', 0], driver: ['staff', 0] }, SCN_GEO = {};
+const SCN_CIV = [[.42, .24, .2], [.24, .32, .4], [.5, .42, .3], [.28, .36, .26], [.36, .27, .36]];
+function sceneMan(k, i) {
+  const f = G.player, cul = FACTIONS[f][3], christian = cul === 'ge' || cul === 'ru', street = lifeK(k); if (cul === 'az') return street;
+  if (/^chador/.test(k)) return cul === 'ir' || cul === 'ku' || cul === 'ot' ? street : lifeK(k === 'chador' ? 'wplain' : 'wjug') || street;
+  if ((k === 'mullah' || k === 'seyid') && (christian || cul === 'st')) k = 'elder'; const w = SCN[k]; if (!w) return street;
+  const key = f + k + i % 5; if (SCN_GEO[key]) return SCN_GEO[key];
+  const mb = new MB(), col = hex(FACTIONS[f][1]).map(x => x / 255), v = i + (k.length % 3), armed = w[2] || w[0] === 'ride'; RG.q = .8; figSet((f.charCodeAt(0) * 31 + f.charCodeAt(1) * 7 + i * 13 + k.length * 5) | 0, w[3] ? { old: 1, hair: [.86, .85, .8], beard: 2 } : null);
+  const D = dressOf(cul, armed ? col : SCN_CIV[v % 5], w[1], v); if (w[2]) levyDress(D, cul, col, v); D.pose = w[0]; if (w[1] && cul !== 'ru') D.pat = 'buta'; if (!armed) D.kit = { none: 1 };
+  if (w[0] === 'ride') { const h = rigHorse(mb, { hc: HORSE_COATS[(i * 3 + 1) % HORSE_COATS.length], tack: w[1] ? 2 : 1, cloth: col, trim: w[1] ? RCOL.brass : shade(col, .6), sock: i % 2, blaze: i % 3 === 0 }); D.seat = h.seat; }
+  rigMan(mb, D); RG.q = 1; mb.bone(0); mb.m(0); return SCN_GEO[key] = Object.assign({}, street, { geo: mb.geo(), parts: [] });
+}
 function paintScene(key, seed) {
   const S = SCENE[key] || SCENE.court, ck = 'S' + key + (seed % 3) + G.season + G.player; if (CP.cache[ck]) return CP.cache[ck]; if (!GFX.on || !cv.width) return null; const D = S.d * 1.2 + 1.5, s = sceneSpot(S.at, seed % 7, D) || sceneSpot('', seed % 7, D); if (!s) return null; if (!LF.geo) LF.geo = lifeGeos();
   const yaw = Math.atan2(s.x - s.bx, s.y - s.by), sx = Math.cos(yaw), sy = -Math.sin(yaw), mine = [], n = S.men.length, anim = GFX.anim, hid = LF.list.map(e => [e, e.m.visible]); for (const e of LF.list) if (Math.hypot(e.m.position.x - s.x, e.m.position.z - s.y) < 14) e.m.visible = false; // the town stands behind the players
-  S.men.forEach((k, i) => { if (!LF.geo[k]) return; const K = lifeK(k), big = /rider|bey|nomad|camel|guard|cart|stall|chay|nard/.test(k), t = (i - (n - 1) / 2) * 1.75, dp = (i % 2 ? -1.5 : .25) - (big ? .7 : 0) + ((i * 13 + seed) % 4) * .25, m = new THREE.Group(), b = K.rig ? rigMesh(K.geo) : new THREE.Mesh(K.geo, GFX.pmat); b.castShadow = true; m.add(b); for (const L of K.parts || []) { const p = new THREE.Mesh(L.geo, GFX.pmat); p.position.set(L.x, L.y, L.z); m.add(p); } const x = s.x + sx * t + Math.sin(yaw) * dp, y = s.y + sy * t + Math.cos(yaw) * dp; m.scale.setScalar(LS * (K.sc || 1.4) * (K.rig ? 1.4 : 1.15) ) ; m.position.set(x, gAt(x, y), y); m.rotation.y = /stall|chay|nard/.test(k) ? yaw : yaw - Math.sign(t || (seed % 2 ? 1 : -1)) * (.75 + ((i * 37 + seed) % 5) * .13); // they turn to one another, not to us
+  S.men.forEach((k, i) => { if (!LF.geo[k]) return; const K = sceneMan(k, i), big = /rider|bey|nomad|camel|guard|cart|stall|chay|nard/.test(k), t = (i - (n - 1) / 2) * 1.75, dp = (i % 2 ? -1.5 : .25) - (big ? .7 : 0) + ((i * 13 + seed) % 4) * .25, m = new THREE.Group(), b = K.rig ? rigMesh(K.geo) : new THREE.Mesh(K.geo, GFX.pmat); b.castShadow = true; m.add(b); for (const L of K.parts || []) { const p = new THREE.Mesh(L.geo, GFX.pmat); p.position.set(L.x, L.y, L.z); m.add(p); } const x = s.x + sx * t + Math.sin(yaw) * dp, y = s.y + sy * t + Math.cos(yaw) * dp; m.scale.setScalar(LS * (K.sc || 1.4) * (K.rig ? 1.4 : 1.15) ) ; m.position.set(x, gAt(x, y), y); m.rotation.y = /stall|chay|nard/.test(k) ? yaw : yaw - Math.sign(t || (seed % 2 ? 1 : -1)) * (.75 + ((i * 37 + seed) % 5) * .13); // they turn to one another, not to us
      if (K.rig && b.userData.gait) b.userData.gait.set(i * .9, 0, 5, 0); GFX.scene.add(m); mine.push(m); });
   const u = paintFrom({ x: s.x, z: s.y, yaw, d: S.d * 1.2 + 1.5, up: 2.1, look: 1.45, h: S.h, side: .12 * ((seed % 3) - 1) }); for (const m of mine) GFX.scene.remove(m); for (const [e, v] of hid) e.m.visible = v; if (u) { CP.cache[ck] = u; CP.order.push(ck); } if (started) draw(); return u;
 }
