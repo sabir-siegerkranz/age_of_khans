@@ -1,0 +1,116 @@
+{
+"bg": "mini.webp",
+"men": "men.webp",
+"title": "The court of Pənahəli xan Cavanşir",
+"sub": "Xan of Qarabağ, chief of the Cavanşir tribe",
+"people": [
+[
+"r_kar",
+"Pənahəli xan Cavanşir",
+"Xan",
+8,
+6,
+6,
+100
+],
+[
+"p_az_25",
+"İbrahimxəlil xan Cavanşir",
+"Heir",
+6,
+7,
+9,
+85
+],
+[
+"p_az_20",
+"Allahverdi bəy",
+"Free",
+2,
+4,
+6,
+45
+],
+[
+"c_az_3",
+"Mehrəli bəy Cavanşir",
+"Aged 13",
+7,
+4,
+4,
+90
+],
+[
+"p_az_14",
+"Allahverdi bəy Şahsevən",
+"Free",
+6,
+2,
+4,
+62
+],
+[
+"p_az_11",
+"Mustafa bəy",
+"Governor",
+6,
+4,
+5,
+71
+],
+[
+"p_az_09",
+"Səlim bəy Dünbüli",
+"Free",
+5,
+5,
+2,
+74
+],
+[
+"p_az_16",
+"Səfər xan",
+"General",
+5,
+4,
+2,
+66
+],
+[
+"p_az_15",
+"Mehdi bəy Əfşar",
+"Free",
+5,
+4,
+6,
+28
+],
+[
+"p_az_08",
+"Əli bəy Şahsevən",
+"Guard",
+3,
+3,
+5,
+80
+],
+[
+"p_az_18",
+"Molla Məmməd",
+"Free",
+3,
+6,
+2,
+81
+],
+[
+"p_az_02",
+"Məmməd ağa",
+"Steward",
+3,
+6,
+2,
+77
+]
+]
+}
