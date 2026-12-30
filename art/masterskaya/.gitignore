@@ -7,3 +7,5 @@ cache/
 /lyudi/dvor/*.json
 *.log
 __pycache__/
+/art/ekran_ev/
+/art/tx_*.html
