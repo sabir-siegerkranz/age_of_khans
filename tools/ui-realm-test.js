@@ -18,7 +18,7 @@ const TIPS_ADD_UP = `(() => {
   await ev(`F(G.player).gold=3000;mkChar(G.player,{adm:8,tr:[]});mkChar(G.player,{adm:5,tr:[]});refresh();0`);
   const sums = await ev(TIPS_ADD_UP); ok('the reasons in ' + sums[0] + ' tips add up to their figures', sums[0] > 800 && !sums[1].length, sums[1].slice(0, 3).join('; '));
   // governor + building + village in one province
-  const a = await hit(btn('.tnav', 'Realm')), b = await hit(btn('.ktabs', 'Provinces')), c = await hit(btn('.kscr', 'Find the best')), d = await hit(btn('.kscr', 'Build')), e = await hit(btn('.kscr', 'Improve'));
+  const a = await hit(btn('.tnav', 'Realm')), b = await hit(btn('.k-tabs', 'Provinces')), c = await hit(btn('.kscr', 'Find the best')), d = await hit(btn('.kscr', 'Build')), e = await hit(btn('.kscr', 'Improve'));
   const st = await ev(`(()=>{const s=G.prov[F(G.player).cap];return [!!s.gov,!!s.q,W.P[F(G.player).cap].vill.some(i=>G.vill[i].l>1),realmOpen()];})()`);
   ok(`governor, building and village in ${clicks} clicks, the window still open`, a && b && c && d && e && st.every(Boolean) && clicks <= 6, [a, b, c, d, e].join() + ' ' + st.join());
   ok('a second building goes into the queue', await hit(btn('.kscr', 'Queue')) && await ev(`queued(F(G.player).cap).length`) === 1);
