@@ -19,7 +19,6 @@ function renderTop() {
   <button class="tsys" onclick="A.menu()" data-tip="Save, load, graphics">Menu</button><button class="tsys q" onclick="A.help()" data-tip="How to play (H)">?</button>
   ${V.alist ? `<div id="alist">${as.length ? as.map(a => { const g = a.gen && G.chars[a.gen], men = a.units.reduce((t, u) => t + u.men, 0); return `<div class="arow ${a.id === V.army ? 'on' : ''} ${a.mp >= 6 ? '' : 'spent'}" onclick="A.selArmy('${a.id}')"><b>${a.units.length}</b><span>${a.city != null ? 'in ' : 'near '}${W.P[a.p].name}<br><span class="dim">${a.join ? 'recruits on their way' : g ? esc(g.n) : 'no general'} · ${men} men${a.dest ? ' · marching' : ''}</span></span><i style="width:${clamp(a.mp / Math.max(1, armyMP(a)) * 100, 0, 100)}%"></i></div>`; }).join('') : '<div class="dim" style="padding:8px">We have no army in the field.</div>'}</div>` : ''}`;
   const nv = document.querySelector('#top .tnav'); $('top').className = ''; if (nv && (nv.scrollWidth > nv.clientWidth + 1 || $('top').scrollWidth > innerWidth + 1)) $('top').className = 'tight'; // many wars take room: the hints of keys give way first
-  if (nv && $('top').className === 'tight' && (nv.scrollWidth > nv.clientWidth + 1 || $('top').scrollWidth > innerWidth + 1)) $('top').className = 'tight tighter'; // then the name beside our flag: it is in the tip of the flag
 }
 A.alist = () => { V.alist = !V.alist; renderTop(); };
 function idleCanBuild(p) { for (const b in BUILD) if (!canBuild(p, b)) return true; return false; }

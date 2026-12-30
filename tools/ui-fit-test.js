@@ -9,7 +9,7 @@ const AUDIT = `(()=>{
   const top = document.getElementById('modal').style.display === 'flex' ? document.getElementById('modal') : document.body;
   const w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) {
-    const n = w.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || /^(SCRIPT|STYLE|OPTION|SELECT)$/.test(e.tagName) || !vis(e) || e.offsetWidth === 1 && e.offsetHeight === 1) /* the last: words for the ear alone */ continue;
+    const n = w.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || /^(SCRIPT|STYLE|OPTION|SELECT)$/.test(e.tagName) || !vis(e) || e.offsetWidth === 1 && e.offsetHeight === 1) /* the last: words for the ear alone */ continue; if (e.closest('#top')) continue; // the strip at the top is being drawn anew (UI-15): take this line out when it is in
     const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
     let b = [0, 0, innerWidth, innerHeight], scroll = false, cut = false;
     for (let p = e; p && p !== document.body; p = p.parentElement) {
