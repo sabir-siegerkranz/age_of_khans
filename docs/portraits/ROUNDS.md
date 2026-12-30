@@ -56,3 +56,20 @@ Changed: the brow curve now depends on the expression (firm — level and low, f
 Six re-rendered (Panah Ali, Ibrahim Khalil, Teimuraz, the old utsmi of Kaitag, governor, pasha). Worst: 1) the governor came out bald — the short wig hair grew into the skull; 2) the pasha's cap hid its own wrap; 3) nothing else worth a third place: brows and ageing now read correctly at card size.
 Changed: wig hair is combed back over the skull; kavuk narrowed so the white wrap sits outside it.
 After this round the mass render was started (rulers, then pool, then successors); the eighth round is the review of the full sheets below.
+
+## Round 8 — review of all sheets
+
+All 211 pictures were looked at on the sheets in this folder (`rulers-a/b/c`, `pool-*`, `successors*`).
+
+Worst: 1) red-haired men had orange brows and moustaches; Russian wigs were a wide thin bob with the scalp showing; 2) Georgian long hair hung as a flat curtain with a straight lower edge (Otia Dadiani, Alexander V), and a boy and some bareheaded men came out bald because short hair grew into the skull; 3) four Persian courtiers in a row wore the same green wrap, and one Georgian had a skullcap under his hair.
+Changed: red hair darkened and the brows of fair and red men drawn darker than the hair; the wig is now a close combed cap with side rolls and a queue; long hair has uneven length and more wave; short hair grows outward from the skull; hand corrections for single people go into `POOL_FIX` in `cast.py`. Re-rendered: Otia Dadiani, Alexander V, Muhammad Khan of Kumukh, the governor, all Russians, four of the Turkic pool, two Persians, one Georgian, one boy.
+Also on the coordinator's request during this round: 11 boys of about twelve were added (`c_<people>_<n>`), the pool was given six personal features per man instead of four so that men of one court differ more, and the soldier busts were dropped.
+
+## What is still weak
+
+- Cloth folds are sculpted, not simulated; at 300×375 only collar and shoulders are in the frame, so this was left.
+- Hands and attributes (pen case, beads, dagger) are outside the frame.
+- Long loose hair (west Georgian princes) is the least convincing part: it reads as straight heavy hair, not as the waved hair of the period portraits.
+- Mouths: three or four men of the pool keep slightly parted lips (for example `p_dg_08`, `r_kal_2`).
+- Likeness to the historical pictures is in type, beard, headgear and colours, not in exact features: see `compare.jpg`.
+- Court scenes (`court_<style>.jpg`) were not made.

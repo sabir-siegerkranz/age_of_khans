@@ -250,6 +250,7 @@ class Man:
             az = np.arctan2(x, -(y - cy))  # 0 at the front, pi at the back
             hl = np.interp(az, [0, .5, 1.0, 1.35, 1.75, 2.4, 3.15], [.62 + H.get('recede', 0), .6 + H.get('recede', 0) * 1.3, .42, .1, -.2, -.55, -.62])
             w = sm(hl - .04, hl + .1, el); ear = np.exp(-(((y + .42) / .2) ** 4 + ((z - (nz + .24)) / .36) ** 4)); return w * (1 - ear)
+        if H.get('wig'): hats.wig(self, lin(H.get('hc', H['c']))); hs = 'none'
         if hs != 'none':
             Ls = {'temples': (.1, .28), 'short': (.12, .3), 'mid': (.6, 1.0), 'long': (1.3, 1.9)}[hs]; nh = {'temples': 16000, 'short': 30000, 'mid': 34000, 'long': 34000}[hs]
             pt, no = self.sample(scalp, int(nh * H.get('hdens', 1)))
@@ -264,7 +265,6 @@ class Man:
                 rn = np.hypot(P[:, 0], P[:, 1] - .1); k2 = (P[:, 2] < nz - .2) & (rn < .7); P[k2, 0] *= (.7 / np.maximum(rn[k2], 1e-3)); P[k2, 1] = .1 + (P[k2, 1] - .1) * (.7 / np.maximum(rn[k2], 1e-3))
                 return P
             if H.get('hlen'): Ls = H['hlen']
-            if H.get('wig'): hats.wig(self, lin(H.get('hc', H['c'])))
             hmat = hm if not H.get('hc') else self.hairmat('head', lin(H['hc']), .3, H.get('hgrey', grey))
             flow = no * .15 + np.array([0, .75, .28]) + side * 2.4
             self.hairs('scalp', pt, (no * .04 + back) if hs == 'temples' else (no * .7 + np.array([0, .3, -.35]) + side) if hs == 'short' else flow, rng.uniform(Ls[0], Ls[1], len(pt)) * (1 if hs in ('temples', 'short') or H.get('wig') else rng.beta(3, 1.4, len(pt)) * 1.15), 7 if hs in ('temples', 'short') else 14, .003, hmat,

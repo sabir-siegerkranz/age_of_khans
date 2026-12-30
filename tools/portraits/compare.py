@@ -6,14 +6,14 @@ from mh import WS
 from render import DOCS
 
 PAIRS = [  # reference file prefix, crop box as fractions (x0, y0, x1, y1), our id, caption
-    ('ref05', (.2, .0, .8, .6), 'r_geo', 'Teimuraz II — Antropov, c.1761'),
-    ('ref04', (.2, .0, .8, .55), 'r_geo_2', 'Erekle II — unknown, late 1700s'),
-    ('ref01', (.2, .25, .7, .75), 'r_znd', 'Karim Khan Zand — Muhammad Sadiq'),
-    ('ref06', (.3, .02, .7, .36), 'r_qaj', 'Qajar noble (M. Hasan Khan) — unknown'),
-    ('ref02', (.25, .05, .75, .42), 'r_qaj_2', 'Agha Mohammad Khan — Qajar school, 1795'),
-    ('ref03', (.25, .0, .75, .26), 'r_qaj_3', "Fath-Ali Shah — Mihr 'Ali, 1809"),
-    ('ref09', (.28, .12, .72, .38), 'r_eri_4', 'Huseyn Qoli Khan Sardar — M. G. Iravani'),
-    ('ref10', (.2, .0, .75, .5), 'r_ott', 'Ottoman dignitary — Liotard, c.1741'),
+    ('ref05', (.2, .0, .8, .6), 'r_geo', 'Teimuraz II - Antropov, c.1761'),
+    ('ref04', (.2, .0, .8, .55), 'r_geo_2', 'Erekle II - unknown, late 1700s'),
+    ('ref01', (.2, .25, .7, .75), 'r_znd', 'Karim Khan Zand - Muhammad Sadiq'),
+    ('ref06', (.3, .02, .7, .36), 'r_qaj', 'Qajar noble (M. Hasan Khan) - unknown'),
+    ('ref02', (.25, .05, .75, .42), 'r_qaj_2', 'Agha Mohammad Khan - Qajar school, 1795'),
+    ('ref03', (.25, .0, .75, .26), 'r_qaj_3', "Fath-Ali Shah - Mihr 'Ali, 1809"),
+    ('ref09', (.28, .12, .72, .38), 'r_eri_4', 'Huseyn Qoli Khan Sardar - M. G. Iravani'),
+    ('ref10', (.2, .0, .75, .5), 'r_ott', 'Ottoman dignitary - Liotard, c.1741'),
     ('ref07', (.25, .1, .75, .55), 'r_kar', 'Rembrandt, Man in Oriental Costume, 1632 (for light and paint)'),
 ]
 if __name__ == '__main__':

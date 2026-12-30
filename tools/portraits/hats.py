@@ -68,10 +68,11 @@ def jiqqa(M, hp, z, gem='8a1220', plume='e8e2d2', size=1., out=.03):
 
 
 def wig(M, c):
-    """Powdered 18th-century wig: two rolled curls over each ear and a queue tied with a black ribbon."""
-    m = clothmat(M, 'wig', c, .9, 34, .9, .03, .5); cy = M.hcy; ez = M.ez; x0 = M.hrx + .07
+    """Powdered 18th-century wig: a close cap of combed hair, two rolled curls over each ear and a queue with a black ribbon."""
+    m = clothmat(M, 'wig', c, .92, 46, 1., .025, .5); cy = M.hcy; ez = M.ez; x0 = M.hrx + .06; H = M.top - ez
+    o, hp = lathe(M, 'wigcap', [(-.02, -.3), (.03, -.05), (.045, .25), (.0, .55), (-.2, .8), (-.5, .93), (-.79, .97)], ez + .2, math.radians(-25)); _subs(o); o.data.materials.append(m)
     for s in (1, -1):
-        for z, r, y0, y1 in ((ez + .0, .14, -.42, .22), (ez - .29, .13, -.34, .26)):
+        for z, r, y0, y1 in ((ez + .02, .13, -.36, .2), (ez - .25, .12, -.3, .24)):
             tube(M, [(s * (x0 - .04 * abs(t - .5)), cy + y0 + (y1 - y0) * t, z - .03 * t) for t in np.linspace(0, 1, 8)], r, m, radii=[.8, 1, 1.05, 1.05, 1.05, 1.05, 1, .8], res=6)
     yb = cy + M.hry + .02; tube(M, [(0, yb, ez - .15), (0, yb + .12, ez - .6), (0, yb + .1, ez - 1.2), (0, yb + .05, ez - 1.7)], .11, m, radii=[1, 1, .8, .5])
     ball(M, (0, yb + .12, ez - .5), .15, M.mat('ribbon', (.01, .01, .012), .5), (1.6, .6, .6))
@@ -123,7 +124,7 @@ def make(M, h):
             P = [hp(i / 60 * 2 * math.pi, .012, .1) for i in range(60)]; tube(M, P, .035, M.mat('bandm', lin(h['band']), .5, Metallic=.6), True)
         if k != 'skull' or h.get('t'):
             t = h.get('t', {'turban': 9, 'kulah': 5, 'kavuk': 6}.get(k, 4))
-            wrap(M, h, hz, tilt, c, t, .08, .08 + .62 * h.get('hh', {'turban': 1., 'kulah': .6, 'kavuk': .75}.get(k, .5)), h.get('bulk', {'turban': 1., 'kulah': .7, 'kavuk': 1.5}.get(k, .6)))
+            wrap(M, h, hz, tilt, c, t, .08, .08 + .62 * h.get('hh', {'turban': 1., 'kulah': .6, 'kavuk': .75}.get(k, .5)), h.get('bulk', {'turban': 1., 'kulah': .7, 'kavuk': 1.5}.get(k, .6)), thick=h.get('thick', (.1, .135)), sl=h.get('sl', (.10, .2)))
     elif k == 'crown':   # Georgian royal crown: gold circlet with fleurons, velvet cap, cross
         gold = M.mat('gold', lin(h.get('gold', 'c8973a')), .28, Metallic=.95); nfl = 8
         o, hp = lathe(M, 'cap', [(-.02, 0), (.0, .3), (-.06, .62), (-.3, .86), (-.79, .92)], hz, tilt); _subs(o); o.data.materials.append(clothmat(M, 'vel', lin(h.get('top', '6a1420')), .9, 12, .2, .02, .8))
