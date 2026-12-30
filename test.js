@@ -216,6 +216,55 @@ function promisesLoad(){ // the words of the menu, of the window of arts and the
   if(vm.runInContext("typeof NAT_TXT==='undefined'",ctx))vm.runInContext([['menu',/^const pct = .*num = .*$/m],['menu',/^const NAT_TXT = .*$/m],['tech',/^const TV_ORDER = .*$/m],['court',/^function courtCap\(f\).*$/m]].map(a=>get(...a)).join('\n'),ctx);
 }
 function promises(){promisesLoad();const out=JSON.parse(vm.runInContext('JSON.stringify(('+promisesProbe+')())',ctx));let bad=0;for(const x of out)for(const b of promisesFaults(x)){bad++;console.log('THE PROMISE IS WRONG',x.kind,x.id,'|',x.name,'|',x.t,'|',b);}const live=out.filter(x=>x.kind==='art'&&Object.keys(x.d).some(k=>k!=='hired'&&k!=='hire')).map(x=>x.id),I=JSON.parse(vm.runInContext('JSON.stringify(('+idleProbe+')('+JSON.stringify(live)+'))',ctx));for(const x of I.bad){bad++;console.log('THE IDLE ART IS WRONG',x);}console.log('promises checked',out.length,'arts of no use to a realm',I.n,'faults',bad);return bad;}
+// what the character of a man and the favour of an estate promise: node test.js people. The man is a general, a governor, a ruler and an idle courtier by turns, with the trait and without it
+function peopleProbe(){
+  const real={rnd,compactBonus,overload,cultLoy,cultPres,cultOrder,cultKnow},U0=JSON.stringify(UNITS),B0=JSON.stringify(BUILD),out=[],say=[],f='kar';rnd=()=>.5;compactBonus=overload=cultLoy=cultPres=cultOrder=cultKnow=()=>0;for(const b in BUILD)BUILD[b].cost=BUILD[b].cost.map(c=>c*1e4);const lost=NATION[f];NATION[f]=[];
+  newGame(f,1,11);const fs=F(f),p=fs.cap,q=provsOf(f).find(x=>x!==p),o=Object.keys(G.fac).find(x=>x!==f&&x!=='ind'&&!GREAT[x]&&alive(x)&&x!=='azd'),e=provsOf(o)[0];
+  G.season=1;G.mods=[];G.trade={};G.ally={};G.armies={};G.war={};G.rel={};fs.tech={};F(o).tech={};fs.adv={};fs.tax=50;fs.gold=1e6;F(o).gold=0;for(const x of provsOf(f).concat(e)){const s=G.prov[x];s.b={};s.order=60;s.pop=14;s.siege=null;s.conq=0;for(const i of W.P[x].vill){G.vill[i].d=0;G.vill[i].l=1;}}for(const k in estAll())estAll()[k].v=40;
+  for(const c of charsOf(f).concat(charsOf(o))){c.cmd=c.adm=c.cun=5;c.tr=[];c.gov=null;c.army=null;}const id=mkChar(f,{}).id;Object.assign(G.chars[id],{born:G.year-35,tr:[],cmd:5,adm:5,cun:5,loy:50,lvl:8,xp:0});const base=JSON.stringify(G),reset=()=>{G=JSON.parse(base);};
+  const figures=t=>{const g={},put=()=>{reset();const c=G.chars[id];c.tr=t?[t]:[];return c;};let c=put();const sum=l=>l.reduce((a,x)=>a+x[1],0);
+    for(const k of['cmd','adm','cun'])g[k]=cst(c,k);const cm=1+g.cmd*.05;g.loyal=loyAim(c);g.pres=presMan(c);g.know=knowRate(f);
+    const fight=(att,unit,men,foe,opt,ter)=>{const c=put(),was=W.P[p].ter;W.P[p].ter=ter||'p';const mine={f,armies:[],units:[{t:unit,men,xp:0}],gen:c,men0:men,st:0},his={f:o,armies:[],units:[{t:'levy',men:foe,xp:0}],gen:null,men0:foe,st:0};const r=att?battle(mine,his,p,opt||{}):battle(his,mine,p,opt||{});W.P[p].ter=was;return{r,mine,his,me:att?r.A:r.D,him:att?r.D:r.A};};
+    const lf=UNITS.levy.f;UNITS.levy.f=0;const hit=(att,unit,opt,ter)=>fight(att,unit,1e6,1e9,opt,ter).him.lost/cm;g.attack=hit(true,'levy');g.defence=hit(false,'levy');g.hills=hit(true,'levy',null,'h')/g.attack;g.peaks=hit(true,'levy',null,'m')/g.attack;g.storm=hit(true,'levy',{assault:1})/g.attack;g.horse=hit(true,'elat')/g.attack;g.guns=hit(true,'top')/g.attack;{const m=UNITS.tuf.m;UNITS.tuf.m=0;g.muskets=hit(true,'tuf')/g.attack;UNITS.tuf.m=m;}
+    const brk=side=>{let a=1e3,b=1e10;for(let i=0;i<40;i++){const m=Math.sqrt(a*b),x=side?fight(true,'levy',1e6,Math.round(m)):fight(true,'levy',Math.round(m),1e6);if(x.r.rounds===1&&(x.r.win==='A')!==side)b=m;else a=m;}const x=side?fight(true,'levy',1e6,Math.round(b)).me:fight(true,'levy',Math.round(b),1e6).him;return x.lost/x.m0/.04;};g.nerve=brk(true)-g.cmd*.25;g.nerveFoe=brk(false);UNITS.levy.f=lf;
+    {const was=rnd;rnd=()=>.15;const x=fight(true,'levy',1e5,1e9);rnd=was;g.falls=x.r.A.died?1:0;const y=fight(true,'levy',1e6,1e3);g.lessons=y.mine.units[0].xp;}
+    {const c=put(),a=mkArmy(f,e,['levy','levy','levy','levy']);setGeneral(c,a);g.march=armyMP(a);g.upkeep=unitUpkeep(f);G.prov[e].b={fort:3};G.prov[e].siege={f,t:0};g.siege=siegeNeed(e);G.prov[e].siege=null;G.prov[e].b={};const w=F(f).gold;capture(e,f,'x');g.plunder=F(f).gold-w;}
+    {const c=put(),u=UNITS.levy.up;UNITS.levy.up=0;const a=mkArmy(f,e,Array(30).fill('levy'));setGeneral(c,a);declareWar(f,o,{noCall:1});G.armies={[a.id]:a};a.city=null;const w=F(f).gold;endTurn();UNITS.levy.up=u;const a2=G.armies[a.id];g.fed=a2?a2.units[0].men:-1;const l=G.vill.findIndex(v=>v.d);g.sack=l<0?-1:F(f).gold-w;}
+    {const c=put(),s=G.prov[q];s.gov=id;s.b={market:1};g.goverOrder=sum(orderParts(q))-g.adm;const i=provIncome(q,0);g.goverTax=i.tax;s.gov=null;const j=provIncome(q,0);g.goverTax=g.goverTax/j.tax*(1+cst(ruler(f),'adm')*.015)-g.adm*.04;s.gov=id;g.goverTrade=i.trade;g.goverBuild=buildCost(f,'farm',1,q);g.theft=beyCorParts({gov:id,since:G.turn,fund:0,audit:0}).reduce((a,x)=>a+x[1],0);}
+    {const c=put(),old=ruler(f);old.role='x';c.role='ruler';F(f).ruler=id;g.ruleOrder=sum(orderParts(q));g.ruleBuild=buildCost(f,'farm',1,q);for(const k in EST)g['mood_'+k]=sum(estTargetParts(k));}
+    reset();return g;};
+  try{const a=figures(null);for(const t in TRAITS){const b=figures(t),d={};for(const k in b)if(Math.abs(b[k]-a[k])>1e-3)d[k]=[+a[k].toFixed(5),+b[k].toFixed(5)];out.push({id:t,name:TRAITS[t].n,t:TRAITS[t].d,d});}
+    // the estates: their window says what they give at this very favour
+    const other=['ch','sh'].find(r=>r!==FACTIONS[f][2]);
+    const read=(k,v)=>{reset();estAll()[k].v=v;const s=G.prov[q],P=W.P[q],r0=P.rel,g={},res=P.vill.map(x=>W.vill[x].res);P.rel=FACTIONS[f][2];s.b={market:1};for(const x of P.vill)W.vill[x].res='silk';const S=()=>orderParts(q).reduce((a,x)=>a+x[1],0),i=provIncome(q,0);g.order=S();g.goods=i.res;g.trade=i.trade;g.tax=i.tax/(1+cst(ruler(f),'adm')*.015);P.rel=other;g.taxOther=provIncome(q,0).tax-i.tax;g.taxOther/=g.tax;g.grief=S()-g.order;P.rel=r0;P.vill.forEach((x,n)=>W.vill[x].res=res[n]);const k0=knowRate(f);s.b={school:3};g.school=knowRate(f)-k0;s.b={};g.caravans=caravanMax();g.gain=caravanGain(0)[0];g.risk=caravanRisk(0,0);
+      const c=UNITS.elat.cost;UNITS.elat.cost=1e6;g.horse=unitCost(f,'elat',null);UNITS.elat.cost=c;const a=mkArmy(f,q,['elat']);g.upkeep=unitUpkeep(f);g.march=armyMP(a);const e=estEffects(k).map(x=>x[0]);reset();return{g,e};};
+    for(const k in EST)for(const v of[0,10,19,28,40,46,52,60,75,90,100]){const a=read(k,40).g,b=read(k,v),d={};for(const x in a)if(Math.abs(a[x]-b.g[x])>1e-6)d[x]=[a[x],b.g[x]];say.push({k,v,e:b.e,d,cv:b.g.caravans});}
+    for(const k in EST)for(const b in BUILD){reset();for(const x of provsOf(f))G.prov[x].b={[b]:BUILD[b].n.length};const v=estBuilt(f,k);if(!!v!==EST[k].likes.includes(b))say.push({k,bad:(v?'likes ':'does not like ')+b+', the window says otherwise'});}
+  }finally{NATION[f]=lost;for(const[o,s]of[[UNITS,U0],[BUILD,B0]]){const x=JSON.parse(s);for(const k in x)Object.assign(o[k],x[k]);}rnd=real.rnd;compactBonus=real.compactBonus;overload=real.overload;cultLoy=real.cultLoy;cultPres=real.cultPres;cultOrder=real.cultOrder;cultKnow=real.cultKnow;}
+  return{out,say};
+}
+const MAN_SAYS=[ // [the words, the figures, how]: 'led' is a share of the strength of men without a general, for the talents of a general add up with his Command
+  [/([+-]\d+) Command/g,['cmd'],'+'],[/([+-]\d+) Stewardship/g,['adm'],'+'],[/([+-]\d+) Cunning/g,['cun'],'+'],[/([+-]\d+) to all abilities/g,['cmd','adm','cun'],'+'],[/([+-]\d+) loyalty/g,['loyal'],'+'],[/([+-]\d+) prestige each year/g,['pres'],'+'],[/([+-][\d.]+) Knowledge a season/g,['know'],'+'],
+  [/([+-]\d+)% cavalry strength/g,['horse'],'%'],[/([+-]\d+)% artillery/g,['guns'],'art'],[/([+-]\d+)% musket fire/g,['muskets'],'%'],[/([+-]\d+)% in hills and mountains/g,['hills','peaks'],'led'],[/([+-]\d+)% in assaults/g,['storm'],'led'],[/([+-]\d+)% when defending/g,['defence'],'led'],[/([+-]\d+)% when attacking/g,['attack'],'led'],[/The opening clash hits (\d+)% harder/g,['attack','defence'],'%'],
+  [/Sieges (\d+) seasons shorter/g,['siege'],'-'],[/double loot/g,['plunder','sack'],'up'],[/Enemy morale ([+-]\d+)/g,['nerveFoe'],'+'],[/([+-]\d+) morale(?: to the army)?/g,['nerve'],'+'],[/never goes hungry/g,['fed'],'up'],[/costs (\d+)% less/g,['upkeep'],'-%'],[/marches further: ([+-]\d+)/g,['march'],'+'],[/gain experience twice as fast/g,['lessons'],'x2'],[/more likely to fall in battle/g,['falls'],'up'],
+  [/([+-]\d+) order everywhere/g,['ruleOrder'],'+'],[/([+-]\d+) order where he governs/g,['goverOrder'],'+'],[/([+-]\d+)% tax/g,['goverTax'],'pt'],[/([+-]\d+)% income from bazaars where he governs/g,['goverTrade'],'%'],[/Buildings (\d+)% cheaper where he governs/g,['goverBuild'],'-%'],[/(\d+)% cheaper everywhere if he rules/g,['ruleBuild'],'-%'],[/less theft/g,['theft'],'down'],[/more theft/g,['theft'],'up'],
+  [/the beys (?:are proud of him|love his company)/g,['mood_nobles'],'up'],[/other faiths trust him/g,['mood_others'],'up'],[/other faiths fear him/g,['mood_others'],'down'],[/the ulema love him/g,['mood_ulema'],'up'],[/the ulema despise him/g,['mood_ulema'],'down'],
+];
+function manFaults(x){
+  let t=x.t.replace(/−/g,'-');const bad=[],d=x.d,said={};
+  for(const[re,figs,how]of MAN_SAYS)t=t.replace(re,(all,n)=>{for(const k of figs){said[k]=1;const c=d[k];if(!c){bad.push(`says "${all}", ${k} does not change`);continue;}const v=+n,[a,b]=c,r=(b/a-1)*100,df=b-a,near=(x,y,e)=>Math.abs(x-y)<(e||.02);
+      const ok={'+':near(df,v),'-':near(df,-v),'%':near(r,v,.15),'-%':near(r,-v,.15),'led':near(r*1.25,v,.15),pt:near(df*100,v,.05),art:near(r,v,.8),x2:near(b,2*a),up:df>0,down:df<0}[how];if(!ok)bad.push(`says "${all}", ${k} goes ${a} to ${b}`);}return ' ';});
+  for(const k in d)if(!said[k])bad.push(`silent: ${k} ${d[k][0]} to ${d[k][1]}`);for(const q of t.matchAll(/[+-]?\d+(?:\.\d+)?%?/g))bad.push('not understood: '+t.slice(Math.max(0,q.index-15),q.index+25).trim());return bad;
+}
+const EST_SAYS=[[/^([+−]\d+) order everywhere$/,'order','+'],[/^([+−]\d+)% from schools$/,'school','%'],[/^([+−]\d+)% trade$/,'trade','%'],[/^(\d+) caravans?$/,'caravans','='],[/^([+−]\d+)% from villages that make goods$/,'goods','%'],[/^([+−]\d+)% cost of horse$/,'horse','%'],[/^([+−]\d+)% army upkeep$/,'upkeep','%'],[/^armies march slower$/,'march','down'],[/^([+−]\d+)% taxes in their provinces$/,'taxOther','pt'],[/^their grievance is (\d+)% (lighter|heavier)$/,'grief','grief']];
+const EST_WORDS={bazaar:['gain','risk']}; // said in words above the figures: safer and richer caravans
+function estateFaults(x){
+  if(x.bad)return[x.bad];const bad=[],said={},d=x.d;
+  for(const e of x.e){const s=EST_SAYS.find(q=>q[0].test(e));if(!s){bad.push('not understood: '+e);continue;}const m=s[0].exec(e),v=m[1]?+m[1].replace('−','-'):0,[a,b]=d[s[1]]||[1,1],r=(b/a-1)*100;said[s[1]]=1;
+    const ok={'+':Math.abs((d[s[1]]?b-a:0)-v)<.01,'%':Math.abs(r-v)<=.51,'=':x.cv===v,down:b<a,pt:Math.abs((b-a)*100-v)<=.51,grief:Math.abs(12*(1-(m[2]==='heavier'?-1:1)*v/100)+(d.grief?b:-12))<=.6}[s[2]];if(!ok)bad.push(`says "${e}", ${s[1]} goes ${a} to ${b}`);}
+  for(const k in d)if(!said[k]&&!(EST_WORDS[x.k]||[]).includes(k))bad.push(`silent: ${k} ${d[k][0]} to ${d[k][1]}`);return bad;
+}
+function people(){const o=JSON.parse(vm.runInContext('JSON.stringify(('+peopleProbe+')())',ctx));let bad=0;for(const x of o.out)for(const b of manFaults(x)){bad++;console.log('THE CHARACTER IS WRONG',x.id,'|',x.t,'|',b);}for(const x of o.say)for(const b of estateFaults(x)){bad++;console.log('THE ESTATE IS WRONG',x.k,x.v===undefined?'':'at favour '+x.v,'|',b);}console.log('characters checked',o.out.length,'estates checked',o.say.filter(x=>x.e).length,'times, faults',bad);return bad;}
 // every realm of the menu played to 1830: node test.js reigns [realm …]. Each is played twice: as it falls out, by the simple bot, and kept alive by a full treasury and by giving its capital back, so that the last years are seen as well.
 // Every window is opened by the code of the interface and answered, each time with another answer; saving and loading must not change the next season
 function reignsLoad(){windowsLoad();ctx.DVORSEAT=JSON.parse(fs.readFileSync(__dirname+'/src/img/dvor/seats.json','utf8'));ctx.DVORPIC=Object.fromEntries(Object.keys(ctx.DVORSEAT).map(k=>[k,['','','']]));for(const f of['chron','tech','dvor'])vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});vm.runInContext('A.selProv=()=>{};A.map=()=>{};var courtPic=()=>"";realmMap=()=>"";'+/const PPL_NAME = .*/.exec(fs.readFileSync(__dirname+'/src/ui/map.js','utf8'))[0],ctx);}
@@ -340,6 +389,7 @@ else if(mode==='names')names();
 else if(mode==='words')process.exitCode=words()?1:0;
 else if(mode==='reigns'){process.exitCode=reigns(process.argv.slice(3))?1:0;}
 else if(mode==='threats'){process.exitCode=threatened(process.argv.length>3?process.argv.slice(3):['kar','shr','geo','qub','shk','gan','eri','tab','urm','bak'],200)?1:0;}
+else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
@@ -352,7 +402,7 @@ else if(mode==='flav'){
       for(let i=0;i<e.o.length;i++){ try{ if(e.if&&!e.if())continue; const x=typeof e.x==='function'?e.x():e.x; if(!x||/undefined|NaN/.test(x))throw new Error('bad text '+x); T.flavorChoose(e.id,i,e._n); for(const o in T.G.relW||{})if(T.G.relW[o][e.t])throw new Error('a choice moves relations and does not say why: '+o); n++; }catch(err){ bad++; console.log('FLAV ERR',f,e.id,i,err.message); } }  T.G.year=y0; T.G.season=s0; }
     T.G.year=1749; T.G.season=0; T.endTurn(); }
   console.log('reasons checked',whyN,'times, faults',whyBad);
-  const wb=windows()+promises();console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
+  const wb=windows()+promises()+people();console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
 }else{
   const player=mode==='ai'?null:mode; const seed=+(process.argv[3]||7);
   T.newGame(player,1,seed); t0=Date.now();
