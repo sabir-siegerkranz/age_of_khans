@@ -24,9 +24,9 @@ const caughtOdds = (c, tf) => clamp(.35 + (watcher(tf) ? cst(watcher(tf), 'cun')
 const canBuy = tf => charsOf(tf).filter(x => (x.army || x.gov != null) && !x.fam && x.role !== 'ruler').sort((a, b) => (b.army ? 1 : 0) - (a.army ? 1 : 0) || a.loy - b.loy)[0];
 const bestFriend = (f, tf) => Object.keys(G.fac).filter(o => alive(o) && o !== f && o !== tf && o !== 'ind' && rel(o, tf) > 5).sort((a, b) => rel(b, tf) - rel(a, tf))[0];
 function misVain(f, type, tf, p) { // why an errand would bring nothing today even if the man succeeds; '' when there is something to win
-  if (type === 'steal') return Object.keys(F(tf).tech).some(t => !hasTech(f, t) && reqOk(f, t)) ? '' : 'They know nothing that we could learn now.';
+  if (type === 'steal') return Object.keys(F(tf).tech).some(t => !hasTech(f, t) && reqOk(f, t)) ? '' : 'They know nothing we could learn now.';
   if (type === 'rumour') return bestFriend(f, tf) ? '' : 'They have no friends to lose.';
-  if (type === 'bribe') return canBuy(tf) ? '' : 'All their commanders are of the ruler\'s own blood: no one can be bought.';
+  if (type === 'bribe') return canBuy(tf) ? '' : 'They have no commander we could buy.';
   if (type === 'sabotage') { const s = G.prov[p]; return !s || s.siege && s.siege.f === f || Object.keys(s.b).length ? '' : 'There is nothing to burn in this town.'; }
   return '';
 }

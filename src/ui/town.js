@@ -13,7 +13,7 @@ function provHtml(p) {
   h += row('People', bigNum(s.pop * 1000), 'pop'); if (gi) h += row('Order' + way((orderTarget(p) - s.order) / 2), r0(s.order), 'order', s.order < 30 ? 'bad' : '');
   if (own) { h += row('Gold', sgn(incOf(p)), 'income', incOf(p) < 0 ? 'bad' : 'good') + row('Garrison', bigNum(garMen(p))) + row('Bread for armies', `${unitsIn(p, me)} of ${supplyOf(p, me)}`, 'supply', unitsIn(p, me) > supplyOf(p, me) ? 'bad' : ''); }
   else h += row('Garrison', 'about ' + bigNum(Math.round(garMen(p) / 50) * 50)) + (ind ? '' : row('To us', sgn(rel(me, s.o)), '', rel(me, s.o) < 0 ? 'bad' : 'good'));
-  h += row(s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'No walls', s.siege ? `falls in ${Math.max(1, siegeNeed(p) - s.siege.t)}` : '') + '<hr>';
+  h += row(s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'No walls', '') + (s.siege ? '' : row('Holds a siege', `${siegeNeed(p)} seasons`)) + '<hr>';
   if (own) {
     const qq = queued(p); if (s.q) h += row(bName(s.q.b, (s.b[s.q.b] || 0) + 1, P.rel), `${s.q.t} season${s.q.t > 1 ? 's' : ''}`); else if (qq.length) h += row(bName(qq[0], (s.b[qq[0]] || 0) + 1, P.rel), 'waits for gold', '', 'bad');
     const fr = freeSlots(p); h += act(fr ? `Empty ground, ${fr}` : 'Every place built', 'Build', 'build') + act(`Villages${burnt ? `, <span class="bad">${burnt} burnt</span>` : ''}`, 'Improve', 'vill') + act(`Recruits, ${s.rec} of ${recMax(p)}`, 'Recruit', 'men');
