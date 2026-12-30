@@ -13,6 +13,19 @@ function renderPanel() {
   const el = $('panel'), ar = V.army && G.armies[V.army]; if (V.sel == null || ar) { el.style.display = 'none'; el.dataset.p = ''; el.innerHTML = ''; return; }
   const L = ['.k-town', '.k-town2'], same = el.dataset.p === String(V.sel), at = L.map(q => same && el.querySelector(q) ? el.querySelector(q).scrollTop : 0); el.style.display = 'block'; el.dataset.p = V.sel; el.innerHTML = provHtml(V.sel); L.forEach((q, i) => { const e = el.querySelector(q); if (e) e.scrollTop = at[i]; });
 }
+// our towns that may fall before the next season. Reckoned anew only when an army, a siege or a wall has changed
+function dangers() {
+  if (!started || !G.player || G.over || !alive(G.player)) return []; const me = G.player; let k = G.turn + me + enemiesOf(me).join(); for (const id in G.armies) { const a = G.armies[id]; k += `|${id},${r0(a.x)},${r0(a.y)},${r0(a.mp)},${a.units.length},${a.city}`; } for (const p of provsOf(me)) { const s = G.prov[p]; k += `;${p}${s.siege ? s.siege.f + s.siege.t : ''}${s.b.fort || 0}`; }
+  if (dangers.g !== G || dangers.k !== k) { dangers.g = G; dangers.k = k; dangers.l = threats(me).filter(t => t.first); } return dangers.l;
+}
+function dangerWords(t) { // who comes, how strong, and whether our own can be there in time
+  const n = esc(W.P[t.p].name), who = esc(fname(t.f)), now = t.help.filter(h => !h.when), late = t.help.filter(h => h.when), nm = h => { const a = G.armies[h.id], g = a && a.gen && G.chars[a.gen]; return g ? esc(g.n) : 'our army ' + (a && a.city != null ? 'in ' : 'near ') + esc(W.P[a.p].name); }, cap = x => x[0].toUpperCase() + x.slice(1);
+  const aid = t.saved ? `${cap(nm(now[0]))} can come in time, and that is enough.` : now.length ? `${cap(nm(now[0]))} can come in time, but that is not enough.` : late.length ? `${cap(nm(late[0]))} would come a season too late.` : 'No army of ours can come in time.';
+  const what = t.how === 'gates' ? `Hunger will open <b>${n}</b> to ${who} this season` : t.how === 'storm' ? `${who} can storm <b>${n}</b> this season` : `${who} can take <b>${n}</b> this season: it has no walls`;
+  const tip = esc(`<b>${n} in danger</b><table><tr class="bad"><td>${who}</td><td>${r0(t.str)}</td></tr><tr><td>${t.how === 'open' ? 'The town' : 'The town and its walls'}</td><td>${r0(t.need)}</td></tr>${t.help.slice(0, 4).map(h => `<tr${h.when ? ' class="dim"' : ''}><td>${nm(h)}, ${h.when ? 'next season' : 'in time'}</td><td>${r0(h.str)}</td></tr>`).join('')}</table>Strength is men, arms and command together.`);
+  return { what, aid, tip };
+}
+const dangerRow = t => { const d = dangerWords(t); return `<button class="go thr ${t.saved ? '' : 'bad'}" data-tip="${d.tip}" onclick="A.selProv(${t.p})">${d.what}. ${d.aid}</button>`; };
 // in a quiet season the caravans still bring word of the neighbours
 function worldNews() {
   if (!G.player || !alive(G.player)) return ''; const my = fname(G.player), N = new Set(neighborsOf(G.player)); for (const f of [...N]) if (f !== 'ind') for (const g of neighborsOf(f)) N.add(g); N.delete('ind'); N.delete(G.player);

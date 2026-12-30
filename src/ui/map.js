@@ -130,17 +130,18 @@ function drawOverlay() {
   // recruits on the road to their army
   for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts, 'rgba(150,215,255,.95)', [3, 7]); }
   // towns
-  V.hitC = []; V.plC = []; V.plV = []; const u = parseFloat(document.documentElement.style.fontSize) / 10, all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
+  V.hitC = []; V.plC = []; V.plV = []; const u = parseFloat(document.documentElement.style.fontSize) / 10, dg = MN.scr ? [] : dangers(), all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
     if (!provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
     if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
     if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
-    if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
+    const thr = s.o === me && dg.find(t => t.p === p);
+    if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const big = cap && V.dist < 500;
     const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
-    V.plC.push([plaque(P.name, q[0], q[1] + R * .8 + 13 * u, { u, title: 1, size: Math.max(15, (big ? 25 : 23) * u), col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
+    V.plC.push([plaque(P.name, q[0], q[1] + R * .8 + 13 * u, { u, title: 1, size: Math.max(15, (big ? 25 : 23) * u), col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#c98a2c' : '#c4322a'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, q[1] + R * .8 + 13 * u, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
   // villages
