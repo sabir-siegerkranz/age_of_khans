@@ -74,7 +74,7 @@ function pendCult(p) {
   }
   if (p.k === 'cult') { const x = c.pro.find(q => q.id === p.x), e = CEV.find(q => q[0] === p.e); if (!x || !e) return pump(); return ask({ t: esc(e[2]), face: x, pic: pPort(x), post: roleOf(x)[0], x: `<p>${esc(e[3](x))}</p>` }, e[4].map(o => [esc(o[0]), esc(o[1]), o[3] ? goldNo(o[3]) : '', () => o[2](x)])); }
   const o = p.f; if (!alive(o) || atWar(o, me)) return pump(); const h = F(me).heir && G.chars[F(me).heir], hr = h && h.alive && age(h) >= 14 ? h : null, N = majName(o);
-  ask({ t: `An invitation from ${fl(o)}`, k: 'feast', x: `<p>${esc(ruler(o) ? ruler(o).n : 'Their ruler')} calls his neighbours to ${N[1]} and begs you to honour it.</p>` }, [
+  ask({ t: `An invitation from ${esc(fname(o))}`, k: 'feast', x: `<p>${esc(ruler(o) ? ruler(o).n : 'Their ruler')} calls his neighbours to ${N[1]} and begs you to honour it.</p>` }, [
     ['Go myself', '−60 gold. +14 relations; you may shine there, or not.', goldNo(60), () => { F(me).gold -= 60; addRel(me, o, 14, 'Guests at each other\'s feasts'); const ok = rnd() < .3 + cst(ruler(me), 'cun') * .06; FV.pres(ok ? 5 : -1); if (ok) cultBump(me, 2); G.notes.push({ m: ok ? `At ${N[1]} of ${fname(o)} your verse was the one they repeated (+5 prestige).` : `At ${N[1]} of ${fname(o)} you were a guest among guests.`, c: ok ? 'good' : '' }); }],
     hr && [`Send ${esc(hr.n)}, my heir`, '−30 gold. +7 relations; he may learn something.', goldNo(30), () => { F(me).gold -= 30; addRel(me, o, 7, 'Guests at each other\'s feasts'); if (rnd() < .35 && hr.cun < 9) { hr.cun++; G.notes.push({ m: `${hr.n} came home from ${fname(o)} wiser (+1 Cunning).`, c: 'good' }); } }],
     ['Decline', '−6 relations.', '', () => addRel(me, o, -6, 'We declined their feast')]].filter(Boolean));
