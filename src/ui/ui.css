@@ -107,7 +107,7 @@
 .k-cover{left:50%;top:50%;width:max(100vw,177.778vh);height:max(100vh,56.25vw);transform:translate(-50%,-50%)}.k-cover>*{position:absolute}.k-cover .k-scene{background-size:100% 100%}
 .k-id{left:7.8rem;top:.9rem;display:flex;gap:.7rem;white-space:nowrap}.k-id .k-name{position:static;min-width:11.1rem}.k-id .k-letters{position:static;margin-top:.1rem}
 .k-letters button:disabled{opacity:1}
-.k .scroll{overflow-y:auto;max-height:none;padding:0 .8rem 0 0;scrollbar-width:thin;scrollbar-color:#7a553088 #0000}
+.k .scroll{overflow-y:auto;max-height:none;padding:0 .8rem 0 0;}.k .scroll::-webkit-scrollbar{width:.6rem;background:none}.k .scroll::-webkit-scrollbar-thumb{background:#7a5530a0;border-radius:.3rem}
 .k-word{display:flex;gap:1.6rem;align-items:baseline;white-space:nowrap}.k-word .on{color:var(--act);font-weight:600;box-shadow:inset 0 -.15rem var(--act)}.k-word button:hover{color:var(--act)}
 .k-small{font-size:2rem;margin-top:1.1rem}.k-small button:disabled{opacity:.45}
 .k-book .k-led button:hover{color:var(--act)}
