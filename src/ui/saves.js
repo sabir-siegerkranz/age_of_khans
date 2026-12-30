@@ -13,6 +13,11 @@ A.load = i => { if (load(i)) { closeModal(); enter(); } else loadFail(); };
 function loadFail() { sheet('bad', 'The save could not be read', '<p>It is damaged or was made by an incompatible version of the game.</p>', [['Close', null]]); }
 A.exp = () => { const b = new Blob([JSON.stringify(G)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `khanates-${G.player}-${G.year}.json`; a.click(); };
 A.imp = inp => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const g = JSON.parse(r.result); if (!saveOk(g)) throw 0; go(() => { G = g; closeModal(); enter(); return true; }); } catch (e) { toast('Not a valid save file.'); } }; r.readAsText(f); inp.value = ''; };
+// whose old pictures are still shown: a picture that has given way to one of our own takes its painter with it
+function picHands() {
+  const use = new Set(['battle']); for (const T of [PIC_FL, PIC_EV]) for (const id in T) if (!PICS['ev_' + id]) use.add(T[id]);
+  const L = [...new Set([...use].filter(k => PICS[k]).map(k => (/([A-Z]\. [A-Z][a-z]+)/.exec(PIC_CAP[k] || '') || [])[1]).filter(Boolean))]; return L.length ? ` Old pictures: ${L.join(', ')}; engravings of the 1860s.` : '';
+}
 let HELP = 0;
 A.help = i => { if (i != null) HELP = i; const k = (...a) => a.map(x => `<kbd>${x}</kbd>`).join(' '), S = (t, ...p) => [t, p.map(x => `<p>${x}</p>`).join('')], was = modal.kind === 'help';
   const L = [
@@ -29,4 +34,4 @@ A.help = i => { if (i != null) HELP = i; const k = (...a) => a.map(x => `<kbd>${
     S('Borrowed arts', 'The strongest arts are foreign. Trade, alliance or vassalage with one who knows them gives you a teacher; without one the work crawls.'),
     S('History', 'The great events of 1748–1829 arrive in their time. How they end for you is not written. The Chronicle lists the deeds your house may be remembered for.'),
   ];
-  big('help', `${HALL}${started ? kFrame('help') : ''}<div class="k-book k-help"><div class="l"><h2>How to play</h2>${L.map((x, i) => `<button class="k-art ${i === HELP ? 'on' : ''}" onclick="A.help(${i})"><span>${x[0]}</span></button>`).join('')}</div><div class="r"><h2>${L[HELP][0]}</h2><div class="scroll">${L[HELP][1]}</div><p class="dim">Horse model: “Bay Horse” by vinish.dev (vinish.dev/free-3d-models), CC BY 4.0, adapted.</p></div></div>${albumSay('Ask, and I will tell you what I know of it.', 'the tutor').replace('Close the album', 'Close the book')}`, !was); };
+  big('help', `${HALL}${started ? kFrame('help') : ''}<div class="k-book k-help"><div class="l"><h2>How to play</h2>${L.map((x, i) => `<button class="k-art ${i === HELP ? 'on' : ''}" onclick="A.help(${i})"><span>${x[0]}</span></button>`).join('')}</div><div class="r"><h2>${L[HELP][0]}</h2><div class="scroll">${L[HELP][1]}</div><p class="dim">Horse model: “Bay Horse” by vinish.dev (vinish.dev/free-3d-models), CC BY 4.0, adapted.${picHands()}</p></div></div>${albumSay('Ask, and I will tell you what I know of it.', 'the tutor').replace('Close the album', 'Close the book')}`, !was); };
