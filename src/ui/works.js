@@ -1,0 +1,33 @@
+'use strict';
+// ===================== WORKS AND CARAVANS: one building in many towns, goods sent abroad =====================
+// ---- public works: one building, many towns ----
+let WK = { b: 'farm', mode: 'build' };
+A.works = (b, mode) => {
+  if (b) WK.b = b; if (mode) WK.mode = mode; const me = G.player, B = BUILD[WK.b], dem = WK.mode === 'dem', ps = provsOf(me).sort((x, y) => G.prov[y].pop - G.prov[x].pop), rows = [];
+  for (const p of ps) {
+    const s = G.prov[p], P = W.P[p], lvl = s.b[WK.b] || 0, used = Object.keys(s.b).length + '/' + slots(p);
+    if (dem) { if (!lvl) continue; const no = s.siege ? 'Under siege' : s.q && s.q.b === WK.b ? 'Being enlarged' : null, r = demolishRefund(p, WK.b); rows.push(`<tr class="${no ? 'dim' : ''}"><td><input type="checkbox" class="wk" data-p="${p}" data-c="${r}" ${no ? 'disabled' : ''} onchange="A.wkSum()"></td><td>${P.name}</td><td>${s.pop.toFixed(1)}</td><td>${bName(WK.b, lvl, P.rel)} ${'I'.repeat(lvl)}</td><td>${used}</td><td>${no || '+' + r}</td></tr>`); }
+    else { let why = canBuild(p, WK.b); if (why === 'Capital only' || why === 'Coastal only') continue; if (why === 'Not enough gold') why = null; const c = lvl < B.n.length ? buildCost(me, WK.b, lvl + 1, p) : 0; rows.push(`<tr class="${why ? 'dim' : ''}"><td><input type="checkbox" class="wk" data-p="${p}" data-c="${c}" ${why ? 'disabled' : ''} onchange="A.wkSum()"></td><td>${P.name}</td><td>${s.pop.toFixed(1)}</td><td>${lvl ? bName(WK.b, lvl, P.rel) + ' ' + 'I'.repeat(lvl) : '—'}${!why ? ' → ' + bName(WK.b, lvl + 1, P.rel) : ''}</td><td>${used}</td><td>${why || c}</td></tr>`); }
+  }
+  modal(`<h2>Public works</h2><div class="row"><select onchange="A.works(this.value)">${Object.keys(BUILD).map(k => `<option value="${k}" ${k === WK.b ? 'selected' : ''}>${BUILD[k].n.join(' / ')}</option>`).join('')}</select><button class="${dem ? '' : 'pri'}" onclick="A.works(null,'build')">Build / upgrade</button><button class="${dem ? 'pri' : ''}" onclick="A.works(null,'dem')">Demolish</button><span class="sp"></span><button onclick="A.wkAll(1)">Tick all</button><button onclick="A.wkAll(0)">Untick</button></div><p class="dim">${esc(B.d)}</p>
+  <div class="scroll tall"><table class="led wkt"><tr><th></th><th>Town</th><th>Pop</th><th>${dem ? 'Standing' : 'Now → next'}</th><th>Slots</th><th>${dem ? 'Recovered' : 'Cost'}</th></tr>${rows.join('') || `<tr><td colspan="6" class="dim">${dem ? 'No town has this building.' : 'No town can have this building.'}</td></tr>`}</table></div><p id="wksum" class="dim"></p>`, [[dem ? 'Demolish in ticked towns' : 'Build in ticked towns', () => A.wkGo()], ['Back to the provinces', () => A.realm('prov')], ['Close', null]], { wide: 1, kind: 'works', cls: 'firman' });
+  A.wkSum();
+};
+A.caravans = () => {
+  const me = G.player, fs = F(me), cv = G.cv || [], bz = estV('bazaar');
+  const amt = CVA.a, cost = r0(amt * (CVA.g ? 1.1 : 1)), rows = CARAVAN.map((C, i) => { const why = caravanWhy(i), g = caravanGain(i), risk = caravanRisk(i, CVA.g); return `<tr class="${why ? 'dim' : ''}"><td><b>${azText(C[0])}</b><br><span class="dim small">${C[6]}</span></td><td>${C[2]} seasons</td><td>${why ? '' : `<b class="good">+${r0(amt * g[0])} to +${r0(amt * g[1])}</b>`}</td><td>${why ? '' : `<b class="${risk > .15 ? 'bad' : ''}">${r0(risk * 100)}%</b>`}</td><td>${why ? `<span class="bad small">${why}</span>` : `<button class="pri" ${fs.gold < cost ? 'disabled' : ''} onclick="A.cvGo(${i},${amt},${CVA.g})">Send</button>`}</td></tr>`; }).join('');
+  modal(`${artImg('caravan', 1)}<h2>Caravans</h2><div class="row cvr"><span>Goods worth</span><span class="pkd">${[100, 300, 600, 1200].map(v => `<button class="${amt === v ? 'on' : ''}" ${fs.gold < v ? 'disabled' : ''} onclick="CVA.a=${v};A.caravans()">${v}</button>`).join('')}</span><label><input type="checkbox" ${CVA.g ? 'checked' : ''} onchange="CVA.g=this.checked?1:0;A.caravans()"> hire guards (+10% cost, less than half the risk)</label><span class="sp"></span><span>${cv.length} of ${caravanMax()} on the road</span></div>
+  <table class="led cvt"><tr><th>Road</th><th>There and back</th><th>Profit in gold</th><th>Risk</th><th></th></tr>${rows}</table>
+  ${cv.length ? `<h3>On the road</h3>${cv.map(c => `<div class="bld"><span>${azText(CARAVAN[c.d][0])}, ${c.g} gold${c.guard ? ', guarded' : ''}</span><span class="dim">home in ${c.t} season${c.t > 1 ? 's' : ''}</span></div>`).join('')}` : ''}<p class="dim">The merchants' favour (${r0(bz)}) raises the profit, lowers the risk and opens the long roads. Bazaars and caravanserais allow more caravans.</p>`, [['Back to the finances', () => A.realm('fin')], ['Close', null]], { wide: 1, kind: 'cv' });
+};
+const CVA = { a: 100, g: 0 };
+A.cvGo = (i, a, g) => { if (caravanSend(i, a, g)) toast(`A caravan sets out for ${CARAVAN[i][0]}.`); refresh(); A.caravans(); };
+A.wkTicked = () => [...document.querySelectorAll('input.wk:checked')].map(e => [+e.dataset.p, +e.dataset.c]);
+A.wkAll = on => { for (const e of document.querySelectorAll('input.wk')) if (!e.disabled) e.checked = !!on; A.wkSum(); };
+A.wkSum = () => { const t = A.wkTicked(), sum = t.reduce((a, x) => a + x[1], 0), g = F(G.player).gold, m = $('wksum'); if (!m) return; m.innerHTML = !t.length ? 'Tick the towns.' : WK.mode === 'dem' ? `${t.length} towns ticked · <b>${sum}</b> gold recovered. Every level of the building is pulled down.` : `${t.length} towns ticked · cost <b class="${sum > g ? 'bad' : ''}">${sum}</b> of ${r0(g)} gold in the treasury${sum > g ? ' — the largest towns are served first, the rest are left out' : ''}.`; };
+A.wkGo = () => {
+  const t = A.wkTicked(), b = WK.b; if (!t.length) { A.works(); toast('No towns ticked.'); return; }
+  if (WK.mode === 'dem') { modal(`<h2>Pull down ${t.length} buildings?</h2><p>${esc(BUILD[b].n.join(' / '))} in: ${t.map(x => W.P[x[0]].name).join(', ')}.</p><p class="dim">Every level is demolished and the slot becomes free.</p>`, [['Demolish', () => { let n = 0; for (const [p] of t) if (demolish(p, b)) n++; mapDirty = true; refresh(); A.works(); toast(`${n} buildings pulled down.`); }], ['Keep them', () => A.works()]]); return; }
+  let n = 0; for (const [p] of t) if (startBuild(p, b)) n++; mapDirty = true; refresh(); A.works(); toast(n === t.length ? `Work begun in ${n} towns.` : `Work begun in ${n} of ${t.length} towns — the treasury is empty.`);
+};
+A.demolish = (p, b) => { const P = W.P[p], s = G.prov[p]; modal(`<h2>Pull down the ${bName(b, s.b[b], P.rel)}?</h2><p>The whole building in ${P.name} is demolished, at every level, and its slot becomes free. ${demolishRefund(p, b)} gold is recovered from the materials.</p><p class="dim">${esc(BUILD[b].d)}</p>`, [['Demolish', () => { demolish(p, b); mapDirty = true; }], ['Keep it', null]]); };

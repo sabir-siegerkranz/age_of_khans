@@ -1,0 +1,168 @@
+'use strict';
+// ===================== THE MAP UNDER THE INTERFACE: its colours, the camera, the names over the land, the small map =====================
+// ---------- map layers ----------
+let miniImg, miniCv;
+function initMap() {
+  buildWorld(); buildMoveGrid(); buildHeights();
+  for (const f in FACTIONS) FC[f] = hex(FACTIONS[f][1]);
+  miniImg = new ImageData(MV.cw, MV.ch); miniCv = mkCanvas(MV.cw, MV.ch);
+  gfxInit(cv);
+}
+// every way of colouring the land has its own button and its own key on the top letter row
+const MODES = [
+  ['pol', 'Land', 'KeyQ', 'Q', 'The country as it is: fields, forests, mountains; only the frontiers are drawn.'],
+  ['own', 'Realms', 'KeyW', 'W', 'Each realm in its own colour.'],
+  ['dip', 'Relations', 'KeyE', 'E', 'How every realm stands toward us: war, alliance, vassalage, trade.'],
+  ['rel', 'Faith', 'KeyR', 'R', 'The faith of the people of each district.'],
+  ['ppl', 'Peoples', 'KeyT', 'T', 'The people who live in each district. Soldiers can be raised only among our own people.'],
+  ['ord', 'Order', 'KeyY', 'Y', 'Public order, from revolt (red) to calm (green).'],
+  ['inc', 'Income', 'KeyU', 'U', 'What each of our districts pays into the treasury.'],
+];
+const REL_COL = { sh: [64, 138, 92], su: [58, 112, 168], ch: [176, 62, 70], ar: [150, 92, 170], bu: [214, 150, 60] };
+const PPL_COL = { az: [196, 86, 62], ir: [70, 130, 150], ku: [186, 150, 70], ge: [150, 60, 90], dg: [96, 120, 96], nc: [120, 104, 160], st: [200, 170, 110], ru: [70, 110, 90], ot: [160, 60, 60] };
+const PPL_NAME = { az: 'Turkic', ir: 'Persian', ku: 'Kurdish', ge: 'Georgian', dg: 'Daghestani', nc: 'Circassian & Vainakh', st: 'Steppe', ru: 'Russian', ot: 'Ottoman' };
+const pplOf = p => peopleOf(p);
+function ramp(t) { t = clamp(t, 0, 1); return t < .5 ? [200, 60 + 240 * t, 52] : [200 - 280 * (t - .5), 180 - 30 * (t - .5), 52 + 60 * (t - .5)]; }
+function provColor(i) {
+  const o = G.prov[i].o, me = G.player, m = V.mode;
+  if (m === 'dip' && me) {
+    if (o === me) return [70, 150, 80]; if (o === 'ind') return [140, 132, 116]; if (atWar(o, me)) return [200, 62, 52];
+    if (vassalOf(o, me) || vassalOf(me, o)) return [70, 110, 200]; if (allied(o, me)) return [80, 170, 200]; if (trading(o, me)) return [205, 190, 90];
+    const r = rel(o, me); return r > 20 ? [150, 170, 130] : r < -20 ? [180, 130, 110] : [150, 146, 136];
+  }
+  if (m === 'pick') return o === pickF ? FC[o].map(v => Math.min(255, v * 1.12 + 14)) : [96, 88, 74];
+  if (m === 'rel') return REL_COL[W.P[i].rel] || [140, 132, 116];
+  if (m === 'ppl') return PPL_COL[pplOf(i)] || [140, 132, 116];
+  if (m === 'ord') return o === 'ind' ? [140, 132, 116] : ramp((G.prov[i].order - 15) / 60);
+  if (m === 'inc') { if (o !== me) return [120, 114, 104]; const x = provIncome(i); return ramp((x.tax + x.res + x.trade) / (V.incMax || 30)); }
+  return FC[o];
+}
+function modeLegend() {
+  const me = G.player, sw3 = (c, n) => `<span><i class="sw" style="background:rgb(${c.map(Math.round).join(',')})"></i>${n}</span>`, m = V.mode;
+  if (m === 'dip') return sw3([70, 150, 80], 'ours') + sw3([200, 62, 52], 'at war') + sw3([80, 170, 200], 'ally') + sw3([70, 110, 200], 'vassal / overlord') + sw3([205, 190, 90], 'trade');
+  if (m === 'rel') { const seen = {}; for (const P of W.P) seen[P.rel] = 1; return Object.keys(REL_COL).filter(k => seen[k]).map(k => sw3(REL_COL[k], REL_NAME[k])).join(''); }
+  if (m === 'ppl') { const seen = {}; for (let p = 0; p < W.P.length; p++) seen[pplOf(p)] = 1; return Object.keys(PPL_COL).filter(k => seen[k]).map(k => sw3(PPL_COL[k], PPL_NAME[k] + (k === FACTIONS[me][3] ? ' (ours)' : ''))).join(''); }
+  if (m === 'ord') return sw3(ramp(0), 'revolt') + sw3(ramp(.5), 'uneasy') + sw3(ramp(1), 'calm');
+  if (m === 'inc') return sw3(ramp(0), 'poor') + sw3(ramp(.5), '') + sw3(ramp(1), r0(V.incMax || 30) + ' gold');
+  return '';
+}
+function recolor() {
+  const NP = W.P.length, oc = new Uint8Array(NP * 3), ow = G.prov;
+  if (V.mode === 'inc') { let mx = 8; for (const p of provsOf(G.player)) { const x = provIncome(p); mx = Math.max(mx, x.tax + x.res + x.trade); } V.incMax = mx; }
+  for (let i = 0; i < NP; i++) { const c = provColor(i); oc[i * 3] = c[0]; oc[i * 3 + 1] = c[1]; oc[i * 3 + 2] = c[2]; }
+  let sig = V.mode + (V.mode === 'pick' ? pickF : ''); for (let i = 0; i < NP; i++) sig += ow[i].o; if (V.mode === 'dip') sig += Object.keys(G.war).join() + Object.keys(G.ally).join() + Object.keys(G.trade).join(); if (V.mode === 'ord' || V.mode === 'inc') sig += G.turn + '|' + F(G.player).tax + '|' + r0(F(G.player).gold);
+  if (sig === V.polSig) { refreshCities(); return; } V.polSig = sig; // armies moving about do not repaint the frontiers
+  paintPolitics(oc); TR.uni.uTint.value = V.mode === 'pol' ? 0 : V.mode === 'own' || V.mode === 'dip' ? .5 : V.mode === 'pick' ? .55 : .66;
+  if (V.mode === 'pick') { const d2 = TR.polData, g2 = W.grid; for (let i = 0, j = 3; i < g2.length; i++, j += 4) if (g2[i] < 0xFFF0 && ow[g2[i]].o !== pickF && d2[j] === 48) d2[j] = 10; TR.pol.needsUpdate = true; } // only the chosen realm is coloured, the rest stays land
+  // minimap: one pixel per pathfinding cell, realm colours
+  const d = miniImg.data, cw = MV.cw, ch = MV.ch, g = W.grid, fc = {}; for (const f in FACTIONS) fc[f] = hex(FACTIONS[f][1]);
+  for (let cy = 0, c = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, c++) {
+    const id = g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)], j = c * 4; let col;
+    if (id === SEA || id === BSEA || id === LAKE) col = [44, 84, 112]; else if (id === WASTE) col = [140, 128, 100]; else { const q = fc[ow[id].o], b = W.P[id]; col = [q[0] * .82 + 22, q[1] * .82 + 22, q[2] * .82 + 22]; }
+    if (!placeSeen(cx2 * CS + 3, cy * CS + 3)) col = id === SEA || id === BSEA || id === LAKE ? [128, 142, 154] : [168, 162, 148]; // the unknown lands
+    d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
+  }
+  miniCv.getContext('2d').putImageData(miniImg, 0, 0);
+  // a realm's name lies on its largest unbroken stretch of land
+  V.labels = []; const seen = new Uint8Array(NP), big = {}; for (let p = 0; p < NP; p++) { const o = ow[p].o; if (seen[p] || o === 'ind') continue; const q = [p]; seen[p] = 1; const a = { x: 0, y: 0, w: 0, n: 0 }; while (q.length) { const c = q.pop(), P = W.P[c]; a.x += P.x * P.cells; a.y += P.y * P.cells; a.w += P.cells; a.n++; for (const n of P.adj) if (!seen[n] && ow[n].o === o) { seen[n] = 1; q.push(n); } } if (!big[o] || a.w > big[o].w) big[o] = a; }
+  for (const f in big) { const a = big[f]; if (a.n >= 3) V.labels.push({ f, x: a.x / a.w, y: a.y / a.w, s: clamp(Math.sqrt(a.w) / 9, 9, 30) }); } V.labels.sort((a, b) => b.s - a.s);
+  refreshCities();
+}
+function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; gfxResize(w, h, dpr); ov.width = w * dpr; ov.height = h * dpr; reqDraw(); }
+function clampView() { V.tx = clamp(V.tx, -30, MAP.W + 30); V.tz = clamp(V.tz, -30, MAP.H + 30); V.dist = clamp(V.dist, 9, 1900); }
+function centerAt(x, y) { V.tx = x; V.tz = y; clampView(); reqDraw(); }
+function center(p) { centerAt(W.P[p].x, W.P[p].y); }
+// ---------- animation ----------
+const anims = {};
+function startAnim(id, pts, ghost, cb) {
+  let len = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(len); }
+  if (len < 2) { if (cb) cb(); return; }
+  const dur = clamp(len / (typeof armyPace === 'function' ? armyPace() : 24) * 1000, 700, 6000); anims[id] = { pts, cum, len, t0: performance.now(), dur, ghost }; // slow enough to watch the column step out
+  reqDraw(); if (cb) setTimeout(cb, dur + 30);
+}
+function animPos(an, now) {
+  const t = clamp((now - an.t0) / an.dur, 0, 1), d = t * an.len, c = an.cum; let i = 1; while (i < c.length - 1 && c[i] < d) i++;
+  const seg = c[i] - c[i - 1] || 1, u = (d - c[i - 1]) / seg, a = an.pts[i - 1], b = an.pts[i], i2 = Math.min(c.length - 1, i + 2), i0 = Math.max(0, i - 2), h = an.pts[i2], l = an.pts[i0];
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, t >= 1, Math.atan2(h[0] - l[0], h[1] - l[1])];
+}
+// ---------- drawing ----------
+function draw() {
+  dirty = false; if (!G || !GFX.on || (!started && !MN.scr)) return; fogUpdate(performance.now()); /* before anything is painted, or the first picture would show the whole map */ if (mapDirty) { recolor(); mapDirty = false; }
+  const ar = V.army && G.armies[V.army], own = ar && ar.f === G.player, can = own && ar.mp >= 6 && !anims[ar.id] && !besiegedInside(ar);
+  const key = (can ? ar.id + '|' + ar.mp + '|' + ar.x + '|' + ar.y + '|' + G.turn + '|' + Object.keys(G.war).length : '') + '#' + V.sel + '#' + V.hov;
+  if (V.reachKey !== key) { V.reachKey = key; paintReach(can ? reach(ar) : null, V.sel); if (V.hov >= 0 && V.hov !== V.sel && !can) { const d = TR.reachData, cp = MV.cprov; for (let c = 0; c < cp.length; c++) if (cp[c] === V.hov) d[c * 4 + 1] = 255; TR.reach.needsUpdate = true; } }
+  if (!can) V.path = null;
+  const now = performance.now(); gfxRender(now); drawOverlay(); drawMini();
+  for (const k in anims) { reqDraw(); break; }
+}
+function plaque(text, x, y, o) {
+  cx.font = (o.bold ? '600 ' : '') + o.size + 'px Georgia'; const tw = cx.measureText(text).width, w = tw + 14 + (o.star ? 12 : 0), h = o.size + 8, x0 = x - w / 2, y0 = y - h / 2;
+  cx.fillStyle = o.bg; cx.beginPath(); cx.roundRect(x0, y0, w, h, 3); cx.fill(); cx.strokeStyle = o.line || 'rgba(214,180,110,.55)'; cx.lineWidth = o.lw || 1; cx.stroke();
+  cx.fillStyle = o.col; cx.fillRect(x0, y0, 4, h);
+  if (o.star) { cx.fillStyle = '#ffd76a'; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.2 : 5; cx.lineTo(x0 + 13 + Math.cos(a) * r, y + Math.sin(a) * r); } cx.fill(); }
+  cx.fillStyle = '#f6ecd4'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(text, x0 + 9 + (o.star ? 12 : 0), y + 1); return [x0, y0, x0 + w, y0 + h];
+}
+const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
+function drawOverlay() {
+  const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
+  if (MN.scr === 'main') return; // the main menu shows the land alone
+  // realm names when looking from afar
+  const laid = []; if (MN.scr === 'pick') V.labels.sort((a, b) => (b.f === pickF) - (a.f === pickF) || b.s - a.s);
+  if (V.dist > 380) for (const L of V.labels) {
+    if (!placeSeen(L.x, L.y)) continue;
+    const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
+    const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', '').toUpperCase(), fs = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.25, 11, 44);
+    cx.font = `600 ${fs}px Georgia`; { const w2 = cx.measureText(nm).width / 2, b = [q[0] - w2, q[1] - fs * .55, q[0] + w2, q[1] + fs * .55]; if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; laid.push(b); } cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
+  }
+  // the road the selected army would take
+  const ar = V.army && G.armies[V.army];
+  const line = (pts, col, dash) => { cx.strokeStyle = 'rgba(20,14,8,.55)'; cx.lineWidth = 6; cx.setLineDash(dash || []); cx.beginPath(); let st = false; for (const p of pts) { if (!p) { st = false; continue; } if (!st) { cx.moveTo(p[0], p[1]); st = true; } else cx.lineTo(p[0], p[1]); } cx.stroke(); cx.strokeStyle = col; cx.lineWidth = 3.2; cx.stroke(); cx.setLineDash([]); };
+  if (ar && V.path && V.path.cells.length > 1) {
+    const pc = V.path.cells, n1 = V.path.n, pa = [], pb = [];
+    for (let i = 0; i < pc.length; i++) { const x = cellX(pc[i]), y = cellY(pc[i]), q = proj(x, gAt(x, y) + 1.2, y); if (i <= n1) pa.push(q); if (i >= n1) pb.push(q); }
+    if (pb.length > 1) line(pb, V.path.hostile ? 'rgba(255,120,90,.95)' : 'rgba(255,214,110,.95)', [7, 7]); if (pa.length > 1) line(pa, V.path.hostile ? '#ff5a3c' : '#8cf060');
+    const e = (pb.length > 1 ? pb : pa).filter(Boolean).pop(); if (e) { cx.fillStyle = V.path.hostile ? '#ff5a3c' : pb.length > 1 ? '#ffd66e' : '#8cf060'; cx.strokeStyle = 'rgba(20,14,8,.7)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(e[0], e[1], 6, 0, 7); cx.fill(); cx.stroke(); }
+  } else if (ar && ar.f === me && ar.dest) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y, pts = []; if (tx != null) for (let i = 0; i <= 14; i++) { const x = ar.x + (tx - ar.x) * i / 14, y = ar.y + (ty - ar.y) * i / 14; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts, 'rgba(255,214,110,.95)', [7, 7]); }
+  // recruits on the road to their army
+  for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts, 'rgba(150,215,255,.95)', [3, 7]); }
+  // towns
+  V.hitC = []; V.plC = []; V.plV = []; const all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
+  for (let p = 0; p < W.P.length; p++) {
+    if (!provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
+    const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
+    V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
+    if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
+    if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
+    if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
+    const big = cap && V.dist < 500;
+    V.plC.push([plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : null, lw: p === V.sel ? 2 : 1 }), p]);
+    if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(q[0], q[1] + R * .8 + 27, 3, 0, 7); cx.fill(); }
+  }
+  // villages
+  V.hitV = [];
+  if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if (!provShown(v.p)) continue; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
+    if (V.dist < 150 && V.dist > 15 || i === V.vill) V.plV.push([plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }), i]); } }
+  // armies: strength badge by the banner
+  V.hitA = []; const k = AR.k || 1;
+  for (const id in AR.pos) {
+    const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
+    if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the badges of far armies */
+    const ppu = pxPerUnit(x, gy, y); V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * ppu), id]);
+    const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 24.6 : 23) * k, y); if (!b) continue; const own = a.f === me, r = own ? 11 : 9.5;
+    cx.globalAlpha = own && a.mp < 6 ? .7 : 1; cx.fillStyle = FACTIONS[a.f][1]; cx.beginPath(); cx.arc(b[0], b[1], r, 0, 7); cx.fill(); cx.lineWidth = id === V.army ? 3 : 1.6; cx.strokeStyle = id === V.army ? '#ffe866' : own ? '#fff' : 'rgba(20,14,8,.9)'; cx.stroke();
+    cx.font = `700 ${own ? 12 : 11}px Verdana`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 2.5; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.strokeText(a.units.length, b[0], b[1] + .5); cx.fillStyle = '#fff'; cx.fillText(a.units.length, b[0], b[1] + .5); cx.globalAlpha = 1;
+    if (me && a.f !== me && atWar(a.f, me)) { cx.fillStyle = '#ff5a3c'; cx.beginPath(); cx.arc(b[0] + r * .8, b[1] - r * .8, 3.5, 0, 7); cx.fill(); }
+  }
+}
+function drawMini() {
+  const m = $('mini'); if (!m) return; const x = m.getContext('2d'), w = m.width, h = m.height; x.imageSmoothingEnabled = true; x.drawImage(miniCv, 0, 0, w, h);
+  const sx = w / MAP.W, sy = h / MAP.H, me = G.player;
+  for (const id in G.armies) { const a = G.armies[id]; if (a.f !== me && !placeSeen(a.x, a.y)) continue; if (a.f === me) { x.fillStyle = '#fff'; x.fillRect(a.x * sx - 1.5, a.y * sy - 1.5, 3, 3); } else if (me && atWar(a.f, me)) { x.fillStyle = '#ff3020'; x.fillRect(a.x * sx - 1, a.y * sy - 1, 2, 2); } }
+  const c = [[0, 0], [GFX.w, 0], [GFX.w, GFX.h], [0, GFX.h]].map(p => pickPlane(p[0], p[1], 0)); if (c.every(Boolean)) { x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); c.forEach((p, i) => i ? x.lineTo(p[0] * sx, p[1] * sy) : x.moveTo(p[0] * sx, p[1] * sy)); x.closePath(); x.stroke(); }
+  else { x.strokeStyle = '#fff'; x.strokeRect(V.tx * sx - 8, V.tz * sy - 6, 16, 12); }
+}
+function provAt(x, y) { if (x < 0 || y < 0 || x >= MAP.W || y >= MAP.H) return -1; const id = W.grid[(y | 0) * MAP.W + (x | 0)]; return id >= 0xFFF0 ? -1 : id; }
+function armyHit(sx, sy) { let best = null, bd = 1e9; for (const h of V.hitA || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best ? G.armies[best] : null; }
+function villHit(sx, sy) { const pl = onPlate(V.plV, sx, sy); if (pl >= 0) return pl; let best = -1, bd = 1e9; for (const h of V.hitV || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
+function cityHit(sx, sy) { if (onPlate(V.plV, sx, sy) >= 0) return -1; const pl = onPlate(V.plC, sx, sy); if (pl >= 0) return pl; let best = -1, bd = 1e9; for (const h of V.hitC || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
+A.mode = m => { V.mode = m || 'pol'; mapDirty = true; refresh(); };

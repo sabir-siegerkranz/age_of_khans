@@ -3,7 +3,7 @@
 const W = { P: [], byName: {}, grid: null, border: [] };
 const SEA = 0xFFFF, WASTE = 0xFFFE, LAKE = 0xFFFD, BSEA = 0xFFFC;
 let G = null;
-const UI = { on: false, hook() { } }; // overwritten by ui.js
+const UI = { on: false, hook() { } }; // overwritten by ui/core.js
 
 function fillPoly(g, pts, val) {
   const n = pts.length, Wd = MAP.W, Hd = MAP.H; let y0 = 1e9, y1 = -1e9;
