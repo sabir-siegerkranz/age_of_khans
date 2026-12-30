@@ -21,7 +21,7 @@ function taxAt(arr, t) { t = clamp(t == null ? 50 : t, 0, 100); const i = Math.m
 function taxName(t) { return t < 6 ? 'No' : t < 38 ? 'Light' : t < 63 ? 'Customary' : t < 88 ? 'Heavy' : 'Extortionate'; }
 // what a rate would bring and cost, without touching the game
 function taxForecast(f, t) {
-  const fs = F(f), t0 = fs.tax; fs.tax = t; const inc = income(f); let minO = 100, risk = 0, low = 0, gr = 0, n = 0, worst = -1;
+  const fs = F(f), t0 = fs.tax; fs.tax = t; const inc = income(f); let minO = 101, risk = 0, low = 0, gr = 0, n = 0, worst = -1;
   for (const p of provsOf(f)) { const o = orderTarget(p); if (o < minO) { minO = o; worst = p; } if (o < 22) risk++; if (o < 30) low++; gr += growthParts(p).rate; n++; }
   fs.tax = t0; return { net: inc.net, tax: inc.tax, minO, worst, risk, low, growth: n ? gr / n : 0, bazaar: Math.round(taxAt(TAX_B, t)) };
 }
@@ -51,7 +51,7 @@ function canQueue(p, b) { // null if the building may be added behind the work i
   if (qq.length >= 5) return 'The queue is full'; if (s.siege) return 'Under siege';
   return null;
 }
-function enqueue(p, b) { const s = G.prov[p]; if (!s.q && !queued(p).length) return startBuild(p, b); if (canQueue(p, b)) return false; if (s.qf !== s.o) { s.qq = []; s.qf = s.o; } s.qq.push(b); return true; }
+function enqueue(p, b) { const s = G.prov[p]; if (!s.q && !queued(p).length) return startBuild(p, b); if (canQueue(p, b)) return false; if (!s.qq || s.qf !== s.o) { s.qq = []; s.qf = s.o; } s.qq.push(b); return true; }
 function dequeue(p, i) { const q = queued(p); if (i >= 0 && i < q.length) q.splice(i, 1); }
 function queueNext(p) { // the next work begins when the last is done; its price is paid only now
   const s = G.prov[p]; if (s.qq && s.qf !== s.o) s.qq = null;
@@ -61,7 +61,7 @@ function queueNext(p) { // the next work begins when the last is done; its price
 // ---------- governors: what a man would bring to this very province ----------
 function govOf(p) { const s = G.prov[p], b = inBey(p); if (b) { const c = b.gov && G.chars[b.gov]; return c && c.alive ? c : null; } const c = s.gov && G.chars[s.gov]; return c || null; }
 function govGain(c, p) { const s = G.prov[p], g0 = s.gov, cur = g0 && G.chars[g0]; s.gov = null; const a = provIncome(p); s.gov = c.id; const b = provIncome(p); s.gov = g0; const base = cur ? (() => { const x = provIncome(p); return x.tax + x.res + x.trade; })() : a.tax + a.res + a.trade; return { gold: b.tax + b.res + b.trade - base, order: ctr(c, 'order') + cst(c, 'adm') - (cur ? ctr(cur, 'order') + cst(cur, 'adm') : 0) }; }
-function bestGovernor(p) { const f = G.prov[p].o, s = G.prov[p]; let best = null, bv = 0; for (const c of charsOf(f)) { if (c.role === 'ruler' || age(c) < 16 || c.mis || c.army || c.gov != null || c.bey) continue; const g = govGain(c, p), v = g.gold + g.order * (s.order < 45 ? .9 : .35); if (v > bv) { bv = v; best = c; } } return best; }
+function bestGovernor(p) { const f = G.prov[p].o, s = G.prov[p]; let best = null, bv = 0; for (const c of charsOf(f)) { if (c.role === 'ruler' || age(c) < 16 || c.mis || c.army || c.gov != null || c.bey || (c.guard && f === G.player)) continue; const g = govGain(c, p), v = g.gold + g.order * (s.order < 45 ? .9 : .35); if (v > bv) { bv = v; best = c; } } return best; }
 
 // ---------- villages: what an improvement brings and when it pays for itself ----------
 function villGain(i) { const st = G.vill[i]; if (st.d || st.l >= 3) return null; const a = villOut(i); st.l++; const b = villOut(i); st.l--; const cost = VILL_COST[st.l]; return { now: a, next: b, cost, pay: b - a > 0 ? cost / (b - a) : 999 }; }
@@ -187,7 +187,7 @@ function beySuccAI(b, old) { // without a dead man there is no son to inherit
   const free = charsOf(b.f).filter(c => c.role !== 'ruler' && age(c) >= 16 && !c.army && c.gov == null && !c.bey && !c.mis).sort((x, y) => cst(y, 'adm') - cst(x, 'adm'))[0]; if (old && (rnd() < .55 || !free)) setBey(b, beySon(b, old), 'son'); else setBey(b, free || mkChar(b.f, {}), old ? 'new' : 'app'); }
 function beySecede(b, why) { // a strong and faithless beylerbey takes his mahals with him
   const f = b.f, c = b.gov && G.chars[b.gov], names = b.ps.map(p => W.P[p].name).join(', '); for (const p of b.ps.slice()) transfer(p, 'ind'); if (c) { c.alive = false; c.bey = null; } const msg = `${c ? c.n : 'The beylerbey'} of ${b.n} has thrown off his allegiance. ${names} no longer answer to us.`;
-  if (f === G.player) G.pend.push({ k: 'news', t: 'A Beylerbey Breaks Away', x: msg }); else log(msg, null, 'hist'); dissolveBey(b.id);
+  if (f === G.player) G.pend.push({ k: 'news', t: 'A Beylerbey Breaks Away', x: msg }); else log(msg, null, 'hist'); b.fund = 0; /* his purse goes with him */ dissolveBey(b.id);
 }
 function beyDismissRisk(b) { const c = b.gov && G.chars[b.gov]; if (!c || c.fam) return 0; return clamp((55 - c.loy) / 100 * (b.ps.length / 3) * (1 + Math.min(1, b.fund / 600)), 0, .8); }
 function beyDismiss(id) { const b = beyById(id), c = b.gov && G.chars[b.gov]; if (!c) return 'none'; const risk = beyDismissRisk(b); if (rnd() < risk) { if (c.loy < 25) { beySecede(b); return 'secede'; } for (const p of b.ps) G.prov[p].order = Math.max(0, G.prov[p].order - 25); b.fund = 0; c.bey = null; b.gov = null; b.lastGov = null; c.loy = Math.max(0, c.loy - 30); return 'revolt'; } c.bey = null; b.gov = null; b.lastGov = null; c.loy = Math.max(0, c.loy - 12); return 'ok'; }

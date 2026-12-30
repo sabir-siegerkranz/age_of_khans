@@ -27,7 +27,7 @@ const oldResolve = resolveMission;
 resolveMission = function (c) {
   const m = c.mis, me = c.f === G.player, tn = m && fname(m.f), vic = m && m.f === G.player; if (!m) return; if (!alive(m.f) || !alive(c.f)) { c.mis = null; return; } c.mis0 = m;
   if (m.type === 'jail') { c.mis = null; return; }
-  if ((m.type === 'unrest' || m.type === 'sabotage') && G.prov[m.p].o !== m.f) { const l = provsOf(m.f); if (!l.length) { c.mis = null; return; } m.p = pick(l); } // the town has changed hands since he set out
+  if ((m.type === 'unrest' || m.type === 'sabotage') && (!G.prov[m.p] || G.prov[m.p].o !== m.f)) { const l = provsOf(m.f); if (!l.length) { c.mis = null; return; } m.p = pick(l); } // the town has changed hands since he set out
   if (m.type === 'net') { const risk = .012 + (watcher(m.f) ? cst(watcher(m.f), 'cun') * .004 : 0); if (rnd() < risk) { c.mis = null; netAdd(c.f, m.f, -25); return caught(c, m.f); } netAdd(c.f, m.f, 3 + cst(c, 'cun') * .7); m.t = 1; return; }
   if (rnd() >= missionChance(c, m.type, m.f)) { c.mis = null; if (rnd() < caughtOdds(c, m.f)) return caught(c, m.f); if (me) plog(`${c.n} returns from ${tn} empty-handed.`, 'bad'); netAdd(c.f, m.f, -4); return; }
   c.mis = null; c.xp += 2; if (rnd() < .3 && c.cun < 10) c.cun++; netAdd(c.f, m.f, 3); const s = G.prov[m.p], fs = F(c.f), ts = F(m.f);

@@ -143,6 +143,7 @@ function dipBonus(from) { const r = ruler(from); return (hasTech(from, 'marry') 
 function wouldAccept(type, from, to, arg) {
   const r = rel(from, to) + dipBonus(from) + (G.majdip && G.majdip.t > G.turn && from === G.player && G.majdip.f.includes(to) ? 15 : 0), a = fStr(from), b = fStr(to), k = K(from, to), sw = G.swar[k] > G.turn;
   const mine = G.ws[from + '>' + to] || 0, theirs = G.ws[to + '>' + from] || 0, wage = G.war[k] !== undefined ? G.turn - G.war[k] : 0;
+  if (from === G.player && (type === 'subdue' || type === 'vassalize')) { if (!nProv(to)) return 'They hold no land: there is nothing to submit.'; const fr = G.freed && G.freed[to]; if (fr != null && G.turn - fr < 40) return `We set them free ourselves. Our word stands until ${1748 + ((fr + 40) >> 2)}.`; }
   switch (type) {
     case 'trade': return r >= -5 ? 1 : 'They do not trust us enough (relations too low).';
     case 'ally': if (GREAT[to]) return 'Great powers take protectorates, not allies.'; return r >= 50 || (r >= 30 && enemiesOf(from).some(e => atWar(to, e))) ? 1 : 'Relations are not warm enough (50 needed, or 30 with a common enemy).';
@@ -161,7 +162,7 @@ function doDiplo(type, to, arg) {
   const me = G.player, fs = F(me);
   if (type === 'war') { if ((G.truce[K(me, to)] || 0) > G.turn) { fs.pres -= 10; for (const id in G.fac) addRel(me, id, -8); plog('We have broken a truce. Our word is worth less now.', 'bad'); } declareWar(me, to); return { ok: 1 }; }
   if (type === 'gift') { if (fs.gold < 100) return { msg: 'Not enough gold.' }; fs.gold -= 100; addRel(me, to, rel(me, to) > 50 ? 6 : 12); return { ok: 1, msg: 'The gifts are received with pleasure.' }; }
-  if (type === 'free') { freeVassal(to); addRel(me, to, 30); return { ok: 1 }; }
+  if (type === 'free') { (G.freed = G.freed || {})[to] = G.turn; freeVassal(to); addRel(me, to, 30); return { ok: 1 }; }
   if (type === 'break') { const o = fs.over; fs.over = null; addRel(me, o, -40); plog(`We have renounced the suzerainty of ${fname(o)}.`, 'war'); if (isAI(o) && fStr(o) > fStr(me) * .8) declareWar(o, me); return { ok: 1 }; }
   if (type === 'cancelTrade') { delete G.trade[K(me, to)]; addRel(me, to, -10); return { ok: 1 }; }
   if (type === 'cancelAlly') { delete G.ally[K(me, to)]; if (G.league) delete G.league[K(me, to)]; addRel(me, to, -25); return { ok: 1 }; }

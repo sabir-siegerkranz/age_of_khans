@@ -302,7 +302,7 @@ function battle(A, D, p, o) {
   if (G.fac[wf] && wf !== 'ind') { const st = G.fac[wf].st; st.wins++; st.vs[lf] = (st.vs[lf] || 0) + 1; G.fac[wf].pres += 1 + Math.floor(Ls.men0 / 600); }
   if (G.fac[lf] && lf !== 'ind') G.fac[lf].st.losses++;
   if (wf !== 'ind' && lf !== 'ind') { const k = wf + '>' + lf; G.ws[k] = (G.ws[k] || 0) + (win === 'A' ? lostD : lostA) / 100 + 2; captureKnowhow(wf, lf); }
-  const rep = { p, t: G.turn, date: dateStr(), assault: !!o.assault, win, rounds, A: { f: A.f, gen: A.gen ? A.gen.n : null, cmd: A.gen ? cst(A.gen, 'cmd') : 0, died: A.genDied, b: bA, a: A.units.map(u => u.men), m0: a0, lost: lostA }, D: { f: D.f, gen: D.gen ? D.gen.n : null, cmd: D.gen ? cst(D.gen, 'cmd') : 0, died: D.genDied, b: bD, a: D.units.map(u => u.men), m0: d0, lost: lostD }, wall };
+  const rep = { p, t: G.turn, date: dateStr(), assault: !!o.assault, win, rounds, A: { f: A.f, gid: A.gen ? A.gen.id : null, gen: A.gen ? A.gen.n : null, cmd: A.gen ? cst(A.gen, 'cmd') : 0, died: A.genDied, b: bA, a: A.units.map(u => u.men), m0: a0, lost: lostA }, D: { f: D.f, gid: D.gen ? D.gen.id : null, gen: D.gen ? D.gen.n : null, cmd: D.gen ? cst(D.gen, 'cmd') : 0, died: D.genDied, b: bD, a: D.units.map(u => u.men), m0: d0, lost: lostD }, wall };
   if (A.f === G.player || D.f === G.player) G.reports.push(rep);
   log(`Battle of ${P.name}: ${fname(wf)} defeated ${fname(lf)} (${a0} vs ${d0} men).`, null, 'war');
   return rep;
@@ -388,9 +388,9 @@ function assault(p) {
   return rep;
 }
 function sally(p) {
-  const s = G.prov[p]; if (!s.siege) return null; const f = s.siege.f, bes = armiesAt(p).filter(a => a.f === f), defs = armiesAt(p).filter(b => b.f === s.o);
+  const s = G.prov[p]; if (!s.siege) return null; const f = s.siege.f, bes = armiesAt(p).filter(a => a.f === f), own = armiesAt(p).filter(b => b.f === s.o), mine = armiesAt(p).filter(b => b.f === G.player && b.f !== s.o && b.f !== f && friendly(b.f, s.o) && atWar(b.f, f)), defs = own.concat(mine); // the player's men shut in an ally's town may break out too
   if (!bes.length || !defs.length) return null;
-  const rep = battle(mkSide(s.o, defs), mkSide(f, bes), p, {});
+  const rep = battle(mkSide(own.length ? s.o : G.player, defs), mkSide(f, bes), p, {});
   if (rep.win === 'A') { for (const b of bes) if (G.armies[b.id]) retreat(b); s.siege = null; }
   return rep;
 }
