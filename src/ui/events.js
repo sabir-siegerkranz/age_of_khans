@@ -1,5 +1,17 @@
 'use strict';
 // ===================== WHAT THE PLAYER MUST SEE: battles, losses, events, the end of the reign =====================
+A.flav = (id, i, n) => { closeModal(); flavorChoose(id, i, n); mapDirty = true; after(); };
+// queue of things the player must see
+function pump() {
+  if (!G || !started || $('modal').style.display === 'flex') return;
+  const now = performance.now(); let wait = 0; for (const k in anims) { const left = anims[k].t0 + anims[k].dur - now; if (left <= 0) delete anims[k]; else wait = Math.max(wait, left); } // a march is over when its time is over, drawn or not
+  if (wait) { if (G.reports.length || G.pend.length || G.over) { clearTimeout(pump.t); pump.t = setTimeout(pump, Math.min(wait, 700) + 20); } return; } // wait for the armies to finish marching, then try again
+  if (G.over === 'lost') { showOver(); return; } // a fallen house has no court to move and no envoys to answer: only its end is left to tell, now and whenever the save is opened
+  const small = G.reports.filter(isSmall); if (small.length > 1) { G.reports = G.reports.filter(r => !isSmall(r)); showLosses(small); return; } // towns held only by their watch: one window for all
+  if (G.reports.length) { showReport(G.reports.shift()); return; }
+  if (G.pend.length) { showPend(G.pend.shift()); return; }
+  if (G.over) showOver();
+}
 function sideHtml(S, won) {
   const agg = {}; S.b.forEach((u, i) => { const k = u.t + (u.gar ? '*' : ''); const a = agg[k] || (agg[k] = { t: u.t, gar: u.gar, n: 0, b: 0, a: 0 }); a.n++; a.b += u.men; a.a += S.a[i]; });
   return `<div class="k-side ${won ? 'won' : ''}"><div class="t">${esc(fname(S.f))}</div><div class="dim">${S.gen ? `${esc(S.gen)}, command ${S.cmd}${S.died ? ', <span class="bad">slain</span>' : ''}` : 'no general'}</div><div class="k-row k-big"><span>${bigNum(S.m0)} men</span><b class="bad">−${bigNum(S.lost)}</b></div>${Object.values(agg).map(a => `<div class="k-row"><span>${a.n} ${UNITS[a.t].n}${a.gar ? ', the garrison' : ''}</span><b>${a.b}, now ${a.a}</b></div>`).join('')}</div>`;
