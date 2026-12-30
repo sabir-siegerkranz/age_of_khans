@@ -5,3 +5,6 @@ style/out/*.ttf
 style/out/mini.svg
 style/out/divan.svg
 __pycache__/
+style/out/men*.svg
+style/out/scene_*.svg
+style/out/look*

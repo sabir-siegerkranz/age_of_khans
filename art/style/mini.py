@@ -178,6 +178,24 @@ def cloud(x, y, k, flip=False):
     d = 'M0,0C-9,2 -14,-6 -8,-10C-10,-19 4,-22 8,-15C14,-24 30,-20 28,-10C36,-14 46,-8 42,-1C56,-6 74,0 96,-6C80,6 60,7 46,5C34,10 12,8 0,0Z'
     return G(P(d, '#f8f3e8', '#5d7eb3', 1.300)+'<path d="M-2,-4C-6,-8 0,-13 4,-9C7,-5 1,-3 0,-6M12,-6C8,-12 18,-17 22,-11C25,-6 17,-4 16,-8M32,-3C31,-8 38,-9 38,-4M50,0C62,1 74,1 84,-3" stroke="#7f9cc8" stroke-width="1.200" fill="none"/>', x, y, k, flip)
 
+# одиннадцать мест на ковре: x, y от середины шатра, размер, лицом влево. Порядок — порядок заполнения, ближе к хану — раньше
+SEATS = [(-112, 20, .9, 0), (112, 20, .9, 1), (-138, 52, .94, 0), (138, 52, .94, 1), (-172, 18, .9, 0), (172, 18, .9, 1), (-54, 84, .98, 0), (54, 84, .98, 1), (-204, 54, .94, 0), (204, 54, .94, 1), (-122, 88, .98, 0)]
+def palette(): return [cloth(n, a, b, 13, t) for n, a, b, t in (('red', '#9e2620', '#e9c25c', 'bud'), ('blue', '#2b4a86', '#f0dca0', 'plain'), ('green', '#2f5f45', '#e6c676', 'ros'), ('plum', '#5a2f58', '#e6c676', 'bud'), ('sand', '#dba94f', '#8d2b22', 'ros'), ('white', '#efe6d0', '#b5463a', 'bud'), ('rust', '#cf5a22', '#f4e2ac', 'plain'), ('teal', '#4d86a8', '#f0dca0', 'plain'))]
+def council(red, blue, green, plum, sand, white, rust, teal):
+    """двенадцать разных людей: наследник, старый визирь, мирза с бумагой, воины, старейшины"""
+    return [seated(blue, '#f0dcaa', '#a5302a', 'pap', '', 0), seated(green, '#e8b05a', '#1f3a63', 'turb', '#d8d2c6', 2, '', 5), seated(rust, '#24406c', '#f0dcaa', 'grey', '#5b4a40', 1), seated(plum, '#e6c676', '#2f6a55', 'pap', '#1c1412', 0, '#6b4a34'),
+            seated(sand, '#2f5f45', '#8e1f1f', 'pap', '#6b3a1e', 1), seated(red, '#f0dcaa', '#1f3a63', 'grey', '#cfc6b6', 0, '#3a2a22', 4), seated(teal, '#f0dcaa', '#a5302a', 'pap', '#1c1412', 2), seated(white, '#a5302a', '#1f3a63', 'helm', '#8d8478', 0),
+            seated(green, '#f0dcaa', '#c8403a', 'pap', '#2a1c17', 0, '', 3), seated(blue, '#e6c676', '#8e1f1f', 'turb', '#3a2a20', 1), seated(plum, '#f0dcaa', '#c8923f', 'grey', '#7a4a2a', 2), seated(rust, '#efe6d0', '#2f5f45', 'pap', '', 1)]
+HAND = '<filter id="hand" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.5"/></filter>'
+CW, CH = 108, 126 # клетка листа людей
+def sheet(men, bg):
+    """лист людей 6 на 2 на ровном фоне: белый и чёрный снимки дают прозрачность"""
+    s = ''.join(G(q, (i % 6+.5)*CW-4, (i//6+1)*CH-8) for i, q in enumerate(men))
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {6*CW} {2*CH}" width="{6*CW}" height="{2*CH}"><defs>{"".join(DEF)}{HAND}</defs><rect width="100%" height="100%" fill="{bg}"/><g filter="url(#hand)">{s}</g></svg>'
+def meta(cu, X, Y, seats):
+    """места и подписи сцены для страницы: out/scenes.js собирается из всех out/scene_*.json"""
+    import json, glob; o = os.path.dirname(os.path.abspath(__file__))+'/out/'; json.dump(dict(json.load(open(o+f'../people/{cu}.json')), seats=[[X+x, Y+y, k, fl] for x, y, k, fl in seats]), open(o+f'scene_{cu}.json', 'w'), ensure_ascii=False)
+    open(o+'scenes.js', 'w').write('const SCENES = {'+',\n'.join(os.path.basename(p)[6:-5]+': '+open(p).read() for p in sorted(glob.glob(o+'scene_*.json')))+'};\n')
 def scene(W=1240, H=400):
     setup(); s = f'<rect width="{W}" height="{H}" fill="url(#gold)"/>'
     for a in ((90, 62, 1.1, 0), (330, 34, .9, 1), (505, 66, .8, 0), (1040, 40, 1.15, 1), (1196, 84, .8, 1)): s += cloud(*a[:3], bool(a[3]))
@@ -203,30 +221,30 @@ def scene(W=1240, H=400):
     R.seed(2)
     for i in range(34): t = i/33; x = t*330; y = 352-14*math.sin(t*3)+30*t*t*1.2; s += E(x, y-1, R.uniform(3, 5.500), R.uniform(2.500, 4), R.choice([a for a, b in ROCK]), INK, .6)
     # ханский шатёр
-    X, Y = 700, 300
+    X, Y = 700, 296
     for d in (1, -1): s += f'<path d="M{X+d*196},{Y-128}L{X+d*300},{Y+4}M{X+d*196},{Y-128}L{X+d*262},{Y+16}" stroke="{INK}" stroke-width="1.600"/><path d="M{X+d*196},{Y-128}L{X+d*300},{Y+4}M{X+d*196},{Y-128}L{X+d*262},{Y+16}" stroke="#efe0b6" stroke-width=".7"/>'
-    cloth('king', '#f1e0b6', '#b5322b', 11, 'ros')
+    cloth('king', '#f1e0b6', '#b5322b', 11, 'ros'); red, blue, green, plum, sand, white, rust, teal = palette()
     s += G(marquee(360, 132), X, Y)
-    s += P(f'M{X-212},{Y+92}L{X-176},{Y-12}L{X+176},{Y-12}L{X+212},{Y+92}Z', '#e6c676', INK, 1)+P(f'M{X-205},{Y+88}L{X-171},{Y-8}L{X+171},{Y-8}L{X+205},{Y+88}Z', '#20345c', INK, .6)
-    R.seed(4)
-    for i in range(25): t = (i+.5)/25; s += G('<path d="M0,-4L4,0L0,4L-4,0Z" fill="#c8403a" stroke="#f0dcaa" stroke-width=".8"/>', X-203+406*t, Y+80)+G('<path d="M0,-4L4,0L0,4L-4,0Z" fill="#c8403a" stroke="#f0dcaa" stroke-width=".6"/>', X-170+340*t, Y-3, .7)
+    a0, a1, y1 = 190, 268, 94 # ковёр: полширины сзади и спереди, глубина
+    s += P(f'M{X-a1-7},{Y+y1+4}L{X-a0-5},{Y-12}L{X+a0+5},{Y-12}L{X+a1+7},{Y+y1+4}Z', '#e6c676', INK, 1)+P(f'M{X-a1},{Y+y1}L{X-a0},{Y-8}L{X+a0},{Y-8}L{X+a1},{Y+y1}Z', '#20345c', INK, .6)
+    dia = '<path d="M0,-4L4,0L0,4L-4,0Z" fill="#c8403a" stroke="#f0dcaa" stroke-width=".7"/>'
+    for i in range(31): t = (i+.5)/31; s += G(dia, X-a1+4+(2*a1-8)*t, Y+y1-8)+G(dia, X-a0+2*a0*t, Y-3, .7)
     for d in (1, -1):
-        for i in range(6): t = (i+.5)/6; s += G('<path d="M0,-4L4,0L0,4L-4,0Z" fill="#c8403a" stroke="#f0dcaa" stroke-width=".7"/>', X+d*(175+25*t), Y-2+78*t, .9)
-    s += P(f'M{X-190},{Y+72}L{X-164},{Y+3}L{X+164},{Y+3}L{X+190},{Y+72}Z', 'url(#rug)', '#e6c676', 2)
-    red, blue, green, plum, sand, white, rust, teal = [cloth(n, a, b, 13, t) for n, a, b, t in (('red', '#9e2620', '#e9c25c', 'bud'), ('blue', '#2b4a86', '#f0dca0', 'plain'), ('green', '#2f5f45', '#e6c676', 'ros'), ('plum', '#5a2f58', '#e6c676', 'bud'), ('sand', '#dba94f', '#8d2b22', 'ros'), ('white', '#efe6d0', '#b5463a', 'bud'), ('rust', '#cf5a22', '#f4e2ac', 'plain'), ('teal', '#4d86a8', '#f0dca0', 'plain'))]
+        for i in range(6): t = (i+.5)/6; s += G(dia, X+d*(a0+5+(a1-a0-10)*t), Y-2+(y1-10)*t, .9)
+    s += P(f'M{X-a1+22},{Y+y1-16}L{X-a0+8},{Y+3}L{X+a0-8},{Y+3}L{X+a1-22},{Y+y1-16}Z', 'url(#rug)', '#e6c676', 2)
+    # пустые подушки: по одной на каждое место, люди садятся сверху отдельным слоем
+    for i, (x, y, k, fl) in enumerate(SEATS): s += G(E(3, 3, 36, 8, '#120c14', o='opacity=".35"')+P('M-27,-1C-31,-10 -25,-14 0,-14C27,-14 34,-10 30,-1C28,5 -24,5 -27,-1Z', ('url(#cgreen)', 'url(#cking)', 'url(#cblue)')[i % 3])+'<path d="M-25,1C-10,5 14,5 28,1" stroke="#e0b65a" stroke-width="1.400" fill="none"/>', X+x, Y+y, k, fl)
     # хан: тахта, подушки, сам
     s += P(f'M{X-58},{Y+12}V{Y-6}H{X+58}V{Y+12}Z', '#c99a3c')+P(f'M{X-54},{Y+9}V{Y-3}H{X+54}V{Y+9}Z', 'url(#cblue)', INK, .5)+P(f'M{X-60},{Y-6}C{X-60},{Y-15} {X+60},{Y-15} {X+60},{Y-6}Z', 'url(#cwhite)')
     s += E(X-42, Y-20, 15, 11, 'url(#cgreen)', INK, .9)+E(X+44, Y-20, 15, 11, 'url(#cgreen)', INK, .9)+f'<path d="M{X-56},{Y-20}h28M{X+30},{Y-20}h28" stroke="#e0b65a" stroke-width="1.500"/>'
     s += G(seated(red, '#2f6a55', '#e0b65a', 'papk', '#2a1c17', 1, '#4a2f22', 5), X, Y-6, 1.22)
-    # совет: ближе к хану — вернее ему
-    for x, y, k, fl, a in ((X-126, Y+22, 1, 0, (blue, '#f0dcaa', '#a5302a', 'pap', '#6b3a1e', 0)), (X+124, Y+22, 1, 1, (green, '#e8b05a', '#1f3a63', 'turb', '#d8d2c6', 2, '', 5)), (X-150, Y+66, 1.05, 0, (rust, '#24406c', '#f0dcaa', 'grey', '#5b4a40', 1)), (X+148, Y+66, 1.05, 1, (plum, '#e6c676', '#2f6a55', 'pap', '#1c1412', 0, '#6b4a34')), (X-62, Y+80, 1.05, 0, (teal, '#f0dcaa', '#a5302a', 'pap', '', 0)), (X+58, Y+82, 1.05, 1, (white, '#a5302a', '#1f3a63', 'helm', '#8d8478', 0))): s += G(seated(*a), x, y, k, bool(fl))
     # кофейник и блюдо
     s += E(X, Y+44, 24, 7, '#e0b65a', INK, .9)+E(X, Y+42.500, 19, 5, '#c99a3c', INK, .5)+''.join(C(X+a, Y+b, 4.200, c, INK, .6) for a, b, c in ((-9, 40, '#c8403a'), (0, 41, '#d9791f'), (9, 40, '#c8403a'), (-4, 35, '#d9a93e'), (5, 35, '#b5322b')))+G(P('M-5,0C-10,-8 -3,-12 -3,-20L3,-20C3,-12 10,-8 5,0ZM5,-6C12,-8 12,-14 15,-17', '#e8edf0')+P('M-3,-20L0,-27L3,-20Z', '#e0b65a'), X+34, Y+48)
     # стража, сокольничий, слуга
-    s += G(standing(green, '#e8b05a', '#a5302a', 'helm', '#2a1c17', 'spear'), X-236, Y+58, .98)+G(standing(sand, '#24406c', '#a5302a', 'pap', '', 'falcon'), X+248, Y+52, .98, True)+G(standing(blue, '#f0dcaa', '#c8403a', 'grey', '#2a1c17', 'spear'), X+300, Y+70, 1, True)+G(standing(red, '#f0dcaa', '#2f548c', 'pap', '', 'tray'), X-296, Y+86, .95)
+    s += G(standing(green, '#e8b05a', '#a5302a', 'helm', '#2a1c17', 'spear'), X-298, Y+50, .96)+G(standing(sand, '#24406c', '#a5302a', 'pap', '', 'falcon'), X+292, Y+46, .96, True)+G(standing(blue, '#f0dcaa', '#c8403a', 'grey', '#2a1c17', 'spear'), X+338, Y+66, 1, True)+G(standing(red, '#f0dcaa', '#2f548c', 'pap', '', 'tray'), X-338, Y+86, .95)
     # кони и конюх
-    s += G(horse('#7d4a30', '#3a2018', '#241814', blue), 1112, Y+48, .98, True)+G(horse('#e9e2d6', '#a59a8c', '#8f8576', 'url(#cred)'), 1160, Y+88, 1.06, True)+G(standing(rust, '#f0dcaa', '#1f3a63', 'grey', '#5b3a26'), 1052, Y+94, .92)
-    s += branchy(442, 318, 170, chinar, 31, .92, -.08)
+    s += G(horse('#7d4a30', '#3a2018', '#241814', blue), 1112, Y+48, .98, True)+G(horse('#e9e2d6', '#a59a8c', '#8f8576', 'url(#cred)'), 1160, Y+88, 1.06, True)+G(standing(rust, '#f0dcaa', '#1f3a63', 'grey', '#5b3a26'), 1080, Y+96, .92)
+    s += branchy(352, 318, 168, chinar, 31, .92, -.08)
     # овцы и ягнята у ручья
     R.seed(6)
     for x, y, k, c in ((110, 300, 1, '#f4eee0'), (142, 312, 1.1, '#5a4636'), (82, 316, 1.05, '#f4eee0'), (176, 300, .95, '#e6dbc5'), (208, 318, 1, '#f4eee0')):
@@ -234,4 +252,6 @@ def scene(W=1240, H=400):
         s += G(q, x, y, k, x == 142)
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 3 {W-6} {H-6}" width="{W}" height="{H-1.9:.0f}"><defs>{"".join(DEF)}<filter id="hand" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="1.5"/></filter></defs><g filter="url(#hand)">{s}</g></svg>'
 if __name__ == '__main__':
-    here = os.path.dirname(os.path.abspath(__file__)); os.makedirs(here+'/out', exist_ok=True); open(here+'/out/mini.svg', 'w').write(scene()); print('mini.svg', os.path.getsize(here+'/out/mini.svg')//1024, 'KB')
+    here = os.path.dirname(os.path.abspath(__file__)); os.makedirs(here+'/out', exist_ok=True); w = lambda n, t: (open(f'{here}/out/{n}', 'w').write(t), print(n, len(t)//1024, 'KB'))
+    w('mini.svg', scene()); meta('kar', 700, 296, SEATS)
+    men = council(*palette()); w('men_w.svg', sheet(men, '#fff')); w('men_b.svg', sheet(men, '#000'))

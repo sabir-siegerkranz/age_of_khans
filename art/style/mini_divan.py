@@ -36,9 +36,9 @@ def scene(W=1240, H=262):
     s += G(chest(), X-6, Y+4, 1.05)+G(chest(0), X-62, Y+6, .9)+G(chest(0), X+50, Y+5, .9)
     s += G(seated(blue, '#f0dcaa', '#a5302a', 'turb', '#d8d2c6', 2, '', 5), X-112, Y+40, 1)+G(book(), X-66, Y+46, 1.15)+G(seated(green, '#e8b05a', '#a5302a', 'pap', '#2a1c17', 0), X+118, Y+40, 1, True)+G(scales(), X+42, Y+50, .9)+G(seated(rust, '#24406c', '#f0dcaa', 'grey', '#6b3a1e', 1), X-14, Y+58, .92)
     # караван слева
-    for x, y, c, d, k in ((205, 226, '#c99a62', '#7d5630', .92), (318, 236, '#b98652', '#6b4526', .96)): s += G(camel(c, d, blue if x < 250 else 'url(#cred)'), x, y, k)
-    s += '<path d="M292,136Q318,150 330,172M405,146Q420,170 424,178" stroke="#7a2420" stroke-width="1.200" fill="none"/>'+G(standing(red, '#f0dcaa', '#1f3a63', 'grey', '#3a2a20'), 432, 240, .86)
-    s += ''.join(G(sack(c), x, y, k) for x, y, k, c in ((498-8, 246, .9, '#d9c39a'), (470, 252, .85, '#cbb083')))
+    for x, y, c, d, k in ((236, 224, '#c99a62', '#7d5630', .9), (346, 238, '#b98652', '#6b4526', .94)): s += G(camel(c, d, blue if x < 300 else 'url(#cred)'), x, y, k)
+    s += '<path d="M316,138Q340,152 356,172M431,148Q442,166 446,178" stroke="#7a2420" stroke-width="1.200" fill="none"/>'+G(standing(red, '#f0dcaa', '#1f3a63', 'grey', '#3a2a20'), 454, 242, .86)
+    s += ''.join(G(sack(c), x, y, k) for x, y, k, c in ((512, 250, .8, '#d9c39a'), (492, 254, .72, '#cbb083')))
     # сельчане справа
     s += G(standing(teal, '#f0dcaa', '#a5302a', 'grey', '#4a3a2e'), 868, 240, .86, True)+G(sack(), 892, 188, .9)+G(standing(white, '#a5302a', '#1f3a63', 'pap', '#241712', 'tray'), 930, 246, .88, True)+G(standing(plum, '#e6c676', '#2f6a55', 'turb', '#cfc8ba'), 984, 240, .86, True)+G(horse('#7d4a30', '#3a2018', '#241814', 'url(#cgreen)'), 1080, 244, .92, True)
     for x, y, c in ((1160, 246, '#f4eee0'), (1190, 238, '#5a4636'), (1214, 250, '#f4eee0')): s += G(P('M-3,-1v7M3,-1v7M12,-1v7M17,-1v7', 'none', INK, 1.500)+P(smooth([(-7, -4), (-5, -12), (2, -14), (9, -15), (17, -13), (21, -6), (17, 0), (7, 2), (-3, 1)]), c, INK, .7)+P('M18,-11C19,-17 25,-17 28,-12C30,-9 27,-7 24,-8C21,-7 18,-8 18,-11Z', mix(c, '#3a2a22', .55), INK, .6), x, y, 1, True)

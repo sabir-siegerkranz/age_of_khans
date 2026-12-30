@@ -28,3 +28,10 @@
 ## Шрифты
 
 Cormorant (заголовки, имена) и Alegreya (текст и цифры), обе OFL, в обеих есть ə ğ ı ö ş ü ç. Насталик (Noto Nastaliq Urdu) в игру не идёт: строки уже превращены в контуры.
+
+## Двор-миниатюра для игры (ART-5)
+
+`dvor.html?n=1…12&c=kar|shr|geo|gaz|rus` — страница-образец, `&long` длинные имена, `&noheir` без наследника. Стили `dvor.css`, разметка `dvor.js`.
+
+    PY=$PWD/v/bin/python bash scene.sh kar      # сцена и люди, без Chrome (нужен ещё resvg_py)
+    v/bin/python fonts.py                       # урезанные шрифты
