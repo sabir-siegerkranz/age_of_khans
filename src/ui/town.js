@@ -1,5 +1,8 @@
 'use strict';
 // ===================== THE TOWN BESIDE THE MAP: a narrow slip of what it is, and a second slip for the reasons and the deeds =====================
+// the slip of reasons is the tip made short: no heading, no lesson at the foot, a line for a cause; the tip under the cursor tells it in full
+const BRIEF = [[/^A realm the divan can truly govern$/, 'A compact realm'], [/^The ulema preach.*/, 'The ulema'], [/^Men of wisdom at court$/, 'Wise men at court'], [/^Overextension.*/, 'More land than we can rule'], [/^Newly conquered.*/, 'Newly conquered'], [/^(Still \w+):.*/, '$1'], [/^(\w+) people under an? (\w+) ruler$/, '$1 under a $2 ruler'], [/^The son sits.*/, 'The old bey’s son rules'], [/^The old beylerbey.*/, 'The old bey’s kin'], [/^Governor .*/, 'The governor'], [/^Beylerbey .*/, 'The beylerbey'], [/^(\w+ taxes) \(.*/, '$1']];
+const reasonSlip = t => t.replace(/^<b>[^]*?<\/b>/, '').replace(/(?:<br>)?<span class="dim">(?:(?!<\/span>)[^])*<\/span>$/, '').replace(/<td>([^<]*)<\/td>/g, (m, l) => { for (const [a, b] of BRIEF) if (a.test(l)) return `<td>${l.replace(a, b)}</td>`; return m; });
 const TW = { p: null, open: '' }; // open: 'build', 'men', 'vill', 'gov', or a list of reasons: 'pop', 'order', 'income', 'supply'
 const garMen = p => garrison(p).reduce((t, u) => t + u.men, 0);
 A.town = k => { TW.open = TW.open === k ? '' : k; $('tip').style.display = 'none'; renderPanel(); };
@@ -24,7 +27,7 @@ function provHtml(p) {
 }
 function townSlip(p) {
   const k = TW.open, me = G.player, s = G.prov[p], P = W.P[p], own = s.o === me; if (!k) return ''; const box = (t, h) => `<div class="k-slip k-town2"><div class="t">${t}</div>${h}</div>`;
-  if (['pop', 'order', 'income', 'supply'].includes(k)) return `<div class="k-slip k-town2 k-reason">${liveTip(k + ':' + p)}</div>`;
+  if (['pop', 'order', 'income', 'supply'].includes(k)) return `<div class="k-slip k-town2 k-reason">${reasonSlip(liveTip(k + ':' + p))}</div>`;
   if (k === 'vill') return box('Villages', P.vill.map(i => { const v = W.vill[i], st = G.vill[i], g = own && !st.d && villGain(i), gold = own ? F(me).gold : 0; return `<div class="k-row k-call ${i === V.vill ? 'on' : ''}"><span ${g ? `data-tip="The cost comes back in ${Math.ceil(g.pay)} seasons"` : ''}><b>${esc(v.name)}</b><small>${RES[v.res][0]}${st.d ? ', <span class="bad">burnt</span>' : own ? g ? `, ${g.now.toFixed(1)}, then ${g.next.toFixed(1)}` : `, ${villOut(i).toFixed(1)}` : `, level ${st.l}`}</small></span>${!own ? '' : st.d ? `<button class="act" ${gold < 50 ? 'disabled' : ''} onclick="A.vrep(${i})">Rebuild, 50</button>` : g ? `<button class="act" ${gold < g.cost ? 'disabled' : ''} onclick="A.vimp(${i})">Improve, ${g.cost}</button>` : '<span class="dim">full</span>'}</div>`; }).join(''));
   if (!own) return '';
   if (k === 'gov') {
