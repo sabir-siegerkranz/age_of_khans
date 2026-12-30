@@ -114,8 +114,9 @@ function plaque(text, x, y, o) {
   cx.fillStyle = o.bg; cx.beginPath(); cx.roundRect(x0, y0, w, h, 3); cx.fill(); cx.strokeStyle = o.line || 'rgba(214,180,110,.55)'; cx.lineWidth = o.lw || 1; cx.stroke();
   cx.fillStyle = o.col; cx.fillRect(x0, y0, 4, h);
   if (o.star) { cx.fillStyle = '#ffd76a'; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.2 : 5; cx.lineTo(x0 + 13 + Math.cos(a) * r, y + Math.sin(a) * r); } cx.fill(); }
-  cx.fillStyle = '#f6ecd4'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(text, x0 + 9 + (o.star ? 12 : 0), y + 1);
+  cx.fillStyle = '#f6ecd4'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(text, x0 + 9 + (o.star ? 12 : 0), y + 1); return [x0, y0, x0 + w, y0 + h];
 }
+const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
 function drawOverlay() {
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
   if (MN.scr === 'main') return; // the main menu shows the land alone
@@ -138,7 +139,7 @@ function drawOverlay() {
   // recruits on the road to their army
   for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts, 'rgba(150,215,255,.95)', [3, 7]); }
   // towns
-  V.hitC = []; const all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
+  V.hitC = []; V.plC = []; V.plV = []; const all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
     const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
@@ -146,13 +147,13 @@ function drawOverlay() {
     if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
     if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const big = cap && V.dist < 500;
-    plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : null, lw: p === V.sel ? 2 : 1 });
+    V.plC.push([plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : null, lw: p === V.sel ? 2 : 1 }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(q[0], q[1] + R * .8 + 27, 3, 0, 7); cx.fill(); }
   }
   // villages
   V.hitV = [];
   if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
-    if (V.dist < 150 || i === V.vill) plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }); } }
+    if (V.dist < 150 || i === V.vill) V.plV.push([plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }), i]); } }
   // armies: strength badge by the banner
   V.hitA = []; const k = AR.k || 1;
   for (const id in AR.pos) {
@@ -173,8 +174,8 @@ function drawMini() {
 }
 function provAt(x, y) { if (x < 0 || y < 0 || x >= MAP.W || y >= MAP.H) return -1; const id = W.grid[(y | 0) * MAP.W + (x | 0)]; return id >= 0xFFF0 ? -1 : id; }
 function armyHit(sx, sy) { let best = null, bd = 1e9; for (const h of V.hitA || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best ? G.armies[best] : null; }
-function villHit(sx, sy) { let best = -1, bd = 1e9; for (const h of V.hitV || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
-function cityHit(sx, sy) { let best = -1, bd = 1e9; for (const h of V.hitC || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
+function villHit(sx, sy) { const pl = onPlate(V.plV, sx, sy); if (pl >= 0) return pl; let best = -1, bd = 1e9; for (const h of V.hitV || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
+function cityHit(sx, sy) { if (onPlate(V.plV, sx, sy) >= 0) return -1; const pl = onPlate(V.plC, sx, sy); if (pl >= 0) return pl; let best = -1, bd = 1e9; for (const h of V.hitC || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
 // the screens of government: [action, label, key, second key, what it is]. F5 cannot be taken from every browser, so the digits do the same.
 const STATE_KEYS = [['realm', 'Realm', 'F1', 'Digit1', 'Treasury, taxes and provinces'], ['court', 'Court', 'F2', 'Digit2', 'Family, courtiers, estates and patronage'], ['diplo', 'Diplomacy', 'F3', 'Digit3', 'Other realms, treaties and secret work'], ['tech', 'Knowledge', 'F4', 'Digit4', 'What our scribes study'], ['chron', 'Chronicle', 'F5', 'Digit5', 'Deeds, annals and the ranking of the powers']];
 function initInput() {
@@ -235,6 +236,7 @@ function initInput() {
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e, V.dist * Math.exp(e.deltaY * (e.ctrlKey ? .012 : .0022))); }, { passive: false });
   let gz = 1; cv.addEventListener('gesturestart', e => { e.preventDefault(); gz = V.dist; }); cv.addEventListener('gesturechange', e => { e.preventDefault(); zoom(e, gz / e.scale); });
   window.addEventListener('resize', resize);
+  window.addEventListener('pagehide', () => { if (started && G && G.player && !G.over && $('busy').style.display !== 'flex' && ($('modal').style.display !== 'flex' || modalCloseable)) save('auto'); }); // a closed tab loses nothing; an event waiting for its answer is kept as it was at the start of the season
   let tipEl = null; const tipOf = tipFrom = e => { const el = e.target.closest && e.target.closest('[data-tip],[data-tipf]'), tip = $('tip'); if (!el) { tipEl = null; if (e.currentTarget !== cv) tip.style.display = 'none'; return; }
     if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = tf ? liveTip(tf) : el.getAttribute('data-tip'); tipEl = el; } tip.style.display = 'block'; if (el.classList.contains('man')) { const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = (r.right + 6 + w <= innerWidth - 6 ? r.right + 6 : r.left - w - 6) + 'px'; tip.style.top = clamp(r.top, 6, Math.max(6, innerHeight - h - 6)) + 'px'; } else placeTip(e.clientX, e.clientY); };
   for (const id of ['top', 'dock', 'armyw', 'endw', 'panel', 'modal']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
@@ -307,6 +309,7 @@ function doMarch(a, tgt) {
   if (r.merged) { V.army = r.merged; if (st) toast(`The army was full: ${st.units.length} units stay behind.`); }
   V.reachKey = null; refresh(); startAnim(id, r.trail, ghost, () => { if (V.army && !G.armies[V.army]) V.army = null; after(); });
 }
+const oddsWord = r => r > 2 ? 'overwhelming' : r > 1.35 ? 'favourable' : r > .95 ? 'even' : r > .65 ? 'poor' : 'hopeless';
 function attackPreview(a, tgt, tb) {
   const me = G.player; let my = aStr(a), need, head, body;
   if (tb) {
@@ -317,7 +320,7 @@ function attackPreview(a, tgt, tb) {
     let en = 0; for (const b of armiesAt(p)) if (atWar(b.f, me)) en += b.units.length;
     head = `March on ${P.name}?`; body = `<p>${fl(s.o)} · ${TER_NAME[P.ter]}${fort ? ` · <b>${BUILD.fort.n[fort - 1]}</b>` : ' · unwalled'}</p><p>Enemy units in the town: <b>${en}</b>, plus the garrison.</p><p class="dim">${fort ? 'If the enemy stays behind the walls we will lay siege; the place falls in time, or you may order an assault.' : 'There are no walls: beat the defenders and the town is ours.'}</p>`;
   }
-  const r = my / Math.max(1, need), odds = r > 2 ? 'overwhelming' : r > 1.35 ? 'favourable' : r > .95 ? 'even' : r > .65 ? 'poor' : 'hopeless';
+  const r = my / Math.max(1, need), odds = oddsWord(r);
   modal(`<h2>${head}</h2>${body}<p>Our strength <b>${r0(my)}</b> against roughly <b>${r0(need)}</b> — the odds look <b class="${r > 1.35 ? 'good' : r > .95 ? '' : 'bad'}">${odds}</b>.</p><p class="dim">If the army cannot reach them this season it will march on when the season ends and attack on arrival, unless you give it other orders.</p>`, [['Attack', () => doMarch(a, tgt)], ['Cancel', null]]);
 }
 function artImg(key, seed, pic) { // an old master where we have one, otherwise a scene painted from the living land
@@ -469,7 +472,8 @@ function incomeTip(p) { const s = G.prov[p], P = W.P[p], f = s.o, fs = F(f), g =
 function supplyTip(p, f, free) { const s = G.prov[p], P = W.P[p], own = s.o === f, n = unitsIn(p, f), sup = supplyOf(p, f), rows = [['Base', '6'], ['Population ' + s.pop.toFixed(1) + 'k', '+' + (s.pop / 2).toFixed(1)]]; if (s.b.farm) rows.push([BUILD.farm.n[s.b.farm - 1], '+' + s.b.farm * 2]); rows.push([own ? 'Our own land' : 'Foreign land', own ? '×1.6' : '×0.8']); if (G.season === 3 && P.ter === 'm' && !own) rows.push(['Winter in foreign mountains', '×0.5']);
   return esc(`<b>Supply in the district of ${P.name}</b><table>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join('')}<tr class="tot"><td>Units the land can feed</td><td style="text-align:right">${sup}</td></tr><tr><td>Our units here (all armies)</td><td style="text-align:right">${n}</td></tr></table>${free ? 'The general is a Quartermaster: his army never starves.' : n > sup ? '<span class="bad">Every unit loses 6% of its men each season.</span> Split the host between districts, move to a richer one, or build irrigation.' : 'Beyond this number every unit loses 6% of its men each season.'}`); }
 function bName(b, lvl, rel) { const r = rel === 'ar' ? 'ch' : rel; return b === 'faith' ? (FAITH_NAMES[r] || FAITH_NAMES.sh)[lvl - 1] : b === 'school' ? (SCHOOL_NAMES[r] || SCHOOL_NAMES.sh)[lvl - 1] : BUILD[b].n[lvl - 1]; }
-function renderLog() { const n = G.notes.length, el = $('log'); el.className = V.logOpen ? '' : 'shut'; el.innerHTML = `<div class="lhead" onclick="V.logOpen=!V.logOpen;renderLog()"><span>This season${n ? ' · ' + n : ''}</span><span>${V.logOpen ? '▾' : '▸'}</span></div>` + (V.logOpen ? `<div class="lbody">${G.notes.slice(-40).map(x => `<div class="${x.c}">${x.m}</div>`).join('') || '<div class="dim">Nothing to report.</div>'}</div>` : ''); const b = el.querySelector('.lbody'); if (b) b.scrollTop = 1e6; }
+function renderLog() { const n = G.notes.length, el = $('log'); el.className = V.logOpen ? '' : 'shut'; el.innerHTML = `<div class="lhead" onclick="V.logOpen=!V.logOpen;renderLog()"><span>This season${n ? ' · ' + n : ''}</span><span>${V.logOpen ? '▾' : '▸'}</span></div>` + (V.logOpen ? `<div class="lbody">${G.notes.slice(-40).reverse().sort((a, b) => newsRank(a) - newsRank(b)).map(x => `<div class="${x.c}">${x.m}</div>`).join('') || '<div class="dim">Nothing to report.</div>'}</div>` : ''); const b = el.querySelector('.lbody'); if (b) b.scrollTop = 0; }
+const newsRank = x => /We have lost|captured and put to death|has declared war on us/.test(x.m) ? 0 : x.c === 'bad' || x.c === 'war' ? 1 : 2; // losses first, then the other bad news, the rest after them; the newest on top
 
 // ---------- actions ----------
 A.selArmy = id => { const a = G.armies[id]; if (!a) return; closeModal(); V.army = id; V.sel = null; V.vill = null; V.alist = false; V.reachKey = null; centerAt(a.x, a.y); refresh(); };
@@ -478,7 +482,10 @@ A.selProv = p => { closeModal(); V.vill = null; V.sel = p; V.army = null; center
 A.demolish = (p, b) => { const P = W.P[p], s = G.prov[p]; modal(`<h2>Pull down the ${bName(b, s.b[b], P.rel)}?</h2><p>The whole building in ${P.name} is demolished, at every level, and its slot becomes free. ${demolishRefund(p, b)} gold is recovered from the materials.</p><p class="dim">${esc(BUILD[b].d)}</p>`, [['Demolish', () => { demolish(p, b); mapDirty = true; }], ['Keep it', null]]); };
 A.setGen = (id, c) => { if (c) setGeneral(G.chars[c], G.armies[id]); refresh(); };
 A.stance = (id, v) => { G.armies[id].st = +v; };
-A.assault = p => { assault(p); after(); };
+A.assault = p => { // the same count of strength as before a march, and a question before men are sent up the ladders
+  const me = G.player, s = G.prov[p], my = armiesAt(p).filter(b => b.f === me).reduce((t, b) => t + aStr(b), 0), need = defStr(p, me), r = my / Math.max(1, need), left = Math.max(1, siegeNeed(p) - s.siege.t);
+  modal(`<h2>Storm ${W.P[p].name}?</h2><p>${s.b.fort ? '<b>' + BUILD.fort.n[s.b.fort - 1] + '</b> · ' : ''}Our strength <b>${r0(my)}</b> against roughly <b>${r0(need)}</b> behind the walls: the odds look <b class="${r > 1.35 ? 'good' : r > .95 ? '' : 'bad'}">${oddsWord(r)}</b>.</p><p>Men die on ladders even when they win. If we only wait, hunger should open the gates in about ${left} season${left > 1 ? 's' : ''}.</p>`, [['Storm the walls', () => { assault(p); after(); }], ['Wait', null]]);
+};
 A.sally = p => { sally(p); after(); };
 A.joinMode = id => { V.join = true; toast('Now click the army to join.'); };
 A.halt = id => { G.armies[id].dest = null; refresh(); };
@@ -535,15 +542,15 @@ A.recall = id => { G.chars[id].guard = 0; freeChar(G.chars[id]); A.court(); refr
 function TI(t) { return TECH[t] || { n: ADV[t].n + ' ' + (advLvl(G.player, t) + 1), cost: advCost(G.player, t), d: ADV[t].d }; }
 // ---- chronicle ----
 // ---- menu / saves ----
-function save(slot) { try { localStorage.setItem('kh_save_' + slot, JSON.stringify(G)); return true; } catch (e) { return false; } }
+function save(slot) { try { G.at = Date.now(); localStorage.setItem('kh_save_' + slot, JSON.stringify(G)); return true; } catch (e) { return false; } }
 function load(slot) { try { const s = localStorage.getItem('kh_save_' + slot); if (!s) return false; const g = JSON.parse(s); if (!saveOk(g)) return false; G = g; return true; } catch (e) { return false; } }
 function saveOk(g) { if (!g || !g.prov || !g.fac || (g.v !== 2 && g.v !== 3) || g.prov.length !== W.P.length) return false; if (!g.vill || g.vill.length !== W.vill.length) g.vill = W.vill.map(() => ({ l: 1, d: 0 })); g.v = 3; migrate(g); return true; }
-function saveInfo(slot) { try { const s = localStorage.getItem('kh_save_' + slot); if (!s) return null; const m = s.match(/"turn":(\d+)/), p = s.match(/"player":"(\w+)"/); return p ? `${fname(p[1])}, ${SEASONS[m[1] % 4]} ${1748 + (m[1] >> 2)}` : null; } catch (e) { return null; } }
+function saveInfo(slot) { try { const s = localStorage.getItem('kh_save_' + slot); if (!s) return null; const m = s.match(/"turn":(\d+)/), p = s.match(/"player":"(\w+)"/), at = s.match(/"at":(\d{12,})/), d = at && new Date(+at[1]), two = n => String(n).padStart(2, '0'); return p ? `${fname(p[1])}, ${SEASONS[m[1] % 4]} ${1748 + (m[1] >> 2)}${d ? `, saved ${d.toDateString() === new Date().toDateString() ? 'today' : `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`} at ${two(d.getHours())}:${two(d.getMinutes())}` : ''}` : null; } catch (e) { return null; } }
 A.menu = () => {
   modal(`<h2>Menu</h2>${[1, 2, 3].map(i => `<div class="bld"><span>Slot ${i}: <span class="dim">${saveInfo(i) || 'empty'}</span></span><span><button onclick="A.save(${i})">Save</button><button ${saveInfo(i) ? '' : 'disabled'} onclick="A.load(${i})">Load</button></span></div>`).join('')}
   <div class="row"><button onclick="A.exp()">Export save to file</button><button onclick="$('imp').click()">Import save from file</button></div>
-  <p class="dim">The game saves itself at the end of every season.</p>
-  ${settingsHtml()}`, [['Resume', null], ['How to play', () => A.help()], ['Quit to main menu', () => { started = false; showMenu('main'); }]], { cls: 'firman' });
+  <p class="dim">The game saves itself at the end of every season and when you leave it.</p>
+  ${settingsHtml()}`, [['Resume', null], ['How to play', () => A.help()], ['Save and quit to main menu', () => { if (!G.over) save('auto'); started = false; showMenu('main'); }]], { cls: 'firman' });
 };
 A.save = i => { toast(save(i) ? 'Saved.' : 'Could not save.'); A.menu(); };
 A.load = i => { if (load(i)) { closeModal(); enter(); } else loadFail(); };
@@ -552,7 +559,7 @@ A.exp = () => { const b = new Blob([JSON.stringify(G)], { type: 'application/jso
 A.imp = inp => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const g = JSON.parse(r.result); if (!saveOk(g)) throw 0; G = g; closeModal(); enter(); } catch (e) { toast('Not a valid save file.'); } }; r.readAsText(f); inp.value = ''; };
 A.help = () => { const k = (...a) => a.map(x => `<kbd>${x}</kbd>`).join(' '), S = (t, ...p) => `<section><h3>${t}</h3>${p.map(x => `<p>${x}</p>`).join('')}</section>`;
   modal(`<h2>How to play</h2><div class="hlp">${[
-    S('Your first season', 'Open <b>Knowledge</b> and give the scribes something to study. Open <b>Realm</b>, choose a province, press <b>Find the best</b> for a governor and give the town something to build. Then end the season.'),
+    S('Your first season', 'Open <b>Knowledge</b> and give the scribes something to study. Open <b>Realm</b>, choose a province, press <b>Find the best</b> for a governor (a court without a free man must first hire one) and give the town something to build. Then end the season.'),
     S('The land', `Drag to move, scroll or pinch to come closer, drag with the right button to turn, ${k('N')} faces north. Click anywhere: our province opens its page, a foreign land its diplomacy, the sea closes everything.`, `Ways of colouring the map: ${k('Q')} land, ${k('W')} realms, ${k('E')} relations, ${k('R')} faith, ${k('T')} peoples, ${k('Y')} order, ${k('U')} income.`),
     S('Government', `${k('F1')} Realm, ${k('F2')} Court, ${k('F3')} Diplomacy, ${k('F4')} Knowledge, ${k('F5')} Chronicle; the digits ${k('1')} to ${k('5')} do the same. ${k('Enter')} ends the season, ${k('Space')} finds the next army, ${k('Esc')} closes.`, 'Almost every number explains itself: rest the pointer on it.'),
     S('Armies', 'Click an army and its window opens. Right-click the land to march, a town to enter or besiege, an enemy to attack, one of ours to join. The lit ground is this season\'s reach.', 'Under <b>Recruit</b> the clerks find men in all our towns within two seasons\' march, and the recruits come by themselves. Only our own people will serve.'),
