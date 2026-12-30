@@ -4373,16 +4373,21 @@ function buildRibbons(scene, rr) {
   buildRivers(scene);
   cutMeshes(scene, quads, mat, 400, 0);
   const fm = PR.fieldMat = fieldMaterial(), fb = [new MB(), new MB(), new MB(), new MB()]; for (const m of fb) m.x = [];
-  const FCOL = [[.72, .66, .34], [.46, .58, .26], [.6, .5, .3], [.56, .64, .32], [.76, .7, .44], [.4, .52, .24], [.52, .42, .26]];
-  const field = (cx, cz, r0, r1, n) => {
-    for (let k = 0; k < n; k++) {
-      const an = rr() * 6.283, d = r0 + rr() * (r1 - r0), x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d; if (x < 3 || z < 3 || x > MAP.W - 3 || z > MAP.H - 3) continue; const h0 = hAt(x, z); if (h0 < .7 || h0 > 26) continue;
-      const w = 1.1 + rr() * 1.6, l = .8 + rr() * 1.2, a = an + (rr() - .5) * .34, ca = Math.cos(a), sa = Math.sin(a), c = FCOL[(rr() * FCOL.length) | 0], cor = [[-w, -l], [w, -l], [w, l], [-w, l]].map(q => { const px = x + q[0] * ca - q[1] * sa, pz = z + q[0] * sa + q[1] * ca; return [px, hAt(px, pz) + .1, pz]; });
-      if (Math.max(...cor.map(q => q[1])) - Math.min(...cor.map(q => q[1])) > .9) continue; const fr = Math.hypot(w, l); if (W.P.some(T => Math.abs(T.x - x) < 24 && Math.abs(T.y - z) < 24 && Math.hypot(T.x - x, T.y - z) < townReach(T) + .6 + fr)) continue; if (cor.some(q => q[1] < .8 || riverD(q[0], q[2]) < .3 || roadD(q[0], q[2]) < .25) || riverD(x, z) < fr * .6 || roadD(x, z) < fr * .5 || occHit(x, z, fr * .8, OK_.bld | OK_.yard | OK_.wall | OK_.field)) continue; const pv = W.grid[(z | 0) * MAP.W + (x | 0)]; if (pv < W.P.length && (Math.hypot(x - W.P[pv].x, z - W.P[pv].y) < townReach(W.P[pv]) + fr || onMarket(W.P[pv], x, z))) continue; occAdd(x, z, fr * .8, OK_.field, 'f');
-      const mb = fb[qi(x, z)], crop = (rr() * 4) | 0, tone = .82 + rr() * .36, G3 = 3, gp = [];
+  // one plot; those of the same holding may touch (own), others keep their distance
+  const plot = (x, z, w, l, a, crop, own) => {
+      if (x < 3 || z < 3 || x > MAP.W - 3 || z > MAP.H - 3) return 0; const h0 = hAt(x, z); if (h0 < .7 || h0 > 26) return 0;
+      const ca = Math.cos(a), sa = Math.sin(a), cor = [[-w, -l], [w, -l], [w, l], [-w, l]].map(q => { const px = x + q[0] * ca - q[1] * sa, pz = z + q[0] * sa + q[1] * ca; return [px, hAt(px, pz) + .1, pz]; });
+      if (Math.max(...cor.map(q => q[1])) - Math.min(...cor.map(q => q[1])) > .9) return 0; const fr = Math.hypot(w, l); if (W.P.some(T => Math.abs(T.x - x) < 24 && Math.abs(T.y - z) < 24 && Math.hypot(T.x - x, T.y - z) < townReach(T) + .6 + fr)) return 0; if (cor.some(q => q[1] < .8 || riverD(q[0], q[2]) < .3 || roadD(q[0], q[2]) < .25) || riverD(x, z) < fr * .6 || roadD(x, z) < fr * .5 || occHit(x, z, fr * .8, OK_.bld | OK_.yard | OK_.wall | OK_.field)) return 0; const pv = W.grid[(z | 0) * MAP.W + (x | 0)]; if (pv < W.P.length && (Math.hypot(x - W.P[pv].x, z - W.P[pv].y) < townReach(W.P[pv]) + fr || onMarket(W.P[pv], x, z))) return 0; own.push([x, z, fr * .8]);
+      const mb = fb[qi(x, z)], tone = .82 + rr() * .36, G3 = 3, gp = [];
       for (let j = 0; j <= G3; j++) for (let i = 0; i <= G3; i++) { const u = (i / G3 * 2 - 1) * w, v = (j / G3 * 2 - 1) * l, px = x + u * ca - v * sa, pz = z + u * sa + v * ca; gp.push([px, hAt(px, pz) + .07, pz, u, v]); }
       for (let j = 0; j < G3; j++) for (let i = 0; i < G3; i++) for (const q of [gp[j * (G3 + 1) + i], gp[(j + 1) * (G3 + 1) + i], gp[j * (G3 + 1) + i + 1], gp[j * (G3 + 1) + i + 1], gp[(j + 1) * (G3 + 1) + i], gp[(j + 1) * (G3 + 1) + i + 1]]) { mb.p.push(q[0], q[1], q[2]); mb.n.push(0, 1, 0); mb.c.push(tone, w, l); mb.x.push(q[3], q[4], crop); }
-    }
+      return 1;
+  };
+  // the ploughland of a village lies in holdings: a few strips side by side, end to end, one family's next to another's, with a balk between
+  const field = (cx, cz, r0, r1, n) => { let left = n * .5;
+    for (let k = 0; k < n && left > 0; k++) { const an = rr() * 6.283, d = r0 + rr() * (r1 - r0), a = an + (rr() < .5 ? 0 : 1.571) + (rr() - .5) * .5, ca = Math.cos(a), sa = Math.sin(a), rows = 1 + (rr() * 2.4 | 0), cols = 2 + (rr() * 3 | 0), l = 1.05 + rr() * .6, own = [], X = cx + Math.cos(an) * d, Z = cz + Math.sin(an) * d; let u = 0; const ws = []; for (let i = 0; i < cols; i++) { const w = .8 + rr() * .75; ws.push([u + w, w]); u += w * 2 - .12; }
+      for (let j = 0; j < rows; j++) for (const q of ws) { const pu = q[0] - u / 2, pv = (j - (rows - 1) / 2) * (l * 2 - .1) + (rr() - .5) * .16, len = l * (.88 + rr() * .12), cr = (rr() * 4) | 0; if (left > 0 && plot(X + pu * ca - pv * sa, Z + pu * sa + pv * ca, q[1], len, a, cr, own)) left--; }
+      for (const o of own) occAdd(o[0], o[1], o[2], OK_.field, 'f'); }
   };
   const fert = { p: 1, f: .8, h: .6, s: .3, d: .25, m: .2 };
   for (const P of W.P) field(P.x, P.y, townReach(P) + 3.4, townReach(P) + 8 + P.pop0 * .3, Math.round((16 + P.pop0 * 2.5) * fert[P.ter]));
