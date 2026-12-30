@@ -172,7 +172,7 @@ function treesUpdate(now) {
       if (ids.length <= TREE_CAP || R < 40) break; R *= .78;
     }
     const by = {}; for (const im of PR.treeHi) { by[im.userData.key] = im; im.count = 0; }
-    for (const id of ids) { const o = id * 8, im = by[all[o + 7]]; if (!im || im.count >= TREE_CAP) continue; const i = im.count++; Pv.set(all[o], all[o + 1], all[o + 2]); Q.setFromAxisAngle(up, all[o + 5]); S.set(all[o + 3], all[o + 4], all[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(all[o + 6], all[o + 6], all[o + 6] * .92); im.setColorAt(i, col); }
+    for (const id of ids) { const o = id * 8, im = by[all[o + 7]]; if (!im || !fogFree(all[o], all[o + 2]) || im.count >= TREE_CAP) continue; const i = im.count++; Pv.set(all[o], all[o + 1], all[o + 2]); Q.setFromAxisAngle(up, all[o + 5]); S.set(all[o + 3], all[o + 4], all[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(all[o + 6], all[o + 6], all[o + 6] * .92); im.setColorAt(i, col); }
     for (const im of PR.treeHi) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
     F = PR.treeFill = { x: V.tx, z: V.tz, want, R: ids.length > TREE_CAP ? 0 : R + TREE_PAD };
   }

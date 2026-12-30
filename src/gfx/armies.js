@@ -60,7 +60,7 @@ function treesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n =
 function housesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n = 0; for (let d = -4.6; d <= 11; d += 1.2) { const w = d < -2.8 ? 4.8 : 7; for (let s = -w; s <= w; s += 1.2) if (occHit(x + sa * d + ca * s, y + ca * d - sa * s, .5, OK_.bld | OK_.wall)) n++; } return n; }
 function updateArmies(now) {
   if (!G) return; AR.ms = 0; AR.want = AR.next; AR.next = 0; AR.open = 1; for (const id in AR.g) { AR.open = 0; break; } const seen = {}, k = clamp(V.dist / 190, .26, 3.2) * 1.375, stack = {}, yaw = V.yaw; AR.pos = {}; AR.k = k; hostBegin();
-  const place = (id, a, x, y, hd, moving) => {
+  const place = (id, a, x, y, hd, moving) => { if (a.f !== G.player && !placeSeen(x, y)) return; /* what the player cannot see is not made */
     const g = armyGroup(id, a, 0, x, y), gy = gAt(x, y); if (!g) { seen[id] = 1; AR.pos[id] = [x, gy, y]; return; } const U = g.userData;
     g.position.set(x, gy, y); g.scale.setScalar(k * .8);
     // on the march it looks where it goes; halted, it turns back to face the usual camera and stays so, whatever the camera does; only besiegers face the town (hd)

@@ -24,7 +24,7 @@ async function open(opts) {
   const load = async file => { await cdp('Page.navigate', { url: 'file://' + (file || path.resolve(ROOT, process.env.KH_FILE || 'Khanates.dev.html')) }); for (let i = 0; i < 80; i++) { await sleep(250); try { if (await ev('document.readyState') === 'complete' && await ev('typeof A') === 'object') break; } catch (e) { } } await sleep(400); };
   const close = async () => { try { await cdp('Browser.close'); } catch (e) { } await sleep(300); try { proc.kill(); } catch (e) { } if (!process.env.KH_PROFILE) try { fs.rmSync(PROFILE, { recursive: true, force: true, maxRetries: 3 }); } catch (e) { } };
   // start a game straight away (the menu itself is covered by ui-test.js)
-  const start = async fac => { await ev(`localStorage.clear(); pickF=${JSON.stringify(fac || 'shr')}; A.start(); closeModal(); 0`); await sleep(1500); };
+  const start = async fac => { await ev(`if(typeof FOG!=='undefined')FOG.off=${!process.env.KH_FOG};localStorage.clear(); pickF=${JSON.stringify(fac || 'shr')}; A.start(); closeModal(); 0`); await sleep(1500); };
   return { cdp, ev, shot, mouse, click, load, close, start, errs, sleep, W, H };
 }
 module.exports = { open, sleep, ROOT };

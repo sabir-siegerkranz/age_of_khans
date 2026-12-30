@@ -112,7 +112,7 @@ function buildProps(scene) {
   }
   for (const f of late) f();
   PR.yardMB = Object.values(vb);
-  const hgeo = {}; for (const key in cnt) { const gk = key.split('@')[0]; if (!hgeo[gk]) { const mb = new MB(), r = srand(gk.charCodeAt(0) + gk.charCodeAt(gk.length - 1)); mb.box(0, -.9, 0, 1.94, .9, 1.64, K_.mud3); house(mb, gk.slice(0, -1), 0, 0, 0, 1.9, 1.6, 1.5, r); const g = mb.geo(); hgeo[gk] = [g, geoFar(g, .16), geoFar(g, .07), geoFar(g, .09)]; hgeo[gk].forEach(geoWeld); } const im = new THREE.InstancedMesh(hgeo[gk][0], GFX.pmat, cnt[key]), hb = hbox[key]; im.castShadow = false; im.receiveShadow = true; im.boundingSphere = new THREE.Sphere(new THREE.Vector3((hb[0] + hb[2]) / 2, hb[4] / 2, (hb[1] + hb[3]) / 2), Math.hypot(hb[2] - hb[0], hb[3] - hb[1], hb[4]) / 2 + 4); im.matrixAutoUpdate = false; im.userData.g = hgeo[gk]; { const sh = new THREE.InstancedMesh(hgeo[gk][2], GFX.cast, cnt[key]); sh.instanceMatrix = im.instanceMatrix; sh.boundingSphere = im.boundingSphere; sh.castShadow = true; sh.matrixAutoUpdate = false; sh.userData.caster = 1; scene.add(sh); im.userData.sh = sh; } scene.add(im); PR.inst[key] = im; }
+  const hgeo = {}; for (const key in cnt) { const gk = key.split('@')[0]; if (!hgeo[gk]) { const mb = new MB(), r = srand(gk.charCodeAt(0) + gk.charCodeAt(gk.length - 1)); mb.box(0, -.9, 0, 1.94, .9, 1.64, K_.mud3); house(mb, gk.slice(0, -1), 0, 0, 0, 1.9, 1.6, 1.5, r); const g = mb.geo(); hgeo[gk] = [g, geoFar(g, .16), geoFar(g, .07), geoFar(g, .09)]; hgeo[gk].forEach(geoWeld); } const im = new THREE.InstancedMesh(hgeo[gk][0], GFX.pmat, cnt[key]), hb = hbox[key]; im.castShadow = false; im.receiveShadow = true; im.boundingSphere = new THREE.Sphere(new THREE.Vector3((hb[0] + hb[2]) / 2, hb[4] / 2, (hb[1] + hb[3]) / 2), Math.hypot(hb[2] - hb[0], hb[3] - hb[1], hb[4]) / 2 + 4); im.matrixAutoUpdate = false; im.userData.g = hgeo[gk]; { const sh = new THREE.InstancedMesh(hgeo[gk][2], GFX.cast, cnt[key]); im.userData.aC = new Float32Array(cnt[key] * 3).fill(1); im.setColorAt(0, new THREE.Color(1, 1, 1)); /* the caster keeps the whole set, the drawn one is refilled by housesCull */ sh.boundingSphere = im.boundingSphere; sh.castShadow = true; sh.matrixAutoUpdate = false; sh.userData.caster = 1; scene.add(sh); im.userData.sh = sh; } scene.add(im); PR.inst[key] = im; }
   buildTrees(scene, cells); const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   buildRibbons(scene, rr); buildClutter(scene);
 }
@@ -177,9 +177,17 @@ function refreshVillages() {
   if (!G || !G.vill) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), touched = {};
   for (let vi = 0; vi < W.vill.length; vi++) {
     const st = G.vill[vi], key = st.l + '|' + (st.d ? 1 : 0); if (PR.vkey[vi] === key) continue; PR.vkey[vi] = key; const show = 3 + st.l * 2;
-    PR.vh[vi].forEach((h, i) => { const im = PR.inst[h[0]], sc = i < show ? h[6] : 0; Pv.set(h[2], h[3], h[4]); Q.setFromAxisAngle(up, h[5]); S.set(sc, st.d ? sc * .55 : sc, sc); M.compose(Pv, Q, S); im.setMatrixAt(h[1], M); if (st.d) col.setRGB(.16, .13, .12); else col.setRGB(1, 1, 1); im.setColorAt(h[1], col); touched[h[0]] = 1; });
+    PR.vh[vi].forEach((h, i) => { const im = PR.inst[h[0]], sc = i < show ? h[6] : 0; Pv.set(h[2], h[3], h[4]); Q.setFromAxisAngle(up, h[5]); S.set(sc, st.d ? sc * .55 : sc, sc); M.compose(Pv, Q, S); im.userData.sh.setMatrixAt(h[1], M); if (st.d) col.setRGB(.16, .13, .12); else col.setRGB(1, 1, 1); col.toArray(im.userData.aC, h[1] * 3); touched[h[0]] = 1; });
   }
-  for (const k in touched) { PR.inst[k].instanceMatrix.needsUpdate = true; if (PR.inst[k].instanceColor) PR.inst[k].instanceColor.needsUpdate = true; }
+  for (const k in touched) PR.inst[k].userData.sh.instanceMatrix.needsUpdate = true; PR.cullKey = null; PR.vrev = (PR.vrev || 0) + 1;
+}
+// a set holds the like houses of a whole district; only those before the camera and not under the haze are drawn (all of them were: they made most of the triangles of a near view)
+const _hf = new THREE.Frustum(), _hs = new THREE.Sphere(new THREE.Vector3(), 3.4), _hm = new THREE.Matrix4();
+function housesCull() {
+  const cam = GFX.cam, key = cam.matrixWorld.elements.join() + cam.projectionMatrix.elements.join(); if (key === PR.cullKey) return; PR.cullKey = key; _hf.setFromProjectionMatrix(_hm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+  for (const k in PR.inst) { const im = PR.inst[k], u = im.userData; if (!u.sh) continue; if (!(im.layers.mask & 1) || !_hf.intersectsSphere(im.boundingSphere)) { im.visible = false; continue; }
+    const a = u.sh.instanceMatrix.array, m = im.instanceMatrix.array, c = im.instanceColor.array, n = u.sh.count; let j = 0, sum = 0; for (let i = 0; i < n; i++) { const o = i * 16; if (a[o + 5] === 0) continue; const x = a[o + 12], z = a[o + 14]; _hs.center.set(x, a[o + 13] + 1, z); if (!_hf.intersectsSphere(_hs) || !fogFree(x, z)) continue; for (let q = 0; q < 16; q++) m[j * 16 + q] = a[o + q]; for (let q = 0; q < 3; q++) c[j * 3 + q] = u.aC[i * 3 + q]; j++; sum += (i + 1) * (i + 7); }
+    im.count = j; im.visible = j > 0; sum += j * 1e7 + (PR.vrev || 0) * 1e10; if (sum !== u.sum) { u.sum = sum; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; } }
 }
 function propsSeason(s) {
   treesSeason(s);
