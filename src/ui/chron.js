@@ -40,6 +40,17 @@ function deedCard(q) {
   const me = G.player, s = F(me).q[q[0]], left = q[6] ? q[6] - G.year : 99, L = s ? [] : deedLines(me, q[3]);
   return `<section class="k-deed ${s || ''}"><div class="k-row"><span class="t">${esc(q[1])}</span><b class="${s === 'done' ? 'good' : s === 'fail' || left < 4 ? 'bad' : ''}">${s === 'done' ? 'done' : s === 'fail' ? 'missed' : q[6] ? `by ${q[6]}` : ''}</b></div><p>${esc(['sh', 'su'].includes((W.P[F(G.player).cap] || {}).rel) ? q[2] : q[2].replace('the khutba and the coin', 'the seal and the coin'))}</p>${s === 'fail' ? `<p class="bad">${esc(deedWhy(q[0]))}</p>` : ''}${L.map(x => `<div class="k-row ${x[1] ? 'good' : ''}"><span>${x[1] ? '✓ ' : ''}${esc(x[0])}</span>${x[3] ? `<b>${bigNum(x[2])} of ${bigNum(x[3])}</b>` : ''}</div>`).join('')}${s === 'fail' ? '' : `<div class="dim">${s ? 'It brought' : 'It will bring'} ${esc(deedPrize(q[4]) || 'glory')}</div>`}</section>`;
 }
+// the deeds are dealt out over the pages of the book by their real height: nothing is cut and nothing has to be scrolled
+function deedLeaves(d) {
+  const L = document.querySelector('.k-chron .l .scroll'), R = document.querySelector('.k-chron .r .scroll'); if (!L || !R || !L.clientHeight) return;
+  if (!d || !CH.pages) { const all = [...L.children, ...R.children], pages = [[]], room = () => (pages.length % 2 ? L : R).clientHeight - 26; let used = 0; CH.pages = pages;
+    const tall = e => { const c = getComputedStyle(e); return e.getBoundingClientRect().height / uiK() + parseFloat(c.marginTop) + parseFloat(c.marginBottom); }, H = all.map(tall);
+    all.forEach((e, i) => { const need = H[i] + (e.tagName === 'H3' && H[i + 1] || 0); if (used && used + need > room()) { pages.push([]); used = 0; } pages[pages.length - 1].push(e); used += H[i]; }); CH.leaf = CH.leaf || 0; }
+  const n = Math.ceil(CH.pages.length / 2); CH.leaf = clamp((CH.leaf || 0) + (d || 0), 0, n - 1); L.replaceChildren(...CH.pages[CH.leaf * 2]); R.replaceChildren(...(CH.pages[CH.leaf * 2 + 1] || [])); L.scrollTop = R.scrollTop = 0;
+  const h = document.querySelector('.k-chron .l h2'); h.classList.add('k-row'); h.innerHTML = `The Chronicle${leaves(CH.leaf, n, 'deedLeaves')}`;
+}
+const uiK = () => { const e = $('mbox'), w = e && e.offsetWidth; return w ? e.getBoundingClientRect().width / w : 1; }; // the window may be drawn larger than it is laid out
+A.chwheel = e => { if (CH.tab !== 'q' || !CH.pages || Math.abs(e.deltaY) < 4) return; e.preventDefault(); const now = performance.now(); if (now - (CH.wt || 0) < 220) return; CH.wt = now; deedLeaves(e.deltaY > 0 ? 1 : -1); };
 function deedsHtml() {
   const q = questsFor(G.player), st = F(G.player).q, open = q.filter(x => !st[x[0]] && !(x[5] && G.year < x[5])), done = q.filter(x => st[x[0]] === 'done'), fail = q.filter(x => st[x[0]] === 'fail'), part = (t, a) => a.length ? `<h3 class="t">${t}</h3>${a.map(deedCard).join('')}` : '';
   const h = Math.ceil(open.length / 2); return [part('Still to be done', open.slice(0, h)), open.slice(h).map(deedCard).join('') + part('Done', done) + part('The hour has passed', fail)];
@@ -56,6 +67,7 @@ function powersHtml() {
 A.chron = tab => {
   const me = G.player, was = CH.tab, open = $('modal').style.display === 'flex' && modal.kind === 'chron'; CH.tab = tab || (open ? CH.tab : 'q'); const q = questsFor(me), dn = q.filter(x => F(me).q[x[0]] === 'done').length, al = Object.keys(G.fac).filter(f => alive(f) && f !== 'ind'), sc = score(me), place = al.sort((x, y) => score(y) - score(x)).indexOf(me) + 1;
   const [l, r] = CH.tab === 'q' ? deedsHtml() : CH.tab === 'h' ? annalsHtml() : powersHtml();
-  big('chron', `${HALL}${kFrame('chron')}${kTabs([['q', 'Deeds'], ['h', 'Annals'], ['s', 'Powers']], CH.tab, 'A.chron')}<div class="k-book k-chron"><div class="l"><h2>${{ q: 'The Chronicle', h: 'The Annals', s: 'The Powers' }[CH.tab]}</h2><div class="scroll">${l}</div></div><div class="r"><div data-tip="${esc('<b>Weight in the world</b><br>Prestige, 5 for a province, 10 for a vassal, 3 for a branch of knowledge, 15 for a deed done.')}">${kLed('Weight in the world', bigNum(sc))}${kLed('Place among the powers', `${place} of ${al.length}`)}${kLed('Deeds done', `${dn} of ${q.length}`)}</div><div class="scroll">${r}</div></div></div>${albumSay('I write what happened. What was meant, I leave to the poets.', 'the chronicler')}`, !open || was !== CH.tab);
+  big('chron', `${HALL}${kFrame('chron')}${kTabs([['q', 'Deeds'], ['h', 'Annals'], ['s', 'Powers']], CH.tab, 'A.chron')}<div class="k-book k-chron" onwheel="A.chwheel(event)"><div class="l"><h2>${{ q: 'The Chronicle', h: 'The Annals', s: 'The Powers' }[CH.tab]}</h2><div class="scroll">${l}</div></div><div class="r"><div data-tip="${esc('<b>Weight in the world</b><br>Prestige, 5 for a province, 10 for a vassal, 3 for a branch of knowledge, 15 for a deed done.')}">${kLed('Weight in the world', bigNum(sc))}${kLed('Place among the powers', `${place} of ${al.length}`)}${kLed('Deeds done', `${dn} of ${q.length}`)}</div><div class="scroll">${r}</div></div></div>${albumSay('I write what happened. What was meant, I leave to the poets.', 'the chronicler')}`, !open || was !== CH.tab);
+  if (CH.tab === 'q') { if (!open || was !== 'q') CH.leaf = 0; CH.pages = null; deedLeaves(0); }
 };
 A.cyear = y => { CH.year = y; A.chron('h'); };
