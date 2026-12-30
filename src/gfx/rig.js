@@ -280,8 +280,8 @@ function rigHat(mb, y, o) { // y = crown height (top of the skull)
   else if (cul === 'none') { }
   else { // papaq: the tall lambskin of the khanates; the mountaineers' is broader
     const wide = cul === 'dg' || cul === 'nc' ? 1.1 : .92, tall = (cul === 'dg' || cul === 'nc' ? .85 : 1.0) * (o.tall || 1); mb.m(M.fur);
-    lathe([[-.34, .54], [-.3, .6], [-.12, .63 * Math.max(wide, .96)], [tall * .55, .66 * wide], [tall, .7 * wide], [tall + .08, .55 * wide]], o.fur || (cul === 'dg' || cul === 'nc' ? [.2, .18, .16] : [.11, .09, .08]));
-    mb.m(M.cloth); lathe([[tall + .04, .6 * wide], [tall + .12, .1]], gen ? RCOL.brass : o.hatTop || (cul === 'dg' || cul === 'nc' ? [.5, .12, .12] : K_.red), 10);
+    lathe([[-.34, .54], [-.3, .6], [-.12, .63 * Math.max(wide, .96)], [tall * .55, .66 * wide], [tall, .7 * wide], [tall + .08, .55 * wide]], o.fur || (cul === 'dg' || cul === 'nc' ? [.2, .18, .16] : [.11, .09, .08]), RG.q < 1 ? 20 : 12);
+    mb.m(M.cloth); lathe([[tall + .05, .54 * wide], [tall + .11, .44 * wide], [tall + .13, .08]], gen ? RCOL.brass : o.hatTop ? shade(o.hatTop, .7) : [.42, .08, .07], 20);
   }
 }
 function rigArm(mb, s, S, E, Hn, col, o) { // shoulder, elbow, hand; o.swing → walks; else fixed to the torso
