@@ -1,7 +1,14 @@
 'use strict';
 // ===================== THE MAP UNDER THE INTERFACE: its colours, the camera, the names over the land, the small map =====================
 // ---------- map layers ----------
-let miniImg, miniCv;
+let miniImg, miniCv, miniLand;
+// the land of the small map, worked out once: meadow, dry hills and rock by height, lit from the north-west
+function landMini() {
+  const cw = MV.cw, ch = MV.ch, L = new Uint8Array(cw * ch * 4), H = new Float32Array(cw * ch); let top = 1; for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++, i++) { H[i] = hAt(Math.min(MAP.W - 1, x * CS + 3), Math.min(MAP.H - 1, y * CS + 3)); top = Math.max(top, H[i]); }
+  const K = [[0, 126, 128, 74], [.12, 146, 138, 84], [.35, 170, 146, 100], [.65, 138, 116, 90], [1, 196, 186, 172]];
+  for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++, i++) { const h = clamp(H[i] / top, 0, 1), n = Math.max(1, K.findIndex(k => k[0] >= h)), a = K[n - 1], b = K[n], t = (h - a[0]) / (b[0] - a[0]), s = clamp(1 + (H[i] - H[(y ? i - cw : i) - (x ? 1 : 0)]) * .09, .6, 1.35); for (let c = 0; c < 3; c++) L[i * 4 + c] = clamp((a[c + 1] + (b[c + 1] - a[c + 1]) * t) * s, 0, 255); }
+  return L;
+}
 function initMap() {
   buildWorld(); buildMoveGrid(); buildHeights();
   for (const f in FACTIONS) FC[f] = hex(FACTIONS[f][1]);
@@ -55,11 +62,11 @@ function recolor() {
   paintPolitics(oc); TR.uni.uTint.value = V.mode === 'pol' ? 0 : V.mode === 'own' || V.mode === 'dip' ? .5 : V.mode === 'pick' ? .55 : .66;
   if (V.mode === 'pick') { const d2 = TR.polData, g2 = W.grid; for (let i = 0, j = 3; i < g2.length; i++, j += 4) if (g2[i] < 0xFFF0 && ow[g2[i]].o !== pickF && d2[j] === 48) d2[j] = 10; TR.pol.needsUpdate = true; } // only the chosen realm is coloured, the rest stays land
   // minimap: one pixel per pathfinding cell, realm colours
-  const d = miniImg.data, cw = MV.cw, ch = MV.ch, g = W.grid, fc = {}; for (const f in FACTIONS) fc[f] = hex(FACTIONS[f][1]);
+  if (!miniLand) miniLand = landMini(); const d = miniImg.data, ML = miniLand, cw = MV.cw, ch = MV.ch, g = W.grid, fc = {}; for (const f in FACTIONS) fc[f] = hex(FACTIONS[f][1]);
   for (let cy = 0, c = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, c++) {
     const id = g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)], j = c * 4; let col;
-    if (id === SEA || id === BSEA || id === LAKE) col = [44, 84, 112]; else if (id === WASTE) col = [140, 128, 100]; else { const q = fc[ow[id].o], b = W.P[id]; col = [q[0] * .82 + 22, q[1] * .82 + 22, q[2] * .82 + 22]; }
-    if (!placeSeen(cx2 * CS + 3, cy * CS + 3)) col = id === SEA || id === BSEA || id === LAKE ? [128, 142, 154] : [168, 162, 148]; // the unknown lands
+    if (id === SEA || id === BSEA || id === LAKE) col = [62, 92, 104]; else { col = [ML[j], ML[j + 1], ML[j + 2]]; if (id !== WASTE) { const o = ow[id].o, q = fc[o], r = cx2 ? g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + (cx2 - 1) * CS + 3] : id, t = cy ? g[((cy - 1) * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)] : id, edge = r < W.P.length && ow[r].o !== o || t < W.P.length && ow[t].o !== o, k = o === G.player ? .34 : .16; col = edge ? [74, 48, 28] : col.map((v, n) => v * (1 - k) + q[n] * k); } }
+    if (!placeSeen(cx2 * CS + 3, cy * CS + 3)) col = id === SEA || id === BSEA || id === LAKE ? [70, 82, 88] : [ML[j] * .42 + 34, ML[j + 1] * .42 + 30, ML[j + 2] * .42 + 28]; // the unknown lands lie in shade
     d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
   }
   miniCv.getContext('2d').putImageData(miniImg, 0, 0);
@@ -106,6 +113,12 @@ function plaque(text, x, y, o) {
   if (o.mark) { const a = x + w / 2 + 12 * u; cx.fillStyle = o.mark; cx.beginPath(); cx.arc(a, y, 7.5 * u, 0, 7); cx.fill(); cx.fillStyle = '#fff6dc'; cx.fillRect(a - 1.2 * u, y - 4.5 * u, 2.4 * u, 5.5 * u); cx.fillRect(a - 1.2 * u, y + 2.5 * u, 2.4 * u, 2.2 * u); }
   return [x - w / 2 - 4, y - o.size * .6, x + w / 2 + 4 + (o.mark ? 18 * u : 0), b + 2];
 }
+// what of the interface lies over the land: a name half hidden by it is not written. b: [left, top, right, bottom]
+function covered(b, w, h, u) {
+  const hit = (l, t, r, d) => b[0] < r && b[2] > l && b[1] < d && b[3] > t;
+  if (MN.scr === 'pick') return hit(0, 0, 35 * 10 * u, h) || hit(w - 470 * u, 0, w, h);
+  return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 370 * u, h - 104 * u, w / 2 + 370 * u, h);
+}
 const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
 function drawOverlay() {
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
@@ -116,7 +129,7 @@ function drawOverlay() {
     if (!placeSeen(L.x, L.y)) continue;
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
     const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', '').toUpperCase(), fs = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.25, 11, 44);
-    cx.font = `400 ${fs * 1.15}px ${TITLE_F}`; { const w2 = cx.measureText(nm).width / 2, b = [q[0] - w2, q[1] - fs * .55, q[0] + w2, q[1] + fs * .55]; if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; laid.push(b); } cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
+    cx.font = `400 ${fs * 1.15}px ${TITLE_F}`; { const w2 = cx.measureText(nm).width / 2, b = [q[0] - w2, q[1] - fs * .55, q[0] + w2, q[1] + fs * .55]; if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]) || covered(b, w, h, parseFloat(document.documentElement.style.fontSize) / 10)) continue; laid.push(b); } cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
   }
   // the road the selected army would take
   const ar = V.army && G.armies[V.army];
@@ -139,10 +152,13 @@ function drawOverlay() {
     if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
     const thr = s.o === me && dg.find(t => t.p === p);
     if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
-    const big = cap && V.dist < 500; if (q[1] + R * .8 + 13 * u < 58 * u && p !== V.sel) continue; /* hidden by the strip at the top */
+    const big = cap && V.dist < 500;
     const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
-    V.plC.push([plaque(P.name, q[0], q[1] + R * .8 + 13 * u, { u, title: 1, size: Math.max(15, (big ? 25 : 23) * u), col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#c98a2c' : '#c4322a'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
-    if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, q[1] + R * .8 + 13 * u, 3.5 * u, 0, 7); cx.fill(); } // something is being built
+    const size = Math.max(15, (big ? 25 : 23) * u); cx.font = `400 ${size}px ${TITLE_F}`; const w2 = cx.measureText(P.name).width / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
+    { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
+    at[1] = y - size * .5; at[3] = y + size * .5; if (p !== V.sel && !thr && covered(at, w, h, u)) continue;
+    V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#c98a2c' : '#c4322a'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
+    if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
   // villages
   V.hitV = []; const names = [];
@@ -156,9 +172,9 @@ function drawOverlay() {
     V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 24.6 : 23) * k, y); if (b) list.push([id, a, b[0], b[1] - 12 * u]);
   }
   drawCloths(list, far, u);
-  // the names of villages come last and give way: to the armies with their banners, to the names of towns and to the strip at the top
-  const taken = V.plC.map(r => r[0]).concat(V.plA.map(([r, id]) => { const t = V.hitA.find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2]), r[1], Math.max(r[2], t[0] + t[2]), t[1] + t[2]] : r; }));
-  for (const [i, t, x, y, o] of names) { cx.font = `500 ${o.size}px ${TEXT_F}`; const w2 = cx.measureText(t).width / 2 + 3, h2 = o.size * .6; if (i !== V.vill && (y < 58 * u || taken.some(r => x - w2 < r[2] && x + w2 > r[0] && y - h2 < r[3] && y + h2 > r[1]))) continue; V.plV.push([plaque(t, x, y, o), i]); }
+  // the names of villages come last and give way: to the armies with their banners, to the walls and flags of towns, to other names and to the interface
+  const taken = V.plC.map(r => r[0]).concat(V.plA.map(([r, id]) => { const t = V.hitA.find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * 1.2), r[1], Math.max(r[2], t[0] + t[2] * 1.2), t[1] + t[2]] : r; }), V.hitC.map(c => [c[0] - c[2] * .85, c[1] - c[2] * .9, c[0] + c[2] * .85, c[1] + c[2] * .5]));
+  for (const [i, t, x, y, o] of names) { cx.font = `500 ${o.size}px ${TEXT_F}`; const w2 = cx.measureText(t).width / 2 + 3, h2 = o.size * .6; if (i !== V.vill && (covered([x - w2, y - h2, x + w2, y + h2], w, h, u) || taken.some(r => x - w2 < r[2] && x + w2 > r[0] && y - h2 < r[3] && y + h2 > r[1]))) continue; const b = plaque(t, x, y, o); taken.push(b); V.plV.push([b, i]); }
 }
 // one element for every army in sight; it is moved by transform alone and written anew only when its words change
 const CL = { by: {}, box: null };
