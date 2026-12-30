@@ -157,7 +157,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
 // ---------- the surface of built things: plaster that is not one flat colour, courses of brick, tiles on a roof ----------
 function townMaterial(m) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.uNight = DAY.night; sh.uniforms.uSnow = PR.treeU.uSnow; sh.uniforms.uAut = PR.treeU.uAut;
+    sh.uniforms.uNight = DAY.night; sh.uniforms.tNoise = { value: NOISE.t }; sh.uniforms.uSnow = PR.treeU.uSnow; sh.uniforms.uAut = PR.treeU.uAut;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -166,9 +166,9 @@ function townMaterial(m) {
         vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);
       #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vWp; varying vec3 vWn; uniform float uNight, uSnow, uAut; vec3 twLamp;
+      varying vec3 vWp; varying vec3 vWn; uniform sampler2D tNoise; uniform float uNight, uSnow, uAut; vec3 twLamp;
       float twH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-      float twN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(twH(i), twH(i + vec3(1,0,0)), f.x), mix(twH(i + vec3(0,1,0)), twH(i + vec3(1,1,0)), f.x), f.y), mix(mix(twH(i + vec3(0,0,1)), twH(i + vec3(1,0,1)), f.x), mix(twH(i + vec3(0,1,1)), twH(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      ${NOISE.glsl3('twN')}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 q = vWp; float up = abs(vWn.y), big = twN(q * 1.3), mid = twN(q * 4.5), fine = twN(q * 15.0), g = 1.0; vec3 c = diffuseColor.rgb;
         float lum = dot(c, vec3(0.3, 0.59, 0.11)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
