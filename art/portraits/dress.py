@@ -1,0 +1,254 @@
+# Clothes: shells grown from the body, with sculpted folds, fur, trims.
+import math, os
+from collections import Counter
+import numpy as np
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mh import *
+from hats import clothmat, tube, ball
+
+
+def brocade(bg, fg, ac, S=512):
+    """Ogee-and-flower silk pattern, cached in the workspace."""
+    from PIL import Image, ImageDraw
+    path = os.path.join(CACHE, 'broc_%s_%s_%s.png' % (bg, fg, ac))
+    if os.path.exists(path): return path
+    hx = lambda h: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)); bgc, fgc, acc = hx(bg), hx(fg), hx(ac)
+    k = 3; n = S * k; im = Image.new('RGB', (n, n), bgc); d = ImageDraw.Draw(im)
+
+    def flower(cx, cy, r, c1, c2, p=8):
+        for i in range(p):
+            a = i * 2 * math.pi / p; x = cx + r * .6 * math.cos(a); y = cy + r * .6 * math.sin(a); d.ellipse([x - r * .33, y - r * .33, x + r * .33, y + r * .33], fill=c1)
+        d.ellipse([cx - r * .38, cy - r * .38, cx + r * .38, cy + r * .38], fill=c2)
+
+    def ogee(cx, cy, w, h, c, t):
+        pts = []
+        for i in range(201):
+            u = i / 200 * 2 * math.pi; x = math.sin(u); y = -math.cos(u); pts.append((cx + w * x * abs(x) ** .25, cy + h * (y * (.75 + .25 * abs(y) ** 3))))
+        d.line(pts, fill=c, width=t, joint='curve')
+    for ox in (-1, 0, 1, 2):
+        for oy in (-1, 0, 1, 2):
+            for (dx, dy) in ((0, 0), (.5, .5)):
+                cx = (ox + dx) * n; cy = (oy + dy) * n
+                ogee(cx, cy, n * .245, n * .47, fgc, 14); ogee(cx, cy, n * .2, n * .38, fgc, 5)
+                flower(cx, cy, n * .1, fgc, acc); flower(cx, cy - n * .22, n * .045, acc, fgc, 6); flower(cx, cy + n * .22, n * .045, acc, fgc, 6)
+    im.resize((S, S), Image.LANCZOS).save(path); return path
+
+
+_cm = clothmat
+
+
+def _wool(M, name, c, rough, scale, st, dist, sheen, silk=None):
+    m = _cm(M, name, c, .42 if silk else rough, scale, st, dist, sheen); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Specular IOR Level'].default_value = .3 if silk else .08; b.inputs['Sheen Roughness'].default_value = .6
+    tc = nt.nodes.new('ShaderNodeTexCoord'); v = nt.nodes.new('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = 2.2; v.inputs['Detail'].default_value = 8; mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[3].default_value = .72; mr.inputs[4].default_value = 1.25
+    h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Color'].default_value = (*c, 1); nt.links.new(tc.outputs['Object'], v.inputs['Vector']); nt.links.new(v.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], h.inputs['Value']); nt.links.new(h.outputs[0], b.inputs['Base Color']); return m
+
+
+def _make(M, d):
+    BV, bf, sc, rng = M.BV, M.bf, M.sc, M.rng; k = d.get('k', 'kaftan'); whole = bool(d.get('body'))
+    vn = np.zeros_like(BV)
+    for f in bf:
+        q = BV[f]; vn[f] += np.cross(q[1] - q[0], q[2] - q[0])
+    vn /= np.linalg.norm(vn, axis=1)[:, None] + 1e-9
+    bulk = d.get('bulk', 1.)
+
+    def shell(name, off, top, neck, it=20, fold=.0, fseed=0, zmin=3.2, pad=0.):
+        r = np.hypot(BV[:, 0], (BV[:, 1] + .35) * .95); ok = ((BV[:, 2] > (1.3 if whole else zmin)) | (whole & M.arm)) & (BV[:, 2] < top) & ~(whole & (M.hand if M.nocloth is None else M.hand | M.nocloth)) & ~((r < neck) & (BV[:, 2] > 6.0)); fs = [f for f in bf if all(ok[i] for i in f)]; S = BV + vn * off; nb = {}
+        if pad:  # square the shoulders (burka, padded coats)
+            w = sm(5.6, 6.3, BV[:, 2]) * sm(.5, 1.5, abs(BV[:, 0])); S[:, 0] += np.sign(BV[:, 0]) * w * pad; S[:, 2] += w * pad * .45
+        for f in fs:
+            for i in range(len(f)): nb.setdefault(f[i], set()).update((f[i - 1], f[(i + 1) % len(f)]))
+        ec = Counter(tuple(sorted((f[i - 1], f[i]))) for f in fs for i in range(len(f))); bd = {v for e, c in ec.items() if c == 1 for v in e}
+        for _ in range(it):
+            S2 = S.copy()
+            for i, z in nb.items(): q = [t for t in z if t in bd] if i in bd else list(z); S2[i] = S[i] * .4 + .6 * S[q].mean(0)
+            S = S2
+        S = S + vn * np.maximum(0, off * .8 - ((S - BV) * vn).sum(1))[:, None]; o, _ = mesh(name, S, fs, sub=2)
+        if fold:
+            me = fine(o); p = get_co(me); no = get_no(me); x, y, z = p.T; ph = np.arctan2(x, -(y - .1))
+            warp = 1.6 * vnoise(p, .9, fseed) + .8 * vnoise(p, 2.1, fseed + 3)
+            u = ph * 7.5 + warp + z * 1.3; drape = (np.sin(u) + .4 * np.sin(2.3 * u + 1.)) * sm(6.55, 6.0, z) * (.35 + .65 * sm(.2, 1., abs(x)))
+            t = z * 6.5 + abs(x) * 3 + 1.2 * vnoise(p, 1.3, fseed + 9); arm = (np.sin(t) + .35 * np.sin(2.1 * t)) * sm(1.15, 1.6, abs(x))
+            pull = np.sin((abs(x) * 1.2 + z) * 9 + warp) * np.exp(-((abs(x) - 1.05) / .3) ** 2 - ((z - 5.75) / .3) ** 2)  # armpit creases
+            f_ = (drape * .55 + arm * .8 + pull * (.8 if not whole else .25)) * fold; set_co(me, p + no * f_[:, None])
+        return o
+
+    def cut(m, kk, w0, z1, sh=0, lap=0.):
+        return _cut(m, kk, w0, z1, sh, lap)
+
+    def _unused(m, kk, w0, z1, sh=0, lap=0.):
+        """Make the front transparent in a V: |x-sh| < kk*(z-z1)+w0; lap shifts the V sideways with height (crossover)."""
+        nt = m.node_tree; g = nt.nodes.new('ShaderNodeTexCoord'); s = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs['Object'], s.inputs[0])
+
+        def Mx(op, a, b):
+            q = nt.nodes.new('ShaderNodeMath'); q.operation = op
+            for i, v in enumerate((a, b)):
+                if hasattr(v, 'default_value'): nt.links.new(v, q.inputs[i])
+                else: q.inputs[i].default_value = v
+            return q.outputs[0]
+        zrel = Mx('MAXIMUM', Mx('SUBTRACT', s.outputs[2], z1), 0); X = Mx('ABSOLUTE', Mx('SUBTRACT', Mx('SUBTRACT', s.outputs[0], sh), Mx('MULTIPLY', zrel, lap)), 0)
+        W = Mx('ADD', Mx('MULTIPLY', zrel, kk), w0); nt.links.new(Mx('SUBTRACT', 1, Mx('MULTIPLY', Mx('LESS_THAN', X, W), Mx('LESS_THAN', s.outputs[1], -.35))), nt.nodes['Principled BSDF'].inputs['Alpha'])
+
+    dg = bpy.context.evaluated_depsgraph_get()
+
+    def tree(o):
+        dg.update(); q = o.evaluated_get(dg).to_mesh(); return BVHTree.FromPolygons([v.co[:] for v in q.vertices], [w.vertices[:] for w in q.polygons])
+
+    def vline(tr, fx, z0, z1, r, m, n=60, lift=.012):
+        P = [h[0] + h[1] * lift for h in (tr.ray_cast(Vector((fx(z), -7, z)), Vector((0, 1, 0))) for z in np.linspace(z0, z1, n)) if h[0] and h[0].y < 0]
+        if len(P) > 2: tube(M, [tuple(q) for q in P], r, m, rigid=None)
+
+    def furline(tc_, fx, z0, z1, colour, n=15000, width=.075, L=(.12, .25), collar=True, cz=5.9):
+        R = []; Dn = []
+        for s in (1, -1):
+            for _ in range(n):
+                z = rng.uniform(z0, z1); x = s * (fx(z) + .06 + rng.normal(0, width)); h = tc_.ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
+                if h[0] and h[0].y < .1: R.append(h[0]); Dn.append(np.array(h[1]) * .7 + np.array([s * .3, 0, -.5]))
+        if collar:
+            for _ in range(int(n * 1.5)):
+                a = rng.uniform(-.8, math.pi + .8)
+                for r0 in np.arange(.5, 1.5, .04):
+                    h = tc_.ray_cast(Vector((r0 * math.cos(a), -.3 + r0 * math.sin(a), 8)), Vector((0, 0, -1)))
+                    if h[0] and h[0].z > cz: break
+                r = r0 + abs(rng.normal(0, .12)); h = tc_.ray_cast(Vector((r * math.cos(a), -.3 + r * math.sin(a), 8)), Vector((0, 0, -1)))
+                if h[0]: R.append(h[0]); Dn.append(np.array(h[1]) * .8 + np.array([math.cos(a) * .35, math.sin(a) * .35, -.1]))
+        if R: M.hairs('fur', np.array(R), np.array(Dn), rng.uniform(L[0], L[1], len(R)), 7, .0034, M.hairmat('f', lin(colour), .4, 0, .5), grav=.1, jit=.22, tip=.1, rigid=None)
+
+    gm = M.mat('trim', lin(d.get('trim') or 'a87a34'), .42, Metallic=.75)
+    # ---- shirt / under-collar
+    if d.get('v4'):   # сукно вместо кожи: матовое, с видимым переплетением
+        global clothmat
+        def clothmat(M, name, c, rough=.8, scale=7, st=.5, dist=.05, sheen=.3, **k): return _wool(M, name, c, d.get('robe_rough', .92) if name == 'robe' else .95, scale, st * .55, dist * .6, .35, silk=name == 'robe' and d.get('silk'))
+    st = d.get('shirt_top', 6.78); sh = shell('shirt', .045, st, 0, fold=.012, fseed=M.seed); sh.data.materials.append(clothmat(M, 'linen', lin(d.get('shirt', 'd8ccb2')), .85, 5, .3, .08, .2))
+    if k == 'burka':
+        # felt cloak with heavy square shoulders over a dark beshmet
+        ro = shell('robe', .11, 6.72, 0, fold=.02, fseed=M.seed + 1); rm = clothmat(M, 'robe', lin(d.get('robe', '2a2622')), .7, 4, .4, .1, .3); cut(rm, .22, 0, 5.6); ro.data.materials.append(rm)
+        co = shell('coat', .30, 6.5, .66, 30, fold=.03, fseed=M.seed + 2, pad=d.get('pad', .22)); c = lin(d.get('coat', '1c1917')); cm = clothmat(M, 'coat', [q * .6 for q in c], .95, 3, .6, .12, .5); cut(cm, .12, .25, 4.6); co.data.materials.append(cm)
+        tc_ = tree(co); R = []; Dn = []
+        for _ in range(42000):
+            x = rng.uniform(-2.6, 2.6); y = rng.uniform(-1.6, 1.2); h = tc_.ray_cast(Vector((x, y, 8)), Vector((0, 0, -1)))
+            if h[0] and h[0].z > 4.6: R.append(h[0]); Dn.append(np.array(h[1]) * .5 + np.array([np.sign(x) * .15, -.1, -.8]))
+        for _ in range(24000):
+            x = rng.uniform(-2.6, 2.6); z = rng.uniform(4.2, 6.4); h = tc_.ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
+            if h[0] and abs(x) > .25 + .12 * max(0, z - 4.6): R.append(h[0]); Dn.append(np.array(h[1]) * .5 + np.array([0, 0, -.9]))
+        M.hairs('felt', np.array(R), np.array(Dn), rng.uniform(.18, .4, len(R)), 6, .0055, M.hairmat('fl', c, .3, 0, .6), grav=.25, jit=.2, tip=.2, rigid=None)
+        return
+    # ---- inner robe
+    neck_v = d.get('v', .30); vz = d.get('vz', 5.35); lap = d.get('lap', 0.)
+    ro = shell('robe', .11, d.get('robe_top', 6.66), 0, fold=.02 * bulk, fseed=M.seed + 1); rm = clothmat(M, 'robe', lin(d.get('robe', '7a2028')), d.get('robe_rough', .5), 3, .35, .1, .4); nt = rm.node_tree
+    if d.get('brocade'):
+        ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(brocade(*d['brocade'])); ti.projection = 'BOX'; ti.projection_blend = .3; tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.6, 2.6, 2.1)
+        nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], ti.inputs[0]); nt.links.new(ti.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
+    if neck_v or lap: cut(rm, neck_v, 0, vz, -.05, lap)
+    ro.data.materials.append(rm); tr = tree(ro)
+    if d.get('trim', 1) and (neck_v or lap):
+        for s in (1, -1): vline(tr, lambda z: -.05 + lap * max(0, z - vz) + s * neck_v * (z - vz), vz, d.get('robe_top', 6.66), d.get('trimw', .02), gm)
+    if d.get('buttons'):
+        bm_ = M.mat('btn', lin(d['buttons']), .3, Metallic=.9); bx = -.05 if not d.get('v4') else 0.
+        for z in np.arange(4.6, d.get('btop', vz), d.get('bstep', .22)):
+            h = tr.ray_cast(Vector((bx, -7, z)), Vector((0, 1, 0)))
+            if h[0]: ball(M, np.array(h[0]) + np.array([0, -.02, 0]), d.get('bsize', .035), bm_, rigid=None)
+    if d.get('placket'):   # борт: тесьма вдоль застёжки и по воротнику
+        pm = M.mat('plk', lin(d['placket']), .5, Metallic=.6 if d.get('trim', 1) else 0.)
+        for x_ in ((-.11, .11) if d.get('placket2', 1) else (.11,)): vline(tr, lambda z: x_ * min(1, (6.95 - z) * 2 + .3), 4.3, d.get('robe_top', 6.66) - .03, d.get('trimw', .016), pm)
+    if k == 'robe': return
+    # ---- outer coat
+    cw0 = d.get('open', .50); ck = d.get('openk', .09); ct = d.get('coat_top', 6.56)
+    co = shell('coat', d.get('coat_off', .2), ct, d.get('coat_neck', .6), 26, fold=.035 * bulk, fseed=M.seed + 2, pad=d.get('pad', 0.))
+    if k == 'mail':
+        cm = M.mat('mailc', lin('6e6e6a'), .4, Metallic=1.); nt = cm.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 60
+        bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.; bp.inputs['Distance'].default_value = .03; nt.links.new(tc.outputs['Object'], vo.inputs['Vector']); nt.links.new(vo.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal'])
+        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[2].default_value = .25; mr.inputs[3].default_value = .06; mr.inputs[4].default_value = .3; nt.links.new(vo.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
+    else:
+        cm = clothmat(M, 'coat', lin(d.get('coat', '243a4d')), d.get('coat_rough', .85), 2.2, .5, .12, .45)
+    cut(cm, ck, cw0, 4.2); co.data.materials.append(cm); tc_ = tree(co)
+    if d.get('fur'): furline(tc_, lambda z: cw0 + ck * max(0, z - 4.2), 3.4, ct - .05, d['fur'], L=d.get('furlen', (.12, .25)))
+    elif d.get('edge', 1):
+        for s in (1, -1): vline(tc_, lambda z: s * (cw0 + ck * max(0, z - 4.2) + .03), 4.3, ct - .02, .022, gm if not d.get('edgec') else M.mat('edge', lin(d['edgec']), .6))
+    if d.get('gazyr'):   # cartridge rows of the chokha
+        gmat = M.mat('gz', lin(d['gazyr']), .35, Metallic=.6 if d.get('gazyr_metal', 1) else 0)
+        for s in (1, -1):
+            for i in range(7):
+                x = s * (cw0 + .2 + i * .12); h = tc_.ray_cast(Vector((x, -7, 5.78)), Vector((0, 1, 0)))
+                if h[0]: p0 = np.array(h[0]) + np.array(h[1]) * .05; tube(M, [p0 + np.array([s * .02, 0, .18]), p0 + np.array([-s * .02, .02, -.22])], .045, gmat, rigid=None)
+    if d.get('sash'):   # order ribbon across the chest
+        sm_ = clothmat(M, 'sash', lin(d['sash']), .5, 20, .1, .01, .6); P = []
+        for t in np.linspace(0, 1, 40):
+            x = -1.2 + 2.2 * t; z = 6.45 - 1.9 * t; h = tc_.ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
+            if h[0]: P.append(np.array(h[0]) + np.array(h[1]) * .03)
+        if len(P) > 3:
+            for off in (-.09, 0, .09): tube(M, [q + np.array([off * .7, 0, off * .7]) for q in P], .06, sm_, rigid=None)
+    if d.get('star'):
+        h = tc_.ray_cast(Vector((.85, -7, 6.02)), Vector((0, 1, 0)))
+        if h[0]: ball(M, np.array(h[0]), .14, M.mat('star', lin('d8d8d0'), .25, Metallic=1.), (1, .25, 1), None); ball(M, np.array(h[0]) + np.array([0, -.03, 0]), .06, M.mat('starc', lin(d['star']), .2), (1, .4, 1), None)
+
+
+def _cut(m, kk, w0, z1, sh=0, lap=0.):
+    """Make the front transparent in a V: |x-sh| < kk*(z-z1)+w0 (object space); lap shifts the V sideways with height (crossover)."""
+    nt = m.node_tree; g = nt.nodes.new('ShaderNodeTexCoord'); s = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs['Object'], s.inputs[0])
+
+    def Mx(op, a, b):
+        q = nt.nodes.new('ShaderNodeMath'); q.operation = op
+        for i, v in enumerate((a, b)):
+            if hasattr(v, 'default_value'): nt.links.new(v, q.inputs[i])
+            else: q.inputs[i].default_value = v
+        return q.outputs[0]
+    zrel = Mx('MAXIMUM', Mx('SUBTRACT', s.outputs[2], z1), 0); X = Mx('ABSOLUTE', Mx('SUBTRACT', Mx('SUBTRACT', s.outputs[0], sh), Mx('MULTIPLY', zrel, lap)), 0)
+    W = Mx('ADD', Mx('MULTIPLY', zrel, kk), w0); nt.links.new(Mx('SUBTRACT', 1, Mx('MULTIPLY', Mx('LESS_THAN', X, W), Mx('LESS_THAN', s.outputs[1], -.35))), nt.nodes['Principled BSDF'].inputs['Alpha'])
+
+
+def make(M, d):
+    _make(M, d)
+    if d.get('body'): lower(M, d)
+
+
+def lower(M, d):
+    """Whole figures for the court scenes: the robe below the waist. body = 'sit' (cross-legged on the floor, floor at z = 0.3),
+    'chair' (the same lap with the skirt falling to the floor in front) or 'stand' (skirt to the feet)."""
+    BV = M.BV; kind = d['body']; k = d.get('k', 'kaftan'); body = ~M.arm
+    band = BV[body & (BV[:, 2] > 2.2) & (BV[:, 2] < 2.9)]; rx = abs(band[:, 0]).max() + .25; y0 = (band[:, 1].min() + band[:, 1].max()) / 2; ry = (band[:, 1].max() - band[:, 1].min()) / 2 + .25
+    floor = BV[:, 2].min(); coatc = d.get('coat', '243a4d'); robec = d.get('robe', '7a2028')
+    if k == 'burka': outer = clothmat(M, 'low_o', [q * .6 for q in lin(d.get('coat', '1c1917'))], .95, 3, .6, .12, .5); inner = clothmat(M, 'low_i', lin(d.get('robe', '2a2622')), .7, 4, .4, .1, .3); w0 = .3
+    elif k == 'robe': outer = None; inner = clothmat(M, 'low_i', lin(robec), .5, 3, .35, .1, .4); w0 = 0
+    else: outer = clothmat(M, 'low_o', lin(coatc if k != 'mail' else '4a4a48'), .85, 2.2, .5, .12, .45); inner = clothmat(M, 'low_i', lin(robec), .5, 3, .35, .1, .4); w0 = d.get('open', .5)
+    if outer: _cut(outer, 0, w0, 99)
+    n = 72; seed = M.seed
+
+    knees = .45 if kind == 'sit' else .0
+
+    def ring_mesh(name, prof, grow, mat_, cy=y0):
+        """prof: [(z, rx, ry, ycentre shift)]"""
+        v = []; r_ = np.random.default_rng(seed)
+        ph = r_.uniform(0, 6.28, 3)
+        for j, (z, a, b, ys) in enumerate(prof):
+            t = j / (len(prof) - 1)
+            for i in range(n):
+                an = i / n * 2 * math.pi; kn = knees * min(1, t * 2.2) * (math.exp(-((an - math.radians(215)) / .5) ** 2) + math.exp(-((an - math.radians(325)) / .5) ** 2)); f = 1 + grow + kn + t * (.05 * math.sin(an * 9 + ph[0]) + .035 * math.sin(an * 14 + ph[1]) + .02 * math.sin(an * 5 + ph[2]))
+                v.append((a * f * math.cos(an), cy + ys + b * f * math.sin(an), z))
+        f_ = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(prof) - 1) for i in range(n)]
+        o, _ = mesh(name, np.array(v), f_); q = o.modifiers.new('s', 'SUBSURF'); q.levels = q.render_levels = 1; o.data.materials.append(mat_); return o
+    if kind == 'stand' and d.get('legs'):   # European coat to the knee, breeches, stockings and boots
+        H = 2.9 + 2.6; prof = [(2.9 - H * t, rx * (1 + .35 * t ** .8), ry * (1 + .5 * t ** .8), -.1 * t) for t in np.linspace(0, 1, 7)]
+        br = clothmat(M, 'breeches', lin(d.get('breeches', 'd8d0b8')), .8, 8, .2, .03, .3); boot = M.mat('boot', (.012, .011, .01), .35); hx_ = rx * .48
+        for s_ in (-1, 1):
+            tube(M, [(s_ * hx_, y0, -1.5), (s_ * hx_, y0 - .05, -4.4)], .62, br, radii=[1.1, .8], rigid=None); tube(M, [(s_ * hx_, y0 - .05, -4.3), (s_ * hx_, y0 - .05, floor + .35)], .5, boot, radii=[1.05, .85], rigid=None)
+            tube(M, [(s_ * hx_, y0 + .3, floor + .22), (s_ * hx_ * 1.15, y0 - 1.3, floor + .2)], .4, boot, radii=[1, .8], rigid=None)
+    elif kind == 'stand':
+        H = 2.9 - floor; prof = [(2.9 - H * t, rx * (1 + .55 * t ** .8), ry * (1 + .75 * t ** .8), -.15 * t) for t in np.linspace(0, 1, 9)]
+    else:
+        zf = .3; prof = [(2.9, rx, ry, 0), (2.35, rx * 1.03, ry * 1.08, -.08), (1.95, rx * 1.15, ry * 1.3, -.3), (1.6, rx * 1.6, ry * 1.75, -.7), (1.2, rx * 2.0, ry * 2.1, -.95), (.75, rx * 2.15, ry * 2.2, -1.0), (zf + .1, rx * 2.15, ry * 2.2, -1.0), (zf, rx * 2.0, ry * 2.05, -1.0)]
+        if kind == 'chair':
+            prof = prof[:5] + [(.4, rx * 1.75, ry * 1.9, -.9), (-1.5, rx * 1.5, ry * 1.5, -1.3), (-4.2, rx * 1.7, ry * 1.55, -1.5)]
+    ring_mesh('low_in', prof, 0, inner)
+    if outer: ring_mesh('low_out', prof, .035, outer)
+    if getattr(M, 'muff', None):   # hands folded into the wide sleeves, or one hand laid in the breast of the robe
+        cu = clothmat(M, 'cuff', [q * .92 for q in lin(coatc if k not in ('robe', 'mail') else robec)], .85, 2.2, .5, .1, .45); tr = clothmat(M, 'cufft', lin(d.get('beltc', 'b98c3e') if isinstance(d.get('beltc'), str) else 'a8843a'), .6, 14, .3, .02, .5)
+        A, B_ = M.muff[1], M.muff[-1]; both = not A[2] and not B_[2]
+        for s_, (el, wr, hang) in M.muff.items():
+            if hang: continue
+            dv = (wr - el) / np.linalg.norm(wr - el); end = wr + dv * (.2 if both else .3) + np.array([0, -.02, 0])
+            L_w = np.linalg.norm(wr - el); tube(M, [tuple(el - dv * .18), tuple(el + dv * L_w * .12), tuple(el + dv * L_w * .45), tuple(el + dv * L_w * .8), tuple(wr), tuple(end)], .36, cu, radii=[1.15, 1.42, 1.3, 1.14, 1.14, 1.16 if both else .8], rigid=None); tube(M, [tuple(wr - dv * .42), tuple(wr - dv * .3)], .385, tr, radii=[1.03, 1.06], rigid=None)
+    if d.get('belt', 1) and k != 'burka':   # sash round the waist
+        bm = clothmat(M, 'belt', lin(d.get('beltc', 'b98c3e') if isinstance(d.get('beltc'), str) else 'a8843a'), .6, 14, .3, .02, .5)
+        tube(M, [((rx - .16) * math.cos(a), y0 + (ry - .16) * math.sin(a), 2.95 + .05 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], .17, bm, cyclic=True, rigid=None)
