@@ -228,3 +228,5 @@ table.wkt td:first-child,table.wkt th:first-child{width:22px}table.wkt tr.dim td
 .man.big .ring{width:126px;height:126px}.man.big{padding:4px 6px}.house{gap:6px}
 .fhead.scene.pic.s-persian,.fhead.scene.pic.s-georgian,.fhead.scene.pic.s-russian{background-position:0 0,100% 6%}.fhead.scene.pic.s-ottoman{background-position:0 0,100% 22%}.fhead.scene.pic.low{min-height:112px;gap:5px;padding:6px 14px}.fhead.scene.pic.low .ftabs button{padding:3px 18px}
 .evscene.throne{height:260px;background-position:50% 40%}
+.pktxt{flex:0 1 auto}.pksc{flex:1 1 0;min-height:0;display:flex;align-items:flex-end;overflow:hidden;padding:4px 0 10px}.pksc img{width:100%;height:100%;max-height:150px;min-height:0;object-fit:cover;object-position:66% 30%;border:2px solid var(--gold)}
+.pksc{container-type:size}@container (max-height:66px){.pksc img{display:none}}

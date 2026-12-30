@@ -286,10 +286,11 @@ def group(S, gx, ruler, men, ry=3., dz=1.1, scale=1.1, body='sit', others='sit',
 
 
 def hanging(S, gx, col, arr=0):
-    """A hanging in the colour of the realm on the back wall beside the ruler, with a gold border."""
-    y = S.cfg.get('wy', 9) - .2; k = S.vw / 44.; x0 = gx + (7.2 if arr % 2 == 0 else -10.6) * k; w = 3.4 * k; z0, z1 = 6.5 * k, 15.5 * k
-    S.wall(x0, x0 + w, y, z0, z1, clothmat(S, 'realm', lin(col), .8, 5, .4, .06, .5)); gold = S.mat('fringe', lin('b88a3a'), .4, Metallic=.8)
-    S.wall(x0 - .12, x0 + w + .12, y + .03, z0 - .12, z1 + .12, gold); S.wall(x0 + w * .3, x0 + w * .7, y - .03, z0 + (z1 - z0) * .4, z0 + (z1 - z0) * .6, gold)
+    """A banner in the colour of the realm on the back wall, to the right of the ruler: dark cloth, gold border, a gold lozenge."""
+    y = S.cfg.get('wy', 9) - .7; k = S.vw / 44.; x0 = gx + 7.6 * k; w = 3. * k; z0, z1 = 8.2 * k, 16.2 * k; gold = S.mat('fringe', lin('a87a30'), .45, Metallic=.8)
+    S.wall(x0 - .14, x0 + w + .14, y, z0 - .14, z1 + .14, gold); S.wall(x0, x0 + w, y - .05, z0, z1, clothmat(S, 'realm', lin(col), .85, 5, .5, .06, .5))
+    cx, cz, r = x0 + w / 2, (z0 + z1) / 2 + 1., w * .28; S.quad([(cx - r, y - .1, cz), (cx, y - .1, cz - r * 1.5), (cx + r, y - .1, cz), (cx, y - .1, cz + r * 1.5)], gold)
+    S.cyl((x0 + w / 2, y - .05, z1 + .25), .12, w + .8, S.wood(lin('3a2416')), 'x')
 
 
 def nomad(S):

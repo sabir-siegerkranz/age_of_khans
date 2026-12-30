@@ -80,6 +80,7 @@ function pickHtml() {
   <aside class="pkr"><div class="pkruler"><img src="${portrait({ id: 'menu_' + f, n: R[0], f, role: 'ruler', tr: trs, _age: 1748 - R[1] })}" alt=""><div><h2>${esc(R[0])}</h2><p>${FACTIONS[f][5]}, ${1748 - R[1]} years old</p><div class="pkst">${[['Command', R[2]], ['Stewardship', R[3]], ['Cunning', R[4]]].map(x => `<span>${x[0]}<b>${x[1]}</b></span>`).join('')}</div></div></div>
   <div class="pktr">${trs.map(t => `<span class="tag" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + TRAITS[t].d)}">${TRAITS[t].n}</span>`).join('')}</div>
   <div class="pktxt">${C ? `<h3>${esc(C.title)}</h3><p>${esc(C.txt)}</p>` : `<p>${esc(azText(STORY[f] || ''))}</p>`}${typeof natHtml === 'function' ? natHtml(f) : ''}<p class="dim">${ps.length} provinces around ${W.P[pid(FACTIONS[f][4])].name}, ${r0(ps.reduce((t, P) => t + P.pop0, 0))} thousand people. ${REL_NAME[FACTIONS[f][2]]} faith. ${done ? `${done} of ${qn.length} deeds done in earlier games.` : `${qn.length} deeds to be done.`}</p></div>
+  <div class="pksc">${(() => { const u = typeof PICS !== 'undefined' && (PICS['court_' + f] || PICS['court_' + courtStyle(f)]); return u ? `<img src="${u}" alt="">` : ''; })()}</div>
   <div class="pkgo"><div class="pkd">${DIFF.map((d, i) => `<button class="${pickD === i ? 'on' : ''}" onclick="A.diff(${i})" data-tip="${esc('<b>' + d[0] + '</b><br>' + d[1])}">${d[0]}</button>`).join('')}</div><button class="begin" onclick="A.start()">Begin, spring 1748</button></div></aside></div>`;
 }
 A.pickTab = t => { MN.tab = t; showMenu('pick'); };

@@ -26,9 +26,9 @@ def _saddle(S, gx):   # Karabakh horse tack: a saddle on a trestle with a bridle
 def _bales(S, gx):    # bales and bolts of silk
     cols = ['d8c8a0', '8a2a2a', '2a5a4a', 'c89a30', '3a4a7a', 'e0d8c8']
     from hats import clothmat
-    for i, (dx, dy, z, r) in enumerate(((-9.2, 2.6, .55, 0), (-8.2, 2.9, .55, 20), (-8.8, 2.7, 1.5, 8), (-10., 1.2, .55, -30), (-8.9, .6, .45, 80))):
+    for i, (dx, dy, z, r) in enumerate(((-11.6, -1.6, .55, 0), (-10.6, -1.2, .55, 20), (-11.2, -1.4, 1.5, 8), (-12.2, -3.2, .55, -30), (-10.8, -3.6, .45, 80))):
         o = S.cyl((gx + dx, dy, z), .52, 2.4, clothmat(S, 'silk%d' % i, lin(cols[i % len(cols)]), .35, 20, .2, .02, .8), 'x'); o.rotation_euler[2] = math.radians(r)
-    S.box((gx - 6.2, -3.8, .12), (2.6, 1.5, .08), clothmat(S, 'silkc', lin('c89a30'), .3, 20, .3, .03, .9), rot=25)
+    S.box((gx - 9.6, -5.2, .12), (2.6, 1.5, .08), clothmat(S, 'silkc', lin('c89a30'), .3, 20, .3, .03, .9), rot=25)
 
 
 def _sword(S, gx):    # a sword of honour on a cushion before the khan
@@ -94,7 +94,7 @@ def config(fac):
     """(style, cfg) for scenes.build()."""
     style = STYLE[fac]; E = cast.everyone(); people = [m for c, m in E if m['id'] == 'r_' + fac][0]['people']; r = rng_of('court' + fac)
     pool = [m['id'] for c, m in E if m['id'].startswith('p_%s_' % people)]; n = int(r.integers(3, 6)) if style not in ('persian', 'georgian') else int(r.integers(4, 7))
-    cfg = dict(ruler='r_' + fac, men=tuple(r.choice(pool, min(n, len(pool)), replace=False)), arr=int(r.integers(0, 5)), mirror=bool(r.random() < .35) and style not in ('nomad', 'steppe'), accent=mix(cast.FCOL[fac], '1a1210', .55))
+    cfg = dict(ruler='r_' + fac, men=tuple(r.choice(pool, min(n, len(pool)), replace=False)), arr=int(r.integers(0, 5)), mirror=bool(r.random() < .35) and style not in ('nomad', 'steppe'), accent=mix(cast.FCOL[fac], '1a1210', .45))
     sp = dict(SPECIAL.get(fac, {}))
     for k in ('carpet', 'view'):
         if callable(sp.get(k)): sp[k] = sp[k]()
