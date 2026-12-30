@@ -5,7 +5,7 @@ function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = 
 // tileable grain: R fine grit, G blotches, B broad stains
 function grainCanvas() {
   const S = 256, c = mkCanvas(S, S), x = c.getContext('2d'), im = x.createImageData(S, S), d = im.data;
-  const per = (px, py, p, seed) => { const fx = px / S * p, fy = py / S * p, ix = Math.floor(fx), iy = Math.floor(fy), u0 = fx - ix, v0 = fy - iy, u = u0 * u0 * (3 - 2 * u0), v = v0 * v0 * (3 - 2 * v0), h = (a, b) => nhash(((a % p) + p) % p + seed * 131, ((b % p) + p) % p + seed * 71); const a = h(ix, iy), b = h(ix + 1, iy), cc = h(ix, iy + 1), dd = h(ix + 1, iy + 1); return a + (b - a) * u + (cc - a) * v + (a - b - cc + dd) * u * v; };
+  /* p is a power of two, so the wrap is a mask: Safari's engine is very slow at the remainder of a division, and this one small picture took it two seconds */ const per = (px, py, p, seed) => { const fx = px / S * p, fy = py / S * p, ix = fx | 0, iy = fy | 0, u0 = fx - ix, v0 = fy - iy, u = u0 * u0 * (3 - 2 * u0), v = v0 * v0 * (3 - 2 * v0), m = p - 1, sx = seed * 131, sy = seed * 71, i0 = (ix & m) + sx, i1 = (ix + 1 & m) + sx, j0 = (iy & m) + sy, j1 = (iy + 1 & m) + sy, a = nhash(i0, j0), b = nhash(i1, j0), cc = nhash(i0, j1), dd = nhash(i1, j1); return a + (b - a) * u + (cc - a) * v + (a - b - cc + dd) * u * v; };
   for (let y = 0, i = 0; y < S; y++) for (let xx = 0; xx < S; xx++, i += 4) {
     const r = per(xx, y, 64, 1) * .45 + per(xx, y, 128, 2) * .35 + nhash(xx + 9, y + 3) * .2, g = per(xx, y, 8, 3) * .55 + per(xx, y, 16, 4) * .3 + per(xx, y, 32, 5) * .15, b = per(xx, y, 4, 6) * .6 + per(xx, y, 8, 7) * .4;
     d[i] = r * 255; d[i + 1] = g * 255; d[i + 2] = b * 255; d[i + 3] = 255;
@@ -55,7 +55,9 @@ function groundCanvas() {
   });
   // trodden ground under towns and villages
   // not a disc: a ragged patch, worn widest where the town works, with tongues running out along its roads
-  const soft = (px, py, r, col, al) => { const gr = x.createRadialGradient(px, py, r * .15, px, py, r); gr.addColorStop(0, 'rgba(' + col + ',' + al + ')'); gr.addColorStop(.5, 'rgba(' + col + ',' + (al * .72).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(' + col + ',0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); };
+  // one soft spot a colour, printed over and over: a gradient made anew for each of the fifteen thousand spots held Safari up for over two seconds
+  const spots = {}, spot = col => { const c = mkCanvas(128, 128), q = c.getContext('2d'), gr = q.createRadialGradient(64, 64, 9.6, 64, 64, 64); gr.addColorStop(0, 'rgba(' + col + ',1)'); gr.addColorStop(.5, 'rgba(' + col + ',.72)'); gr.addColorStop(1, 'rgba(' + col + ',0)'); q.fillStyle = gr; q.fillRect(0, 0, 128, 128); return c; };
+  const soft = (px, py, r, col, al) => { x.globalAlpha = al; x.drawImage(spots[col] || (spots[col] = spot(col)), px - r, py - r, r * 2, r * 2); x.globalAlpha = 1; };
   const worn = (px, py, r, col, al, sd2) => { soft(px, py, r * .95, col, al); for (let k = 0; k < 13; k++) { const a = k * 2.4 + sd2, n1 = nhash(sd2 * 7 + k | 0, k * 3), n2 = nhash(k * 11, sd2 * 5 + k | 0), d = r * (.45 + .62 * n1), q = r * (.2 + .4 * n2); soft(px + Math.cos(a) * d, py + Math.sin(a) * d, q, col, al * (.45 + .4 * n1)); } };
   for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri); for (let i = 0; i < L.length; i += 3) { const n = nhash(ri * 13, i); if (n < .75) soft(L[i][0], L[i][1], 1.6 + n * 2.6, '172,150,106', .34); } }
   for (const P of W.P) worn(P.x, P.y, townReach(P) * .98, '176,152,110', .9, P.id * 1.7);
