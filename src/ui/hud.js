@@ -41,6 +41,5 @@ function renderHud() {
   const ar = V.army && G.armies[V.army]; if (V.army && !ar) V.army = null; const lg = modeLegend(), on = MODES.find(m => m[0] === V.mode);
   $('modes').className = 'k-modes sh' + (lg ? ' show' : ''); $('modes').innerHTML = `<div class="k-word">${MODES.map(m => `<button class="${V.mode === m[0] ? 'btn on' : ''}" onclick="A.mode('${m[0]}')" data-tip="${esc(`<b>${m[1]}</b><br>${m[4]}<br><span class="dim">Key ${m[3]}</span>`)}">${m[1]}</button>`).join('')}</div>${lg ? `<div class="legend" aria-label="${on ? on[1] : ''}">${lg}</div>` : ''}`;
   if (!$('endw').firstChild) $('endw').innerHTML = kSeal();
-  const w = $('armyw'); if (ar) { w.style.display = 'flex'; const v = themeVars(courtStyle(ar.f)); for (const k in v) w.style.setProperty(k, v[k]); const sc = w.dataset.a === ar.id && w.querySelector('.awbody') ? w.querySelector('.awbody').scrollTop : 0; w.dataset.a = ar.id; w.innerHTML = armyWin(ar); if (sc) w.querySelector('.awbody').scrollTop = sc; } else w.style.display = 'none';
-  $('game').classList.toggle('witharmy', !!ar);
+  if (GOAL && GOAL.a !== V.army) osOff(); $('armyw').innerHTML = ar ? armyWin(ar) : '';
 }

@@ -51,6 +51,7 @@ function initInput() {
       if (p >= 0 && wp) order(ar, { x: wp[0], y: wp[1] });
       return;
     }
+    if (GOAL) { osOff(); return; }
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (ha) { V.army = ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (V.army) { V.army = null; V.reachKey = null; refresh(); return; } // with an army in hand a plain click on the land only lets it go; the next click opens the land
@@ -65,7 +66,7 @@ function initInput() {
   window.addEventListener('pagehide', () => { if (started && G && G.player && !G.over && $('busy').style.display !== 'flex' && ($('modal').style.display !== 'flex' || modalCloseable)) save('auto'); }); // a closed tab loses nothing; an event waiting for its answer is kept as it was at the start of the season
   let tipEl = null; const tipOf = tipFrom = e => { const el = e.target.closest && e.target.closest('[data-tip],[data-tipf]'), tip = $('tip'); if (!el) { tipEl = null; if (e.currentTarget !== cv) tip.style.display = 'none'; return; }
     if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = tf ? liveTip(tf) : el.getAttribute('data-tip'); tipEl = el; } tip.style.display = 'block'; if (el.classList.contains('man')) { const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = (r.right + 6 + w <= innerWidth - 6 ? r.right + 6 : r.left - w - 6) + 'px'; tip.style.top = clamp(r.top, 6, Math.max(6, innerHeight - h - 6)) + 'px'; } else placeTip(e.clientX, e.clientY); };
-  for (const id of ['top', 'hud', 'armyw', 'panel', 'modal']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
+  for (const id of ['top', 'hud', 'armyw', 'panel', 'modal', 'oslip']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
   const mini = $('mini'), mj = e => { const r = mini.getBoundingClientRect(); centerAt((e.clientX - r.left) / r.width * MAP.W, (e.clientY - r.top) / r.height * MAP.H); };
   mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); mini._d = 1; mj(e); }); mini.addEventListener('pointermove', e => { if (mini._d) mj(e); }); mini.addEventListener('pointerup', () => { mini._d = 0; });
   window.addEventListener('keydown', e => {
@@ -73,7 +74,7 @@ function initInput() {
     if (e.key === 'Escape') { // always: back to the plain map
       e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); $('tip').style.display = 'none';
       if ($('modal').style.display === 'flex') { if (modalCloseable) { closeModal(); pump(); } return; }
-      if (document.querySelector('.k-letter')) { slipOff(); return; } if (V.alist) { V.alist = false; refresh(); return; }
+      if (GOAL) { osOff(); return; } if (document.querySelector('.k-letter')) { slipOff(); return; } if (V.alist) { V.alist = false; refresh(); return; }
       if (!V.army && V.sel == null && V.vill == null && !V.path) { A.menu(); return; }
       V.army = null; V.sel = null; V.vill = null; V.join = false; V.path = null; V.reachKey = null; refresh(); return;
     }
@@ -104,4 +105,4 @@ function landClick(p, hv) {
 }
 A.selVill = i => { V.vill = i; V.army = null; V.sel = W.vill[i].p; centerAt(W.vill[i].x, W.vill[i].y); refresh(); };
 A.selProv = p => { closeModal(); if (!provSeen(p)) { V.vill = V.sel = V.army = null; center(p); refresh(); toast('These lands are unknown to us.'); return; } V.vill = null; V.sel = p; V.army = null; center(p); refresh(); };
-A.desel = () => { V.army = null; V.sel = null; V.vill = null; V.path = null; V.reachKey = null; refresh(); };
+A.desel = () => { osOff(); V.army = null; V.sel = null; V.vill = null; V.path = null; V.reachKey = null; refresh(); };

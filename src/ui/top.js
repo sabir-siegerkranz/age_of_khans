@@ -10,9 +10,8 @@ function topTips() { // what stands behind the figures of the top bar, ready for
 }
 function idleCanBuild(p) { for (const b in BUILD) if (!canBuild(p, b)) return true; return false; }
 function renderPanel() {
-  const me = G.player, el = $('panel'), ar = V.army && G.armies[V.army];
-  if (V.sel != null && !ar) { const st = el.dataset.p === String(V.sel) ? el.scrollTop : 0; el.style.display = 'block'; el.dataset.p = V.sel; el.innerHTML = `<button class="xbtn" onclick="A.desel()" data-tip="Close (Esc)">${IC.close}</button>` + provHtml(V.sel); el.scrollTop = st; } else { el.style.display = 'none'; el.dataset.p = ''; }
-  $('game').classList.toggle('withpanel', el.style.display === 'block');
+  const el = $('panel'), ar = V.army && G.armies[V.army]; if (V.sel == null || ar) { el.style.display = 'none'; el.dataset.p = ''; el.innerHTML = ''; return; }
+  const L = ['.k-town', '.k-town2'], same = el.dataset.p === String(V.sel), at = L.map(q => same && el.querySelector(q) ? el.querySelector(q).scrollTop : 0); el.style.display = 'block'; el.dataset.p = V.sel; el.innerHTML = provHtml(V.sel); L.forEach((q, i) => { const e = el.querySelector(q); if (e) e.scrollTop = at[i]; });
 }
 // in a quiet season the caravans still bring word of the neighbours
 function worldNews() {
