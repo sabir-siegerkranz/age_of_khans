@@ -33,9 +33,10 @@ def bundle(M,c='#a07a3a'):   # узел покупателя под рукой
 def cloth(M,c='#7d2a2a'):   # штука ткани под правой рукой торговца
     x,y,z=hand(M,'R');return [roll(x+.15,y-.1,z+.9,4.6,.58,pm('tk'+c,c,.85,0,10,.2,.3,.05,.4),pm('tk'+c,c,.85,0,10,.2,.3,.05,.4),(.10,.22,1))]
 def aba(M):   # отрез на обеих руках
-    a,b=hand(M,'L'),hand(M,'R');m=pm('otr','#2f5a6e',.8,0,9,.2,.3,.05,.5);n,k=18,14;V=[];F=[]
+    a,b=hand(M,'L'),hand(M,'R');m=pm('otr','#2f5a6e',.8,0,9,.2,.3,.05,.5);n,k=30,16;V=[]
     for i in range(n+1):
-        for j in range(k+1):u=i/n;v=j/k*2-1;h=max(0,abs(v)-.32)/.68;p=b+(a-b)*(u*1.5-.25);V.append((p[0],p[1]+np.sign(v)*(min(abs(v),.32)/.32*.42+.10*math.sin(u*14)*h),p[2]+.35-h*(3.2 if v<0 else 2.2)))
+        for j in range(k+1):   # висит с рук: книзу собирается в три складки, край неровный
+            u=i/n;v=j/k*2-1;h=max(0,abs(v)-.32)/.68;g=h**.7;w=(u*1.5-.25-.5)*(1-.22*g)+.5+.03*math.sin(u*9)*g;p=b+(a-b)*w;f=math.sin(u*19+.7+.6*h);V.append((p[0],p[1]+np.sign(v)*(min(abs(v),.32)/.32*.42)+(.30*f+.10*math.sin(u*41))*g*(-1 if v<0 else 1),p[2]+.35-.10*math.sin(math.pi*u)*(1-g)-h*((3.2 if v<0 else 2.2)+.35*math.sin(u*5+1)+.15*f)))
     F=[(i*(k+1)+j,(i+1)*(k+1)+j,(i+1)*(k+1)+j+1,i*(k+1)+j+1) for i in range(n) for j in range(k)];return [bare('otr',V,F,[m])]
 ROLES={   # роль: (лицо, поза, рост, вещи, одежда)
  'chasovoj': (3,'gun',1.03,[],dict(gun=1,coatc='#352c28',acc='#7a2a24',hatc='#2a221d',hatk=1.22,hair=0)),
@@ -43,10 +44,10 @@ ROLES={   # роль: (лицо, поза, рост, вещи, одежда)
  'torgovec': (1,'talk',.98,[cloth],dict(coatc='#27466e',acc='#d8b45a',hat='turban',arms=0,gaz=0,hair=2,sash='#9a6a1c',skirt=1.14,build=1.14)),
  'lavochnik':(2,'show',.97,[aba],dict(coatc='#5a5a34',acc='#c9b27a',hatc='#3a2c20',hatk=.72,arms=0,gaz=0,hair=1,sash='#7d2a2a',skirt=1.10,build=1.06)),
  'pokupatel':(4,'think',1.02,[bundle],dict(coatc='#4c5358',acc='#8c3a2a',hatc='#1f1813',hatk=.95,arms=0,gaz=0,hair=4,sash='#3a4a5c',skirt=.86)),
- 'pastuh':   (0,'lean',.99,[crook],dict(coatc='#7a6a52',acc='#8a7a55',hatc='#6a5a46',hatk=1.12,arms=0,gaz=0,hair=3,sash='#5b4a30',skirt=.66,burka=1)),
+ 'pastuh':   (0,'lean',.99,[crook],dict(coatc='#7a6a52',acc='#8a7a55',hatc='#6a5a46',hatk=1.12,arms=0,gaz=0,hair=3,sash='#5b4a30',skirt=.66,burka=1,legs=4)),
  'starik':   (3,'staff',.95,[staff],dict(coatc='#77695a',acc='#6b4a2a',hat='turban',hatc='#8f7f60',arms=0,gaz=0,hair=5,sash='#4a3a28',skirt=1.05)),
- 'pogonshik':(4,'halter',.95,[],dict(coatc='#6b5338',acc='#8a7a55',hatc='#4a3826',hatk=.7,arms=0,gaz=0,hair=1,beard=0,sash='#5b4a30',skirt=.62)),
- 'malchik':  (1,'belt',.8,[],dict(coatc='#7a6a52',acc='#a3202c',hatc='#3a2c20',hatk=.7,arms=0,gaz=0,beard=0,hair=1,skirt=.7)),
+ 'pogonshik':(4,'halter',.95,[],dict(coatc='#6b5338',acc='#8a7a55',hatc='#4a3826',hatk=.7,arms=0,gaz=0,hair=1,beard=0,sash='#5b4a30',skirt=.62,legs=4)),
+ 'malchik':  (4,'belt',.8,[],dict(young=1,coatc='#7a6a52',acc='#a3202c',hatc='#3a2c20',hatk=.7,arms=0,gaz=0,beard=0,hair=1,skirt=.7)),
 }
 def figure(n,t=0):f,p,h,th,k=ROLES[n];M=pose(t,p);return [man(lift(M),f,**k)]+[o for g in th for o in g(M)],h
 if __name__=='__main__':

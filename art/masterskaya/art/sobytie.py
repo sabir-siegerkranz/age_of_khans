@@ -61,7 +61,7 @@ def hekim():   # лекарь: ступка, склянки, травы, кни�
     lamp(.44, .80, .004)
 def ulduz():   # звездочёт: астролябия, гороскоп, песочные часы, лампа
     stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.4, .2, 1.5, .7, .5, och); sheet(-.42, -.10, .006, .10, .98, .92, 'tx_ulduz.png', .035); sheet(-.86, .50, .004, .35, .5, .37, 'tx_mektub.png', .05)
-    cx, cy = .17, .02; B0 = set(sc.objects); o = []; rot = .35; box_ = lathe([(0, 0), (.235, 0), (.24, .008), (.24, .032), (.215, .034), (.212, .02), (0, .02)], cx, cy, .05, bra, 1, 96); o.append(box_)
+    cx, cy = .17, .02; B0 = set(sc.objects); o = []; rot = .35; pl = mat('pl', (206, 168, 92), .42, .35, .1, 50, .1); box_ = lathe([(0, 0), (.235, 0), (.24, .008), (.24, .032), (.215, .034), (.212, .02), (0, .02)], cx, cy, .05, pl, 1, 96); o.append(box_); [ring(cx + .04 - k * .012, cy - .03 + k * .028, .0705, .035 + k * .024, .0014, iron) for k in range(5)]; [rod((cx, cy, .0705), (cx + .205 * math.cos(k * math.pi / 6), cy + .205 * math.sin(k * math.pi / 6), .0705), .0012, iron) for k in range(12)]
     for r, w in ((.135, .006), (.085, .005)): ring(cx, cy, .076, r, w, bra)
     ring(cx + .035, cy + .03, .077, .115, .006, bra)
     for i in range(72): a = i * math.pi / 36; r1 = .216; r2 = .226 if i % 6 else .234; rod((cx + r1 * math.cos(a), cy + r1 * math.sin(a), .0850), (cx + r2 * math.cos(a), cy + r2 * math.sin(a), .0850), .0012, iron)

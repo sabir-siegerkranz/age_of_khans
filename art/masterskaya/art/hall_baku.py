@@ -55,11 +55,14 @@ fl = mat('flm', (255, 190, 90), .5, 0, 0, 1, 0, ((255, 170, 70), 40))
 for s in (-1, 1):
     x, y = s * 1.62, 6.35; lathe([(0, 0), (.17, 0), (.19, .03), (.07, .07), (.035, .14), (.05, .2), (.03, .26), (.028, .78), (.05, .82), (.03, .86), (.13, .92), (.17, .97), (.15, .98), (0, .94)], x, y, .02, bra, 1.05); sph(x, y, 1.1, .026, fl, 2.2); l = D.lights.new('p', 'POINT'); l.energy = 9; l.color = (1, .6, .28); l.shadow_soft_size = .04; o = D.objects.new('p', l); sc.collection.objects.link(o); o.location = (x, y - .02, 1.2)
 for r in (.5, -.5): o = box(-.24, -.012, -.02, .24, .012, .42, woodl, .004); o.location = (.80, 2.22, .13); o.rotation_euler = (r, 0, -.75)
-pg = mat('pg', (232, 214, 170), .9, 0, .1, 20, .08)
+pg = mat('pg', (196, 172, 124), .9, 0, .1, 20, .08)
 for r in (1, -1): o = box(-.23, 0, 0, .23, .27, .03, pg, .008); o.location = (.80, 2.22, .33); o.rotation_euler = (.62 * r if r > 0 else math.pi - .62, 0, -.75)
+def txt(f):   # строки книги обращены к писцу
+    m = D.materials.new(f); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; q = t.nodes.new('ShaderNodeTexImage'); q.image = D.images.load(os.path.dirname(os.path.dirname(HERE)) + '/' + f); h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs['Value'].default_value = .52; h.inputs['Saturation'].default_value = 1.25; t.links.new(q.outputs[0], h.inputs['Color']); t.links.new(h.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .9; return m
+for r, z, v, f in ((1, .0306, (1, 0), 'tx_hesab.png'), (-1, -.0006, (0, 1), 'tx_hesab.png')): o = quad([(-.215, .012, z), (.215, .012, z), (.215, .258, z), (-.215, .258, z)], txt(f), ((1, v[0]), (0, v[0]), (0, v[1]), (1, v[1]))); o.location = (.80, 2.22, .33); o.rotation_euler = (.62 * r if r > 0 else math.pi - .62, 0, -.75)
 # ---- кто где сидит (вправо, вглубь, пол, поворот), камера и свет: это читает divan.py
-PLACES = {'khan': (0, 5.76, .575, .03), 'general': (-1.9, 4.95, .03, .78), 'bazaar': (-2.5, 4.0, .03, 1.02), 'bek': (-2.72, 2.95, .03, 1.28), 'heir': (2.0, 5.0, .03, -.74), 'ulema': (2.5, 4.05, .03, -1.0), 'poet': (2.55, 2.95, .03, -1.25), 'scribe': (1.32, 2.78, .03, -1.75), 'petitioner': (-.98, 3.9, .03, math.pi + .2), 'guard1': (-1.98, 6.75, 0, .2), 'guard2': (1.98, 6.75, 0, -.2)}
-PEOPLE = 'lyudi_baku'; CAM = ((.5, -1.35, 1.66), (-.04, 5, 1.14), 30); FOG = .008; EXP = -.12; SKY = 1.2; BACK = B - .01
+PLACES = {'khan': (0, 5.76, .575, .03), 'general': (-2.06, 4.95, .03, .78), 'bazaar': (-2.5, 4.0, .03, 1.02), 'bek': (-2.42, 3.05, .03, 1.28), 'heir': (2.0, 5.0, .03, -.74), 'ulema': (2.5, 4.05, .03, -1.0), 'poet': (2.42, 3.05, .03, -1.25), 'scribe': (1.32, 2.78, .03, -1.75), 'petitioner': (-1.10, 3.9, .03, math.pi + .2), 'guard1': (-1.34, 6.62, 0, .2), 'guard2': (1.98, 6.75, 0, -.2)}
+PEOPLE = 'lyudi_baku'; CAM = ((.5, -1.35, 1.66), (-.04, 5, 1.14), 28.6); FOG = .008; EXP = -.12; SKY = 1.2; BACK = B - .01
 LIGHTS = [((-1.3, 1.6, 2.6), (0, 5.75, 1.25), 34, .7, (1, .8, .58), 50), ((2.6, .2, 2.7), (-2.6, 3.7, .7), 24, 1.4, (1, .78, .55)), ((-2.7, .2, 2.7), (2.6, 3.7, .7), 34, 1.4, (1, .78, .55))]
 sk = mat('sky', (255, 236, 200), 1, 0, 0, 1, 0, ((255, 226, 180), 2.2)); quad([(-R - .5, B + 1.6, 0), (R + .5, B + 1.6, 0), (R + .5, B + 1.6, Z + 1), (-R - .5, B + 1.6, Z + 1)], sk)
 su = D.lights.new('s', 'SUN'); su.energy = 230; su.angle = .012; su.color = (1, .82, .55); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((1, .16, -.40)).to_track_quat('-Z', 'Y').to_euler()

@@ -26,13 +26,12 @@ def hammer(x, y, z, a, s=1., ball=0):
 def lahic():   # Лахыдж: недочеканенный кувшин на наковальне, молотки, чеканы, готовая посуда, руда
     stol('baku/carpet2.png', 'baku/carpet1.png'); pillow(-1.05, 2.5, .2, 1.4, .7, .5, velv); log = mat('log', (96, 62, 38), .9, 0, .6, 12, .4); lathe([(0, 0), (.21, 0), (.20, .05), (.19, .16), (.195, .20), (0, .20)], -.30, .36, .002, log, 1.05, 48); rod((-.30, .36, .20), (-.30, .36, .29), .055, iron, .045); sph(-.30, .36, .295, .052, iron, .6)
     o = lathe([(0, 0), (.13, 0), (.14, .02), (.115, .06), (.16, .14), (.205, .25), (.20, .34), (.14, .43), (.085, .48), (.09, .56), (.115, .60), (.105, .60), (.08, .56), (.075, .48), (.13, .42), (.19, .34)], -.44, .44, .30, cop, .92, 96); o.rotation_euler = (.15, .55, 0); o.location = (-.52, .40, .33)
-    for i in range(3): ring(-.52 + .10 * math.sin(.55) + (.16 + i * .035) * math.sin(.55), .40 - .15 * (.16 + i * .035), .33 + (.12 + i * .035) * math.cos(.55), .162 + .018 * i, .005, bra, (.15, .55, 0))
     lathe(JUG, .06, .78, .004, cop, 1.05, 72); lathe(JUG, .30, .60, .004, bra, .70, 72); tr = tray(.28, -.08, .004, .30, cop); [ring(.28, -.08, .030, r, .004, cop) for r in (.08, .15, .21)]
     for i in range(24): a = i * math.pi / 12; ring(.28 + .18 * math.cos(a), -.08 + .18 * math.sin(a), .030, .019, .003, cop, (0, 0, a), 1.35)
     hammer(-.52, -.34, .004, .35, 1.35); hammer(.02, -.50, .004, 2.75, 1.0)
     for i in range(6): a = 1.9 + i * .05 + R(-.06, .06); x, y = -.86 + i * .065, -.10 + R(-.02, .02); rod((x, y, .014), (x + .22 * math.cos(a), y + .22 * math.sin(a), .014), .013, iron, .005)
     ore = [mat('ore%d' % i, c, .75, .2, .7, 9, .7) for i, c in enumerate(((58, 92, 78), (120, 72, 44), (70, 60, 56)))]
-    for i in range(16): o = sph(.62 + random.gauss(0, .08), -.34 + random.gauss(0, .07), .03 + .03 * (i % 3 == 0), R(.026, .058), ore[i % 3], .8); o.rotation_euler = (R(0, 3), R(0, 3), 0); tx = D.textures.new('or%d' % i, 'VORONOI'); tx.noise_scale = .07; q = o.modifiers.new('d', 'DISPLACE'); q.texture = tx; q.strength = .05
+    for i in range(16): o = sph(.62 + random.gauss(0, .09), -.34 + random.gauss(0, .07), .02 + .03 * (i % 3 == 0), R(.024, .052), ore[i % 3], .62); o.rotation_euler = (R(0, 3), R(0, 3), 0); tx = D.textures.new('or%d' % i, 'VORONOI'); tx.noise_scale = .07; q = o.modifiers.new('d', 'DISPLACE'); q.texture = tx; q.strength = .05
     for i in range(40): sph(-.10 + random.gauss(0, .14), .10 + random.gauss(0, .07), .005, R(.003, .008), cop, .4)
     lamp(.56, .84, .004)
 NIEL = None
@@ -54,8 +53,8 @@ def kindjal(x, y, z, a, s=1., bare=0):   # кинжал: клинок с дол�
     ob('rk', v, [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(len(H) - 1) for j in range(m)], horn if bare else nl, None if bare else [(j / m, .5) for _ in H for j in range(m)], True); [sph(*T(u, 0, .040), .014 * s, silver, .8) for u in (-.03, -.145)]
 def kubaci():   # Кубачи: кинжалы с чернью, шашка, пистолет, резцы, чашка черни, эскиз узора
     stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.4, .2, 1.5, .7, .5, velg); sheet(-.34, .16, .004, .06, 1.24, .92, '', .02, wine_()); sheet(.40, .16, .012, -.35, .42, .30, 'tx_niello_e.png', .03)
-    kindjal(-.80, .36, .012, -.12, 1.35); kindjal(-.66, .02, .012, .10, 1.35, 1)
-    st = mat('steel', (190, 190, 186), .16, 1, .12, 90, .1); nl = imat('niel', 'tx_niello.png', .28, .25); P = [(-1.02 + 1.36 * t, -.36 + .30 * t * (1 - t) + .02 * t, .03) for t in [i / 16 for i in range(17)]]; w = lambda t: .026 * (1 - t ** 6); v = []
+    kindjal(-.52, .36, .012, -.12, 1.2); kindjal(-.44, .06, .012, .10, 1.2, 1)
+    st = mat('steel', (190, 190, 186), .16, 1, .12, 90, .1); nl = imat('niel', 'tx_niello.png', .28, .25); P = [(-.86 + 1.36 * t, -.40 + .30 * t * (1 - t) + .02 * t, .03) for t in [i / 16 for i in range(17)]]; w = lambda t: .026 * (1 - t ** 6); v = []
     for i, p in enumerate(P): t = i / 16; v += [(p[0], p[1] - w(t), .026), (p[0], p[1] + w(t) * .2, .034), (p[0], p[1] + w(t), .030), (p[0], p[1], .022)]
     ob('sh', v, [(4 * i + j, 4 * i + 4 + j, 4 * i + 4 + (j + 1) % 4, 4 * i + (j + 1) % 4) for i in range(16) for j in range(4)], st, None, True)
     lathe([(0, 0), (.05, 0), (.085, .035), (.09, .05), (.083, .05), (.05, .015), (0, .01)], .12, .52, .004, cop, 1.1, 48); lathe([(0, .042), (.078, .042)], .12, .52, .004, mat('smola', (12, 10, 12), .25, 0, .5, 30, .1), 1.1, 40)

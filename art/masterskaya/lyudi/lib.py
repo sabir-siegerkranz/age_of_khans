@@ -15,6 +15,9 @@ MAN=load('man');HRS=load('horse')
 D=bpy.data
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+def obm():   # обмотки: светлая шерсть, перевитая ремешком, вместо сапога
+    if 'obm' in D.materials:return D.materials['obm']
+    a=pm('obm','#a8946c',.95,0,9,.25,.8,.10,.3);t=a.node_tree;L=t.links.new;b=t.nodes['Principled BSDF'];src=b.inputs['Base Color'].links[0].from_socket;w=t.nodes.new('ShaderNodeTexWave');w.wave_type='BANDS';w.bands_direction='DIAGONAL';w.inputs['Scale'].default_value=.55;w.inputs['Distortion'].default_value=.6;co=t.nodes.new('ShaderNodeTexCoord');L(co.outputs['Object'],w.inputs['Vector']);r=t.nodes.new('ShaderNodeValToRGB');r.color_ramp.elements[0].position=.80;r.color_ramp.elements[1].position=.86;L(w.outputs[0],r.inputs[0]);m=t.nodes.new('ShaderNodeMix');m.data_type='RGBA';L(r.outputs[0],m.inputs[0]);L(src,m.inputs[6]);m.inputs[7].default_value=(.045,.022,.012,1);L(m.outputs[2],b.inputs['Base Color']);return a
 def lin(h):h=h.lstrip('#');c=[int(h[i:i+2],16)/255 for i in(0,2,4)];return np.array([x/12.92 if x<=.04045 else((x+.055)/1.055)**2.4 for x in c])
 SR=lambda a:np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4);EN=lambda a:np.where(a<=.0031308,a*12.92,1.055*np.clip(a,0,None)**(1/2.4)-.055)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
@@ -61,7 +64,7 @@ GUN=['stock','barrel','bands'];ARMS=['sabre','sabmet','sabhilt','sheath','silver
 FACES=[dict(w=1,nose=0,jaw=0,brow=0),dict(w=1.07,nose=-.10,jaw=.10,brow=.0),dict(w=.93,nose=.16,jaw=-.05,brow=.05),dict(w=1.02,nose=.08,jaw=.14,brow=.08),dict(w=.96,nose=-.04,jaw=-.10,brow=-.03),dict(w=1.05,nose=.20,jaw=.04,brow=.10)]
 SKIN=[(1,(1,1,1)),(.84,(1,.95,.88)),(1.12,(1,1.02,1.03)),(.72,(1,.93,.85)),(.95,(1.03,.97,.92)),(.88,(1,.98,.94))]
 HAIR=['#17110d','#3a2616','#8d8478','#5a2f18','#241a14','#c9c1b2']
-def man(M,face=0,coatc='#4a3022',acc='#a3202c',hat='papaq',hatc=None,gun=0,arms=1,gaz=1,beard=1,hair=0,burka=0,sash='#7d1f1a',name='man',hatk=1.,skirt=1.,build=1.,tall=1.):
+def man(M,face=0,coatc='#4a3022',acc='#a3202c',hat='papaq',hatc=None,gun=0,arms=1,gaz=1,beard=1,hair=0,burka=0,sash='#7d1f1a',name='man',hatk=1.,skirt=1.,build=1.,tall=1.,legs=0,young=0):
     mm=MAN;nm=mm['names'];pt=lambda *n:np.isin(mm['part'],[nm.index(k) for k in n]);P=mm['P'].copy();f=FACES[face]
     hd=pt('head','beard','stache');z=P[:,2];y=P[:,1];c=np.array([0,-.35,8.4]);x=P[:,0]
     if hd.any():
@@ -69,19 +72,21 @@ def man(M,face=0,coatc='#4a3022',acc='#a3202c',hat='papaq',hatc=None,gun=0,arms=
         g=np.exp(-((x[hd]/.22)**2+((z[hd]-8.15)/.34)**2))*(y[hd]<-.9);P[hd,1]-=g*f['nose']*1.2
         j=np.exp(-(((z[hd]-7.35)/.3)**2))*(y[hd]<-.4);P[hd,1]-=j*f['jaw'];P[hd,0]*=1+j*f['jaw']*.6
         b=np.exp(-(((z[hd]-8.62)/.16)**2))*(y[hd]<-.8);P[hd,1]-=b*f['brow']
+    if young:q=pt('head','papaq','beard','stache');k=ss(6.7,7.3,z[q])[:,None]*.09;P[q]+=(P[q]-[0,-.35,7.2])*k*[1.05,1,.85];P[q,1]+=k[:,0]*1.2*np.exp(-((P[q,2]-7.4)/.4)**2)
     pq=pt('papaq');P[pq,2]=8.6+(P[pq,2]-8.6)*hatk
     ct=pt('coat')&(z<1.5);P[ct,2]=1.5+(P[ct,2]-1.5)*skirt
     if skirt>1:fl_=np.clip((1.5-P[ct,2])/9,0,1);P[ct,0]*=1+fl_*.10*(skirt-1)*4;P[ct,1]*=1+fl_*.06*(skirt-1)*4
     bd=pt('coat','collar','belt','sash')&(z<6.4);P[bd,0]*=1+(build-1)*.9;P[bd,1]*=1+(build-1)*1.3
     V=skin(M,mm['W'],P)
     if tall!=1:V=V*np.array([1,1,tall])
-    drop=['turban']+[h for h in HATS if h!=hat]+([] if gun else GUN)+([] if arms else ARMS+['belt'])+([] if gaz else GAZ)+([] if beard else['beard'])+['belts','epaul']+([] if sash else['sash'])+([] if burka else['burka'])
+    drop=['turban']+[h for h in HATS if h!=hat]+([] if gun else GUN)+([] if arms else ARMS+['belt'])+([] if gaz else GAZ)+([] if beard else['beard'])+(['stache'] if young else [])+['belts','epaul']+([] if sash else['sash'])+([] if burka else['burka'])
     if burka:drop+=GAZ+['collar']
     I=mm['I'];I=I[~np.isin(mm['part'][I[:,0]],[nm.index(d) for d in drop if d in nm])]
     s,h=SKIN[face];base=coat(coatc,acc,s,h,0 if gaz else 1);wool=pm('hat'+(hatc or 'k'),hatc or '#1a1512',.95,0,9,.5,.9,.12,.3) ;hm=pm('hair'+HAIR[hair],HAIR[hair],.6,0,30,.4,.5,.03)
-    tb=lm/np.maximum(np.median(lm[lm>.01]),.02);bt=tmat('beard'+HAIR[hair],lin(HAIR[hair])*np.clip(.55+tb*.9,.4,2.2),'man');bt.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=0;mats=[base,wool,bt,pm('turban'+(hatc or 'w'),hatc or '#d8cbb0',.9,0,6,.18,.4,.05,.3),pm('sash'+(sash or ''),sash or '#7d1f1a',.75,0,10,.3,.3,.04,.4),pm('burka','#1b1714',1,0,5,.45,1,.25,.4)]
+    tb=lm/np.maximum(np.median(lm[lm>.01]),.02);bt=tmat('beard'+HAIR[hair],lin(HAIR[hair])*np.clip(.55+tb*.9,.4,2.2),'man');bt.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=0;mats=[base,wool,bt,pm('turban'+(hatc or 'w'),hatc or '#d8cbb0',.9,0,6,.18,.4,.05,.3),pm('sash'+(sash or ''),sash or '#7d1f1a',.75,0,10,.3,.3,.04,.4),pm('burka','#1b1714',1,0,5,.45,1,.25,.4),obm()]
     pp=mm['part'][I[:,0]];sl=np.zeros(len(I),int)
     for k,v in(('papaq',1 if hatc else 0),('turban',3),('sash',4),('burka',5),('beard',2),('stache',2)):sl[pp==nm.index(k)]=v
+    if legs==4:sl[np.isin(pp,[nm.index('bootL'),nm.index('bootR')])]=6
     if hatc is None:sl[pp==nm.index('papaq')]=1
     o=mesh_obj(name,V,I,mm['U'],mats,sl)
     if burka or not(arms and gaz and beard):close_holes(o)
@@ -147,7 +152,8 @@ def close_holes(o):
         try:res=bmesh.ops.holes_fill(b,edges=L,sides=0)
         except Exception:continue
         nf=res['faces']
-        if not nf:   # петля не замкнута или вывернута: зашить веером от середины
+        if not nf or(len(L)>7 and c.z<11.5):   # петля вывернута восьмёркой: одна грань её не закрывает, зашить веером от середины
+            nf=list(nf)
             vs=list({v for e in L for v in e.verts});nn=sum((f.normal for v in vs for f in v.link_faces),Vector()).normalized();cc=sum((v.co for v in vs),Vector())/len(vs);u=nn.orthogonal().normalized();w=nn.cross(u);vs.sort(key=lambda v:math.atan2((v.co-cc).dot(w),(v.co-cc).dot(u)));cv=b.verts.new(cc)
             for i in range(len(vs)):
                 try:nf.append(b.faces.new((cv,vs[i],vs[(i+1)%len(vs)])))
