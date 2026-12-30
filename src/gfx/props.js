@@ -216,15 +216,14 @@ function buildRivers(scene) {
     for (let i = 0; i < bed.length; i++) { const p = bed[i], a = bed[Math.max(0, i - 1)], b = bed[Math.min(bed.length - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (i) len += Math.hypot(p[0] - bed[i - 1][0], p[1] - bed[i - 1][1]);
       if (p[2] < -.3) { first = true; continue; } const y = Math.max(.02, p[2] + .3); pos.push(p[0] - dz * wh, y, p[1] + dx * wh, p[0] + dz * wh, y, p[1] - dx * wh); { const f0 = bed[Math.max(0, i - 3)], f1 = bed[Math.min(bed.length - 1, i + 3)], fall = Math.abs(f0[2] - f1[2]) / (Math.hypot(f0[0] - f1[0], f0[1] - f1[1]) || 1); let q = clamp((fall - .035) * 9, 0, 1); for (const B of OCC.bridges || []) { const d = Math.hypot(B[0] - p[0], B[1] - p[1]); if (d < 4) q = Math.max(q, .75 * (1 - d / 4)); } tb.push(q, q); } uv.push(-1, len, 1, len); if (!first) idx.push(nv - 2, nv, nv - 1, nv - 1, nv, nv + 1); first = false; nv += 2; } });
   if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aTb', new THREE.Float32BufferAttribute(tb, 1)); g.setIndex(idx);
-  const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uIce: { value: 0 } }]);
+  const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uIce: { value: 0 } }]); u.tNoise = { value: NOISE.t };
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     vertexShader: 'attribute float aTb; varying float vTb; varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vTb = aTb; vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); vec4 nr = mvPosition; nr.xyz *= 1.0 - min(0.05, 0.55 / length(nr.xyz)); vec4 q = projectionMatrix * nr; gl_Position = projectionMatrix * mvPosition; gl_Position.z = q.z / q.w * gl_Position.w; // drawn as if half a unit nearer: the coarse squares of the land must not bite pieces out of the bank\n#include <fog_vertex>\n}',
     fragmentShader: `uniform float uTime, uIce; uniform vec3 uSunDir, uTint; varying float vTb; varying vec2 vUv; varying vec3 vWp; // vTb: how broken the water is, where the bed falls and round the piers of a bridge
 #include <common>
 #include <fog_pars_fragment>
-float rh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float rn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(rh(i), rh(i + vec2(1.0, 0.0)), f.x), mix(rh(i + vec2(0.0, 1.0)), rh(i + vec2(1.0, 1.0)), f.x), f.y); }
-float wav(vec2 p) { return rn(p) * 0.6 + rn(p * 2.3 + 7.1) * 0.3 + rn(p * 5.1 + 3.3) * 0.1; }
+uniform sampler2D tNoise;
+${NOISE.glsl2('rn')}float wav(vec2 p) { return rn(p) * 0.6 + rn(p * 2.3 + 7.1) * 0.3 + rn(p * 5.1 + 3.3) * 0.1; }
 void main() {
   float e = abs(vUv.x), t = uTime * 0.55; vec2 p = vec2(vUv.x * 1.6, vUv.y * 0.55 - t * (1.0 - e * e * 0.55)); // the stream runs fastest in mid-channel
   float h0 = wav(p * 2.2), hx = wav(p * 2.2 + vec2(0.18, 0.0)), hy = wav(p * 2.2 + vec2(0.0, 0.18));
@@ -255,9 +254,9 @@ void main() {
 function roadMaterial() {
   const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain });
+    Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain, tNoise: { value: NOISE.t } });
     sh.vertexShader = 'varying vec3 vSnP; attribute vec3 aX; varying vec3 vFx; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vRw = position.xz; vSnP = position;');
-    sh.fragmentShader = SNOW_GLSL + 'uniform float uSeas; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+    sh.fragmentShader = SNOW_GLSL + 'uniform sampler2D tNoise; uniform float uSeas; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n ' + NOISE.glsl2('fN') + sh.fragmentShader.replace('#include <color_fragment>', `
   { float n1 = fN(vRw * .9), n2 = fN(vRw * 3.1 + 7.), n3 = fN(vRw * 11.), fw = fwidth(vFx.x), fine = clamp(1.4 - fw * 5., 0., 1.);
     float u = vFx.x + (fN(vec2(vFx.y * .35, vFx.z * 9.)) - .5) * .22, a = abs(u), worn = smoothstep(.98, .5, a + (n1 - .5) * .42 + (n2 - .5) * .26 * (.4 + .6 * fine));
     vec3 c = mix(vec3(.36, .25, .125), vec3(.57, .43, .235), smoothstep(.72, .2, a)) * (.84 + .2 * n1 + .14 * n2);
@@ -277,9 +276,9 @@ const SNOW_GLSL = 'uniform sampler2D tGrain; varying vec3 vSnP;\n float snowAt(v
 function fieldMaterial() {
   const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain });
+    Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain, tNoise: { value: NOISE.t } });
     sh.vertexShader = 'varying vec3 vSnP; attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color; vSnP = position;');
-    sh.fragmentShader = SNOW_GLSL + 'uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
+    sh.fragmentShader = SNOW_GLSL + 'uniform sampler2D tNoise; uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n ' + NOISE.glsl2('fN') + sh.fragmentShader.replace('#include <color_fragment>', `
   { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float edge = min(edge0, .34 - length(rb)) + (fN(vFx.xy * 1.7 + vFc.gb * 9.) - .62) * .3 + (fN(vFx.xy * 6.) - .5) * .09;
     float rw = (vFx.y + (fN(vFx.xy * .8 + vFc.gb * 5.) - .5) * .16) * (crop < 1.5 ? 27. : 19.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
     vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz), c;

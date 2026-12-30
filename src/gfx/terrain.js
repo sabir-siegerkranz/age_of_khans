@@ -121,15 +121,14 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   const wg = new THREE.PlaneGeometry(MAP.W + 6000, MAP.H + 6000, 1, 1); wg.rotateX(-Math.PI / 2);
   const dd = new Uint8Array(hw * hh); for (let k = 0; k < hw * hh; k++) dd[k] = H[k] >= 0 ? 0 : Math.min(255, -H[k] / 3 * 255);
   const dt = new THREE.DataTexture(dd, hw, hh, THREE.RedFormat); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.needsUpdate = true;
-  const wu = TR.waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tD: { value: null }, uSize: { value: new THREE.Vector2((hw - 1) * HS, (hh - 1) * HS) }, uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]); wu.tD.value = dt;
+  const wu = TR.waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tD: { value: null }, uSize: { value: new THREE.Vector2((hw - 1) * HS, (hh - 1) * HS) }, uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]); wu.tD.value = dt; wu.tNoise = { value: NOISE.t };
   const wm = TR.waterMat = new THREE.ShaderMaterial({ uniforms: wu, transparent: true, depthWrite: false, fog: true,
     vertexShader: 'varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vWp=(modelMatrix*vec4(position,1.0)).xyz; vec4 mvPosition=viewMatrix*vec4(vWp,1.0); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
     fragmentShader: `uniform sampler2D tD; uniform vec2 uSize; uniform float uTime; uniform vec3 uSunDir; uniform vec3 uTint; varying vec3 vWp;
 #include <common>
 #include <fog_pars_fragment>
-float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
-// the sea surface at three sizes: long swell, chop, ripples; each drifts its own way
+uniform sampler2D tNoise;
+${NOISE.glsl2('wn')}// the sea surface at three sizes: long swell, chop, ripples; each drifts its own way
 // every size is turned to its own angle, or the noise shows its squares
 float wv(vec2 p, float t, float near){ vec2 a = mat2(0.86, 0.51, -0.51, 0.86) * p, b = mat2(0.42, -0.91, 0.91, 0.42) * p; float h = wn(p * 0.05 + t * vec2(0.035, 0.02)) * 3.2 + wn(a * vec2(0.1, 0.17) - t * vec2(0.05, 0.07)) * 1.5; h += (wn(b * 0.42 + t * vec2(0.16, -0.11)) * 0.62 + wn(a * 1.15 - t * vec2(0.25, 0.2)) * 0.28 + wn(b * 2.7 + t * vec2(0.5, 0.36)) * 0.17) * near; return h; }
 void main(){
