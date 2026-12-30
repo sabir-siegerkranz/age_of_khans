@@ -20,7 +20,7 @@ function gfxInit(canvas) {
 }
 function gfxAnim() { clearInterval(GFX.timer); if (GFX.anim) GFX.timer = setInterval(() => { if (typeof started !== 'undefined' && started && !document.hidden) reqDraw(); }, 34); }
 function gfxSeason(s) { // 0 spring 1 summer 2 autumn 3 winter
-  if (!GFX.on) return; const u = TR.uni; u.uSnow.value = s === 3 ? 1 : 0; u.uDry.value = s === 2 ? .55 : s === 1 ? .2 : 0;
+  if (!GFX.on) return; const u = TR.uni; u.uSnow.value = s === 3 ? 1 : 0; if (s === 0 && G) townFloor(u.tTown.value); u.uDry.value = s === 2 ? .55 : s === 1 ? .2 : 0;
   const sky = [0xa9c4dc, 0xb4cde0, 0xc9c4b4, 0xc6d0da][s]; GFX.scene.background.setHex(sky); GFX.scene.fog.color.setHex(sky);
   GFX.sun.intensity = [5.3, 5.6, 5.1, 3.9][s]; GFX.sun.color.setHex([0xffe8c4, 0xffecc8, 0xffd9a4, 0xf4f0f4][s]); GFX.hemi.intensity = [1.15, 1.1, 1.1, 1.6][s]; GFX.hemi.color.setHex([0xcfe2ff, 0xd4e4ff, 0xd8dcec, 0xdfe8ff][s]);
   if (POST.on) { const u = POST.mOut.uniforms; u.uHaze.value.set(...[[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s]); u.uTone.value.set(...[[1.05, 1, .93], [1.07, 1, .9], [1.09, .99, .88], [1, 1, 1.02]][s]); POST.cloud = [.5, .3, .55, .6][s]; }
