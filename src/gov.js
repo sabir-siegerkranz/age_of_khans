@@ -166,7 +166,7 @@ function beyBuild(b) {
   for (const p of b.ps.slice().sort((x, y) => G.prov[y].pop - G.prov[x].pop)) { const k = planPick(p, plan, b.f, 0); if (k && startBuild(p, k)) n++; }
   if (b.plan !== 'mil') { let m = 0; for (const x of villPlan(b.ps, fs.gold)) { if (m >= 2 || x[1].pay > 60) break; if (improveVillage(x[0])) { m++; v++; } } }
   const spent = b.fund - fs.gold, lost = Math.min(fs.gold, spent * b.cor); b.fund = Math.max(0, fs.gold - lost); b.stolenY = (b.stolenY || 0) + lost; fs.gold = g0;
-  if ((n || v) && b.f === G.player) plog(`${b.n}: the beylerbey has begun ${n ? n + ' work' + (n > 1 ? 's' : '') : ''}${n && v ? ' and ' : ''}${v ? 'seen to ' + v + ' village' + (v > 1 ? 's' : '') : ''} (${Math.round(spent)} gold of his own purse).`, 'good');
+  if ((n || v) && b.f === G.player) plog(`${b.n}: the beylerbey has ${n ? 'begun ' + n + ' work' + (n > 1 ? 's' : '') : ''}${n && v ? ' and ' : ''}${v ? 'seen to ' + v + ' village' + (v > 1 ? 's' : '') : ''} (${Math.round(spent)} gold of his own purse).`, 'good');
 }
 function beyTick() { // every season: lost lands fall away, theft drifts, dead men are replaced, purses are spent
   if (!G.bey) G.bey = [];

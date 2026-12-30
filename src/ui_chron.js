@@ -9,7 +9,7 @@ function deedLines(f, c) {
     if (k === 'own') for (const n of v) yes('Hold ' + W.P[pid(n)].name, 'own', [n]);
     else if (k === 'sub') for (const x of v) yes('Bring ' + fname(x) + ' to obedience', 'sub', [x]);
     else if (k === 'n') num('Provinces', nProv(f), v);
-    else if (k === 'b') yes(bName(v[1], v[2], 'sh') + (v[0] === '*' ? ' in any town' : ' at ' + W.P[pid(v[0])].name), k, v);
+    else if (k === 'b') yes(bName(v[1], v[2], W.P[fs.cap] ? W.P[fs.cap].rel : 'sh') + (v[0] === '*' ? ' in any town' : ' at ' + W.P[pid(v[0])].name), k, v);
     else if (k === 'tech') yes('Learn ' + TECH[v].n, k, v);
     else if (k === 'techs') num('Branches of knowledge', Object.keys(fs.tech).length, v);
     else if (k === 'gold') num('Gold in the treasury', fs.gold, v);
@@ -28,7 +28,7 @@ function deedLines(f, c) {
     else if (k === 'rel') num('Friendship of ' + fname(v[0]), rel(f, v[0]), v[1]);
     else if (k === 'dead') yes(fname(v) + ' destroyed', k, v);
     else if (k === 'pop') num('Thousands of people in ' + W.P[pid(v[0])].name, owns(f, v[0]) ? G.prov[pid(v[0])].pop : 0, v[1]);
-    else yes('A deed of history', k, v);
+    else yes(k === 'flag' && v === 'kalStay' ? 'Remain on the Volga when the others leave (1771)' : 'A deed of history', k, v);
   }
   return L;
 }
@@ -38,7 +38,7 @@ function deedPrize(r) {
 }
 function deedCard(q) {
   const me = G.player, s = F(me).q[q[0]], left = q[6] ? q[6] - G.year : 99, L = s ? [] : deedLines(me, q[3]);
-  return `<article class="deed ${s || ''}"><header><h4>${esc(q[1])}</h4>${s === 'done' ? '<em>Done</em>' : s === 'fail' ? '<em>Missed</em>' : q[6] ? `<em class="${left < 4 ? 'soon' : ''}">by ${q[6]}</em>` : ''}</header><p>${esc(q[2])}</p>${L.length ? `<ul>${L.map(x => `<li class="${x[1] ? 'ok' : ''}"><i>${x[1] ? '✓' : ''}</i><span>${esc(x[0])}</span>${x[3] ? `<u><s style="width:${clamp(x[2] / x[3] * 100, 0, 100)}%"></s></u><b>${x[2]} of ${x[3]}</b>` : ''}</li>`).join('')}</ul>` : ''}${s === 'fail' ? '' : `<footer>${s ? 'It brought' : 'It will bring'} ${esc(deedPrize(q[4]) || 'glory')}</footer>`}</article>`;
+  return `<article class="deed ${s || ''}"><header><h4>${esc(q[1])}</h4>${s === 'done' ? '<em>Done</em>' : s === 'fail' ? '<em>Missed</em>' : q[6] ? `<em class="${left < 4 ? 'soon' : ''}">by ${q[6]}</em>` : ''}</header><p>${esc(['sh', 'su'].includes((W.P[F(G.player).cap] || {}).rel) ? q[2] : q[2].replace('the khutba and the coin', 'the seal and the coin'))}</p>${L.length ? `<ul>${L.map(x => `<li class="${x[1] ? 'ok' : ''}"><i>${x[1] ? '✓' : ''}</i><span>${esc(x[0])}</span>${x[3] ? `<u><s style="width:${clamp(x[2] / x[3] * 100, 0, 100)}%"></s></u><b>${x[2]} of ${x[3]}</b>` : ''}</li>`).join('')}</ul>` : ''}${s === 'fail' ? '' : `<footer>${s ? 'It brought' : 'It will bring'} ${esc(deedPrize(q[4]) || 'glory')}</footer>`}</article>`;
 }
 function deedsHtml() {
   const q = questsFor(G.player), st = F(G.player).q, open = q.filter(x => !st[x[0]] && !(x[5] && G.year < x[5])), done = q.filter(x => st[x[0]] === 'done'), fail = q.filter(x => st[x[0]] === 'fail'), part = (t, a) => a.length ? `<h3>${t}</h3><div class="deeds">${a.map(deedCard).join('')}</div>` : '';

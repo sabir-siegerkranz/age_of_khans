@@ -99,7 +99,8 @@ function plog(msg, cls) { log(msg, G.player, cls); G.notes.push({ m: msg, c: cls
 function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'); if (major) G.pend.push({ k: 'news', t: title, x: text, id: id || null }); else G.notes.push({ m: '<b>' + title + '.</b> ' + text, c: 'hist' }); }
 
 // --- characters ---
-function cst(c, k) { let v = c[k] || 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } if (k === 'cmd' && hasTech(c.f, 'staff')) v += 1; return clamp(v, 0, 10); }
+const minor = c => c.role === 'ruler' && c.f === G.player && age(c) < 16; // the divan rules in a child's name, and rules worse
+function cst(c, k) { let v = c[k] || 0; if (minor(c)) v = Math.floor(v / 2); for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } if (k === 'cmd' && hasTech(c.f, 'staff')) v += 1; return clamp(v, 0, 10); }
 function ctr(c, k) { let v = 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } return v; }
 function rndName(f) { const N = NAMES[FACTIONS[f][3]]; return pick(N[0]) + ' ' + pick(N[1]); }
 function mkChar(f, o) {
@@ -131,8 +132,8 @@ function succession(f, old) {
   const nh = charsOf(f).filter(c => c.fam && c.id !== h.id).sort((a, b) => a.born - b.born)[0]; if (nh) fs.heir = nh.id;
   if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);
   for (const c of charsOf(f)) if (!c.fam) c.loy = clamp(c.loy - (crisis ? 20 : 8) + cst(h, 'cun'), 0, 100);
-  const msg = `${old ? old.n + ' is dead. ' : ''}${h.n} is the new ${titleOf(f)} of ${landName(f)}${crisis ? ' — the succession is disputed!' : ''}.`;
-  if (f === G.player) { reigns().push({ c: h.id, n: h.n, y: G.year }); G.pend.push({ k: 'news', t: 'A New Ruler', x: msg }); } else log(msg);
+  const msg = `${old ? old.n + ' is dead. ' : ''}${h.n} is the new ${titleOf(f)} of ${landName(f)}.`;
+  if (f === G.player) { reigns().push({ c: h.id, n: h.n, y: G.year }); const kid = age(h) < 16, reg = kid && charsOf(f).filter(c => c.id !== h.id && age(c) >= 16).sort((a, b) => (b.fam ? 5 : 0) + b.adm - (a.fam ? 5 : 0) - a.adm)[0]; G.pend.push({ k: crisis ? 'crisis' : 'news', t: 'A New Ruler', c: h.id, x: msg + (kid ? ` ${age(h) < 2 ? 'The child is still in the cradle' : 'The child is ' + age(h) + ' years old'}: ${reg ? reg.n + ' and the divan rule' : 'the divan rules'} in his name until he is sixteen, and until then only half of his gifts count.` : '') }); } else log(msg);
 }
 
 // ===================== NEW GAME =====================
@@ -409,7 +410,7 @@ function capture(p, by, how) {
   if (old !== 'ind' && G.fac[old].alive) {
     const fo = G.fac[old], ps = provsOf(old);
     if (!ps.length) destroyFaction(old, by);
-    else if (fo.cap === p) { fo.cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; if (old === G.player) plog(`Our court flees to ${W.P[fo.cap].name}.`, 'bad'); }
+    else if (fo.cap === p) { fo.cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; if (old === G.player) { plog(`Our court flees to ${W.P[fo.cap].name}.`, 'bad'); G.pend.push({ k: 'capital', p, by, to: fo.cap, how }); } }
   }
   UI.hook('map');
 }

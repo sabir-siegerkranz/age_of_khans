@@ -360,7 +360,9 @@ function runEvents() {
     if (wn) { const q = G.pend[n0]; if (q) { q.war = wn; const i = G.pend.findIndex(x => x.k === 'news' && x.t === 'War!'); if (i >= b0 && i < n0) G.pend.splice(i, 1); } }
   }
 }
-function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const was = enemiesOf(G.player); e.ch.opts[i][2](); const wn = warNews(was); if (wn && !G.pend.some(x => x.k === 'news' && x.t === 'War!')) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
+function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G.player, was = enemiesOf(me), men = () => armiesOf(me).reduce((n, a) => n + a.units.length, 0), m0 = men(), o0 = F(me).over, g0 = F(me).gold; e.ch.opts[i][2](); if (G.over) { G.pend = []; G.reports = []; return; } // the campaign has ended by this answer: nothing else is asked
+  if (men() < m0) plog(`${m0 - men()} of our ${m0} companies are gone.`, 'bad'); if (F(me).over && F(me).over !== o0) plog(`${fname(F(me).over)} is now our overlord and takes 15% of our revenue.`, 'war'); if (Math.abs(F(me).gold - g0) >= 1) plog(`The treasury ${F(me).gold > g0 ? 'gains' : 'loses'} ${Math.round(Math.abs(F(me).gold - g0))} gold.`, F(me).gold > g0 ? 'good' : 'bad');
+   const wn = warNews(was); if (wn && !G.pend.some(x => x.k === 'news' && x.t === 'War!')) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
 
 // ===================== QUESTS =====================
 function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }
