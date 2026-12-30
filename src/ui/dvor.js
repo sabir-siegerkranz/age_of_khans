@@ -38,6 +38,6 @@ function menHtml() {
 A.court = tab => {
   const me = G.player, fresh = (tab && tab !== CV.tab) || !courtOpen(); if (tab) CV.tab = tab; const k = dvorOf(me), pic = DVORPIC[k], r = ruler(me), own = me === 'kar' && r && r.n === RULERS.kar[0], men = CV.tab === 'men'; // the seal bears the name of Pənahəli xan and is no one else's
   modal(`<div class="dbd"><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u></div><div class="dpic ${men ? '' : 'low'}"><div class="dsc" style="background-image:url(${pic[0]});--men:url(${pic[1]})">${dvorRug(k, charsOf(me).filter(c => c !== r).length)}</div></div>
-  <div class="dti ${men ? '' : 'low'}">${own ? '<b class="seal"></b>' : ''}<h1>The court of ${esc(r ? r.n : fname(me))}<small>${esc(titleOf(me))} of ${esc(landName(me))}</small></h1></div><button class="dx" onclick="A.mb(0)" aria-label="Close">×</button>
+  <div class="dti ${men ? '' : 'low'}">${own ? '<b class="seal"></b>' : ''}<h1>The court of ${esc(r ? r.n.replace(/^(?=Governor|Viceroy)/, 'the ') : fname(me))}<small>${esc(titleOf(me))} of ${esc(landName(me))}</small></h1></div><button class="dx" onclick="A.mb(0)" aria-label="Close">×</button>
   <div class="dtabs ${men ? '' : 'low'}">${[['men', 'People'], ['est', 'Estates'], ['pat', 'Patronage']].map(x => `<button class="db ${CV.tab === x[0] ? 'on' : ''}" onclick="A.court('${x[0]}')">${x[1]}</button>`).join('')}</div>${men ? menHtml() : `<div class="firman dvin">${CV.tab === 'est' ? estHtml() : patHtml()}</div>`}`, [['Close', null]], { wide: 2, kind: 'court', cls: 'dvor', fresh }); dvorFit();
 };
