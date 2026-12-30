@@ -178,7 +178,7 @@ function buildClutter(scene) { // grass tufts, stones and flowers: only drawn wh
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(); PR.clutter = [];
   for (const key in cells) { const a = cells[key], n = a.length / 8, kp = key.split('|'), im = new THREE.InstancedMesh(geos[kp[0]], GFX.pmat, n);
     for (let i = 0; i < n; i++) { const o = i * 8; Pv.set(a[o], a[o + 1], a[o + 2]); Q.setFromAxisAngle(up, a[o + 4]); S.setScalar(a[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(a[o + 5], a[o + 6], a[o + 7]); im.setColorAt(i, col); }
-    im.frustumCulled = false; im.matrixAutoUpdate = false; im.receiveShadow = true; im.visible = false; scene.add(im); PR.clutter.push({ im, x: (+kp[1] + .5) * Wd / GX, z: (+kp[2] + .5) * Hd / GZ }); }
+    im.computeBoundingSphere(); im.matrixAutoUpdate = false; im.receiveShadow = true; im.visible = false; scene.add(im); PR.clutter.push({ im, x: (+kp[1] + .5) * Wd / GX, z: (+kp[2] + .5) * Hd / GZ }); }
 }
 // ---- the sward: low grass standing in drifts round the place the camera looks at, coloured by the very ground it grows from, with poppies in spring.
 // Worked out by tiles, a few a frame, each kept once made; all of it goes out in one call.

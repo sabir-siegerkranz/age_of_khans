@@ -1,0 +1,16 @@
+// What a frame is made of: triangles and draw calls by kind of thing, those of the shadow pass apart. The count does not depend on how busy the machine is.
+//   node tools/tris.js [places=Şuşa,Bakı,Tiflis,Təbriz] [dists=9,26,105,700] [top=12] [fog=1] [total]      KH_FILE=<build> to look at another build
+const { open } = require('./cdp');
+const a = Object.fromEntries(process.argv.slice(2).map(x => { const i = x.indexOf('='); return i < 0 ? [x, '1'] : [x.slice(0, i), x.slice(i + 1)]; }));
+(async () => {
+  const B = await open(); await B.cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
+  await B.load(); await B.ev(`localStorage.setItem('kh_q', 2); 0`); await B.load(); await B.ev(`FOG.off=${a.fog ? 'false' : 'true'}; pickF='shr'; A.start(); closeModal(); 0`); await B.sleep(1500);
+  const r = await B.ev(`(async()=>{const R=GFX.r,inf=R.info.render,own=new Map(),tag=(L,n)=>{for(const m of L||[])if(m)own.set(m,n);};
+    tag(PR.treeLo,'trees plain');tag(PR.treeHi,'trees near');tag(PR.yards,'yards');tag(PR.roads,'roads');tag(PR.fields,'fields');tag(TR.chunks,'land');tag(TR.shade,'land shade');tag((PR.clutter||[]).map(c=>c.im),'clutter');if(typeof SW!=='undefined')tag([SW.im],'grass');
+    for(const k in PR.inst){own.set(PR.inst[k],'houses');const u=PR.inst[k].userData;own.set(u.sh,'houses caster');if(u.mid)own.set(u.mid,'houses middling');if(u.cs)own.set(u.cs,'houses caster');}
+    const kind=o=>{if(own.has(o))return own.get(o);for(const k in HO.cr)if(HO.cr[k].me===o)return 'army '+k;for(const p in CT.mesh){const m=CT.mesh[p];if(m===o)return m.userData.g[0]&&o.geometry===m.userData.g[0]?'towns whole':'towns plain';if(m&&o.parent===m)return 'towns caster';}for(const k in CT.far)if(CT.far[k]===o)return 'towns far';for(let q=o;q;q=q.parent)if(q.userData.life)return 'life';return (o.isInstancedMesh?'other set ':'other ')+(o.geometry.type||'')+' '+(o.material.type||'');};
+    let T=null;const f0=R.renderBufferDirect;R.renderBufferDirect=function(cam,sc,g,m,o,gr){const t=inf.triangles,c=inf.calls;f0.call(R,cam,sc,g,m,o,gr);if(!T)return;const k=(cam===GFX.sun.shadow.camera?'shadow | ':cam===GFX.cam?'view   | ':'post   | ')+kind(o),q=T[k]||(T[k]=[0,0]);q[0]+=inf.triangles-t;q[1]+=inf.calls-c;};
+    const out=[];for(const n of ${JSON.stringify((a.places || 'Şuşa,Bakı,Tiflis,Təbriz').split(','))}){const P=W.P.find(P=>P&&P.name===n);if(!P)continue;for(const d of ${JSON.stringify((a.dists || '9,26,105,700').split(',').map(Number))}){V.tx=P.x;V.tz=P.y;V.dist=d;V.yaw=0;for(let i=0;i<40;i++){gfxRender(performance.now());await new Promise(r=>setTimeout(r,12));}DAY.fix=.3;T={};gfxRender(performance.now());const t=T;T=null;out.push({n,d,tris:inf.triangles,calls:inf.calls,by:Object.entries(t).sort((a,b)=>b[1][0]-a[1][0])});}}return out;})()`);
+  for (const v of r) { console.log(v.n + ' @' + v.d + ': ' + (v.tris / 1e6).toFixed(2) + 'M triangles, ' + v.calls + ' calls'); if (!a.total) for (const [k, q] of v.by.slice(0, +(a.top || 12))) console.log('    ' + (q[0] / 1e6).toFixed(3).padStart(7) + 'M ' + String(q[1]).padStart(4) + '  ' + k); }
+  if (B.errs.length) console.log('ERRS', B.errs.slice(0, 3)); await B.close();
+})();
