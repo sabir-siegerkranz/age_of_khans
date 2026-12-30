@@ -1,0 +1,46 @@
+// Does every text fit its place: node tools/ui-fit-test.js [outdir] [only=court] [size=1024]. Opens every screen in several windows, with ordinary, empty and overfull data and very long names,
+// and looks for text that is cut off, runs off the screen or lies over another text. AUDIT is also meant for ui-test.js.
+const fs = require('fs'), path = require('path');
+// runs in the page; returns a list of faults
+const AUDIT = `(()=>{
+  const out = [], seen = new Set(), rects = [], vis = e => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+  const name = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/).join('.') : ''));
+  const add = (kind, e, t) => { const k = kind + ' ' + name(e.parentElement || e) + ' > ' + name(e); if (!seen.has(k)) { seen.add(k); out.push(k + ' "' + t.slice(0, 50) + '"'); } };
+  const top = document.getElementById('modal').style.display === 'flex' ? document.getElementById('modal') : document.body;
+  const w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const n = w.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || /^(SCRIPT|STYLE|OPTION|SELECT)$/.test(e.tagName) || !vis(e) || e.offsetWidth === 1 && e.offsetHeight === 1) /* the last: words for the ear alone */ continue; if (e.closest('#top')) continue; // the strip at the top is being drawn anew (UI-15): take this line out when it is in
+    const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+    let b = [0, 0, innerWidth, innerHeight], scroll = false, cut = false;
+    for (let p = e; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p), q = p.getBoundingClientRect(), sx = /auto|scroll/.test(s.overflowX), sy = /auto|scroll/.test(s.overflowY);
+      if (s.textOverflow === 'ellipsis' && p.scrollWidth > p.clientWidth + 1 || s.webkitLineClamp !== 'none' && p.scrollHeight > p.clientHeight * 1.15) { cut = true; if (!p.closest('[data-tip],[data-tipf],[title]')) add('SHORTENED, NO TIP', e, t); break; }
+      if (sx || sy) { if (sx && r.right > q.right + 1 && !scroll) add('SIDE SCROLL', e, t); scroll = true; b = [Math.max(b[0], q.left), Math.max(b[1], q.top), Math.min(b[2], q.right), Math.min(b[3], q.bottom)]; continue; }
+      if (s.overflowX !== 'visible' && !scroll && (r.right > q.right + 2 || r.left < q.left - 2 || r.bottom > q.bottom + Math.max(3, r.height * .12) || r.top < q.top - Math.max(3, r.height * .12))) { cut = true; add('CUT OFF', e, t); break; }
+    }
+    if (cut) continue;
+    if (!scroll && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)) { add('OFF THE SCREEN', e, t); continue; }
+    for (const c of g.getClientRects()) if (c.width > 2 && c.height > 2 && c.bottom > b[1] && c.top < b[3] && c.right > b[0] && c.left < b[2]) rects.push([c, e, t, n]);
+  }
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const [a, e, t, n] = rects[i], [c, f, u, m] = rects[j]; if (n === m || e.closest('#tip,#toast') || f.closest('#tip,#toast')) continue;
+    const x = Math.min(a.right, c.right) - Math.max(a.left, c.left), y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (x > 3 && y > Math.min(a.height, c.height) * .45) add('OVERLAP with "' + u.slice(0, 24) + '"', e, t); }
+  return out; })()`;
+// [name, how to open it]
+const SCREENS = [['map', 'closeModal();A.desel()'], ['town', 'A.selProv(F(G.player).cap)'], ['army', 'A.selArmy(armiesOf(G.player)[0].id)'], ['realm-fin', "A.realm('fin')"], ['realm-prov', "RV.sel=F(G.player).cap;A.realm('prov')"],
+  ['court-men', "A.court('men')"], ['court-est', "A.court('est')"], ['court-pat', "A.court('pat')"], ['char', 'A.char(charsOf(G.player)[0].id)'], ['diplo', "A.diplo(null,null,'open')"], ['diplo-secret', "A.diplo(null,null,'secret')"],
+  ['tech', 'A.tech()'], ['tech-idle', 'F(G.player).res=null;A.tech()'], ['deeds', "A.chron('q')"], ['annals', "A.chron('h')"], ['powers', "A.chron('s')"], ['realm-marks', "RV.marks={};for(const p of provsOf(G.player).slice(0,4))RV.marks[p]=1;A.realm('prov')"], ['event', "showPend({k:'fl',id:'dervish',t:'A Dervish at the Gate',x:FLAVOR[0].x()})"], ['news', "showPend({k:'news',c:F(G.player).ruler,t:'A New Ruler',x:'The old one is dead.'})"], ['caravans', 'A.caravans()'], ['menu', 'A.menu()'], ['help', 'A.help()'], ['settings', 'A.settings()'], ['caravans', 'A.caravans()'], ['gathering', 'F(G.player).gold=900;CV.sel=guestList().slice(0,2);A.majlis()'], ['question', "attackPreview(armiesOf(G.player)[0],{city:F('shk').cap},null)"], ['rank', 'A.rank()'], ['answers', "A.diplo('shk',null,'open')"]];
+module.exports = { AUDIT, SCREENS };
+if (require.main === module) (async () => {
+  const { open } = require('./cdp'), args = process.argv.slice(2), only = (args.find(a => a.startsWith('only=')) || '').slice(5), OUT = args.find(a => !a.includes('=')) || path.join(require('os').tmpdir(), 'kh-ui-fit'); fs.mkdirSync(OUT, { recursive: true });
+  const wide = (args.find(a => a.startsWith('size=')) || '').slice(5), SIZES = [[1024, 700, 1], [1366, 768, 1], [1440, 900, 1], [1920, 1080, 1], [2880, 1800, 1]].filter(x => !wide || x[0] === +wide), B = await open({ w: 1440, h: 900 }), { ev, sleep, cdp } = B; let bad = 0; await B.load();
+  const LONG = 'Məhəmmədhəsən ağa Sarıcalı-Cavanşir Qarabaği', DATA = { plain: '0',
+    long: `(()=>{for(const c of charsOf(G.player))c.n='${LONG}';for(const P of W.P)if(P.name.length>6)P.name=P.name+' ül-Mömünin qalası';})()`,
+    full: `(()=>{const f=G.player,a=armiesOf(f)[0];while(a.units.length<80)a.units.push({t:a.units[0].t,men:100,xp:0});F(f).gold=1234567;for(let i=0;i<60;i++)G.notes.push({m:'The caravan masters of the northern road report delays, and ask that the ruler himself should look into it, number '+i,c:'bad'});})()`,
+    empty: `(()=>{const f=G.player,r=ruler(f);for(const c of charsOf(f))if(c!==r)c.alive=false;F(f).gold=0;G.notes=[];})()` };
+  for (const [w, h, k] of SIZES) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: k, mobile: false });
+    for (const d in DATA) { await B.load(); await B.start('kar'); await ev(DATA[d] + ';refresh();0');
+      for (const [n, js] of SCREENS) { if (only && !n.startsWith(only)) continue; const id = `${n}-${w}-${d}`; let r; try { await ev(`closeModal();A.desel();${js};0`); await sleep(350); r = await ev(AUDIT); } catch (e) { r = ['ERROR ' + e.message.slice(0, 200)]; }
+        if (r.length) { bad += r.length; console.log(id + '\n  ' + r.slice(0, 12).join('\n  ')); } await B.shot(path.join(OUT, id + '.jpg'), { jpg: 1 }); } } }
+  if (B.errs.length) { bad++; console.log('PAGE ERRORS', B.errs.slice(0, 4)); }
+  console.log(bad ? 'UI FIT TEST: ' + bad + ' faults' : 'UI FIT TEST CLEAN'); await B.close(); process.exit(bad ? 1 : 0);
+})().catch(e => { console.log('DRIVER ERROR', e); process.exit(2); });

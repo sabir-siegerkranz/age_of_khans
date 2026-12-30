@@ -1,0 +1,60 @@
+'use strict';
+// ===================== THE DIVAN: the hall where the people of the realm sit; each of them opens what he answers for =====================
+// where they sit on the picture of 160 by 90: [middle, top, height, width]
+const SEATS = { khan: [80, 37.2, 19.1, 18.2], ledger: [101, 69, 17, 17], bazaar: [24.6, 49.3, 24, 22.8], ulema: [135.4, 49.6, 24, 22.8], poet: [152, 53, 29.7, 28.2], bek: [7.6, 53, 29.7, 28.2], general: [43.3, 47.4, 20.8, 19.8], heir: [118.3, 46.8, 20.5, 19.5], petition: [61.3, 34, 39.6, 16.6] };
+const moodOf = v => v < 20 ? 'Seething' : v < 35 ? 'Discontented' : v < 50 ? 'Patient' : v < 70 ? 'Content' : 'Devoted', moodCls = v => v < 35 ? 'bad' : v >= 50 ? 'good' : '';
+const DTABS = [['divan', 'The divan'], ['fin', 'Treasury'], ['prov', 'Provinces'], ['est', 'Estates'], ['off', 'Offices']];
+A.dtab = k => k === 'est' ? A.court('est') : A.realm(k, k === 'prov' ? '' : null);
+const treasurer = () => charsOf(G.player).filter(c => c.role !== 'ruler' && age(c) >= 16).sort((a, b) => cst(b, 'adm') - cst(a, 'adm'))[0]; // the best steward keeps the book
+const topGeneral = () => armiesOf(G.player).filter(a => a.gen && G.chars[a.gen]).sort((a, b) => aStr(b) - aStr(a)).map(a => G.chars[a.gen])[0];
+const heirOf = () => { const h = G.chars[F(G.player).heir]; return h && h.alive ? h : null; };
+function emptyOffices() { // [what stands empty, its deed]
+  const me = G.player, l = armiesOf(me).filter(a => !a.join && !(a.gen && G.chars[a.gen])).map(a => ['army', a]).concat(provsOf(me).filter(p => !govOf(p) && !inBey(p)).map(p => ['prov', p])); if (!heirOf()) l.unshift(['heir']); return l;
+}
+function divanPeople() {
+  const me = G.player, n = income(me).net, tr = treasurer(), gen = topGeneral(), h = heirOf(), pro = cultOf(me).pro.slice().sort((a, b) => b.skill - a.skill)[0], emp = emptyOffices().length, wait = G.pend.length + G.reports.length, est = (k, seat) => { const e = estAll()[k]; return { k: seat, t: estName(me, k), n: `favour ${r0(e.v)}`, s: moodOf(e.v).toLowerCase(), c: moodCls(e.v), go: `CV.est='${k}';A.court('est')`, w: Math.abs(e.v - 50) }; };
+  const L = [
+    { k: 'khan', t: `The ${lordOf()}’s seat`, n: 'offices of the realm', s: emp ? `${emp === 1 ? 'one office stands' : numWord(emp) + ' offices stand'} empty` : 'every office is filled', c: emp ? 'bad' : 'good', go: "A.realm('off')", on: 1 },
+    { k: 'ledger', t: 'The ledger', n: tr ? esc(tr.n) + ', treasurer' : 'no one keeps the book', s: `${sgn(n)} every season`, c: n < 0 ? 'bad' : 'good', go: "A.realm('fin')", on: 1 },
+    est('bazaar', 'bazaar'), est('ulema', 'ulema'), est('nobles', 'bek'),
+    { k: 'poet', t: 'Protégés', n: pro ? esc(pro.n) : 'an empty cushion', s: pro ? joyWord(pro)[0] : 'no one lives by our bread', c: pro ? joyWord(pro)[1] : '', go: "A.court('pat')", w: pro ? Math.abs(pro.joy - 50) * .6 : 0 },
+    { k: 'general', t: 'The army', n: gen ? esc(gen.n) + ', general' : 'no general leads our men', s: gen ? (gen.fam ? 'of our own house' : gen.loy < 35 ? 'his loyalty is failing' : gen.loy >= 60 ? 'loyal' : 'serves for his pay') : '', c: gen && !gen.fam && gen.loy < 35 ? 'bad' : gen ? 'good' : 'bad', go: gen ? `A.char('${gen.id}','court')` : 'A.showArmies()', w: gen && !gen.fam && gen.loy < 35 ? 40 : 0 },
+    { k: 'heir', t: 'The heir', n: h ? esc(h.n) : 'no one is named', s: h ? (age(h) < 16 ? `${age(h)} years old` : '') : 'the seat is empty', c: h ? '' : 'bad', go: h ? `A.char('${h.id}','court')` : "A.court('men')", w: h ? 0 : 45 },
+    { k: 'petition', t: 'A petition', n: wait ? `${numWord(wait)} matter${wait === 1 ? '' : 's'} to hear` : 'no one asks for a hearing', s: wait ? 'waits for your word' : '', c: wait ? 'bad' : '', go: wait ? 'A.mb(0)' : '', w: wait ? 60 : 0 }];
+  const loud = L.filter(x => !x.on && x.w).sort((a, b) => b.w - a.w).slice(0, 2); for (const x of loud) x.on = 1; return L; // never more than four names over the heads at once
+}
+const quoted = t => `“${t}”`;
+// what weighs most on the realm now, and who says it: [key, who, words]. The first that has not been heard in the last two seasons is spoken
+function counsel() {
+  const me = G.player, fs = F(me), L = lordOf(), n = income(me).net, ps = provsOf(me), tr = treasurer(), gen = topGeneral(), any = charsOf(me).filter(c => c.role !== 'ruler' && age(c) >= 16), wise = any.slice().sort((a, b) => cst(b, 'cun') - cst(a, 'cun'))[0], nm = p => esc(W.P[p].name), out = [], add = (k, c, t) => out.push([k, c || tr, t]);
+  const sg = ps.find(p => G.prov[p].siege), low = ps.filter(p => G.prov[p].order < 35).sort((a, b) => G.prov[a].order - G.prov[b].order)[0], tax = low != null ? orderParts(low).find(x => /taxes/.test(x[0]) && x[1] < -3) : null, dis = any.filter(c => !c.fam && c.loy < 30).sort((a, b) => a.loy - b.loy)[0], idle = ps.find(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)), bare = armiesOf(me).find(a => !a.join && !a.gen), gov = ps.find(p => !govOf(p) && !inBey(p)), e = estAll(), sour = estList(me).filter(k => e[k].v < 35).sort((a, b) => e[a].v - e[b].v)[0];
+  if (sg != null) add('siege', gen, `${nm(sg)} is shut in, my ${L}. Hunger opens gates that guns cannot.`);
+  if (n < 0 && fs.gold < -n * 4) add('bare', tr, `We spend more than we gather, my ${L}. Within the year the chest will be bare.`);
+  if (tax) add('tax', tr, `${nm(low)} can bear no more this year, my ${L}. Ease the tax, or send soldiers.`); else if (low != null) add('low', wise, `${nm(low)} mutters in the evenings, my ${L}. A good governor would hear it sooner.`);
+  if (dis) add('dis', wise === dis ? tr : wise, `Watch ${esc(dis.n)}, my ${L}. He has stopped asking for favours.`);
+  if (!heirOf()) add('heir', wise, `Men ask who will sit here after you, my ${L}. I have no answer for them.`);
+  if (sour) add('sour', tr, { ulema: `The men of God preach with one eye on this house, my ${L}.`, bazaar: `The bazaar counts its losses aloud, my ${L}. It wants us to hear.`, crafts: `The guilds work slowly, my ${L}, and they do it on purpose.`, nobles: `The nobles ride past our gate and do not dismount, my ${L}.`, others: `They pray otherwise, my ${L}, but they pay as others do. Let them live.` }[sour]);
+  if (!fs.res) add('res', wise, `The scribes sit idle and the lamp still burns, my ${L}. Give them something to learn.`);
+  if (bare) add('gen', gen || wise, `An army without a general is a crowd, my ${L}.`);
+  if (gov != null) add('gov', tr, `${nm(gov)} has no governor, my ${L}. Its stewards are growing fat.`);
+  if (idle != null) add('idle', tr, `The masons of ${nm(idle)} ask for work, my ${L}.`);
+  if (enemiesOf(me).length) add('war', gen, `War eats first and asks the price afterwards, my ${L}.`);
+  add('calm', tr, `The roads are quiet and the book is balanced, my ${L}. Use such a year well.`); add('calm2', wise, `No one has come to complain today, my ${L}. That is news too.`); add('calm3', tr, `Bread is cheap and the wells are full, my ${L}.`);
+  const l = out.filter(x => x[1]); if (!l.length) return null; const s = G.say || (G.say = { t: -1, k: '', was: [] }); // kept with the game: the same words all season, and none of them three seasons running
+  if (s.t !== G.turn || !l.some(x => x[0] === s.k)) { if (s.t !== G.turn) s.was = s.was.concat(s.k).slice(-2); s.t = G.turn; s.k = (l.find(x => !s.was.includes(x[0])) || l[0])[0]; }
+  return l.find(x => x[0] === s.k);
+}
+function divanScreen(fresh) {
+  const c = counsel();
+  big('realm', `<div class="k-cover"><div class="k-scene" style="background-image:var(--k-divan)"></div></div><div class="k-shade" style="background:linear-gradient(#0b0603d8 0,#0b060366 15%,#0b060300 28%,#0b060300 74%,#0b0603e0 96%)"></div>
+  <div class="k-cover">${divanPeople().map(x => { const s = SEATS[x.k]; return `<button class="k-who sh ${x.on ? 'on' : ''}" data-who="${x.k}" style="left:${s[0] / 1.6}%;top:${s[1] / .9}%;height:${s[2] / .9}%;width:${s[3] / 1.6}%" onclick="${x.go}"><span><i class="t">${esc(x.t)}</i><small>${x.n}</small>${x.s ? `<b class="${x.c}">${x.s}</b>` : ''}</span></button>`; }).join('')}</div>
+  ${kFrame('realm')}${kTabs(DTABS, 'divan', 'A.dtab')}${c ? `<button class="k-min sayer hit" style="position:absolute;left:4rem;bottom:2.6rem;width:8rem" onclick="A.char('${c[1].id}','court')" data-tipf="char:${c[1].id}" aria-label="${esc(c[1].n)}"><img src="${portrait(c[1])}" alt=""></button><div class="k-say t sh" style="left:14rem">${quoted(c[2])}<small>${esc(c[1].n)}${c[1] === treasurer() ? ', treasurer' : ', ' + postOf(c[1])}</small></div>` : ''}${kSeal()}`, fresh);
+}
+// ---------- the offices: who holds what, and what stands empty ----------
+function officesScreen(fresh) {
+  const me = G.player, h = heirOf(), as = armiesOf(me).filter(a => !a.join), ps = provsOf(me).filter(p => !inBey(p)), beys = beysOf(me), need = rankNeeds(me), can = need && canRaise(me), load = adminLoad(me), cap = adminCap(me);
+  const row = (l, c, go, none) => `<div class="k-led"><span>${l}</span><i></i><button ${c ? `data-tipf="char:${c.id}"` : 'class="bad"'} onclick="${c ? `A.char('${c.id}','court')` : go}">${c ? esc(c.n) : none || 'empty'}</button></div>`;
+  big('realm', `${HALL}${kFrame('realm')}${kTabs(DTABS, 'off', 'A.dtab')}<div class="k-book"><div class="l"><h2>Offices</h2><div class="scroll" style="height:56rem">${row('The heir', h, "A.court('men')", 'no one is named')}${as.map(a => row(`The army ${a.city != null ? 'in' : 'near'} ${esc(W.P[a.p].name)}`, a.gen && G.chars[a.gen], `A.selArmy('${a.id}')`)).join('')}${beys.map(b => row(`Beylerbeylik of ${esc(b.n)}`, b.gov && G.chars[b.gov], `RV.bey='${b.id}';RV.sel=null;A.realm('prov')`)).join('')}${ps.slice().sort((a, b) => !!govOf(a) - !!govOf(b)).map(p => row(`Governor of ${esc(W.P[p].name)}`, govOf(p), `RV.sel=${p};RV.bey=null;A.realm('prov')`)).join('')}</div></div>
+  <div class="r"><h2>${esc(rankName(me))}</h2>${kLed('The divan carries', `${load.toFixed(1).replace('.0', '')} of ${cap}`, load > cap ? 'bad' : '', ` data-tip="${esc(DIVAN_TIP(cap))}"`)}${kLed('Places at court', `${charsOf(me).filter(c => !c.fam && c.role !== 'ruler').length} of ${courtCap(me)}`, '', ` data-tip="${courtCapTip(me)}"`)}${need ? `<h3 class="t">The rank of ${rankNames(me)[rankOf(me) + 1][0]}</h3>${need.map(x => kLed(x[0], `${x[1]}${x[2] !== '' ? ' of ' + x[2] : ''}`, x[3] ? 'good' : 'bad')).join('')}<button class="act" style="font-size:2.9rem;margin-top:1.8rem" onclick="A.rank()">${can ? 'Take the rank' : 'What it gives and costs'}</button>` : ''}</div></div>${kSeal()}`, fresh);
+}
+const DIVAN_TIP = cap => `<b>What the divan can govern</b><br>Every province ruled directly weighs 1, every mahal under a beylerbey ${BEY_LOAD}. Beyond ${cap} order falls everywhere and works take longer. The palace, the ruler's Stewardship, Divan and Naibs, a higher rank and beylerbeyliks all help.`;
