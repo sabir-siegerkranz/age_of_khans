@@ -9,7 +9,7 @@ const FV = {
   capOrd(n) { const s = FV.cap(); if (s) s.order = clamp(s.order + n, 0, 100); }, capPop(k) { const s = FV.cap(); if (s) s.pop = Math.max(1, s.pop * k); },
   trait(c, t) { if (c && !c.tr.includes(t)) c.tr.push(t); }, untrait(c, t) { if (c) c.tr = c.tr.filter(x => x !== t); },
   man(n, cmd, adm, cun, tr) { const c = mkChar(G.player, { n, cmd, adm, cun, tr: tr || [] }); c.loy = 75; return c; },
-  rel(f, n) { if (alive(f) && f !== G.player) addRel(G.player, f, n); }, relAll(n, pred) { for (const f in G.fac) if (alive(f) && f !== 'ind' && f !== G.player && (!pred || pred(f))) addRel(G.player, f, n); },
+  rel(f, n, why) { if (alive(f) && f !== G.player) addRel(G.player, f, n, why); }, relAll(n, pred) { for (const f in G.fac) if (alive(f) && f !== 'ind' && f !== G.player && (!pred || pred(f))) addRel(G.player, f, n); },
   mod(k, v, seasons, n) { addMod(G.player, k, v, seasons, n); }, est(k, v) { estBump(k, v); },
   has(b) { const s = FV.cap(); return s ? s.b[b] || 0 : 0; }, tech: t => hasTech(G.player, t), faith: () => FACTIONS[G.player][2], cul: () => FACTIONS[G.player][3],
   coast: () => provsOf(G.player).some(p => W.P[p].coast), res: k => provsOf(G.player).some(p => W.P[p].res === k),
@@ -442,4 +442,19 @@ function flavorTick() { // at most one such scene every few seasons; a realm's o
   const ok = FLAVOR.filter(flavorOk); if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
 }
-function flavorChoose(id, i, n) { const e = FLAVOR.find(x => x.id === id); if (!e) return; e._n = n; const o = e.o[i]; relDeed = e.t; o[2].call(e); relDeed = null; plog(`<b>${e.t}.</b> ${o[0]}.`, 'hist'); UI.hook('map'); }
+const REL_WHY = { // what the others remember of each answer, when it touched them: told among the reasons for their opinion of us
+  muharram: ['Mourning of Məhərrəm kept with splendour', 0, 'Processions of Məhərrəm forbidden'], hajj: ['Gifts carried to Mecca'], wedding: ['Guests at our wedding'],
+  hunt: ['Hunted together'], armenians: ['Rights given to Armenian merchants'], qarabagat: ['Karabakh mares sold', 0, 'Karabakh horses given to the Shah'],
+  sheki_silk: ['Raw silk sold to the Russians'], quba_carpet: [0, 'Carpets sent as gifts'], eri_cath: ['Lands of the Catholicos confirmed', 'The Catholicos made to pay', 'The Catholicos turned away'],
+  der_walls: [0, 'The toll at our gate'], geo_sayat: [0, 0, 'Sayat-Nova sent as envoy'], dag_feud: [0, 'Our clans raided the lowlands'],
+  kubachi: [0, 'A sabre for the Sultan'], steppe_lama: ['Hay bought from the Russian forts', 'Our herds driven over their land'], caspian_ship: ['A Russian warehouse on our shore', 0, 'The Russian ship sent away'],
+  vidadi_geo: ['The poet Vidadi taken into our service'], meliks: [0, 'The meliks broken'], bakikhanov: ['A son of our house at school in Tiflis'],
+  tuti: [0, 'Tuti Bikə heard in council'], besiki: ['The poet Besiki sent as envoy', 'The poet Besiki kept from his king', 'The poet Besiki sent home'], griboyedov: ['The Russian minister feasted', 'The Russian minister received coldly'],
+  griboyedov_qaj: ['The Russian embassy saved from the mob', 'The Russian minister killed by the mob', 'Refugees demanded back from the embassy'], nizam: ['French officers in our army'], qajar_paint: ['Portraits of the Shah sent to every court'],
+  talish_timber: ['Oaks sold to the Russian yards'], gilan_silk: ['Silk sold directly to Russia', 'Silk kept from the Russian consul'], jar_raid: ['Our raid on Kakheti', 'Raiders let through to Kakheti', 'The raid on Kakheti forbidden'],
+  shamkhal_pension: ['The Tsar\'s patent taken', 0, 'The Tsar\'s patent sent back'], atalyk: [0, 'Our son brought up by a neighbour'], slave_ports: ['The slave trade forbidden', 'The slave trade allowed'],
+  agabeyim: ['Our daughter married to the Shah', 'The Shah\'s suit put off with gifts', 'The Shah\'s suit refused'], avar_match: ['A bride taken from the Avars', 'Gifts sent to the Avar bride'], kalbali: ['We came at the Shah\'s summons', 'We fled the Shah\'s summons', 'Gates shut against the Shah'],
+  mirmustafa: ['We asked for the Tsar\'s protection', 'We kissed the Shah\'s firman', 'We bowed to neither Shah nor Tsar'], solomon_slaves: ['The slave trade forbidden', 'The slave trade forbidden in the royal lands', 'The slave trade allowed'], fatali_union: ['The council of khans', 'Marriages with the neighbours', 'A union by the sword feared'],
+  saffron: [0, 0, 'Saffron sent to the Shah'], pasture_kal: ['Petition to the Empress', 'Russian farms burnt'],
+};
+function flavorChoose(id, i, n) { const e = FLAVOR.find(x => x.id === id); if (!e) return; e._n = n; const o = e.o[i]; relDeed = REL_WHY[id] && REL_WHY[id][i] || e.t; o[2].call(e); relDeed = null; plog(`<b>${e.t}.</b> ${o[0]}.`, 'hist'); UI.hook('map'); }
