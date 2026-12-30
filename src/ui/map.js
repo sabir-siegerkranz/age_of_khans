@@ -95,12 +95,16 @@ function draw() {
   const now = performance.now(); gfxRender(now); drawOverlay(); drawMini(); osPlace();
   for (const k in anims) { reqDraw(); break; }
 }
+// the name of a place, written on the land itself: a soft dark edge, no plate. o: { size, title, col, walls, on, mark, note }
+const TEXT_F = 'Text, TextX, serif', TITLE_F = 'Title, TitleX, Text, TextX, serif';
 function plaque(text, x, y, o) {
-  cx.font = (o.bold ? '600 ' : '') + o.size + 'px Georgia'; const tw = cx.measureText(text).width, w = tw + 14 + (o.star ? 12 : 0), h = o.size + 8, x0 = x - w / 2, y0 = y - h / 2;
-  cx.fillStyle = o.bg; cx.beginPath(); cx.roundRect(x0, y0, w, h, 3); cx.fill(); cx.strokeStyle = o.line || 'rgba(214,180,110,.55)'; cx.lineWidth = o.lw || 1; cx.stroke();
-  cx.fillStyle = o.col; cx.fillRect(x0, y0, 4, h);
-  if (o.star) { cx.fillStyle = '#ffd76a'; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.2 : 5; cx.lineTo(x0 + 13 + Math.cos(a) * r, y + Math.sin(a) * r); } cx.fill(); }
-  cx.fillStyle = '#f6ecd4'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(text, x0 + 9 + (o.star ? 12 : 0), y + 1); return [x0, y0, x0 + w, y0 + h];
+  const u = o.u, say = (t, yy, px, f, col) => { cx.font = `${f === TITLE_F ? 400 : 500} ${px}px ${f}`; cx.lineWidth = px * .34; cx.strokeStyle = 'rgba(11,6,3,.34)'; cx.strokeText(t, x, yy); cx.lineWidth = px * .15; cx.strokeStyle = 'rgba(11,6,3,.72)'; cx.strokeText(t, x, yy); cx.fillStyle = col; cx.fillText(t, x, yy); return cx.measureText(t).width; };
+  cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = say(text, y, o.size, o.title ? TITLE_F : TEXT_F, o.col); let b = y + o.size * .5;
+  if (o.on) { cx.fillStyle = '#d9a24a'; cx.fillRect(x - w / 2, b + u, w, 2 * u); b += 3 * u; }
+  if (o.walls != null) { b += 3 * u; for (let i = 0; i < 3; i++) { const a = x + (i - 1) * 11 * u - 4.5 * u; cx.fillStyle = i < o.walls ? '#ffe6b0' : 'rgba(255,230,176,.33)'; cx.fillRect(a, b, 2.2 * u, 3 * u); cx.fillRect(a + 3.4 * u, b, 2.2 * u, 3 * u); cx.fillRect(a + 6.8 * u, b, 2.2 * u, 3 * u); cx.fillRect(a, b + 3 * u, 9 * u, 6 * u); } b += 9 * u; }
+  if (o.note) { say(o.note, b + 11 * u, Math.max(14, 18 * u), TEXT_F, '#ff9a6a'); b += 20 * u; }
+  if (o.mark) { const a = x + w / 2 + 12 * u; cx.fillStyle = o.mark; cx.beginPath(); cx.arc(a, y, 7.5 * u, 0, 7); cx.fill(); cx.fillStyle = '#fff6dc'; cx.fillRect(a - 1.2 * u, y - 4.5 * u, 2.4 * u, 5.5 * u); cx.fillRect(a - 1.2 * u, y + 2.5 * u, 2.4 * u, 2.2 * u); }
+  return [x - w / 2 - 4, y - o.size * .6, x + w / 2 + 4 + (o.mark ? 18 * u : 0), b + 2];
 }
 const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
 function drawOverlay() {
@@ -112,7 +116,7 @@ function drawOverlay() {
     if (!placeSeen(L.x, L.y)) continue;
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
     const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', '').toUpperCase(), fs = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.25, 11, 44);
-    cx.font = `600 ${fs}px Georgia`; { const w2 = cx.measureText(nm).width / 2, b = [q[0] - w2, q[1] - fs * .55, q[0] + w2, q[1] + fs * .55]; if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; laid.push(b); } cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
+    cx.font = `400 ${fs * 1.15}px ${TITLE_F}`; { const w2 = cx.measureText(nm).width / 2, b = [q[0] - w2, q[1] - fs * .55, q[0] + w2, q[1] + fs * .55]; if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; laid.push(b); } cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
   }
   // the road the selected army would take
   const ar = V.army && G.armies[V.army];
@@ -126,7 +130,7 @@ function drawOverlay() {
   // recruits on the road to their army
   for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts, 'rgba(150,215,255,.95)', [3, 7]); }
   // towns
-  V.hitC = []; V.plC = []; V.plV = []; const all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
+  V.hitC = []; V.plC = []; V.plV = []; const u = parseFloat(document.documentElement.style.fontSize) / 10, all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
     if (!provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
@@ -135,24 +139,36 @@ function drawOverlay() {
     if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
     if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const big = cap && V.dist < 500;
-    V.plC.push([plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : null, lw: p === V.sel ? 2 : 1 }), p]);
-    if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(q[0], q[1] + R * .8 + 27, 3, 0, 7); cx.fill(); }
+    const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
+    V.plC.push([plaque(P.name, q[0], q[1] + R * .8 + 13 * u, { u, title: 1, size: Math.max(15, (big ? 25 : 23) * u), col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
+    if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, q[1] + R * .8 + 13 * u, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
   // villages
   V.hitV = [];
   if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if (!provShown(v.p)) continue; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
-    if (V.dist < 150 && V.dist > 15 || i === V.vill) V.plV.push([plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }), i]); } }
-  // armies: strength badge by the banner
-  V.hitA = []; const k = AR.k || 1;
+    if (V.dist < 150 && V.dist > 15 || i === V.vill) V.plV.push([plaque((v.real ? v.name : RES[v.res][0]) + (st.d ? ', burnt' : ''), q[0], q[1] + rad + 9 * u, { u, size: Math.max(14, 16 * u), col: st.d ? '#ff9a6a' : i === V.vill ? '#ffe6b0' : '#cdb48a', on: i === V.vill }), i]); } }
+  // armies: a cloth over the banner with the number of men
+  V.hitA = []; V.plA = []; const k = AR.k || 1, list = [], far = V.dist > 900 ? 2 : V.dist > 520 ? 1 : 0;
   for (const id in AR.pos) {
     const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
-    if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the badges of far armies */
-    const ppu = pxPerUnit(x, gy, y); V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * ppu), id]);
-    const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 24.6 : 23) * k, y); if (!b) continue; const own = a.f === me, r = own ? 11 : 9.5;
-    cx.globalAlpha = own && a.mp < 6 ? .7 : 1; cx.fillStyle = FACTIONS[a.f][1]; cx.beginPath(); cx.arc(b[0], b[1], r, 0, 7); cx.fill(); cx.lineWidth = id === V.army ? 3 : 1.6; cx.strokeStyle = id === V.army ? '#ffe866' : own ? '#fff' : 'rgba(20,14,8,.9)'; cx.stroke();
-    cx.font = `700 ${own ? 12 : 11}px Verdana`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 2.5; cx.strokeStyle = 'rgba(0,0,0,.75)'; cx.strokeText(a.units.length, b[0], b[1] + .5); cx.fillStyle = '#fff'; cx.fillText(a.units.length, b[0], b[1] + .5); cx.globalAlpha = 1;
-    if (me && a.f !== me && atWar(a.f, me)) { cx.fillStyle = '#ff5a3c'; cx.beginPath(); cx.arc(b[0] + r * .8, b[1] - r * .8, 3.5, 0, 7); cx.fill(); }
+    if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the cloths of far armies */
+    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 24.6 : 23) * k, y); if (b) list.push([id, a, b[0], b[1] - 12 * u]);
   }
+  drawCloths(list, far, u);
+}
+// one element for every army in sight; it is moved by transform alone and written anew only when its words change
+const CL = { by: {}, box: null };
+function drawCloths(list, far, u) {
+  if (!CL.box) { CL.box = document.createElement('div'); CL.box.id = 'cloths'; CL.box.className = 'k'; $('game').insertBefore(CL.box, $('panel')); }
+  const me = G.player, seen = {}, laid = []; list.sort((a, b) => (b[0] === V.army) - (a[0] === V.army) || a[3] - b[3]);
+  for (const [id, a, x, y0] of list) {
+    const on = id === V.army, name = (on || id === V.hovA) && a.gen && G.chars[a.gen] ? G.chars[a.gen].n : '', men = a.units.reduce((t, n) => t + n.men, 0), know = a.f === me || knowsOf(me, a.f), f = a.f === me ? 'own' : !me || a.f === 'ind' ? 'neu' : atWar(a.f, me) ? 'foe' : allied(a.f, me) || vassalOf(a.f, me) || vassalOf(me, a.f) ? 'ally' : 'neu';
+    const key = [f, on, a.f === me && a.mp < 6, far, name, know ? men : Math.round(men / 50) * 50, u].join('|'); let c = CL.by[id]; if (!c) { c = CL.by[id] = { e: document.createElement('div'), key: '', at: '' }; CL.box.appendChild(c.e); }
+    if (c.key !== key) { c.key = key; c.e.className = `k-cloth ${f}${on ? ' on' : ''}${a.f === me && a.mp < 6 ? ' spent' : ''}${far ? ' far' + far : ''}`; c.e.innerHTML = far > 1 ? '' : `${name ? `<div class="t">${esc(name)}</div>` : ''}${know ? bigNum(men) : '~' + bigNum(Math.max(50, Math.round(men / 50) * 50))}`; c.w = c.e.offsetWidth; c.h = c.e.offsetHeight; }
+    let y = y0; for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
+    laid.push([x, y, c.w, c.h]); V.plA.push([[x - c.w / 2, y - c.h, x + c.w / 2, y + 6 * u], id]); const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; if (c.at !== at) { c.at = at; c.e.style.transform = at; } if (c.off) { c.off = 0; c.e.style.display = ''; } seen[id] = 1;
+  }
+  for (const id in CL.by) if (!seen[id]) { const c = CL.by[id]; if (!G.armies[id]) { c.e.remove(); delete CL.by[id]; } else if (!c.off) { c.off = 1; c.e.style.display = 'none'; } }
 }
 function drawMini() {
   const m = $('mini'); if (!m) return; const x = m.getContext('2d'), w = m.width, h = m.height; x.imageSmoothingEnabled = true; x.drawImage(miniCv, 0, 0, w, h);
@@ -162,7 +178,7 @@ function drawMini() {
   else { x.strokeStyle = '#c4322a'; x.lineWidth = 2.4; x.strokeRect(V.tx * sx - 8, V.tz * sy - 6, 16, 12); }
 }
 function provAt(x, y) { if (x < 0 || y < 0 || x >= MAP.W || y >= MAP.H) return -1; const id = W.grid[(y | 0) * MAP.W + (x | 0)]; return id >= 0xFFF0 ? -1 : id; }
-function armyHit(sx, sy) { let best = null, bd = 1e9; for (const h of V.hitA || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best ? G.armies[best] : null; }
+function armyHit(sx, sy) { const pl = onPlate(V.plA, sx, sy); if (pl !== -1 && G.armies[pl]) return G.armies[pl]; let best = null, bd = 1e9; for (const h of V.hitA || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best ? G.armies[best] : null; }
 function villHit(sx, sy) { const pl = onPlate(V.plV, sx, sy); if (pl >= 0) return pl; let best = -1, bd = 1e9; for (const h of V.hitV || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
 function cityHit(sx, sy) { if (onPlate(V.plV, sx, sy) >= 0) return -1; const pl = onPlate(V.plC, sx, sy); if (pl >= 0) return pl; let best = -1, bd = 1e9; for (const h of V.hitC || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best; }
 A.mode = m => { V.mode = m || 'pol'; mapDirty = true; refresh(); };

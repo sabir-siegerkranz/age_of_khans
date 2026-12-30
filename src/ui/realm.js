@@ -1,7 +1,7 @@
 'use strict';
 // ===================== GOVERNMENT OF THE REALM: what the buttons of the book do (the book itself: ledger.js and lands.js), and a province told beside the map =====================
 const RV = { tab: 'divan', sort: 'pop', dir: -1, filt: '', sel: null, bey: null, marks: {}, open: {}, wb: 'farm', vb: 500, leaf: null };
-const sgn = (v, d) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d == null ? 0 : d);
+const sgn = (v, d) => { const t = Math.abs(v).toFixed(d == null ? 0 : d); return (+t ? v > 0 ? '+' : '−' : '') + t; };
 const incOf = p => { const i = provIncome(p); return i.tax + i.res + i.trade; };
 const realmOpen = () => $('modal').style.display === 'flex' && modal.kind === 'realm';
 function rr() { refresh(); if (realmOpen()) A.realm(); } // redraw whatever is open, without closing or jumping

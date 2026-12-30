@@ -42,7 +42,7 @@ function deedCard(q) {
 }
 function deedsHtml() {
   const q = questsFor(G.player), st = F(G.player).q, open = q.filter(x => !st[x[0]] && !(x[5] && G.year < x[5])), done = q.filter(x => st[x[0]] === 'done'), fail = q.filter(x => st[x[0]] === 'fail'), part = (t, a) => a.length ? `<h3 class="t">${t}</h3>${a.map(deedCard).join('')}` : '';
-  return [part('Still to be done', open), part('Done', done) + part('The hour has passed', fail) || '<p class="dim">No deed is done yet.</p>'];
+  const h = Math.ceil(open.length / 2); return [part('Still to be done', open.slice(0, h)), open.slice(h).map(deedCard).join('') + part('Done', done) + part('The hour has passed', fail)];
 }
 function annalsHtml() {
   const my = fname(G.player), Y = new Map(); for (const l of G.log.filter(l => l.c === 'hist' || l.c === 'war').slice(-200).reverse()) { const y = 1748 + (l.t >> 2); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(l); }

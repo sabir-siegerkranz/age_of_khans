@@ -14,7 +14,7 @@ function initInput() {
       camUpdate(); reqDraw(); return;
     }
     if (G && MN.scr === 'pick') { const wp = pickGround(sx, sy), p = wp ? provAt(wp[0], wp[1]) : -1, o = p >= 0 ? G.prov[p].o : 'ind', ok = o !== 'ind' && !NONPLAY[o]; cv.style.cursor = ok ? 'pointer' : ''; if (p < 0) { tip.style.display = 'none'; return; } tip.innerHTML = o === 'ind' ? 'A free district' : `<b>${esc(fname(o))}</b><br>${ok ? esc(RULERS[o][0]) : 'Not playable'}`; tip.style.display = 'block'; placeTip(e.clientX, e.clientY); return; }
-    if (!G || !started) return; cv.style.cursor = ''; const a = armyHit(sx, sy), hc = a ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, me = G.player;
+    if (!G || !started) return; cv.style.cursor = ''; const a = armyHit(sx, sy), hA = a ? a.id : null; if (hA !== V.hovA) { V.hovA = hA; reqDraw(); } const hc = a ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, me = G.player;
     { const hp = a ? -1 : p; if (hp !== V.hov) { V.hov = hp; reqDraw(); } }
     // preview of the march
     const ar = V.army && G.armies[V.army];

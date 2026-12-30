@@ -1,6 +1,7 @@
 'use strict';
 // ===================== THE TOWN BESIDE THE MAP: a narrow slip of what it is, and a second slip for the reasons and the deeds =====================
 const TW = { p: null, open: '' }; // open: 'build', 'men', 'vill', 'gov', or a list of reasons: 'pop', 'order', 'income', 'supply'
+const garMen = p => garrison(p).reduce((t, u) => t + u.men, 0);
 A.town = k => { TW.open = TW.open === k ? '' : k; $('tip').style.display = 'none'; renderPanel(); };
 function provHtml(p) {
   const me = G.player, s = G.prov[p], P = W.P[p], own = s.o === me, ind = s.o === 'ind', cap = !ind && F(s.o).cap === p, g = own && govOf(p), b0 = own && inBey(p); if (TW.p !== p) { TW.p = p; TW.open = V.vill != null ? 'vill' : ''; }
@@ -9,9 +10,9 @@ function provHtml(p) {
   let h = `<div class="k-slip k-town"><button class="k-x" onclick="A.desel()" aria-label="Close" data-tip="Close (Esc)">×</button><div class="k-tname"><span class="t">${esc(P.name)}</span>${own ? `<button class="dim ${TW.open === 'gov' ? 'on' : ''}" onclick="A.town('gov')">${g ? esc(g.n) : b0 ? 'no beylerbey' : '<span class="bad">no governor</span>'}</button>` : `<small class="dim">${ind ? 'a free district' : esc(fname(s.o))}</small>`}</div>`;
   if (s.siege) h += `<div class="bad">Besieged by ${esc(fname(s.siege.f))}, season ${s.siege.t} of ${siegeNeed(p)}</div>`; if (own && s.conq) h += `<div class="bad">Newly conquered, ${s.conq} more season${s.conq > 1 ? 's' : ''} of unrest</div>`;
   h += row('People', bigNum(s.pop * 1000), 'pop'); if (gi) h += row('Order' + way((orderTarget(p) - s.order) / 2), r0(s.order), 'order', s.order < 30 ? 'bad' : '');
-  if (own) { h += row('Gold', sgn(incOf(p)), 'income', incOf(p) < 0 ? 'bad' : 'good') + row('Garrison', bigNum(garrison(p))) + row('Bread for armies', `${unitsIn(p, me)} of ${supplyOf(p, me)}`, 'supply', unitsIn(p, me) > supplyOf(p, me) ? 'bad' : ''); }
-  else h += row('Garrison', 'about ' + bigNum(Math.round(garrison(p) / 50) * 50)) + (ind ? '' : row('To us', sgn(rel(me, s.o)), '', rel(me, s.o) < 0 ? 'bad' : 'good'));
-  h += row(s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'No walls', s.b.fort ? `holds ${siegeNeed(p)} season${siegeNeed(p) > 1 ? 's' : ''}` : '') + '<hr>';
+  if (own) { h += row('Gold', sgn(incOf(p)), 'income', incOf(p) < 0 ? 'bad' : 'good') + row('Garrison', bigNum(garMen(p))) + row('Bread for armies', `${unitsIn(p, me)} of ${supplyOf(p, me)}`, 'supply', unitsIn(p, me) > supplyOf(p, me) ? 'bad' : ''); }
+  else h += row('Garrison', 'about ' + bigNum(Math.round(garMen(p) / 50) * 50)) + (ind ? '' : row('To us', sgn(rel(me, s.o)), '', rel(me, s.o) < 0 ? 'bad' : 'good'));
+  h += row(s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'No walls', s.siege ? `falls in ${Math.max(1, siegeNeed(p) - s.siege.t)}` : '') + '<hr>';
   if (own) {
     const qq = queued(p); if (s.q) h += row(bName(s.q.b, (s.b[s.q.b] || 0) + 1, P.rel), `${s.q.t} season${s.q.t > 1 ? 's' : ''}`); else if (qq.length) h += row(bName(qq[0], (s.b[qq[0]] || 0) + 1, P.rel), 'waits for gold', '', 'bad');
     const fr = freeSlots(p); h += act(fr ? `Empty ground, ${fr}` : 'Every place built', 'Build', 'build') + act(`Villages${burnt ? `, <span class="bad">${burnt} burnt</span>` : ''}`, 'Improve', 'vill') + act(`Recruits, ${s.rec} of ${recMax(p)}`, 'Recruit', 'men');
