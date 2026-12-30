@@ -4095,7 +4095,7 @@ function treeGeos() {
     for (const k of [0, 1, 2, 0, 2, 3]) vert(t, q[k], 1);
   };
   // a mass of leaves: a dark core with sprays standing out all over it
-  const leafy = (t, c, r, col, cc, n, size) => { lump(t, c, [r[0] * .8, r[1] * .8, r[2] * .8], shade(col, .62), cc, 5, 2, .5); for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 1.62, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4 + R(), o = [Math.cos(a) * q, y, Math.sin(a) * q]; card(t, [c[0] + o[0] * r[0] * .88, c[1] + o[1] * r[1] * .88, c[2] + o[2] * r[2] * .88], [o[0] / r[0], o[1] / r[1], o[2] / r[2]], size * (.85 + R() * .35), R() < .5 ? col : shade(col, 1.14), cc, 0); } };
+  const leafy = (t, c, r, col, cc, n, size) => { lump(t, c, [r[0] * .64, r[1] * .64, r[2] * .64], shade(col, .66), cc, 5, 2, .7); for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 1.74, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4 + R(), o = [Math.cos(a) * q, y, Math.sin(a) * q]; card(t, [c[0] + o[0] * r[0] * .88, c[1] + o[1] * r[1] * .88, c[2] + o[2] * r[2] * .88], [o[0] / r[0], o[1] / r[1], o[2] / r[2]], size * (.85 + R() * .35), R() < .5 ? col : shade(col, 1.14), cc, 0); } };
   // a limb through points [x, y, z, radius]
   const limb = (t, pts, col, n) => {
     const L = lin(col), last = pts[pts.length - 1];
@@ -4110,7 +4110,20 @@ function treeGeos() {
       return [cx * r * k, y, sz * r * k, cx * .75, .66, sz * .75, L[0] * sh, L[1] * sh, L[2] * sh];
     }, 1);
   };
-  const bark = [.36, .27, .19], barkL = [.5, .44, .36], barkD = [.27, .2, .15];
+  // a fir bough: a long spray from the trunk outward, folded along its stem, sinking under its own weight and lifting at the tip; dark by the trunk, fresh at the end
+  const bough = (t, a, y, len, w, sag, col) => {
+    const L = lin(col), ca = Math.cos(a), sa = Math.sin(a), br = .85 + R() * .3, P = (s, e) => { const d = len * s, sh = (.42 + .78 * s) * br, yy = y + len * (.1 * s - sag * s * s + .16 * s * s * s) - Math.abs(e) * w * .3; return [ca * d - sa * e * w, yy, sa * d + ca * e * w, ca * .55 - sa * e * .5, .8, sa * .55 + ca * e * .5, L[0] * sh, L[1] * sh, L[2] * sh, .75 + e * .49, .98 - .96 * s]; };
+    for (let j = 0; j < 2; j++) for (const e of [-1, 0]) { const q = [P(j * .55, e), P(j * .55, e + 1), P(j ? 1 : .55, e + 1), P(j ? 1 : .55, e)]; for (const k of [0, 1, 2, 0, 2, 3]) vert(t, q[k], 1); }
+  };
+  const fir = (H, y0, r0, N, tr, c1, c2) => {
+    const t = T(); limb(t, [[0, -.1, 0, tr * 1.3], [0, .5, 0, tr], [0, H, 0, .03]], barkD, 5);
+    for (let i = 0; i < N; i++) { const k = i / (N - 1), y = y0 + Math.pow(k, .92) * (H - y0 - .45), rr = r0 * (1 - k * .84) * (.92 + R() * .16), nb = Math.round(9 - k * 4), cl = i % 2 ? c1 : c2;
+      if (k < .9) skirt(t, y - .12, y + (H - y0) / N * 1.5, rr * .46, shade(cl, .42), 5, [0, 3, 0]);
+      for (let b = 0; b < nb; b++) bough(t, b / nb * 6.283 + i * 2.4 + (R() - .5) * .3, y + (R() - .5) * .2, rr * (.86 + R() * .28), rr * .3 + .1, .42 - k * .3, cl); }
+    for (let b = 0; b < 3; b++) card(t, [0, H - .1, 0], [Math.cos(b * 2.1), .05, Math.sin(b * 2.1)], .6, c2, [0, 2.4, 0], 1, 0);
+    return done(t);
+  };
+  const bark = [.31, .275, .235], barkL = [.5, .455, .39], barkD = [.25, .21, .18];
   const G = { conifer: [], broad: [], poplar: [], bush: [] }, LO = {};
   // ---- broadleaf: plane tree, elm, mulberry
   const broad = (hT, rC, hC, n, col, col2, tr, spread) => {
@@ -4132,8 +4145,8 @@ function treeGeos() {
   { const t = T(), cc = [0, 3, 0]; limb(t, [[0, -.1, 0, .24], [0, .3, 0, .15], [.06, 1.2, .03, .11]], barkL, 5); for (let i = 0; i < 5; i++) { const y = 1.05 + i * .95, r = [.44, .55, .52, .42, .25][i]; leafy(t, [.05 + (R() - .5) * .2, y, (R() - .5) * .2], [r, .82, r], i % 2 ? [.32, .47, .23] : [.27, .42, .21], cc, 9, .6); } G.poplar.push(done(t)); } // a younger one, slimmer; the cypress is a garden tree and stands in the towns
   { const t = T(), cc = [0, 3.2, 0]; limb(t, [[0, -.1, 0, .26], [0, 1.2, 0, .15]], barkL, 4); lump(t, [0, 2, 0], [.72, 1.3, .72], [.26, .44, .2], cc, 6, 2, .3); lump(t, [0, 4.1, 0], [.56, 1.7, .56], [.3, .48, .2], cc, 6, 2, .3); LO.poplar = done(t); }
   // ---- fir and pine
-  { const t = T(); limb(t, [[0, -.1, 0, .3], [0, .5, 0, .2], [0, 5.2, 0, .05]], barkD, 5); const N = 6; for (let i = 0; i < N; i++) { const k = i / (N - 1), y0 = .75 + k * 3.9; const rr = 1.95 - k * 1.45, cl = i % 2 ? [.14, .32, .2] : [.17, .36, .22]; skirt(t, y0, y0 + 1.5 - k * .35, rr * .74, shade(cl, .62), 7, [0, 3, 0]); const nb = Math.round(10 - k * 5); for (let b = 0; b < nb; b++) { const a = b / nb * 6.283 + i * .5, d = rr * .62; card(t, [Math.cos(a) * d, y0 + .22 + (1 - k) * .05, Math.sin(a) * d], [Math.cos(a) * .35, 1, Math.sin(a) * .35], rr * .98, cl, [0, 2.4, 0], 1, 0); } } G.conifer.push(done(t)); }
-  { const t = T(); limb(t, [[0, -.1, 0, .26], [0, .4, 0, .17], [0, 4.2, 0, .05]], barkD, 5); const N = 5; for (let i = 0; i < N; i++) { const k = i / (N - 1), y0 = .6 + k * 3.1; const rr = 1.5 - k * 1.05, cl = i % 2 ? [.16, .34, .21] : [.19, .39, .23]; skirt(t, y0, y0 + 1.3 - k * .3, rr * .74, shade(cl, .62), 7, [0, 2.6, 0]); const nb = Math.round(9 - k * 4); for (let b = 0; b < nb; b++) { const a = b / nb * 6.283 + i * .7, d = rr * .62; card(t, [Math.cos(a) * d, y0 + .2, Math.sin(a) * d], [Math.cos(a) * .35, 1, Math.sin(a) * .35], rr * 1.0, cl, [0, 2.0, 0], 1, 0); } } G.conifer.push(done(t)); }
+  G.conifer.push(fir(6.1, .85, 2.05, 9, .2, [.17, .36, .22], [.21, .41, .25]));
+  G.conifer.push(fir(4.9, .6, 1.6, 8, .17, [.19, .38, .23], [.23, .44, .26]));
   { const t = T(), cc = [0, 4.3, 0]; limb(t, [[0, -.1, 0, .32], [.03, .5, 0, .22], [.13, 2.4, .06, .16], [.18, 3.9, .12, .11]], [.37, .27, .2], 7); for (const q of [[.9, 3.7, .2, 0], [-.8, 3.9, -.5, 0], [.1, 3.8, .95, 0]]) limb(t, [[.22, 3.1, .12, .09], [q[0] * .6, q[1] - .1, q[2] * .6, .05]], [.42, .28, .19], 4); leafy(t, [.95, 4, .2], [1.15, .62, 1.05], [.16, .34, .2], cc, 11, .95); leafy(t, [-.85, 4.2, -.5], [1.1, .6, 1], [.14, .31, .2], cc, 11, .95); leafy(t, [.1, 4.1, 1], [1, .56, .95], [.17, .36, .22], cc, 11, .95); leafy(t, [.15, 4.7, .1], [1.05, .62, 1.05], [.19, .38, .22], cc, 11, .95); G.conifer.push(done(t)); }
   { const t = T(); limb(t, [[0, -.1, 0, .28], [0, 1.2, 0, .16]], barkD, 3); for (let i = 0; i < 3; i++) skirt(t, .8 + i * 1.55, 2.9 + i * 1.5 - i * .3, 1.85 - i * .6, i % 2 ? [.13, .3, .19] : [.16, .34, .21], 5, [0, 3, 0]); LO.conifer = done(t); }
   // ---- shrubs
@@ -4149,7 +4162,8 @@ function leafMask() {
   if (PR.leafT) return PR.leafT; const S = 256, c = mkCanvas(S * 2, S), x = c.getContext('2d'); let sd = 771; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; x.clearRect(0, 0, S * 2, S);
   const lf = (px, py, a, l, w, v) => { x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(l * .45, -w, l, 0); x.quadraticCurveTo(l * .45, w, 0, 0); x.fill(); x.strokeStyle = `rgba(20,20,20,.35)`; x.lineWidth = 1; x.beginPath(); x.moveTo(0, 0); x.lineTo(l * .9, 0); x.stroke(); x.restore(); };
   for (let b = 0; b < 11; b++) { const a = b / 11 * 6.283 + r() * .4, L = S * (.27 + r() * .13); x.strokeStyle = 'rgb(70,70,70)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(S / 2, S / 2); x.lineTo(S / 2 + Math.cos(a) * L, S / 2 + Math.sin(a) * L); x.stroke(); for (let k = 0; k < 9; k++) { const t = .2 + k / 9 * .85, side = k % 2 ? 1 : -1, px = S / 2 + Math.cos(a) * L * t, py = S / 2 + Math.sin(a) * L * t; lf(px, py, a + side * (.5 + r() * .5), S * (.085 + r() * .035), S * .028, 120 + r() * 135 | 0); } lf(S / 2 + Math.cos(a) * L, S / 2 + Math.sin(a) * L, a, S * .1, S * .028, 235); }
-  x.save(); x.beginPath(); x.rect(S, 0, S, S); x.clip(); x.lineCap = 'round'; const X = S * 1.5; for (let b = -1; b <= 1; b++) for (let k = 0; k < 46; k++) { const t = k / 46, bx = X + b * S * .3 * t, by = S * (.97 - .9 * t * (b ? .72 : 1)), ln = S * (.16 - .1 * t); for (const sdv of [-1, 1]) { const v = 110 + r() * 145 | 0; x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = 3.4; x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + sdv * ln * (.85 + r() * .3), by - ln * .55); x.stroke(); } } x.restore();
+  x.save(); x.beginPath(); x.rect(S, 0, S, S); x.clip(); x.lineCap = 'round'; const X = S * 1.5, ndl = (ax, ay, a, l, n) => { for (let k = 0; k < n; k++) { const t = k / n, px = ax + Math.cos(a) * l * t, py = ay + Math.sin(a) * l * t; for (const q of [-1, 1]) { const v = 120 + r() * 100 + t * 35 | 0, b = a + q * (.75 + r() * .3), ln = S * (.05 + r() * .02) * (1 - t * .45); x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = 3; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(b) * ln, py + Math.sin(b) * ln); x.stroke(); } } };
+  for (let k = 0; k < 11; k++) { const t = k / 11, l = S * (.44 - .34 * t) * (.85 + r() * .25), y = S * (.95 - .84 * t); for (const q of [-1, 1]) ndl(X, y, -1.571 + q * (1.02 - t * .3 + r() * .12), l, Math.max(5, l / 5 | 0)); } ndl(X, S * .98, -1.571, S * .92, 40); x.restore();
   const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return PR.leafT = t;
 }
 // the same card in winter: the bare twigs that bore the leaves, forking outward from the middle
