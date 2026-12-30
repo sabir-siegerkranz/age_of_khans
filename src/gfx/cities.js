@@ -4,7 +4,7 @@ const CT = { mesh: {}, key: {}, flag: {}, camp: {}, R: [], H: [], smoke: [], gat
 const K_ = {
   mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.6, .33, .24], tileD: [.5, .28, .21],
   wood: [.42, .3, .2], woodL: [.58, .44, .3], thatch: [.66, .56, .32], teal: [.16, .56, .62], blue: [.2, .38, .7], gold: [.88, .7, .24], felt: [.84, .8, .72], feltD: [.66, .62, .55], green: [.24, .46, .3], slate: [.36, .38, .43],
-  brick: [.7, .44, .33], dark: [.14, .11, .09], earth: [.48, .44, .3], sand: [.78, .7, .52], red: [.7, .16, .14], yellow: [.9, .78, .42], lead: [.5, .53, .57], water: [.2, .45, .6], cloth1: [.75, .2, .18], cloth2: [.2, .36, .62], cloth3: [.85, .72, .3], bronze: [.5, .4, .18],
+  brick: [.7, .44, .33], dark: [.14, .11, .09], earth: [.48, .44, .3], sand: [.78, .7, .52], red: [.7, .16, .14], yellow: [.9, .78, .42], lead: [.5, .53, .57], water: [.2, .45, .6], cloth1: [.68, .13, .23], cloth2: [.26, .27, .56], cloth3: [.85, .72, .3], bronze: [.5, .4, .18],
 };
 function srand(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 function styleOf(P) {
@@ -113,7 +113,10 @@ function archIn(mb, x, y, z, ax, w, h, wall, back, goods) {
 function bazaar(mb, x, y, z, lvl, st, r) {
   if (st === 'yurt') { for (let i = 0; i < 2 + lvl; i++) house(mb, 'yurt', x + (i - 1.5) * 2.6, y, z, 2.2, 2.2, 2, r); return; }
   const w = st === 'geo' || st === 'rus' ? K_.stone : K_.mud;
-  for (let i = 0; i < 3 + lvl; i++) { const sx = x + (i - (2 + lvl) / 2) * 1.5, c = [K_.cloth1, K_.cloth2, K_.cloth3, K_.white][i % 4]; mb.quad([sx - .6, y + 1.5, z + 3.1], [sx + .6, y + 1.5, z + 3.1], [sx + .6, y + 1.05, z + 4.1], [sx - .6, y + 1.05, z + 4.1], c); mb.box(sx, y, z + 3.6, .9, .5, .7, K_.woodL); }
+  for (let i = 0; i < 3 + lvl; i++) { const sx = x + (i - (2 + lvl) / 2) * 1.5, c = [K_.cloth1, K_.cloth2, K_.cloth3, K_.white][i % 4]; const zb = z + 3.5, zf = z + 4.5, c2 = shade(c, .82); // a stall: four poles, a striped cloth sagging between them with a hem in front, a counter with the wares on it
+    for (const q of [-.58, .58]) { mb.box(sx + q, y - .4, zb, .07, 1.93, .07, K_.wood); mb.box(sx + q, y - .4, zf, .07, 1.5, .07, K_.wood); }
+    for (let j = 0; j < 4; j++) { const xa = sx - .64 + j * .32, xb = xa + .32, cc = j % 2 ? c2 : c, zm = (zb + zf) / 2; mb.quad([xa, y + 1.21, zm], [xb, y + 1.21, zm], [xb, y + 1.54, zb - .06], [xa, y + 1.54, zb - .06], cc); mb.quad([xa, y + 1.11, zf + .08], [xb, y + 1.11, zf + .08], [xb, y + 1.21, zm], [xa, y + 1.21, zm], cc); mb.tri([xa, y + 1.11, zf + .08], [(xa + xb) / 2, y + .97, zf + .09], [xb, y + 1.11, zf + .08], cc); }
+    mb.box(sx, y - .4, z + 4.0, .96, .86, .5, K_.woodL, K_.wood); for (let j = 0; j < 3; j++) { const gx = sx - .31 + j * .31, k = (i * 3 + j) % 5, gc = [[.72, .2, .12], [.85, .62, .16], [.3, .42, .16], [.5, .2, .34], [.82, .74, .56]][k]; if (k % 2) { mb.cyl(gx, y + .45, z + 4.0, .11, .1, 7, K_.woodL, .14); mb.dome(gx, y + .55, z + 4.0, .125, 7, gc, .7, 2); } else { mb.box(gx, y + .45, z + 4.0, .24, .08, .34, gc); mb.box(gx + .02, y + .53, z + 4.0, .22, .07, .3, shade(gc, 1.25)); } } }
   if (lvl >= 2) { mb.box(x, y, z - 2.4, 6.6, 1.9, 1.3, w, shade(w, .85)); mb.box(x, y, z + 2.4, 6.6, 1.9, 1.3, w, shade(w, .85)); mb.box(x - 2.65, y, z, 1.3, 1.9, 3.5, w, shade(w, .85)); mb.box(x + 2.65, y, z, 1.3, 1.9, 3.5, w, shade(w, .85)); // a caravanserai: rooms round a court behind pointed arches, a low vault over every room, a tall gate
     { const w3 = shade(w, .85), GD = [K_.cloth1, null, K_.woodL, null, [.76, .66, .46]]; mb.box(x, y, z + 3.1, 1.7, 2.6, .3, shade(w, 1.08), w3); for (const q of [-1, 1]) mb.cyl(x + q * .86, y, z + 3.12, .16, 2.75, 7, w3, .12); archIn(mb, x, y, z + 3.25, [0, 1], .95, 1.75, w, 1); mb.box(x, y + 2.14, z + 3.25, 1.4, .26, .05, [.16, .32, .62]);
       for (let i = -3; i <= 3; i++) { if (i) archIn(mb, x + i * .86, y + .1, z + 3.05, [0, 1], .56, 1.35, w); archIn(mb, x + i * .86, y + .1, z - 3.05, [0, -1], .56, 1.35, w); }

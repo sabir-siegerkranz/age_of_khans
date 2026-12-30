@@ -141,11 +141,12 @@ function townMaterial(m) {
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 q = vWp; float up = abs(vWn.y), big = twN(q * 1.3), mid = twN(q * 4.5), fine = twN(q * 15.0), g = 1.0; vec3 c = diffuseColor.rgb;
         float lum = dot(c, vec3(0.3, 0.59, 0.11)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
-        float rd = c.r - c.g * 1.45, redish = step(0.095, rd) * step(0.12, c.r), wood = step(0.018, rd) * (1.0 - redish), stone = step(sat, 0.08) * step(0.12, lum), green = step(c.r * 1.1, c.g);
+        float rd = c.r - c.g * 1.45, clo = max(step(c.g * 1.15, c.b) * step(0.095, rd), step(0.05, min(c.b - c.r * 1.25, c.b - 0.1)) * step(c.g, c.r * 1.15)), // crimson and indigo are cloth: no brick is so cold and no tile so violet
+          redish = step(0.095, rd) * step(0.12, c.r) * (1.0 - clo), wood = step(0.018, rd) * (1.0 - redish) * (1.0 - clo), stone = step(sat, 0.08) * step(0.12, lum), green = step(c.r * 1.1, c.g);
         float dark = step(lum, 0.03);                                               // doors and windows: leave them be
         vec2 hn = normalize(vWn.xz + vec2(1e-5)); float curved = step(1e-4, fwidth(vWn.x) + fwidth(vWn.z)), al = mix(dot(q.xz, vec2(-hn.y, hn.x)), atan(vWn.z, vWn.x) * 1.1, curved), px = max(fwidth(q.y), length(fwidth(q.xz)) * 0.7); // al: the way along the wall, whichever way it faces
         if (up < 0.55) { g = 0.88 + big * 0.15 + mid * 0.07 + fine * 0.05;
-          float adobe = (1.0 - stone) * (1.0 - redish) * (1.0 - wood) * (1.0 - green) * step(0.1, lum) * step(c.b, c.r), F = stone > 0.5 ? 6.5 : redish > 0.5 ? 13.0 : 10.0, see = clamp(1.5 - px * F * 2.6, 0.0, 1.0);
+          float adobe = (1.0 - clo) * (1.0 - stone) * (1.0 - redish) * (1.0 - wood) * (1.0 - green) * step(0.1, lum) * step(c.b, c.r), F = stone > 0.5 ? 6.5 : redish > 0.5 ? 13.0 : 10.0, see = clamp(1.5 - px * F * 2.6, 0.0, 1.0);
           float ry = q.y * F, rn = floor(ry), ax = al * F * (stone > 0.5 ? 0.52 : 0.42) + twH(vec3(rn, 5.0, 2.0)), bn = floor(ax), fy = fract(ry), fx = fract(ax), bh = twH(vec3(bn, rn, 1.0)), jw = 0.09 + 0.04 * fine;
           float joint = max(max(smoothstep(jw, 0.0, fy), smoothstep(1.0 - jw, 1.0, fy)), max(smoothstep(jw * 0.5, 0.0, fx), smoothstep(1.0 - jw * 0.5, 1.0, fx))), lip = smoothstep(0.7, 0.88, fy) - smoothstep(0.3, 0.1, fy); // each block catches the light on its upper edge and shades itself below
           float mas = max(stone, redish); g += see * mas * ((bh - 0.5) * 0.3 + lip * 0.07 - joint * (stone > 0.5 ? 0.3 : 0.24)); c = mix(c, c * mix(vec3(0.9, 0.95, 1.05), vec3(1.1, 1.0, 0.86), twH(vec3(bn, rn, 7.0))), see * mas * 0.8);
@@ -160,7 +161,7 @@ function townMaterial(m) {
             g *= 1.0 + se * (0.2 * wv - 0.05 - 0.34 * smoothstep(0.8, 0.98, fract(ry)) + 0.1 * smoothstep(0.25, 0.02, fract(ry)) + (tone - 0.5) * 0.34); c = mix(c, c * vec3(0.8, 0.92, 1.0), 0.5 * smoothstep(0.55, 0.75, big * 0.6 + mid * 0.4)); c = mix(c, vec3(0.2, 0.19, 0.09) * (0.8 + 0.5 * fine), 0.3 * smoothstep(0.62, 0.78, twN(q * 2.1 + 4.0) * 0.7 + fine * 0.3)); }
           else if (up < 0.95 && lum > 0.06) { float st = twN(vec3(al * 30.0, sl * 2.6, 1.0)); g *= 1.0 + clamp(1.4 - px * 22.0, 0.0, 1.0) * ((st - 0.5) * 0.4 - 0.16 * smoothstep(0.84, 0.97, fract(sl * 2.2 + 0.2 * mid))); } // straw and shingle run with the slope, laid in courses
           else { g -= smoothstep(0.6, 0.9, mid) * 0.06; float ck = abs(twN(vec3(q.x * 2.6, 1.0, q.z * 2.6)) - 0.5), nr = clamp(1.4 - px * 18.0, 0.0, 1.0); g -= 0.12 * nr * smoothstep(0.016, 0.004, ck) * smoothstep(0.4, 0.65, big) * step(0.1, lum); g += 0.1 * nr * (twN(vec3(q.x * 40.0, 2.0, q.z * 40.0)) - 0.5); } } // rolled clay, cracked by the sun
-        if (min(c.b - c.r * 1.25, c.b - 0.1) > 0.05 && dark < 0.5) { // glazed tile: a lattice of eight-pointed stars drawn in pale gold on the blue
+        if (clo < 0.5 && min(c.b - c.r * 1.25, c.b - 0.1) > 0.05 && dark < 0.5) { // glazed tile: a lattice of eight-pointed stars drawn in pale gold on the blue
           vec2 tu = (up < 0.35 ? vec2(q.x * -hn.y + q.z * hn.x, q.y) : up < 0.93 ? vec2(atan(vWn.z, vWn.x) * 1.9, q.y) : q.xz) * 2.3;
           float fade = clamp(1.5 - max(fwidth(tu.x), fwidth(tu.y)) * 7.0, 0.0, 1.0); vec2 f = abs(fract(tu) - 0.5);
           float star = min(abs(f.x - f.y), abs(f.x + f.y - 0.5)), line = max(smoothstep(0.04, 0.012, star), smoothstep(0.03, 0.008, min(f.x, f.y)) * 0.55);
