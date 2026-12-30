@@ -120,15 +120,15 @@ function drawOverlay() {
   }
   // the road the selected army would take
   const ar = V.army && G.armies[V.army];
-  const line = (pts, col, dash) => { cx.strokeStyle = 'rgba(20,14,8,.55)'; cx.lineWidth = 6; cx.setLineDash(dash || []); cx.beginPath(); let st = false; for (const p of pts) { if (!p) { st = false; continue; } if (!st) { cx.moveTo(p[0], p[1]); st = true; } else cx.lineTo(p[0], p[1]); } cx.stroke(); cx.strokeStyle = col; cx.lineWidth = 3.2; cx.stroke(); cx.setLineDash([]); };
+  const line = pts => { const l = pts.filter(Boolean); if (l.length > 1) road(cx, l, '#ffd98c', parseFloat(document.documentElement.style.fontSize) / 10); };
   if (ar && V.path && V.path.cells.length > 1) {
     const pc = V.path.cells, n1 = V.path.n, pa = [], pb = [];
     const u = parseFloat(document.documentElement.style.fontSize) / 10, col = V.path.hostile ? '#ff9a6a' : '#ffd98c', mean = (i, f) => { let t = 0, k = 0; for (let q = Math.max(0, i - 3); q <= Math.min(pc.length - 1, i + 3); q++) { t += f(pc[q]); k++; } return t / k; }; // the steps of the grid are rounded off
     for (let i = 0; i < pc.length; i++) { const end = !i || i === pc.length - 1, x = end ? cellX(pc[i]) : mean(i, cellX), y = end ? cellY(pc[i]) : mean(i, cellY), q = proj(x, gAt(x, y) + 1.2, y); if (!q) continue; if (i <= n1) pa.push(q); if (i >= n1) pb.push(q); }
     if (pb.length > 1) { cx.globalAlpha = .5; road(cx, pb, col, u); cx.globalAlpha = 1; } if (pa.length > 1) road(cx, pa, col, u); const e = (pb.length > 1 ? pb : pa).slice(-1)[0]; if (e) roadEnd(cx, e[0], e[1], V.path.seasons, u);
-  } else if (ar && ar.f === me && ar.dest) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y, pts = []; if (tx != null) for (let i = 0; i <= 14; i++) { const x = ar.x + (tx - ar.x) * i / 14, y = ar.y + (ty - ar.y) * i / 14; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts, 'rgba(255,214,110,.95)', [7, 7]); }
+  } else if (ar && ar.f === me && ar.dest) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y, pts = []; if (tx != null) for (let i = 0; i <= 14; i++) { const x = ar.x + (tx - ar.x) * i / 14, y = ar.y + (ty - ar.y) * i / 14; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts); }
   // recruits on the road to their army
-  for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts, 'rgba(150,215,255,.95)', [3, 7]); }
+  for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts); }
   // towns
   V.hitC = []; V.plC = []; V.plV = []; const u = parseFloat(document.documentElement.style.fontSize) / 10, dg = MN.scr ? [] : dangers(), all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {

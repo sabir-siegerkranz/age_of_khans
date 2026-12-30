@@ -18,7 +18,8 @@ function initInput() {
     { const hp = a ? -1 : p; if (hp !== V.hov) { V.hov = hp; reqDraw(); } }
     // preview of the march
     const ar = V.army && G.armies[V.army];
-    if (ar && ar.f === me && ar.mp >= 6 && !anims[ar.id] && !besiegedInside(ar) && (wp || hc >= 0 || a)) {
+    if (GOAL) lastCell = -1; // the road to the goal stays while its slip is open
+    else if (ar && ar.f === me && ar.mp >= 6 && !anims[ar.id] && !besiegedInside(ar) && (wp || hc >= 0 || a)) {
       const tx = a && a.id !== ar.id ? a.x : hc >= 0 ? W.P[hc].x : wp[0], ty = a && a.id !== ar.id ? a.y : hc >= 0 ? W.P[hc].y : wp[1], tc = cellAt(tx, ty);
       if (tc !== lastCell) {
         lastCell = tc; V.path = null; const tp = MV.cprov[tc];
@@ -39,17 +40,13 @@ function initInput() {
   cv.addEventListener('pointerup', e => {
     const d = drag; drag = null; if (!d || moved || !G || G.over) return; const [sx, sy] = sxy(e), me = G.player;
     if (!started) { if (MN.scr === 'pick') { const wp = pickGround(sx, sy), p = wp ? provAt(wp[0], wp[1]) : -1, o = p >= 0 ? G.prov[p].o : 'ind'; if (o !== 'ind' && !NONPLAY[o]) A.pick(o); } return; }
-    const ha = armyHit(sx, sy), hc = ha ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, ar = V.army && G.armies[V.army], own = ar && ar.f === me, right = d.b === 2 || e.ctrlKey;
+    const ha = armyHit(sx, sy), hc = ha ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, ar = V.army && G.armies[V.army], own = ar && ar.f === me, right = d.b === 2 || e.ctrlKey, way = V.path;
     V.path = null; lastCell = -1;
     const hv = ha || hc >= 0 ? -1 : villHit(sx, sy);
     if (right) { // orders are given with the right button only (two-finger tap on a trackpad)
       if (!own) return;
-      if (ha && ha.id !== ar.id) { order(ar, { army: ha.id }); return; } // onto one of ours: join; onto an enemy: attack
-      if (ha) return;
-      if (hv >= 0) { order(ar, { x: W.vill[hv].x, y: W.vill[hv].y, vill: hv }); return; }
-      if (hc >= 0) { if (hc !== ar.city) order(ar, { city: hc }); return; }
-      if (p >= 0 && wp) order(ar, { x: wp[0], y: wp[1] });
-      return;
+      const to = ha ? ha.id !== ar.id && { army: ha.id } : hv >= 0 ? { x: W.vill[hv].x, y: W.vill[hv].y, vill: hv } : hc >= 0 ? hc !== ar.city && { city: hc } : p >= 0 && wp && { x: wp[0], y: wp[1] }; // onto one of ours: join; onto an enemy: attack
+      if (to) { V.way = way && way.seasons; order(ar, to); if (GOAL && !V.path) { V.path = way; reqDraw(); } } return;
     }
     if (GOAL) { osOff(); return; }
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }

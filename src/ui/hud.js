@@ -37,7 +37,7 @@ function armySlip() {
 A.showArmies = () => { const w = $('modal').style.display === 'flex'; if (w) closeModal(); V.alist = w || !V.alist; refresh(); if (w) pump(); };
 A.alist = () => A.showArmies();
 // ---------- the strip itself, the small map, the seal ----------
-function renderTop() { const sl = document.querySelector('#top .k-letter'); $('top').innerHTML = kFrame(V.alist ? 'arm' : '') + (V.alist ? armySlip() : ''); if (sl) $('top').appendChild(sl); }
+function renderTop() { const sl = document.querySelector('#top .k-letter'); $('top').innerHTML = kFrame(V.alist ? 'arm' : '', V.army && G.armies[V.army] && G.armies[V.army].f === G.player ? 'arm' : V.sel != null && G.prov[V.sel].o === G.player ? 'realm' : '') + (V.alist ? armySlip() : ''); if (sl) $('top').appendChild(sl); }
 function renderHud() {
   const ar = V.army && G.armies[V.army]; if (V.army && !ar) V.army = null; const lg = modeLegend(), on = MODES.find(m => m[0] === V.mode);
   $('modes').className = 'k-modes sh' + (lg ? ' show' : ''); $('modes').innerHTML = `<div class="k-word">${MODES.map(m => `<button class="${V.mode === m[0] ? 'btn on' : ''}" onclick="A.mode('${m[0]}')" data-tip="${esc(`<b>${m[1]}</b><br>${m[4]}<br><span class="dim">Key ${m[3]}</span>`)}">${m[1]}</button>`).join('')}</div>${lg ? `<div class="legend" aria-label="${on ? on[1] : ''}">${lg}</div>` : ''}`;
