@@ -3,7 +3,7 @@
 const AR = { g: {}, geo: {}, pos: {}, spot: {} };
 const SKIN = [.84, .66, .5], BREECH = [.22, .19, .16], SILVER = [.78, .8, .84], LEATHER = [.3, .2, .13];
 function initArmies(scene) {
-  AR.scene = scene; const fg = AR.flagGeo = new THREE.PlaneGeometry(10.6, 7, 10, 2); fg.translate(5.3 + .2, 0, 0);
+  AR.scene = HO.scene = scene; const fg = AR.flagGeo = new THREE.PlaneGeometry(10.6, 7, 10, 2); fg.translate(5.3 + .2, 0, 0);
   const pos = fg.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * .7) * .55 + Math.sin(pos.getY(i) * .6 + pos.getX(i) * .3) * .15); fg.computeVertexNormals();
   const fr = AR.fringeGeo = new THREE.PlaneGeometry(.5, 7, 1, 1); fr.translate(10.6 + .2 + .25, 0, Math.sin(10.8 * .7) * .55); AR.fringeMat = new THREE.MeshLambertMaterial({ color: 0xd8b24a, side: THREE.DoubleSide });
   const rg = AR.ringGeo = new THREE.RingGeometry(6.2, 7.5, 32); rg.rotateX(-Math.PI / 2); AR.ringMat = new THREE.MeshBasicMaterial({ color: 0xffe866, transparent: true, opacity: .9, depthWrite: false });
@@ -31,40 +31,35 @@ function campGeo(cul) { // where an army rests: every people pitches its own way
 function armyGroup(id, a, lv, x, y) { // null: out of sight and not modelled yet
   let g = AR.g[id]; const f = a.f, L = armyTrio(a), key = f + L.key + GFX.q + figWhen(f);
   if (g && g.userData.key === key) return g;
-  // figures are modelled a few milliseconds to a frame, those in plain view first in line. A closer look asks for finer ones: meanwhile the army stands as it stood. An army is not drawn at all until it is ready; the ones in view when the game opens are made at once
-  const away = Math.hypot(x - V.tx, y - V.tz) > V.dist * 1.6 + 70;
-  if (!AR.sync && !(AR.open && !away) && (!g || g.userData.f === f)) { if (g && away) return g; if (!g && away && AR.want) return null; const sd = (id.charCodeAt(1) + id.length * 7) % 4, n = [[L.lead, sd], [L.bear, sd], [L.third, L.tv(sd)]];
-    for (const q of n) if (!figReady(f, q[0], q[1], q[2])) { if (AR.ms > (g || away ? 0 : 14)) { reqDraw(); if (!g && !away) AR.next = 1; return g || null; } const t0 = performance.now(); armyFig(f, q[0], q[1], q[2]); AR.ms += performance.now() - t0 + .01; }
-    if (!g && AR.ms > 14) { reqDraw(); if (!away) AR.next = 1; return null; } }
   const made0 = performance.now();
   if (g) { (AR.g0 || (AR.g0 = {}))[id] = g.userData; AR.scene.remove(g); }
   g = AR.g[id] = new THREE.Group(); const seed = (id.charCodeAt(1) + id.length * 7) % 4, rigs = [];
   const blob = (x, z, rx, rz) => { const sh = blobShadow(rx, rz); if (sh) { sh.position.x = x; sh.position.z = z; g.add(sh); } };
-  const one = (role, v, x, z, sc) => { const m = rigMesh(armyFig(f, role, v)); m.position.set(x, 0, z); m.scale.setScalar(sc); g.add(m); rigs.push(m); const mt = role.includes('gen') || role.includes('cav'); blob(x, z, mt ? 2.6 * sc : 2 * sc, mt ? 5 * sc : 2 * sc); return m; };
-  // an army is three figures, at every distance (the user, 30.12.2026): the general in front, half a pace behind him the standard-bearer and one man more, who shows what the army has most of — a horseman, a man on foot with his musket, or a gunner at his gun
-  const mounted = L.bear === 'bear_cav', bx = mounted ? -4.1 : -3.5, bz = -1.4; one(L.lead, seed, 0, 2.4, 1); one(L.bear, seed, bx, bz, .95); one(L.third, L.tv(seed), L.third === 'gun' ? 7.2 : L.third === 'cav' ? 6.8 : 6.1, L.third === 'gun' ? -.8 : -.2, .95); /* as the army stands turned a little to the camera, the third would hide behind the general if he stood as close as the bearer */
-  const px = bx + 1.5 * .95, pz = bz + 1.05 * .95, poleH = mounted ? 27 : 25, pole = new THREE.Mesh(AR.poleGeo, AR.poleMat); pole.position.set(px, mounted ? 3 : 0, pz); pole.scale.y = poleH - (mounted ? 3 : 0); pole.castShadow = true; g.add(pole);
-  const pivot = new THREE.Group(); pivot.position.set(px, poleH - 4, pz); const flag = new THREE.Mesh(AR.flagGeo, flagMatOf(f)); flag.castShadow = true; pivot.add(flag); pivot.add(new THREE.Mesh(AR.fringeGeo, AR.fringeMat));
+  // an army is three figures, at every distance (the user, 30.12.2026): the general in front, half a pace behind him the standard-bearer and one man more, who shows what the army has most of — a horseman, a man on foot with his musket, or a gunner at his gun. The first two always ride. The third stands a little wider, or he would hide behind the general
+  const sp = (role, x, z, o) => Object.assign({ x, z, ph: nhash(seed + 3, x * 7 | 0), dress: hostDress(f, role, seed), coat: (seed + f.charCodeAt(1) + (role === 'man' ? 2 : 0)) % 5 }, o), trio = [sp('lead', 0, 3.4, { horse: 1, lead: 1 }), sp('bear', -5.2, -1.6, { horse: 1, up: 1 }), L.third === 'cav' ? sp('man', 7, -.4, { horse: 1, gun: 1 }) : sp('man', L.third === 'gun' ? 5.2 : 6.2, L.third === 'gun' ? 1.2 : .2, { gun: L.third === 'inf' })];
+  for (const q of trio) blob(q.x, q.z, q.horse ? 2.2 : 1.8, q.horse ? 5 : 1.8); if (L.third === 'gun') { const m = rigMesh(armyFig(f, 'gun', 0)); m.position.set(9, 0, -1); m.scale.setScalar(.95); g.add(m); rigs.push(m); }
+  const poleH = 29, pole = new THREE.Mesh(AR.poleGeo, AR.poleMat); pole.scale.y = poleH - 5; pole.castShadow = true; g.add(pole);
+  const pivot = new THREE.Group();  const flag = new THREE.Mesh(AR.flagGeo, flagMatOf(f)); flag.castShadow = true; pivot.add(flag); pivot.add(new THREE.Mesh(AR.fringeGeo, AR.fringeMat));
   const fin = new THREE.Mesh(AR.finGeo, a.gen ? AR.fringeMat : AR.barMat); fin.position.set(0, 4, 0); pivot.add(fin);
   g.add(pivot);
   const ring = new THREE.Mesh(AR.ringGeo, AR.ringMat); ring.position.y = .4; ring.visible = false; g.add(ring);
   const camp = new THREE.Mesh(campGeo(FACTIONS[f][3]), GFX.pmat); camp.castShadow = true; camp.visible = false; g.add(camp);
-  g.userData = { key, f, pivot, ring, camp, rigs, ph: seed * 1.7, mv: 0, cav: mounted }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; g.userData.th = o.th; } } AR.scene.add(g); AR.ms += performance.now() - made0; return g;
+  g.userData = { key, f, pivot, ring, camp, rigs, trio, pole, poleH, ph: seed * 1.7, mv: 0, cav: true }; { const o = AR.g0 && AR.g0[id]; if (o) { g.userData.dist = o.dist; g.userData.lx = o.lx; g.userData.lz = o.lz; g.userData.mv = o.mv; g.userData.th = o.th; } } AR.scene.add(g); AR.ms += performance.now() - made0; return g;
 }
 // who the three are
 function armyTrio(a) { let cav = 0, art = 0, inf = 0; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; else inf++; }
-  const n = a.units.length || 1, third = art > inf && art >= cav ? 'gun' : cav > inf ? 'cav' : 'inf', lead = a.gen ? 'lead_gen' : cav > n / 2 ? 'lead_cav' : 'lead_inf', bear = cav > n / 2 ? 'bear_cav' : 'bear'; return { lead, bear, third, tv: sd => third === 'gun' ? 0 : third === 'cav' ? sd % 3 : sd % 5, key: lead + bear + third }; }
-const AR_FACE = .5; // which way a halted army looks: at the camera where it usually stands
+  const third = art > inf && art >= cav ? 'gun' : cav > inf ? 'cav' : 'inf'; return { third, key: third }; }
+const AR_FACE = .25; // which way a halted army looks: at the camera where it usually stands
 const AR_PACE = .8; // on the march the men go at a run, the horses at a canter
 // the speed at which a column covers the map: as fast as its men can run at the size they are drawn
-function armyPace() { return clamp(4 * 5.15 * .96 * Math.sin(RIG_SW(AR_PACE)) * (AR.k || .5) * .8 * 2.7, 6, 40); }
+function armyPace() { return clamp(HOST.stride[2] * HO.K * (AR.k || .5) * .8 * 1.5, 6, 40); }
 // trees where the ranks would be: an army draws up in the open. Most weight goes to the ground it covers when seen from close by, just off the wall
 function treesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n = 0; for (let d = -1; d <= 9; d += 2.5) for (let s = -6; s <= 6; s += 3) if (treeHit(x + sa * d + ca * s, y + ca * d - sa * s, 1.4)) n++;
   for (let d = -4.6; d <= 3; d += .8) for (let s = -4.8; s <= 4.8; s += .8) if (treeHit(x + sa * d + ca * s, y + ca * d - sa * s, .5)) n += 2; return n; }
 // houses of a neighbouring village where the ranks would stand, near and far
 function housesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n = 0; for (let d = -4.6; d <= 11; d += 1.2) { const w = d < -2.8 ? 4.8 : 7; for (let s = -w; s <= w; s += 1.2) if (occHit(x + sa * d + ca * s, y + ca * d - sa * s, .5, OK_.bld | OK_.wall)) n++; } return n; }
 function updateArmies(now) {
-  if (!G) return; AR.ms = 0; AR.want = AR.next; AR.next = 0; AR.open = 1; for (const id in AR.g) { AR.open = 0; break; } const seen = {}, k = clamp(V.dist / 190, .26, 3.2) * 1.375, stack = {}, yaw = V.yaw; AR.pos = {}; AR.k = k;
+  if (!G) return; AR.ms = 0; AR.want = AR.next; AR.next = 0; AR.open = 1; for (const id in AR.g) { AR.open = 0; break; } const seen = {}, k = clamp(V.dist / 190, .26, 3.2) * 1.375, stack = {}, yaw = V.yaw; AR.pos = {}; AR.k = k; hostBegin();
   const place = (id, a, x, y, hd, moving) => {
     const g = armyGroup(id, a, 0, x, y), gy = gAt(x, y); if (!g) { seen[id] = 1; AR.pos[id] = [x, gy, y]; return; } const U = g.userData;
     g.position.set(x, gy, y); g.scale.setScalar(k * .8);
@@ -72,6 +67,7 @@ function updateArmies(now) {
     const want = hd != null ? hd : AR_FACE; if (U.th == null || AR.sync) U.th = want; else { const df = Math.atan2(Math.sin(want - U.th), Math.cos(want - U.th)); U.th = Math.abs(df) < .004 ? want : U.th + df * Math.min(1, Math.min(.1, Math.max(0, (now - (U.t || now)) / 1000)) * (moving ? 9 : 4)); } const th = U.th; g.rotation.y = th; U.pivot.rotation.y = yaw - th + (GFX.anim ? Math.sin(now / 480 + x) * .18 : 0);
     const dt = Math.min(.1, Math.max(0, (now - (U.t || now)) / 1000)); U.t = now; U.mv += ((moving ? 1 : 0) - U.mv) * Math.min(1, dt * 6); if (U.lx != null) { const ds = Math.hypot(x - U.lx, y - U.lz); if (ds < 12) U.dist = (U.dist || 0) + ds / (k * .8); } U.lx = x; U.lz = y; // the column's legs keep time with the ground it covers
     const camped = !moving && a.city == null && !!G.armies[id], far = V.dist > 520 || Math.hypot(x - V.tx, y - V.tz) > V.dist * 2.2 + 160;
+    if (!far || V.dist > 520) { const px = 19 * HO.K * k * .8 * pxPerUnit(x, gy, y) * 1.4, fl = px > 190 ? 0 : px > 44 ? 1 : 2; for (const q of U.trio) hostFigure(U, fl, x, gy, y, th, k * .8, q, U.dist || 0, U.mv, now); const h = U.hand; if (h) { U.pole.position.set(h[0], 5, h[2]); U.pivot.position.set(h[0], U.poleH - 4, h[2]); } }
     for (const m of U.rigs) { const st = m.userData.stride || (m.userData.stride = rigStride(m.geometry, AR_PACE)); m.userData.gait.set(U.ph = (U.dist || 0) / (st * (m.userData.sc || m.scale.x)) * 6.2832, U.mv, now / 1000, AR_PACE); }
     if (moving && !far && now - (U.dT || 0) > (U.cav ? 170 : 260)) { U.dT = now; const bk = (2 + Math.random() * 9) * k * .8; dustPuff(x - Math.sin(th) * bk, gy, y - Math.cos(th) * bk, (U.cav ? 5.5 : 4) * k, now); }
     U.camp.visible = camped && U.mv < .05;
@@ -90,4 +86,5 @@ function updateArmies(now) {
   }
   for (const id in anims) if (!G.armies[id]) { const an = anims[id], p = animPos(an, now); if (p[2] || !an.ghost) { delete anims[id]; continue; } place(id, { f: an.ghost.f, units: an.ghost.units || [], gen: an.ghost.gen }, p[0], p[1], p[3], true); }
   for (const id in AR.g) if (!seen[id]) { AR.scene.remove(AR.g[id]); delete AR.g[id]; }
+  hostEnd();
 }
