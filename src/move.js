@@ -150,4 +150,38 @@ function fieldBattle(a, b) {
   for (const c of As.concat(Ds)) if (G.armies[c.id] && !c.units.length) destroyArmy(c);
   return rep;
 }
+// ---------- what the enemy may take before the next season ----------
+function seenBy(me) { // the lands a realm sees: its own and those of its friends, their neighbours whole, and the country round its armies. The fog on the map keeps to the same rule
+  const n = W.P.length, s = new Uint8Array(n), own = { [me]: 1 }; for (const f in G.fac) if (f !== me && f !== 'ind' && alive(f) && friendly(f, me)) own[f] = 1;
+  const states = Object.assign({}, own); for (let p = 0; p < n; p++) if (own[G.prov[p].o]) { s[p] = 1; for (const q of W.P[p].adj) { s[q] = 1; const o = G.prov[q].o; if (o !== 'ind') states[o] = 1; } }
+  for (let p = 0; p < n; p++) if (states[G.prov[p].o]) s[p] = 1;
+  for (const a of armiesOf(me)) { s[a.p] = 1; for (const q of W.P[a.p].adj) s[q] = 1; } return s;
+}
+// Our towns that may fall before the next season, the surest first. It only reads: { p, f: the enemy, armies: [ids], str: his strength, need: what holds the town,
+// how: 'open' no walls, 'gates' hunger opens them this season, 'storm' he is strong enough for the walls, help: [{ id, str, when: 0 now, 1 next season }], saved: whether the help that comes now is enough,
+// first: this is the town he would rather take, being richer, nearer and weaker; an army takes one or two in a season, not all it can }
+function threats(f) {
+  const see = seenBy(f), foes = Object.values(G.armies).filter(a => a.f !== f && a.f !== 'ind' && a.units.length && atWar(a.f, f) && see[a.p]), mine = provsOf(f), out = [], cell = p => cellAt(W.P[p].x, W.P[p].y);
+  if (!foes.length || !mine.length) return out;
+  const near = foes.map(a => a.city != null && G.prov[a.city].siege && G.prov[a.city].siege.f === a.f ? null : new Set(reach(a))), ours = armiesOf(f).filter(a => a.units.length && !besiegedInside(a)), go = {};
+  const comes = a => go[a.id] || (go[a.id] = [new Set(reach(a)), new Set(reach({ f: a.f, x: a.x, y: a.y, mp: a.mp + armyMP(a) }))]);
+  for (const p of mine) {
+    const s = G.prov[p], by = {};
+    if (s.siege) { // a siege under way
+      const e = s.siege.f; if (!see[p] || !atWar(e, f)) continue; const l = armiesAt(p).filter(a => a.f === e), str = l.reduce((t, a) => t + aStr(a), 0), need = defStr(p, e), left = siegeNeed(p) - s.siege.t; if (!l.length) continue;
+      if (left <= 1) by[e] = { how: 'gates', str, need, armies: l.map(a => a.id) }; else if (str > need * 1.7 || str > need * 1.2 && left > 3) by[e] = { how: 'storm', str, need, armies: l.map(a => a.id) };
+    } else if (!(s.b.fort > 0)) for (let i = 0; i < foes.length; i++) { // an open town falls on the day he comes
+      const a = foes[i]; if (!near[i] || !near[i].has(cell(p))) continue; const str = aStr(a), need = defStr(p, a.f); if (str < need * 1.15) continue;
+      const t = by[a.f]; if (!t) by[a.f] = { how: 'open', str, need, armies: [a.id] }; else { t.armies.push(a.id); t.str = Math.max(t.str, str); }
+    }
+    for (const e in by) {
+      const t = by[e], help = ours.filter(a => a.city !== p).map(a => ({ id: a.id, str: aStr(a), when: comes(a)[0].has(cell(p)) ? 0 : comes(a)[1].has(cell(p)) ? 1 : 2 })).filter(h => h.when < 2).sort((x, y) => x.when - y.when || y.str - x.str);
+      const now = help.reduce((n, h) => n + (h.when ? 0 : h.str), 0); out.push(Object.assign({ p, f: e }, t, { help, saved: now > 0 && (t.how === 'open' ? t.str < (t.need + now) * 1.15 : now > t.str) }));
+    }
+  }
+  const best = {}, dist = {}; for (const t of out) { t.first = t.how !== 'open'; if (t.first) continue; for (const id of t.armies) { const a = G.armies[id], d = (dist[id] || (dist[id] = bfs(a.f, a.p).dist))[t.p], s = G.prov[t.p], str = aStr(a); if (d < 0) continue;
+    const v = (W.P[t.p].pop0 + (F(f).cap === t.p ? 10 : 0) + (s.prevO === a.f ? 8 : 0) + 3) / (d + .5) / (1 + t.need / (str + 1)); if (!best[id] || v > best[id][0]) best[id] = [v, t]; } }
+  for (const id in best) best[id][1].first = true;
+  return out.sort((x, y) => (y.how === 'gates') - (x.how === 'gates') || y.first - x.first || y.str / y.need - x.str / x.need);
+}
 if (typeof module !== 'undefined') module.exports = {};
