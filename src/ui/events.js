@@ -31,7 +31,7 @@ function showGates(p) { // a town won by patience
 }
 function showReport(R) {
   const me = G.player, iw = (R.win === 'A' ? R.A.f : R.D.f) === me;
-  tale({ title: `${iw ? 'Victory' : 'Defeat'} ${R.assault ? 'on the walls of' : 'at'} ${esc(W.P[R.p].name)}`, tone: iw ? '' : 'bad', pic: 'battle', place: `${esc(W.P[R.p].name)}, ${esc(R.date).toLowerCase()}, ${TER_NAME[W.P[R.p].ter]}, ${R.rounds} clash${R.rounds > 1 ? 'es' : ''}`, more: `<div class="k-sides">${sideHtml(R.A, R.win === 'A')}${sideHtml(R.D, R.win === 'D')}</div>${whyWon(R)}` });
+  tale({ title: `${iw ? 'Victory' : 'Defeat'} ${R.assault ? 'on the walls of' : 'at'} ${esc(W.P[R.p].name)}`, tone: iw ? '' : 'bad', pic: 'battle', place: `${esc(W.P[R.p].name)}, ${esc(R.date).toLowerCase()}, ${TER_NAME[W.P[R.p].ter]}, ${R.assault ? `walls ×${R.wall.toFixed(2)}, ` : ''}${R.rounds} clash${R.rounds > 1 ? 'es' : ''}`, more: `<div class="k-sides">${sideHtml(R.A, R.win === 'A')}${sideHtml(R.D, R.win === 'D')}</div>${whyWon(R)}` });
 }
 function showCapital(p) {
   // the court may have fled more than once in a season: one window tells of the lost capital and of the place where the court sits today
