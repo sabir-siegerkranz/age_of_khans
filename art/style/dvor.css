@@ -15,3 +15,5 @@
 .two .seat .post{display:block;font-size:13.500px;line-height:1.05}.two .seat .b{margin-top:0}.two .empty .nic{opacity:.55}
 .b_ .man:focus-visible{outline:2px solid var(--lapis);outline-offset:-3px}.b_ .man.sel{background:rgba(142,31,31,.12);box-shadow:inset 0 0 0 2px var(--red)}
 .two .man .n.l1{font-size:16px}.two .man .n.l2{font-size:14.500px}
+/* строка поста есть всегда, имя держит две строки: имена, числа и чётки соседей стоят вровень */
+.b_ .tag.no{visibility:hidden}.two .man:not(.seat) .n{min-height:36px}.two .t{gap:3px}.two .seat .t{gap:5px}
