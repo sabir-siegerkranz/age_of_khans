@@ -6,8 +6,8 @@ const faceHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) {
 function innateRole(c) { if (['scribe', 'mullah', 'poet', 'merchant', 'chief'].includes(c.role)) return c.role; const a = c.cmd || 0, b = c.adm || 0, d = c.cun || 0; return a >= b && a >= d ? 'general' : b >= d ? 'scribe' : 'agent'; }
 function pickFace(c) { // the entry of the manifest that suits him; later in life the same face, older
   const M = PORM, f = c.f, cul = FACTIONS[f][3], yrs = c._age != null ? c._age : age(c), near = l => l.slice().sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0];
-  { const l = M.filter(m => m.name && (m.name === c.n || m.name === AZ_OLD[c.n])); if (l.length) return near(l); } // a man history knows has his own face
-  if (c.role === 'ruler' || String(c.id).startsWith('menu_') || c.fam) { const l = M.filter(m => m.ruler === f && (m.name === c.n || m.name === AZ_OLD[c.n] || (m.id === 'r_' + f && c.n === RULERS[f][0]))); if (l.length) return near(l); }
+  { const l = M.filter(m => m.name && (m.name === c.n || m.name === AZ_OLD[c.n])); const k = l.length && near(l); if (k && yrs >= 16 && k.age - yrs < 15) return k; } // a man history knows has his own face, once he has grown into it
+  if (c.role === 'ruler' || String(c.id).startsWith('menu_') || c.fam) { const l = M.filter(m => m.id === 'r_' + f && c.n === RULERS[f][0]); if (l.length) return near(l); }
   if (c.face && yrs >= 16) { const l = M.filter(m => !m.ruler && m.people + m.face === c.face.k && m.role === c.face.r); if (l.length) return near(l); }
   const ex = (c.tr || []).map(t => EXPR[t]).find(Boolean), role = c.fam && yrs < 30 ? 'heir' : innateRole(c), h = faceHash(String(c.id) + c.n); let best = null, bv = -1e9;
   const near2 = { ku: 'ir', nc: 'dg' }[cul], taken = {}; if (yrs < 16) { const l = M.filter(m => m.role === 'child' && (m.people === cul || m.people === near2)); return l.length ? l[h % l.length] : null; } // a boy has a boy's face

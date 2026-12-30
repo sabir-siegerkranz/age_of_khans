@@ -223,3 +223,6 @@ table.wkt td:first-child,table.wkt th:first-child{width:22px}table.wkt tr.dim td
 .freign{display:flex;flex-wrap:wrap;gap:10px}.freign div{width:92px;text-align:center;font-size:12.5px;line-height:1.25;display:flex;flex-direction:column;align-items:center}.freign img{width:72px;height:90px;object-fit:cover;object-position:50% 40%;border:2px solid var(--gold);margin-bottom:3px}.freign span{color:#5b4a33}
 .evscene:has(~.finr){height:128px}
 #game.withpanel #panel{bottom:0;border-bottom:0;border-radius:0;padding-bottom:16px}#game.withpanel #dock{left:356px}#game.withpanel #log{left:670px;width:340px}#game.withpanel #log.shut{width:150px}
+.fhead.scene.pic{min-height:172px;background-size:100% 100%,62% auto;background-position:0 0,100% 72%;flex-direction:column;align-items:flex-start;justify-content:center;gap:16px}.fhead.scene.pic .ftitle{flex:none}#dhead.pic{min-height:150px;flex-direction:row;align-items:center}#dhead.pic .dflagb{align-self:flex-end}
+.fhead.scene.pic{min-height:158px;background-position:0 0,100% 34%;padding-top:8px;padding-bottom:8px;gap:11px}#dhead.pic{justify-content:flex-start;gap:20px}#dhead.pic .dflagb{align-self:center;width:66px;height:44px}
+.man.big .ring{width:126px;height:126px}.man.big{padding:4px 6px}.house{gap:6px}
