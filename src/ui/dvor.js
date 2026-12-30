@@ -10,6 +10,7 @@ const DVOR = {
 };
 const dvorOf = f => Object.keys(DVOR).find(k => DVOR[k].split(' ').includes(f)) || 'shr';
 const DVOR_W = 1366, DVOR_H = 768; // the screen the picture was drawn for
+const rulerSeal = () => { const r = ruler(G.player); return G.player === 'kar' && r && r.n === RULERS.kar[0]; }; // the seal bears the name of Pənahəli xan and is no one else's
 function dvorFit() { const z = Math.min(innerWidth / DVOR_W, innerHeight / DVOR_H), s = $('mbox').style; s.setProperty('--z', z.toFixed(4)); s.setProperty('--iz', Math.max(1, 1 / z).toFixed(4)); } // --iz keeps the long texts readable in a small window
 window.addEventListener('resize', dvorFit);
 // those who sit on the carpet besides the ruler, who is painted in the scene: the farther ones first
@@ -36,8 +37,8 @@ function menHtml() {
   <div class="dcel scroll ${two ? 'two' : 'one'} ${cards.length > 12 ? 'more' : ''}" style="--n:${cards.length}${DVORPIC[dvorOf(me)][2] ? `;--seat:url(${DVORPIC[dvorOf(me)][2]})` : ''}">${cards.join('')}</div>${cards.length > 12 ? `<button class="db dmore" onclick="const e=this.previousElementSibling,d=!e.scrollTop;e.scrollTop=d?9999:0;this.textContent=d?'Back to the first':'${men.length - 12} more below'">${men.length - 12} more below</button>` : ''}`;
 }
 A.court = tab => {
-  const me = G.player, fresh = (tab && tab !== CV.tab) || !courtOpen(); if (tab) CV.tab = tab; const k = dvorOf(me), pic = DVORPIC[k], r = ruler(me), own = me === 'kar' && r && r.n === RULERS.kar[0], men = CV.tab === 'men'; // the seal bears the name of Pənahəli xan and is no one else's
+  const me = G.player, fresh = (tab && tab !== CV.tab) || !courtOpen(); if (tab) CV.tab = tab; const k = dvorOf(me), pic = DVORPIC[k], r = ruler(me), men = CV.tab === 'men';
   modal(`<div class="dbd"><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u></div><div class="dpic ${men ? '' : 'low'}"><div class="dsc" style="background-image:url(${pic[0]});--men:url(${pic[1]})">${dvorRug(k, charsOf(me).filter(c => c !== r).length)}</div></div>
-  <div class="dti ${men ? '' : 'low'}">${own ? '<b class="seal"></b>' : ''}<h1>The court of ${esc(r ? r.n.replace(/^(?=Governor|Viceroy)/, 'the ') : fname(me))}<small>${esc(titleOf(me))} of ${esc(landName(me))}</small></h1></div><button class="dx" onclick="A.mb(0)" aria-label="Close">×</button>
+  <div class="dti ${men ? '' : 'low'}">${rulerSeal() ? '<b class="seal"></b>' : ''}<h1>The court of ${esc(r ? r.n.replace(/^(?=Governor|Viceroy)/, 'the ') : fname(me))}<small>${esc(titleOf(me))} of ${esc(landName(me))}</small></h1></div><button class="dx" onclick="A.mb(0)" aria-label="Close">×</button>
   <div class="dtabs ${men ? '' : 'low'}">${[['men', 'People'], ['est', 'Estates'], ['pat', 'Patronage']].map(x => `<button class="db ${CV.tab === x[0] ? 'on' : ''}" onclick="A.court('${x[0]}')">${x[1]}</button>`).join('')}</div>${men ? menHtml() : `<div class="firman dvin">${CV.tab === 'est' ? estHtml() : patHtml()}</div>`}`, [['Close', null]], { wide: 2, kind: 'court', cls: 'dvor', fresh }); dvorFit();
 };

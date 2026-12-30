@@ -23,8 +23,9 @@ let modalCloseable = true, modalBtns = [];
 function modal(html, btns, o) {
   o = Object.assign({ cls: 'firman' }, o); modalBtns = btns || [['Close', null]]; modalCloseable = !o.force;
   const open = $('modal').style.display === 'flex', keep = !o.fresh && open && o.kind && o.kind === modal.kind ? [$('mbody').scrollTop, ...[...$('mbody').querySelectorAll('.scroll')].map(e => e.scrollTop)] : null; modal.kind = o.kind || null;
-  $('mbox').className = (o.wide === 2 ? 'wide2' : o.wide ? 'wide' : '') + (o.cls ? ' ' + o.cls : ''); if (o.cls === 'firman' || o.cls === 'dvor') { const v = themeVars(courtStyle(o.style || G.player)); for (const k in v) $('mbox').style.setProperty(k, v[k]); } $('tip').style.display = 'none'; $('mbody').innerHTML = html;
+  $('mbox').className = (o.wide === 2 ? 'wide2' : o.wide ? 'wide' : '') + (o.cls ? ' ' + o.cls : ''); if (/^(firman|dvor)/.test(o.cls)) { const v = themeVars(courtStyle(o.style || G.player)); for (const k in v) $('mbox').style.setProperty(k, v[k]); } $('tip').style.display = 'none'; $('mbody').innerHTML = html;
   $('mbtn').innerHTML = modalBtns.map((b, i) => `<button class="${i === 0 && modalBtns.length > 1 || b[3] ? 'pri' : ''}" ${b[2] ? `title="${esc(b[2])}"` : ''} onclick="A.mb(${i})">${b[0]}</button>`).join('');
+  if (/^dvor/.test(o.cls)) dvorFit();
   $('modal').style.display = 'flex'; $('mbody').scrollTop = keep ? keep[0] : 0; if (keep) [...$('mbody').querySelectorAll('.scroll')].forEach((e, i) => { e.scrollTop = keep[i + 1] || 0; });
 }
 function closeModal() { $('modal').style.display = 'none'; modal.kind = null; }
@@ -62,6 +63,7 @@ const whyRows = (parts, d, u) => parts.map(x => `<tr class="${x[2] === 'way' ? '
 const sumRow = (l, v) => `<tr class="tot"><td>${l}</td><td class="n">${v}</td></tr>`;
 // a figure still on its way: first what it is heading for and why, then where it stands today
 function whyWay(w, now) { const way = w.parts.find(x => x[2] === 'way'), n = r0(w.total), to = r0(w.target), gap = n - to; return `<table class="why">${whyRows(roundParts(w.parts.filter(x => x !== way), w.target, 0))}${gap ? sumRow('Heading for', to) + whyRows([[way[0], gap, 'way']]) : ''}${sumRow(now, n)}</table>`; }
+function sumTip(title, w, label, d, note) { return esc(`<b>${title}</b><table class="why">${whyRows(roundParts(w.parts, w.total, d), d)}${sumRow(label, signed(w.total, d))}</table>${note ? `<span class="dim">${note}</span>` : ''}`); }
 function relTip(o) { const w = relWhy(o), rows = roundParts(w.parts, w.total, 0), top = rows.slice(0, 9), rest = rows.slice(9).reduce((a, x) => a + x[1], 0); if (rest) top.push(['Lesser deeds', rest]); return esc(`<b>${esc(fname(o))} toward us</b><table class="why">${whyRows(top)}${sumRow('Relations', signed(w.total))}</table><span class="dim">Gifts, treaties and marriages warm them; war, broken words and spies caught turn them away.</span>`); }
 function orderTip(p) {
   const w = orderWhy(p);
