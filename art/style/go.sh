@@ -1,6 +1,6 @@
 #!/bin/bash
 # Сцена и три варианта: сборка картинок и снимки. PY — python с numpy, pillow, fonttools, uharfbuzz.  bash go.sh [mini|pages]
-cd "$(dirname "$0")"; PY=${PY:-python3}; Q="bash ../../../khanates-team/heavy.sh nice"
+cd "$(dirname "$0")"; PY=${PY:-python3}; export LIGHT=1; Q="bash ../../../khanates-team/heavy.sh nice"
 [ "$1" != "" -a "$1" != mini ] || { $PY mini.py && bash scene.sh kar; }
 [ "$1" != "" -a "$1" != pages ] || $Q node shoot.js court-a.html,out/court-a.png,1366,768,1.5 court-a.html?few,out/court-a-few.png,1366,768,1.5 court-b.html,out/court-b.png,1366,768,1.5 court-b.html?few,out/court-b-few.png,1366,768,1.5 court-c.html,out/court-c.png,1366,768,1.5 states.html,out/states.png,1366,215,1.5 court-c.html?few,out/court-c-few.png,1366,768,1.5
 [ "$1" = realm ] && $Q node shoot.js $(for v in bk fm mn; do for t in fin prov; do echo "realm-$v.html?$t,out/realm-$v-$t.png,1366,768,1.5"; done; done)
