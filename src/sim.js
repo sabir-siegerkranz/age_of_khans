@@ -619,7 +619,8 @@ function unitUpkeep(f) {
   for (const a of armiesOf(f)) { const g = a.gen && G.chars[a.gen], m = g && ctr(g, 'logis') ? .85 : 1; for (const u of a.units) up += UNITS[u.t].up * m * (.5 + .5 * u.men / 100); }
   return up * g10 * (1 + natV(f, 'upkeep') + estUpkeep(f));
 }
-function income(f) {
+function income(f) { return countOnce(() => incomeNow(f)); }
+function incomeNow(f) {
   const fs = F(f), np = partners(f), rows = {}; let tax = 0, res = 0, trade = 0, lost = 0;
   for (const p of provsOf(f)) { const i = provIncome(p, np), t = i.tax + i.res + i.trade, b = inBey(p); tax += i.tax; res += i.res; trade += i.trade; const l = b ? t * provCor(p) : 0; lost += l; const k = b ? b.id : '_', R = rows[k] || (rows[k] = { got: 0, lost: 0, kept: 0, sent: 0, n: 0 }); R.got += t; R.lost += l; R.n++; }
   const mint = fs.cap >= 0 && G.prov[fs.cap].b.mint && G.prov[fs.cap].o === f ? .12 : 0;
