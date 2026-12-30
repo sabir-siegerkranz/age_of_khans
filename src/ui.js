@@ -533,15 +533,6 @@ A.recall = id => { G.chars[id].guard = 0; freeChar(G.chars[id]); A.court(); refr
 // ---- technology ----
 function TI(t) { return TECH[t] || { n: ADV[t].n + ' ' + (advLvl(G.player, t) + 1), cost: advCost(G.player, t), d: ADV[t].d }; }
 // ---- chronicle ----
-A.chron = tab => {
-  const me = G.player, fs = F(me), qs = questsFor(me); tab = tab || 'q';
-  const cond = c => Object.keys(c).map(k => { const v = c[k]; return { own: () => 'hold ' + v.map(n => W.P[pid(n)].name).join(', '), n: () => v + ' provinces', b: () => bName(v[1], v[2], 'sh') + (v[0] === '*' ? '' : ' at ' + W.P[pid(v[0])].name), tech: () => TECH[v].n, techs: () => v + ' technologies', vassals: () => v + ' vassals', sub: () => 'subject ' + v.map(fname).join(', '), ally: () => fname(v) + ' as ally or vassal', indep: () => 'independent', year: () => 'the year ' + v, wins: () => v + ' victories', winsVs: () => 'a victory over ' + fname(v[0]), units: () => v + ' units', trade: () => v + ' trade partners', tradeWith: () => 'trade with ' + fname(v), rel: () => 'relations ' + v[1] + ' with ' + fname(v[0]), flag: () => 'a deed of history', pop: () => W.P[pid(v[0])].name + ' at ' + v[1] + 'k', dead: () => fname(v) + ' destroyed', pres: () => v + ' prestige' }[k](); }).join(' · ');
-  let body;
-  if (tab === 'q') body = qs.map(q => { const s = fs.q[q[0]], hid = q[5] && G.year < q[5] && !s; return hid ? '' : `<div class="card ${s === 'done' ? 'good' : s === 'fail' ? 'fail' : ''}"><b>${s === 'done' ? '✦ ' : s === 'fail' ? '✗ ' : '○ '}${esc(q[1])}</b>${q[6] && !s ? ` <span class="tag war">by ${q[6]}</span>` : ''}<br>${esc(q[2])}<br><span class="dim">${cond(q[3])}</span></div>`; }).join('');
-  else if (tab === 'h') body = G.log.filter(l => l.c === 'hist' || l.c === 'war').slice(-150).reverse().map(l => `<div class="${l.c}"><span class="dim">${1748 + (l.t >> 2)}</span> ${esc(l.m)}</div>`).join('');
-  else body = Object.keys(G.fac).filter(f => alive(f) && f !== 'ind').map(f => [f, score(f)]).sort((a, b) => b[1] - a[1]).map((x, i) => `<div class="row ${x[0] === me ? 'on' : ''}">${i + 1}. ${fl(x[0])}<span class="sp"></span>${nProv(x[0])} prov · <b>${x[1]}</b></div>`).join('');
-  modal(`<h2>The Chronicle of ${esc(fname(me))}</h2><div class="row">${[['q', 'Deeds to be done'], ['h', 'Annals'], ['s', 'The powers ranked']].map(t => `<button class="${tab === t[0] ? 'pri' : ''}" onclick="A.chron('${t[0]}')">${t[1]}</button>`).join('')}<span class="sp"></span><span>Score <b>${score(me)}</b></span></div><div class="scroll tall">${body}</div>`, [['Close', null]], { wide: 1, kind: 'chron' });
-};
 // ---- menu / saves ----
 function save(slot) { try { localStorage.setItem('kh_save_' + slot, JSON.stringify(G)); return true; } catch (e) { return false; } }
 function load(slot) { try { const s = localStorage.getItem('kh_save_' + slot); if (!s) return false; const g = JSON.parse(s); if (!saveOk(g)) return false; G = g; return true; } catch (e) { return false; } }
