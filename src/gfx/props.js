@@ -229,7 +229,9 @@ function roadMaterial() {
     vec3 c = mix(vec3(.36, .25, .125), vec3(.57, .43, .235), smoothstep(.72, .2, a)) * (.84 + .2 * n1 + .14 * n2);
     float rut = smoothstep(.1, .03, abs(a - .27 - .02 * sin(vFx.y * .8))); c *= 1. - .3 * rut * fine * (.6 + .5 * n2); c *= 1. + .16 * fine * smoothstep(.07, .02, abs(a - .38)); // the wheel tracks and the earth thrown up beside them
     vec3 grass = uSeas < .5 ? vec3(.13, .22, .045) : uSeas < 1.5 ? vec3(.24, .22, .07) : vec3(.27, .2, .08); c = mix(c, grass * (.7 + .6 * n3), fine * .75 * smoothstep(.12, .03, a) * smoothstep(.5, .68, n2 * .6 + n1 * .5)); c = mix(c, grass * (.8 + .4 * n3), .55 * smoothstep(.62, .95, a + (n2 - .5) * .3));
-    float st = smoothstep(.8, .86, fN(vRw * 7.3 + 31.)) * smoothstep(.35, .7, a) * fine; c = mix(c, vec3(.42, .38, .32) * (.7 + .5 * n3), st); // stones cleared to the side
+    float near = clamp(1.3 - fwidth(vRw.x) * 26., 0., 1.); c *= 1. + near * (.26 * (fN(vRw * 17.) - .5) + .2 * (fN(vRw * 39.) - .5)); // grit, seen only from close by
+    for (int k = 0; k < 2; k++) { float sc = k == 0 ? 3.1 : 6.7; vec2 q = vRw * sc + float(k) * 17.3, id = floor(q), o = vec2(fH(id + 3.1), fH(id + 9.7)) * .5 + .25, d = q - id - o; float an = fH(id + 5.5) * 3.14; d = vec2(d.x * cos(an) + d.y * sin(an), (d.y * cos(an) - d.x * sin(an)) * 1.35); float r = .08 + .13 * fH(id + 1.7), l = length(d), aa = fwidth(q.x) + .02, keep = step(.62, fH(id + 23.)) * smoothstep(.3, .75, a) * fine;
+      c = mix(c, c * .62, keep * smoothstep(r + .09, r, l)); c = mix(c, vec3(.4, .33, .24) * (.75 + .4 * fH(id + 2.2)) * (1.12 - .45 * l / r), keep * smoothstep(r + aa, r - aa, l)); } // pebbles thrown to the side, each with the dark of the earth it sits in
     if (uSeas > 2.5) c = mix(vec3(.62, .65, .71) * (.92 + .12 * n1), c * .75, clamp(.18 + .62 * rut + .25 * smoothstep(.45, .1, a) * n2, 0., 1.));
     diffuseColor.rgb = c; diffuseColor.a = worn * .97; }`);
   };
