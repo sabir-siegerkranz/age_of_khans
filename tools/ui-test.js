@@ -42,7 +42,7 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   await shot('06_zoomed');
   // --- panels and windows by real clicks
   const win = async (label, check) => { const ok = await clickText('.tnav button', label); await sleep(700); const r = await ev(check); await shot('w_' + label.toLowerCase()); return ok + ' | ' + r; };
-  log('Realm', await win('Realm', `!!document.getElementById('ledger')+' slider '+!!document.querySelector('.taxr input')`));
+  log('Realm', await win('Realm', `!!document.getElementById('ledger')+' slider '+!!document.querySelector('.ksl input')`));
   log('caravans button', await clickText('button', 'Fit out')); await sleep(600); await shot('w_caravans'); log('caravan window', await ev(`document.querySelectorAll('table.cvt button:not([disabled])').length+' send buttons'`));
   const g0 = await ev('F(G.player).gold'); log('send caravan', await clickSel('table.cvt button:not([disabled])', 0)); await sleep(600); log('gold after', Math.round(g0) + '→' + Math.round(await ev('F(G.player).gold')) + ', on road ' + await ev('(G.cv||[]).length'));
   await clickText('#mbtn button', 'Close'); await sleep(1500); await shot('07_caravan_leaves'); log('own caravan figures', await ev(`LF.list.filter(e=>e.own).length`));
