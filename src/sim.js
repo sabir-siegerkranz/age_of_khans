@@ -93,7 +93,7 @@ const REL_OLD = 'What lay between us before';
 function relNote(a, b, d, why) { const me = G.player; if (!me || !d || (a !== me && b !== me)) return; const o = a === me ? b : a, w = G.relW || (G.relW = {}), m = w[o] || (w[o] = {}), n = why || relDeed || 'Other deeds between us'; m[n] = (m[n] || 0) + d; }
 function relFade(a, b, d) { // a year passes: friendship cools and quarrels heal, every reason on that side by its share
   const me = G.player; if (!me || (a !== me && b !== me)) return; const o = a === me ? b : a, m = G.relW && G.relW[o]; if (!m) return; const side = Object.keys(m).filter(n => m[n] * d < 0); let s = 0; for (const n of side) s += Math.abs(m[n]);
-  const take = Math.min(s, Math.abs(d)), k = s ? 1 - take / s : 1; for (const n of side) { m[n] *= k; if (Math.abs(m[n]) < .05) { const x = m[n]; delete m[n]; if (n !== REL_OLD) m[REL_OLD] = (m[REL_OLD] || 0) + x; } } const rest = d + (d < 0 ? take : -take); if (rest) m[REL_OLD] = (m[REL_OLD] || 0) + rest;
+  const take = Math.min(s, Math.abs(d)), k = s ? 1 - take / s : 1; for (const n of side) { m[n] *= k; if (n !== REL_OLD && Math.abs(m[n]) < .05) { const x = m[n]; delete m[n]; m[REL_OLD] = (m[REL_OLD] || 0) + x; } } const rest = d + (d < 0 ? take : -take); if (rest) m[REL_OLD] = (m[REL_OLD] || 0) + rest;
 }
 const atWar = (a, b) => a !== b && (a === 'ind' || b === 'ind' || G.war[K(a, b)] !== undefined);
 const allied = (a, b) => !!G.ally[K(a, b)];
