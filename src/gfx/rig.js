@@ -271,17 +271,17 @@ function rigHat(mb, y, o) { // y = crown height (top of the skull)
       for (let i = 0; i < 3; i++) { const A = C[i], B = C[(i + 1) % 3], n = 6, pt = (t, up) => { const mx = A[0] + (B[0] - A[0]) * t, mz = A[2] + (B[2] - A[2]) * t, b = Math.sin(t * Math.PI), r = Math.hypot(mx, mz) || 1, want = up ? .7 + .34 * (1 - b) : .57 + .42 * (1 - b), k = want / r; return [mx * k, y - .28 + (up ? .16 + .4 * b : 0), mz * k]; }; for (let j = 0; j < n; j++) { const p = pt(j / n, 0), q = pt((j + 1) / n, 0), r = pt((j + 1) / n, 1), s2 = pt(j / n, 1); mb.quad(p, q, r, s2, D); mb.limb(s2, r, .035, .035, gen ? RCOL.brass : K_.white, 4); } }
       mb.ell(-.34, y + .16, .5, .09, .09, .05, gen ? RCOL.brass : K_.white, 6, 3); } }
   else if (cul === 'ot') { mb.m(M.cloth); for (let i = 0; i < 4; i++) mb.loft([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(j => { const a = j / 12 * 6.2832; return { c: [Math.cos(a) * (.5 - i * .03), y - .36 + i * .2 + Math.sin(a * 2 + i) * .05, Math.sin(a) * (.55 - i * .03)], ru: .17 }; }), i % 2 ? K_.white : [.86, .83, .76], { n: 6, ref: [0, 1, 0] }); lathe([[.3, .34], [.7, .3], [.95, .1]], K_.red); if (gen) { mb.m(M.metal); mb.limb([0, y + .3, .5], [0, y + 1.3, .55], .06, .02, RCOL.brass, 5); } }
-  else if (cul === 'ir' || cul === 'kulah') { mb.m(M.fur); lathe([[-.4, .55], [-.1, .57], [.9, .5], [1.55, .42], [1.7, .2]], [.09, .08, .08]); if (gen) { mb.m(M.metal); mb.box(0, y + .2, .56, .18, .8, .05, RCOL.brass); mb.m(M.fur); mb.limb([0, y + 1.6, 0], [0, y + 2.4, -.1], .12, .03, K_.white, 5); } }
-  else if (cul === 'st' || cul === 'fur') { mb.m(M.fur); lathe([[-.45, .7], [-.2, .74], [.0, .62], [.05, .5]], [.36, .25, .16]); mb.m(M.cloth); lathe([[.0, .5], [.5, .36], [.95, .08]], gen ? RCOL.brass : K_.red, 10); mb.limb([0, y + .95, 0], [0, y + 1.3, -.15], .05, .03, K_.red, 4); }
+  else if (cul === 'ir' || cul === 'kulah') { mb.m(M.fur); { const h = o.tall ? .55 + o.tall * .45 : 1; lathe([[-.4, .55], [-.1, .57], [.9 * h, .5], [1.55 * h, .42], [1.7 * h, .2]], o.fur || [.09, .08, .08]); } if (gen) { mb.m(M.metal); mb.box(0, y + .2, .56, .18, .8, .05, RCOL.brass); mb.m(M.fur); mb.limb([0, y + 1.6, 0], [0, y + 2.4, -.1], .12, .03, K_.white, 5); } }
+  else if (cul === 'st' || cul === 'fur') { mb.m(M.fur); lathe([[-.45, .7], [-.2, .74], [.0, .62], [.05, .5]], o.fur ? mixc(o.fur, [.36, .25, .16], .5) : [.36, .25, .16]); mb.m(M.cloth); lathe([[.0, .5], [.5, .36], [.95, .08]], gen ? RCOL.brass : K_.red, 10); mb.limb([0, y + .95, 0], [0, y + 1.3, -.15], .05, .03, K_.red, 4); }
   else if (cul === 'ge') { mb.m(M.cloth); lathe([[-.4, .56], [-.1, .58], [.3, .56], [.4, .5], [.46, .1]], [.3, .28, .27]); lathe([[.4, .5], [.47, .12]], gen ? K_.red : [.4, .1, .12]); }
   else if (cul === 'turban') { mb.m(M.cloth); for (let i = 0; i < 3; i++) mb.loft([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(j => { const a = j / 12 * 6.2832; return { c: [Math.cos(a) * (.52 - i * .05), y - .3 + i * .2 + Math.sin(a * 2 + i * 1.3) * .06, Math.sin(a) * (.56 - i * .05)], ru: .18 }; }), o.hatCol || K_.white, { n: 6, ref: [0, 1, 0] }); lathe([[.2, .3], [.42, .1]], shade(o.hatCol || K_.white, .9), 8); }
   else if (cul === 'araq') { mb.m(M.cloth); lathe([[-.3, .5], [0, .5], [.2, .42], [.28, .1]], o.hatCol || [.7, .2, .2], 10); }
   else if (cul === 'taj') { mb.m(M.cloth); lathe([[-.4, .56], [-.2, .58], [.4, .46], [1.0, .28], [1.5, .06]], o.hatCol || [.8, .76, .66]); lathe([[-.42, .6], [-.25, .6]], [.3, .5, .3]); }
   else if (cul === 'none') { }
   else { // papaq: the tall lambskin of the khanates; the mountaineers' is broader
-    const wide = cul === 'dg' || cul === 'nc' ? 1.1 : .92, tall = cul === 'dg' || cul === 'nc' ? .85 : 1.0; mb.m(M.fur);
-    lathe([[-.34, .54], [-.3, .6], [-.12, .63 * Math.max(wide, .96)], [tall * .55, .66 * wide], [tall, .7 * wide], [tall + .08, .55 * wide]], cul === 'dg' || cul === 'nc' ? [.2, .18, .16] : [.11, .09, .08]);
-    mb.m(M.cloth); lathe([[tall + .04, .6 * wide], [tall + .12, .1]], gen ? RCOL.brass : cul === 'dg' || cul === 'nc' ? (gen ? K_.white : [.5, .12, .12]) : K_.red, 10);
+    const wide = cul === 'dg' || cul === 'nc' ? 1.1 : .92, tall = (cul === 'dg' || cul === 'nc' ? .85 : 1.0) * (o.tall || 1); mb.m(M.fur);
+    lathe([[-.34, .54], [-.3, .6], [-.12, .63 * Math.max(wide, .96)], [tall * .55, .66 * wide], [tall, .7 * wide], [tall + .08, .55 * wide]], o.fur || (cul === 'dg' || cul === 'nc' ? [.2, .18, .16] : [.11, .09, .08]));
+    mb.m(M.cloth); lathe([[tall + .04, .6 * wide], [tall + .12, .1]], gen ? RCOL.brass : o.hatTop || (cul === 'dg' || cul === 'nc' ? [.5, .12, .12] : K_.red), 10);
   }
 }
 function rigArm(mb, s, S, E, Hn, col, o) { // shoulder, elbow, hand; o.swing → walks; else fixed to the torso
@@ -514,6 +514,18 @@ function dressOf(cul, col, gen, v) {
   else if (cul === 'ot') { o.coat = 0; o.breech = v % 2 ? [.55, .18, .16] : [.25, .3, .5]; o.sash = [.8, .7, .3]; o.sashCloth = 1; }
   return o;
 }
+// a khan's levy wore what it had at home: undyed wool, indigo, madder, sheepskin of any colour. The realm's own colour stays in the sash of every man, and in the coat of two in five; the drilled foot of Russia alone is all of one cloth
+const WOOL = [null, [.42, .33, .24], [.23, .28, .38], null, [.58, .5, .36]], FLEECE = [[.11, .09, .08], [.3, .2, .13], [.13, .11, .1], [.4, .37, .34], [.2, .15, .12]];
+function levyDress(D, cul, col, v) {
+  if (cul === 'ru') return D; const k = v % 5, w = WOOL[k], own = w || (k === 3 ? mixc(col, [.2, .17, .15], .5) : col); D.fur = FLEECE[k]; D.tall = [1, .72, 1.12, .84, .62][k]; D.hatTop = k % 2 ? shade(col, .8) : null;
+  if (cul === 'dg' || cul === 'nc') { D.col = [mixc(col, [.2, .18, .17], .35), [.33, .28, .23], [.17, .16, .17], [.5, .47, .42], [.27, .29, .33]][k]; }
+  else if (cul === 'ot') { D.breech = [[.55, .18, .16], [.25, .3, .5], [.42, .34, .24], [.24, .36, .3], [.5, .42, .3]][k]; if (w) D.col = w; }
+  else D.col = own;
+  D.trim = shade(col, .8); D.cuff = shade(D.col, 1.2); if (w || cul === 'dg' || cul === 'nc') { D.sash = col; D.sashCloth = 1; }
+  if (cul === 'ku') D.hatCol = [[.86, .82, .74], [.36, .3, .28], [.62, .2, .18], [.8, .72, .56], [.26, .3, .4]][k];
+  if (cul === 'az' && k === 4) { D.hat = 'turban'; D.hatCol = [.74, .68, .56]; }
+  return D;
+}
 const HORSE_COATS = [[.36, .24, .15], [.2, .15, .12], [.5, .33, .18], [.3, .2, .14], [.62, .58, .52], [.44, .26, .14]];
 // dress by period: 0 to 1785, 1 to 1796, 2 to 1804, 3 after; and the regular foot drilled by whoever holds Tabriz from 1807 (tools/authenticity.md)
 const figYear = () => typeof G !== 'undefined' && G && G.year || 1748, figEra = () => { const y = figYear(); return y < 1786 ? 0 : y < 1797 ? 1 : y < 1805 ? 2 : 3; };
@@ -526,14 +538,15 @@ function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole 
   const mb = new MB(), col = hex(FACTIONS[f][1]).map(x => x / 255), cul = FACTIONS[f][3], seed = (f.charCodeAt(0) * 31 + f.charCodeAt(1) * 7 + v * 13 + role.length * 5) | 0;
   const lead = role.startsWith('lead') || role.startsWith('bear'); RG.q = lead ? 1 : lo ? .45 : .62; figSet(seed, role === 'lead_gen' ? { girth: 1.06, beard: 2, old: 0 } : null);
   const D = dressOf(cul, col, role === 'lead_gen' ? 1 : 0, v), era = figEra(); D.era = era; if (cul !== 'ru' && cul !== 'ir' && cul !== 'ot' && cul !== 'st' && era === 0) D.kit = { gazyr: 0, horn: 0, pouch: 1 };
-  if (role === 'inf' && figSarbaz(f)) { D.cul = 'ir'; D.hat = 'kulah'; D.coat = 1; D.breech = [.82, .79, .72]; D.sashCloth = 0; D.sash = K_.white; D.kit = { horn: 0, sabre: 0, dagger: 0, pouch: 1 }; } // the sarbaz: one coat for all, buttoned down the breast, wide pale trousers
+  if (role === 'inf' || role === 'cav') levyDress(D, cul, col, role === 'cav' ? [0, 1, 3][v % 3] : v);
+  if (role === 'inf' && figSarbaz(f)) { D.col = col; D.cuff = shade(col, 1.2); D.trim = shade(col, .6); D.cul = 'ir'; D.hat = 'kulah'; D.coat = 1; D.breech = [.82, .79, .72]; D.sashCloth = 0; D.sash = K_.white; D.kit = { horn: 0, sabre: 0, dagger: 0, pouch: 1 }; } // the sarbaz: one coat for all, buttoned down the breast, wide pale trousers
   const horse = (rich) => rigHorse(mb, { hc: rich ? [.9, .88, .84] : HORSE_COATS[(seed + v) % HORSE_COATS.length], mane: rich ? [.8, .78, .74] : null, tack: rich ? 2 : 1, gen: rich, cloth: rich ? [.7, .16, .14] : col, trim: rich ? RCOL.brass : shade(col, .6), sock: (seed + v) % 3 === 0, blaze: (seed + v) % 2 === 0 });
   if (role === 'lead_gen') { const h = horse(1); rigMan(mb, Object.assign(D, { pat: cul === 'ru' ? null : 'buta', pose: 'ride', arm: 'sabre', seat: h.seat, cloak: cul === 'ru' ? null : shade(col, .55), burka: cul === 'dg' || cul === 'nc' })); }
   else if (role === 'lead_cav') { const h = horse(0); rigMan(mb, Object.assign(D, { pose: 'ride', arm: 'sabre', seat: h.seat })); }
   else if (role === 'lead_inf') { rigMan(mb, Object.assign(D, { pose: 'up' })); mb.bone(RG.T.torso, [0, 6, 0]); rigSabre(mb, [1.5, 10.2, .75], [1.7, 12.0, 1.6], [1.4, 13.6, 1.5]); mb.bone(0); }
   else if (role === 'bear') rigMan(mb, Object.assign(D, { pose: 'flag' }));
   else if (role === 'bear_cav') { const h = horse(0); rigMan(mb, Object.assign(D, { pose: 'ride', arm: 'hold', seat: h.seat })); }
-  else if (role === 'inf') rigMan(mb, Object.assign(D, { pose: v === 2 ? 'trail' : v === 1 ? 'slung' : 'musket' }));
+  else if (role === 'inf') rigMan(mb, Object.assign(D, { pose: v % 3 === 2 ? 'trail' : v % 3 === 1 ? 'slung' : 'musket' }));
   else if (role === 'cav') { const h = horse(0); rigMan(mb, Object.assign(D, { pose: 'ride', arm: cul === 'ru' || cul === 'ot' ? 'sabre' : v === 2 ? null : v % 2 ? 'lance' : 'gun', seat: h.seat, cloak: (cul === 'dg' || cul === 'nc') && v % 2 ? [.14, .13, .12] : null, burka: 1 })); }
   else if (role === 'drum' || role === 'zurna') { // the band beside the standard: the nağara slung at the waist, both sticks going; the zurna lifted to the lips
     const dr = role === 'drum'; rigMan(mb, Object.assign(D, { pose: dr ? 'drum' : 'pipe', kit: { none: 1 }, pat: cul === 'ru' ? null : 'stripe' })); mb.bone(RG.T.torso, [0, 6, 0]);
