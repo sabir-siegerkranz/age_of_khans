@@ -102,6 +102,10 @@ function buildProps(scene) {
     }
     v.ext = ext; if (t !== 's' && t !== 'd') late.push(() => { for (let i = 0; i < 3; i++) { const a = r() * 6.28; put(r() < .6 ? 'poplar' : 'broad', v.x + Math.cos(a) * (ext + .6 + r() * 1.5), v.y + Math.sin(a) * (ext + .6 + r() * 1.5), .7 + r() * .3); } });
   });
+  // the lonely places beyond the roads take their ground before the woods are sown
+  for (const w of WILDS) { const sea = w[2] === 'balixci', rad = sea ? 3 : 3.4; let sh = null; // fishermen need a shore before them, the rest fair ground
+    const q = siteNear(w[0], w[1], rad, sea ? 26 : 8, { slope: w[2] === 'burc' ? .4 : sea ? .5 : .2, river: .3, road: 1.4, dry: sea ? .1 : .7, mask: OK_.bld | OK_.yard | OK_.wall }, (x, y) => { if (!sea) return true; if (hAt(x, y) < .6) return false; sh = shoreAt(x, y, 4.6); if (!sh) return false; const d = 2.35 * OS, bx = x + Math.cos(sh[1]) * d + Math.sin(sh[1]) * .9 * OS, by = y + Math.sin(sh[1]) * d - Math.cos(sh[1]) * .9 * OS; return hAt(bx, by) > .08 && !!shoreAt(bx, by, 2.2); }); if (!q) continue; if (sh) w[3] = 1.5708 - sh[1];
+    w[0] = q[0]; w[1] = q[1]; w.on = 1; occAdd(q[0], q[1], rad + .2, OK_.yard, 'wild'); const k = ((q[0] / Wd * 4) | 0) + '|' + ((q[1] / Hd * 4) | 0); wildPlace(vb[k] || (vb[k] = new MB()), w, (t, x, z, s) => late.push(() => put(t, x, z, s, 1))); }
   for (const P of W.P) {
     const t = P.ter, wet = P.lon > 48.2 && P.lat < 39.2 && t === 'f' || P.lon < 43.2 && P.lat > 41.3 || (P.lat < 37.6 && P.lon > 48.5 && t === 'f');
     const cnt = Math.round((t === 'f' ? Math.min(3200, P.cells / 5.5) : t === 'm' ? Math.min(800, P.cells / 30) : t === 'h' ? Math.min(480, P.cells / 48) : t === 'p' ? Math.min(220, P.cells / 120) : Math.min(50, P.cells / 500)) * dens), rad = Math.sqrt(P.cells) / 1.25;
