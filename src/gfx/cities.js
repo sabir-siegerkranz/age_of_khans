@@ -193,6 +193,8 @@ function cityGeometry(p) {
   if (b.mint) { const [x, z] = slot(-1.4, .36, 1.8), y = yAt(x, z); mb.box(x, y, z, 2, 2.2, 2, K_.stone); mb.dome(x, y + 2.2, z, .95, 6, K_.gold, .8, 2); take(x, z, 1.8); }
   if (b.mission) { const [x, z] = slot(3.4, .42, 2.2), y = yAt(x, z); mb.box(x, y, z, 2.8, 2.4, 2.2, K_.white); mb.gable(x, y + 2.4, z, 3, 2.4, 1.1, K_.tile, K_.white); mb.box(x + .9, y + 2.6, z, .4, 1.5, .4, K_.brick); take(x, z, 2.2); }
   if (fort >= 3 && st !== 'yurt' && st !== 'rus') { const [x, z] = slot(-1.2, .55, 3.2), y = yAt(x, z), c = st === 'pers' ? K_.brick : K_.stone; mb.box(x, y, z, 4.6, 1.4, 4.6, shade(c, .9)); mb.cyl(x, y + 1.4, z, 1.7, 5, 8, c, 1.5); for (let k = 0; k < 6; k++) mb.box(x + Math.cos(k * 1.047) * 1.3, y + 6.4, z + Math.sin(k * 1.047) * 1.3, .5, .5, .5, c); take(x, z, 3.2); top = Math.max(top, 9); }
+  // the flagstaff has a place of its own on a stone foot, clear of every roof
+  { const [x, z] = slot(2.3, .3, .8), y = yAt(x, z); take(x, z, .8); (CT.pole || (CT.pole = {}))[p] = [x * OS, y * OS, z * OS]; mb.cyl(x, y - .5, z, .62, .72, 8, K_.stoneD, .56, K_.stone); mb.cyl(x, y + .22, z, .4, .24, 8, K_.stone, .32); }
   // houses
   // houses stand in rings round the middle of the town, each ring facing a lane: back to back, shoulder to shoulder, the lanes left open where a street runs out to a gate
   const want = [0, 9, 16, 26, 36][tier]; let placed = 0; const gA = fort ? townGates(p, (R + 1.6) * OS) : [1.5708], Rin = st === 'rus' && fort ? R * .6 : fort ? R * .88 : R * 1.05;
@@ -246,7 +248,7 @@ function cityKey(p) { const s = G.prov[p], b = s.b; return (s.pop >= 14 ? 4 : s.
 function initCities(scene) {
   CT.scene = scene; CT.flagGeo = new THREE.PlaneGeometry(5.6, 3.7, 6, 1); CT.flagGeo.translate(2.8, 0, 0);
   const pos = CT.flagGeo.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 1.1) * .32); CT.flagGeo.computeVertexNormals();
-  CT.poleGeo = new THREE.CylinderGeometry(.13, .13, 1, 5); CT.poleGeo.translate(0, .5, 0); CT.poleMat = new THREE.MeshLambertMaterial({ color: 0x2a2018 }); CT.flagMat = {}; CT.poles = new THREE.InstancedMesh(CT.poleGeo, CT.poleMat, W.P.length); CT.poles.frustumCulled = false; CT.poles.matrixAutoUpdate = false; scene.add(CT.poles); CT.far = {}; CT.farDirty = {};
+  CT.poleGeo = new THREE.CylinderGeometry(.09, .15, 1, 7); CT.poleGeo.translate(0, .5, 0); CT.poleMat = new THREE.MeshLambertMaterial({ color: 0x7a5530 }); CT.flagMat = {}; CT.poles = new THREE.InstancedMesh(CT.poleGeo, CT.poleMat, W.P.length); CT.poles.frustumCulled = false; CT.poles.matrixAutoUpdate = false; scene.add(CT.poles); CT.fins = new THREE.InstancedMesh(new THREE.LatheGeometry([[0, -.12], [.13, -.1], [.1, 0], [.24, .16], [.28, .34], [.2, .52], [.07, .7], [.045, 1.0], [0, 1.25]].map(q => new THREE.Vector2(q[0], q[1])), 9), new THREE.MeshLambertMaterial({ color: 0xd9a93a, emissive: 0x3a2806 }), W.P.length); CT.fins.frustumCulled = false; CT.fins.matrixAutoUpdate = false; scene.add(CT.fins); CT.far = {}; CT.farDirty = {};
   const sc = mkCanvas(64, 128), x = sc.getContext('2d'); for (let i = 0; i < 9; i++) { const y = 118 - i * 13, rad = 7 + i * 2.6, g = x.createRadialGradient(32 + Math.sin(i * 1.3) * 5, y, 1, 32 + Math.sin(i * 1.3) * 5, y, rad); g.addColorStop(0, `rgba(30,26,24,${.7 - i * .055})`); g.addColorStop(1, 'rgba(30,26,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); }
   const fg = x.createRadialGradient(32, 122, 1, 32, 122, 9); fg.addColorStop(0, 'rgba(255,170,60,.95)'); fg.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = fg; x.fillRect(0, 100, 64, 28);
   const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; CT.smokeMat = paleMat(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: true }));
@@ -288,7 +290,7 @@ function refreshCities() {
     let fg = CT.flag[p];
     if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
     const cap = s.o !== 'ind' && F(s.o).cap === p, ph = CT.H[p] + (cap ? 3.6 : 2.3), sc = cap ? .78 : .55;
-    fg.position.set(P.x, hc, P.y); CT.poles.setMatrixAt(p, _cm.makeScale(.55, ph + 3.9 * sc * .5, .55).setPosition(P.x, hc, P.y)); CT.poles.instanceMatrix.needsUpdate = true; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc);
+    const po = CT.pole[p] || [0, 0, 0], pt = ph + 3.9 * sc * .5; fg.position.set(P.x + po[0], hc, P.y + po[2]); CT.poles.setMatrixAt(p, _cm.makeScale(.7, pt - po[1], .7).setPosition(P.x + po[0], hc + po[1], P.y + po[2])); CT.fins.setMatrixAt(p, _cm.makeScale(.62, .62, .62).setPosition(P.x + po[0], hc + pt, P.y + po[2])); CT.fins.instanceMatrix.needsUpdate = true; CT.poles.instanceMatrix.needsUpdate = true; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc);
     if (fg.userData.o !== s.o) { fg.userData.o = s.o; fg.userData.fl.material = flagMatOf(s.o); }
     // siege camp
     let camp = CT.camp[p];
