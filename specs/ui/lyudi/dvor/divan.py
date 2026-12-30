@@ -3,7 +3,7 @@ import sys,os
 A=sys.argv[:];sys.argv=['x']
 from court import *
 W_,H_,SM=map(int,A[1:4]);OUT=os.path.abspath(A[4]);CROP=[float(x) for x in A[5].split(',')] if len(A)>5 else None
-TEX=os.environ.get('TEX',HERE+'../../art/');h=open(HERE+'../../art/hall.py').read();h=h[:h.index('wd=D.worlds.new')];h=h[h.index('\n')+1:]
+TEX=os.environ.get('TEX',HERE+'../../art/');h=open(HERE+'../../art/'+os.environ.get('HALL','hall.py')).read();h=h[:h.index('wd=D.worlds.new')];h=h[h.index('\n')+1:]
 sys.argv=['hall','hall',str(W_),str(H_),str(SM)];N={'HERE':TEX};exec(compile(h,'hall','exec'),N);sc=bpy.context.scene;K=.1
 for o in list(D.objects):
     if o.type=='MESH' and abs(o.location.x-1.05)<.01 and abs(o.location.y-3.0)<.01:o.location=(-1.22,5.2,.02)
