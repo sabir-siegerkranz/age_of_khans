@@ -109,11 +109,22 @@ function auditMesh(name, g) {
     c.vol += (A[0] * (B[1] * C[2] - B[2] * C[1]) - A[1] * (B[0] * C[2] - B[2] * C[0]) + A[2] * (B[0] * C[1] - B[1] * C[0])) / 6; c.area += ar; c.n++; c.cx += A[0]; c.cy += A[1]; c.cz += A[2];
     if (ar < 1e-4) continue; const l = ar * 2, qx = Math.round(nx / l * 40), qy = Math.round(ny / l * 40), qz = Math.round(nz / l * 40), d = Math.round((nx * A[0] + ny * A[1] + nz * A[2]) / l * 250), pk = qx + ',' + qy + ',' + qz + ',' + d; let a = planes.get(pk); if (!a) planes.set(pk, a = []); a.push([r, A, B, C, ar]); }
   // shells whose faces look inward (a volume clearly negative for its surface)
-  let inv = 0, ivA = 0; for (const [r, c] of comp) { if (c.n < 8 || open.has(r)) continue; const k = c.vol / Math.pow(c.area, 1.5); if (k < -.004) { inv++; ivA += c.area; } } // only closed shells have an inside if (inv) out.push({ t: 'shell-inside-out', x: 0, y: 0, s: name, v: inv });
+  let inv = 0, ivA = 0; const bad = []; for (const [r, c] of comp) { if (c.n < 8 || open.has(r)) continue; const k = c.vol / Math.pow(c.area, 1.5); if (k < -.004) { inv++; ivA += c.area; bad.push(c.n + ' faces at ' + [c.cx, c.cy, c.cz].map(v => (v / c.n).toFixed(2)).join(',') + ' area ' + c.area.toFixed(2)); } } /* only closed shells have an inside */ if (inv) out.push({ t: 'shell-inside-out', x: 0, y: 0, s: name, v: inv, ex: bad.slice(0, 6) });
   // different parts sharing a plane and overlapping there
   let zf = 0; const ex = []; for (const a of planes.values()) { if (a.length < 2 || a.length > 400) continue; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { if (a[i][0] === a[j][0]) continue; const T1 = a[i], T2 = a[j]; let ov = true; for (let ax = 0; ax < 3 && ov; ax++) { const lo1 = Math.min(T1[1][ax], T1[2][ax], T1[3][ax]), hi1 = Math.max(T1[1][ax], T1[2][ax], T1[3][ax]), lo2 = Math.min(T2[1][ax], T2[2][ax], T2[3][ax]), hi2 = Math.max(T2[1][ax], T2[2][ax], T2[3][ax]), ex = Math.min(hi1 - lo1, hi2 - lo2); if (ex > 1e-3 && Math.min(hi1, hi2) - Math.max(lo1, lo2) < ex * .35) ov = false; if (hi1 < lo2 - 1e-4 || hi2 < lo1 - 1e-4) ov = false; } if (ov && Math.min(T1[4], T2[4]) > .2) { zf++; if (ex.length < 2) ex.push([T1, T2].map(T => T.slice(1, 4).map(q => q.map(v => +v.toFixed(2)).join(',')).join(' ')).join(' || ')); } } }
   if (zf) out.push({ t: 'faces-in-one-plane', x: 0, y: 0, s: name, v: zf, ex });
   return out;
+}
+// nothing in a town hangs in the air: its parts are joined where their boxes touch, and every such cluster must somewhere reach the ground (or the water, for boats)
+function auditFloat(p) {
+  const m = CT.mesh[p], g = m && m.geometry; if (!g) return []; const q = g.attributes.position, ix = g.index, N = ix ? ix.count : q.count, key = new Map(), par = [], vid = new Int32Array(N), find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; }, X = m.position.x, Y = m.position.y, Z = m.position.z, sx = m.scale.x;
+  for (let i = 0; i < N; i++) { const v = ix ? ix.getX(i) : i, k = Math.round(q.getX(v) * 500) + '|' + Math.round(q.getY(v) * 500) + '|' + Math.round(q.getZ(v) * 500); let id = key.get(k); if (id == null) { id = par.length; par.push(id); key.set(k, id); } vid[i] = id; }
+  for (let t = 0; t < N; t += 3) { const a = find(vid[t]); par[find(vid[t + 1])] = a; par[find(vid[t + 2])] = a; }
+  const bx = new Map(); for (let i = 0; i < N; i++) { const v = ix ? ix.getX(i) : i, r = find(vid[i]), x = q.getX(v) * sx, y = q.getY(v) * sx, z = q.getZ(v) * sx; let b = bx.get(r); if (!b) bx.set(r, b = [x, y, z, x, y, z, 1e9]); if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (z < b[2]) b[2] = z; if (x > b[3]) b[3] = x; if (y > b[4]) b[4] = y; if (z > b[5]) b[5] = z; const gap = y + Y - Math.max(0, hAt(X + x, Z + z)); if (gap < b[6]) b[6] = gap; }
+  const B = [...bx.values()], E = .04, up = B.map((_, i) => i), fd = a => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; }, or = B.map((_, i) => i).sort((a, b) => B[a][0] - B[b][0]);
+  for (let i = 0; i < or.length; i++) { const a = B[or[i]]; for (let j = i + 1; j < or.length; j++) { const b = B[or[j]]; if (b[0] > a[3] + E) break; if (b[1] > a[4] + E || b[4] < a[1] - E || b[2] > a[5] + E || b[5] < a[2] - E) continue; up[fd(or[j])] = fd(or[i]); } }
+  const cl = new Map(); B.forEach((b, i) => { const r = fd(i); let c = cl.get(r); if (!c) cl.set(r, c = { gap: 1e9, n: 0, b }); c.n++; if (b[6] < c.gap) { c.gap = b[6]; c.b = b; } });
+  const bad = [...cl.values()].filter(c => c.gap > .08).sort((a, b) => b.gap - a.gap); if (!bad.length) return []; const c = bad[0]; return [{ t: 'hangs-in-the-air', x: X + c.b[0], y: Z + c.b[2], s: 'town:' + W.P[p].name + ' (' + styleOf(W.P[p]) + ')', v: bad.length, ex: bad.slice(0, 4).map(c => c.n + ' parts gap ' + c.gap.toFixed(2) + ' box ' + c.b.slice(0, 6).map(v => v.toFixed(1)).join(',')) }];
 }
 function auditMeshes() {
   const out = []; LF.geo = LF.geo || lifeGeos(); for (const k in LF.geo) for (const v of auditMesh('life:' + k, LF.geo[k].geo)) out.push(v);
@@ -121,6 +132,7 @@ function auditMeshes() {
   for (let p = 5; p < W.P.length; p += 60) for (const v of auditMesh('siege:' + W.P[p].name, siegeGeo(p))) out.push(v);
   for (const c of ['az', 'st', 'ru', 'dg', 'ot', 'ge']) for (const v of auditMesh('camp:' + c, campGeo(c))) out.push(v);
   const seen = {}; for (let p = 0; p < W.P.length; p++) { const st = styleOf(W.P[p]) + '|' + (G.prov[p].pop >= 9 ? 'big' : 'small'); if ((seen[st] && !SIGHTS[W.P[p].key] && p % 6) || !CT.mesh[p]) continue; seen[st] = 1; for (const v of auditMesh('town:' + W.P[p].name + ' (' + st + ')', CT.mesh[p].geometry)) out.push(v); }
+  for (const p in CT.mesh) for (const v of auditFloat(+p)) out.push(v);
   { const done = new Set(); for (const k in PR.inst) { const g = PR.inst[k].userData.g ? PR.inst[k].userData.g[0] : PR.inst[k].geometry; if (done.has(g)) continue; done.add(g); for (const v of auditMesh('house:' + k.split('@')[0], g)) out.push(v); } }
   return out;
 }
