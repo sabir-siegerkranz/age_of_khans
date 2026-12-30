@@ -29,7 +29,7 @@ function doMarch(a, tgt) {
   if (r.merged) { V.army = r.merged; if (st) toast(`The army was full: ${st.units.length} units stay behind.`); }
   V.reachKey = null; refresh(); startAnim(id, r.trail, ghost, () => { if (V.army && !G.armies[V.army]) V.army = null; after(); });
 }
-const oddsHtml = x => `<b class="${x > .65 ? 'good' : x > .35 ? '' : 'bad'}">${oddsSay(x)}</b>: ${oddsTen(x)}`;
+const oddsHtml = x => `<b class="${x > .65 ? 'good' : x > .35 ? '' : 'bad'}">${oddsSay(x)}</b>${x > .03 && x < .97 ? `, we win ${clamp(Math.round(x * 10), 1, 9)} of 10` : ''}`; // one line: the window keeps its size
 function attackPreview(a, tgt, tb) {
   const me = G.player, m = marchOdds(a, tb ? { army: tb.id } : tgt); let head, body;
   if (tb) {
@@ -40,14 +40,14 @@ function attackPreview(a, tgt, tb) {
     let en = 0; for (const b of armiesAt(p)) if (atWar(b.f, me)) en += b.units.length;
     head = `March on ${P.name}?`; body = `<p>${fl(s.o)} · ${TER_NAME[P.ter]}${fort ? ` · <b>${BUILD.fort.n[fort - 1]}</b>` : ' · unwalled'}</p><p>Enemy units in the town: <b>${en}</b>, plus the garrison.</p><p class="dim">${fort ? 'If the enemy stays behind the walls we will lay siege; the place falls in time, or you may order an assault.' : 'There are no walls: beat the defenders and the town is ours.'}</p>`;
   }
-  modal(`<h2>${head}</h2>${body}<p>Our strength <b>${r0(m.my)}</b> against roughly <b>${r0(m.his)}</b>. ${m.kind === 'siege' ? 'If we stormed the walls, the odds would look' : m.kind === 'out' ? 'They will come out to meet us, and the odds look' : 'The odds look'} ${oddsHtml(m.odds)}.</p><p class="dim">If the army cannot reach them this season it will march on when the season ends and attack on arrival, unless you give it other orders.</p>`, [['Attack', () => doMarch(a, tgt)], ['Cancel', null]]);
+  modal(`<h2>${head}</h2>${body}<p>Our strength <b>${r0(m.my)}</b> against roughly <b>${r0(m.his)}</b>. ${m.kind === 'siege' ? 'A storm' : m.kind === 'out' ? 'In the field' : 'The odds'}: ${oddsHtml(m.odds)}.</p><p class="dim">If the army cannot reach them this season it will march on when the season ends and attack on arrival, unless you give it other orders.</p>`, [['Attack', () => doMarch(a, tgt)], ['Cancel', null]]);
 }
 A.selArmy = id => { const a = G.armies[id]; if (!a) return; closeModal(); V.army = id; V.sel = null; V.vill = null; V.alist = false; V.reachKey = null; centerAt(a.x, a.y); refresh(); };
 A.setGen = (id, c) => { if (c) setGeneral(G.chars[c], G.armies[id]); refresh(); };
 A.stance = (id, v) => { G.armies[id].st = +v; };
 A.assault = p => { // the same count of strength as before a march, and a question before men are sent up the ladders
   const me = G.player, s = G.prov[p], my = armiesAt(p).filter(b => b.f === me).reduce((t, b) => t + aStr(b), 0), need = defStr(p, me), left = Math.max(1, siegeNeed(p) - s.siege.t);
-  modal(`<h2>Storm ${W.P[p].name}?</h2><p>${s.b.fort ? '<b>' + BUILD.fort.n[s.b.fort - 1] + '</b> · ' : ''}Our strength <b>${r0(my)}</b> against roughly <b>${r0(need)}</b> behind the walls. The odds look ${oddsHtml(stormOdds(p))}.</p><p>Men die on ladders even when they win. If we only wait, hunger should open the gates in about ${left} season${left > 1 ? 's' : ''}.</p>`, [['Storm the walls', () => { assault(p); after(); }], ['Wait', null]]);
+  modal(`<h2>Storm ${W.P[p].name}?</h2><p>${s.b.fort ? '<b>' + BUILD.fort.n[s.b.fort - 1] + '</b> · ' : ''}Our strength <b>${r0(my)}</b> against roughly <b>${r0(need)}</b> behind the walls. The odds: ${oddsHtml(stormOdds(p))}.</p><p>Men die on ladders even when they win. If we only wait, hunger should open the gates in about ${left} season${left > 1 ? 's' : ''}.</p>`, [['Storm the walls', () => { assault(p); after(); }], ['Wait', null]]);
 };
 A.sally = p => { sally(p); after(); };
 A.joinMode = id => { V.join = true; toast('Now click the army to join.'); };
