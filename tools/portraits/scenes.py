@@ -386,7 +386,7 @@ def steppe(S):
     gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.plaster(lin('8a7a5a'))); lat = S.imat(lattice(), .9, bump=.3, tint=(.5, .46, .42)); S.wall(-8, 40, 9, 0, 9, lat, (4, 1)); felt = S.plaster(lin('5a5040'), .15); S.wall(-8, 40, 9.05, 9, 30, felt)
     S.wall(-60, -8, 30, -2, 30, S.imat(landscape('8a94a4', 'e8c8a0', '6a6a42', '8a8a8a'), 1, emit=1.1)); red = S.mat('pole', lin('5a1c14'), .6)
     for i in range(14):   # roof poles
-        x = -6 + i * 3.4; o = S.cyl((x + (8 - x) * .28, 3, 13.5), .16, 14, red); o.rotation_euler = (math.radians(-50), math.radians((x - 8) * 1.6), 0)
+        x = -6 + i * 3.4; o = S.cyl((x + (8 - x) * .2, 7.2, 16.4), .16, 9, red); o.rotation_euler = (math.radians(-42), math.radians((x - 8) * 1.4), 0)   # above and behind the heads
     S.box((-8.4, 8.5, 6.5), (.7, .7, 13), red); S.quad([(-8.2, 8.6, 0), (-8.2, 8.6, 13), (-11.5, 5, 13), (-13, 7, 0)], S.imat(carpet('8a2a1e', 'c8a050', '1e2e4e', '2a1a14', 'felt'), .9), (1, 1))
     S.floor(gx - 10, gx + 11, -9, 8, .03, S.imat(carpet('8a2a1e', 'd8c8a0', '1e3a4a', '2a1a14', 'felt'), .95, bump=.2)); wood = S.wood(lin('6a3a20'))
     S.box((gx + 9.5, 7, 1.5), (5, 2.4, 3), S.imat(dress.brocade('8a2a1e', 'c9a24a', '1e4854'), .6), .08); S.box((gx + 9.5, 7, 3.6), (3.6, 1.8, 1.2), S.imat(carpet('1e3a4a', '8a2a1e', 'c8a050', '2a1a14', 'kilim'), .9), .2)
@@ -432,7 +432,7 @@ def russian(S):
     for x in (-22.3, -15.5, -8.7): S.box((x, 10.6, 12.7), (.5, .4, 17), S.mat('frame', lin('d8d0c0'), .6))
     for z in (4.5, 10, 15.5, 21): S.box((-15.5, 10.6, z), (14, .4, .45), S.mat('frame', lin('d8d0c0'), .6))
     cur = S.imat(stripes('5a1a1e', '4a1418', '6a2228', 9), .9, bump=.6); S.quad([(-26, 10.3, 0), (-22, 10.3, 0), (-22.5, 10.3, 24), (-27, 10.3, 24)], cur); S.quad([(-9, 10.3, 0), (-5.5, 10.3, 0), (-5, 10.3, 24), (-8.5, 10.3, 24)], cur)
-    S.wall(gx - 2, gx + 14, 10.8, 8, 19, S.imat(wallmap(), .8, emit=.12)); S.box((gx + 6, 10.7, 13.5), (16.8, .3, 11.8), wood)
+    S.wall(gx - 2, gx + 14, 10.45, 8, 19, S.imat(wallmap(), .8, emit=.3)); S.box((gx + 6, 10.75, 13.5), (16.8, .3, 11.8), wood); S.point((gx + 6, 6, 15), 2500, (1, .9, .75), 2)
     S.box((-1, 9.6, 9), (4.5, 2, 18), wood, .1)   # bookcase
     for z in (3, 6.5, 10, 13.5): S.box((-1, 8.5, z), (3.8, .3, 2.6), S.imat(stripes('5a2a1e', '2a3a2a', 'b89a5a', 11), .7))
     cloth = S.mat('baize', lin('1e4a34'), .9); S.box((gx, -1.2, 2.6), (11, 4.6, 5.2), wood, .1); S.box((gx, -1.2, 5.25), (11.3, 4.9, .15), cloth)   # the desk

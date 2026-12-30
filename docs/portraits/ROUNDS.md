@@ -105,6 +105,13 @@ Changed: windows show a hazy view at low brightness; Russians wear a coat to the
 The ten campaign realms have a detail of their own: Karabakh — saddle and tack beside the falcon; Quba — the boy Fatali beside his father; Sheki — bales of silk under the shebeke; Shirvan — silk merchants with their bales; Ganja — a sword of honour on a cushion and light from the right; Kartli-Kakheti — Erekle standing at the king's right hand; Qajars — a tent with a Turkmen carpet instead of a palace; Erivan — a window on Ararat; Talysh — green forest light; Urmia — an Afshar helmet on a stand and weapons on the wall.
 Also changed for all scenes: a soft warm light on the faces from the viewer's side (9% of the key) and a slightly stronger fill, so that no face is lost in shadow.
 
+## Scene round 6 — review of the realm scenes
+
+Worst: 1) the first version of the realm hanging was a pale panel that flickered against the wall arches in the Persian hall; 2) the silk bales of Sheki and Shirvan were hidden behind the men; 3) a fault in the data: an override marked "replace" was consumed on first use, so when the cast was built a second time in one process a ruler's own hat or dress was merged into a generated one (Tabriz failed outright, others would have differed from their portraits).
+Changed: the hanging is a dark banner in the realm colour with a gold border and lozenge, set clear of the wall; bales moved in front; overrides are no longer consumed and the cast is built once per process (checked: two builds give identical hats and dress for all 211 people). All 40 realm scenes and the 10 style scenes were rendered again after this. The portraits were not affected: each was rendered in its own process from a first build.
+
+Sheets: `courts-styles-1/2.jpg`, `courts-realms-1/2.jpg`.
+
 ## What is still weak in the scenes
 
 - The figures are built from robe volumes below the waist; seated men read well, standing men are stiff and all hold their hands the same way.

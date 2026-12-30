@@ -256,7 +256,7 @@ class Man:
             az = np.arctan2(x, -(y - cy))  # 0 at the front, pi at the back
             hl = np.interp(az, [0, .5, 1.0, 1.35, 1.75, 2.4, 3.15], [.62 + H.get('recede', 0), .6 + H.get('recede', 0) * 1.3, .42, .1, -.2, -.55, -.62])
             w = sm(hl - .04, hl + .1, el); ear = np.exp(-(((y + .42) / .2) ** 4 + ((z - (nz + .24)) / .36) ** 4)); return w * (1 - ear)
-        if H.get('wig'): hats.wig(self, lin(H.get('hc', H['c']))); hs = 'none'
+        if H.get('wig'): hats.wig(self, lin(H.get('hc', H['c'])))
         if hs != 'none':
             Ls = {'temples': (.1, .28), 'short': (.12, .3), 'mid': (.6, 1.0), 'long': (1.3, 1.9)}[hs]; nh = {'temples': 16000, 'short': 30000, 'mid': 34000, 'long': 34000}[hs]
             pt, no = self.sample(scalp, int(nh * H.get('hdens', 1)))
