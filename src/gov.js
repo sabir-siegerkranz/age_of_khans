@@ -97,9 +97,9 @@ function rankNeeds(f) { // what the next rank asks, as [label, have, need, met];
 function canRaise(f) { const n = rankNeeds(f); return !!n && n.every(x => x[3]); }
 function raiseRank(f) {
   if (!canRaise(f)) return false; const fs = F(f), r = fs.rank + 1, old = fname(f); fs.gold -= RANK_GOLD[r]; fs.rank = r; fs.crowned = 1; fs.rankLow = 0; fs.rname = rankedName(f, r); fs.pres += [0, 10, 25][r]; fs.ob = (fs.ob || 0) + 6;
-  for (const nb of neighborsOf(f)) addRel(f, nb, r === 2 ? -10 : -4); // the neighbours grow wary
-  if (r === 2) for (const o in G.fac) if (o !== f && alive(o) && o !== 'ind' && rankOf(o) === 2 && !GREAT[o]) addRel(f, o, -15); // another shah sees a rival
-  for (const v of vassalsOf(f)) addRel(f, v, -5); // the vassals expect gifts
+  for (const nb of neighborsOf(f)) addRel(f, nb, r === 2 ? -10 : -4, 'A neighbour grown too great'); // the neighbours grow wary
+  if (r === 2) for (const o in G.fac) if (o !== f && alive(o) && o !== 'ind' && rankOf(o) === 2 && !GREAT[o]) addRel(f, o, -15, 'Two shahs under one sky'); // another shah sees a rival
+  for (const v of vassalsOf(f)) addRel(f, v, -5, 'The vassals waited for gifts'); // the vassals expect gifts
   const R = ruler(f), msg = `${R ? R.n : 'The ruler'} takes the title of ${rankNames(f)[r][1]}: ${old} is henceforth the ${fs.rname}.`;
   log(msg, null, 'hist'); if (f === G.player) G.pend.push({ k: 'news', t: 'A Coronation', x: msg + ' The neighbours grow wary' + (r === 2 ? ', other shahs see a rival' : '') + ', and our vassals expect gifts.' }); else if (G.player && alive(G.player) && neighborsOf(G.player).includes(f)) G.notes.push({ m: msg, c: 'hist' });
   UI.hook('diplo'); return true;

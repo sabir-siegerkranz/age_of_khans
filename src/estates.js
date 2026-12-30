@@ -21,9 +21,12 @@ function otherShare(f) { let o = 0, n = 0; for (const p of provsOf(f)) { n += G.
 function otherFaiths(f) { const c = {}; for (const p of provsOf(f)) if (W.P[p].rel !== FACTIONS[f][2]) c[W.P[p].rel] = (c[W.P[p].rel] || 0) + G.prov[p].pop; return Object.keys(c).sort((a, b) => c[b] - c[a]); }
 function estList(f) { return Object.keys(EST).filter(k => k !== 'others' || otherShare(f) > .02); } // no other faiths, no such estate
 function estBuilt(f, k) { let b = 0, n = 0; for (const p of provsOf(f)) { n++; const B = G.prov[p].b; b += k === 'ulema' ? (B.faith || 0) * 2 + (B.school || 0) : k === 'bazaar' ? (B.market || 0) * 2 + (B.port || 0) * 1.5 : k === 'crafts' ? (B.works || 0) * 2.5 + (B.market || 0) : k === 'nobles' ? (B.stable || 0) * 2.5 + (B.barracks || 0) * 1.5 : 0; } return n ? Math.min(28, Math.round(b / n * 9)) : 0; }
-const aiEst = { t: -1, m: {} };
-function estVal(f, k) { // the player's estates have a life of their own; the computer's follow from what it has built
-  if (f === 'ind' || GREAT[f]) return 40; if (f === G.player) return estAll()[k].v; if (aiEst.t !== G.turn || aiEst.g !== G) { aiEst.t = G.turn; aiEst.g = G; aiEst.m = {}; } const id = f + k; if (aiEst.m[id] == null) aiEst.m[id] = 40 + (estBuilt(f, k) - 8) * .5 + (k === 'nobles' && enemiesOf(f).length ? 4 : 0); return aiEst.m[id];
+function estAiNow(f, k) { return 40 + (estBuilt(f, k) - 8) * .5 + (k === 'nobles' && enemiesOf(f).length ? 4 : 0); }
+function estSettle() { // the estates of the computer's realms make up their minds once, when a season begins, and hold to it until the next: a question asked meanwhile changes nothing
+  G.estAi = {}; for (const f in G.fac) if (alive(f) && f !== 'ind' && !GREAT[f] && f !== G.player) { const v = G.estAi[f] = {}; for (const k in EST) v[k] = estAiNow(f, k); }
+}
+function estVal(f, k) { // the player's estates have a life of their own; the computer's follow from what it has built. It only reads: looking at a foreign land must not change the game
+  if (f === 'ind' || GREAT[f]) return 40; if (f === G.player) return estAll()[k].v; const v = G.estAi && G.estAi[f]; return v ? v[k] : estAiNow(f, k); // a realm born in mid-season and an old save have no opinion yet
 }
 function estV(k) { return G.player ? estAll()[k].v : 40; }
 function estOn(f) { return f === G.player && !!G.player && !GREAT[f]; }
@@ -43,6 +46,11 @@ function estTargetParts(k) {
 }
 function sameCreed(a, b) { const m = { sh: 'm', su: 'm', ch: 'c', ar: 'c', bu: 'b' }; return m[a] === m[b]; }
 function estTarget(k) { let t = 0; for (const x of estTargetParts(k)) t += x[1]; return clamp(t, 0, 100); }
+function estWhy(k, f) { // the mood of an estate as it stands: { total, target, parts: [[label, points]] }; without the row marked 'way' the rows add up to the target. f is the player when left out
+  f = f || G.player; if (f === 'ind' || GREAT[f]) return { total: 40, target: 40, parts: [['Custom', 40]] };
+  if (f === G.player) { const l = estTargetParts(k); return wayParts(l.filter(x => x[1]).map(x => [x[0], x[1]]), estAll()[k].v, l.reduce((a, x) => a + x[1], 0), 'an eighth of the way each season'); }
+  const parts = [['Custom', 36]], b = estBuilt(f, k); if (b) parts.push(['What has been built for them', b * .5]); if (k === 'nobles' && enemiesOf(f).length) parts.push(['War and the hope of plunder', 4]); return wayParts(parts, estVal(f, k), estAiNow(f, k), 'they will think again next season');
+}
 function estBump(k, v) { if (k === 'arts') { if (typeof cultBump === 'function') cultBump(G.player, v * .6); return; } const e = estAll(); e[k].v = clamp(e[k].v + v, 0, 100); }
 // ---------- what each estate gives ----------
 const GOODS = { silk: 1, saffron: 1, cotton: 1, copper: 1, iron: 1, wine: 1, carpets: 1, madder: 1, wool: 1, timber: 1, crafts: 1, oil: 1, salt: 1 };
@@ -65,7 +73,7 @@ function estAnger() { // an estate long out of favour does something about it
     else if (k === 'bazaar') { const l = Math.round(Math.min(Math.max(0, fs.gold) * .15, 250)); fs.gold -= l; G.pend.push({ k: 'news', t: 'The Shutters Are Down', x: `${n} has closed its shops for a week. The customs-house stands empty (−${l} gold).` }); }
     else if (k === 'crafts') { addMod(me, 'trade', -.08, 8, 'The guilds hold back their goods'); G.pend.push({ k: 'news', t: 'The Guilds Down Tools', x: `${n} will not work at these prices. Trade suffers for two years.` }); }
     else if (k === 'nobles') { const p = pick(provsOf(me).filter(x => x !== fs.cap)); if (p != null) { G.prov[p].order = Math.max(0, G.prov[p].order - 30); G.pend.push({ k: 'news', t: 'The Horsemen Stay at Home', x: `${n} meet in ${W.P[p].name} and speak openly of another ruler. The district seethes.` }); } }
-    else { const ps = provsOf(me).filter(x => W.P[x].rel !== FACTIONS[me][2]); for (const p of ps) G.prov[p].order = Math.max(0, G.prov[p].order - 14); const fr = ps.length && neighborsOf(me).concat(alive('rus') ? ['rus'] : []).find(x => sameCreed(FACTIONS[x][2], W.P[ps[0]].rel) && !sameCreed(FACTIONS[x][2], FACTIONS[me][2])); if (fr) addRel(me, fr, -15); G.pend.push({ k: 'news', t: 'Petitions Go Abroad', x: `The people of other faiths have had enough. Their districts are restless${fr ? `, and their letters have reached ${fname(fr)}` : ''}.` }); }
+    else { const ps = provsOf(me).filter(x => W.P[x].rel !== FACTIONS[me][2]); for (const p of ps) G.prov[p].order = Math.max(0, G.prov[p].order - 14); const fr = ps.length && neighborsOf(me).concat(alive('rus') ? ['rus'] : []).find(x => sameCreed(FACTIONS[x][2], W.P[ps[0]].rel) && !sameCreed(FACTIONS[x][2], FACTIONS[me][2])); if (fr) addRel(me, fr, -15, 'Those of their faith under our rule'); G.pend.push({ k: 'news', t: 'Petitions Go Abroad', x: `The people of other faiths have had enough. Their districts are restless${fr ? `, and their letters have reached ${fname(fr)}` : ''}.` }); }
   }
 }
 // a realm no larger than its divan can govern is governed well
