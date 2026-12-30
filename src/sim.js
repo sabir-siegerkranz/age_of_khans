@@ -247,7 +247,7 @@ function mkSide(f, armies, extra) {
 }
 // The rules of one battle, apart from what comes of it: the battle itself, the forecast before it and the account after it all count by them. `no` names the causes laid aside, to see how much each one weighed
 function fightRules(A, D, p, o, no) {
-  no = no || {}; const s = G.prov[p], ter = W.P[p].ter, winter = G.season === 3, tal = (g, k) => no.talent ? 0 : ctr(g, k), cmdOf = S => S.gen && !no.command ? cst(S.gen, 'cmd') : 2, st = S => no.stance ? 0 : S.st;
+  no = no || {}; const s = G.prov[p], ter = W.P[p].ter, winter = G.season === 3, tal = (g, k) => no.talent ? 0 : ctr(g, k), led = S => S.gen ? cst(S.gen, 'cmd') : 2, cmdOf = S => no.command ? (led(A) + led(D)) / 2 : led(S), st = S => no.stance ? 0 : S.st;
   let sgp = 0; for (const u of A.units) sgp += (UNITS[u.t].sg || 0) * u.men / 100;
   const wall = o.assault && !no.walls ? wallMul(p, sgp + (A.gen ? tal(A.gen, 'siege') * 2 : 0)) : 1;
   let even = null; if (no.arms) { even = { c: '', m: 0, f: 0, ch: 0, d: 0, mo: 0 }; let n = 0; for (const S of [A, D]) for (const u of S.units) { const T = UNITS[u.t]; n += u.men; for (const k of ['m', 'f', 'ch', 'd', 'mo']) even[k] += T[k] * u.men; } for (const k of ['m', 'f', 'ch', 'd', 'mo']) even[k] /= n || 1; }
@@ -328,14 +328,14 @@ function battle(A, D, p, o) {
 }
 // ---------- the account after the battle and the forecast before it ----------
 const WAR_CAUSES = ['numbers', 'arms', 'walls', 'ground', 'horse', 'command', 'talent', 'arts', 'seasoned', 'stance', 'winter', 'home'];
-function battleWhy(A, D, p, o) { // what weighs in this battle: [[cause, weight]], the heaviest first, + for the attacker. A weight is how far the balance moves when the cause is laid aside
+function battleWhy(A, D, p, o) { // what weighs in this battle: [['paper', who wins with even luck, the balance], [cause, weight] ...], the heaviest cause first, + for the attacker. A weight is how far the balance moves when the cause is laid aside
   const a0 = menOf(A), d0 = menOf(D); if (!a0 || !d0) return [];
   const bal = no => { const R = fightRules(A, D, p, o, no), blow = (S, att) => R.dmgOf(S, att, 0, 1) + R.dmgOf(S, att, 1, 1); return Math.log(Math.max(1e-9, R.lossD(blow(A, true))) / d0 / R.tD) - Math.log(Math.max(1e-9, R.lossA(blow(D, false))) / a0 / R.tA); };
-  const all = bal(), out = [['all', all]]; for (const c of WAR_CAUSES) out.push([c, c === 'numbers' ? 2 * Math.log(a0 / d0) : all - bal({ [c]: 1 })]);
+  const paper = battleOdds(A, D, p, o, 1, () => .5), all = bal(), out = [['paper', paper ? 1 : -1, all]]; for (const c of WAR_CAUSES) out.push([c, c === 'numbers' ? 2 * Math.log(a0 / d0) : all - bal({ [c]: 1 })]);
   return [out[0]].concat(out.slice(1).filter(x => Math.abs(x[1]) > .02).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])));
 }
-function battleOdds(A, D, p, o, n) { // the share of such battles the attacker wins, fought n times on paper: nothing in the game changes, its dice included
-  n = n || 200; if (!D.units.length || !menOf(D)) return 1; if (!A.units.length || !menOf(A)) return 0; let x = 12345, w = 0; const roll = () => { x = Math.imul(x, 1103515245) + 12345 & 0x7fffffff; return (x >>> 8) / 0x800000; };
+function battleOdds(A, D, p, o, n, luck) { // the share of such battles the attacker wins, fought n times on paper: nothing in the game changes, its dice included
+  n = n || 200; if (!D.units.length || !menOf(D)) return 1; if (!A.units.length || !menOf(A)) return 0; let x = 12345, w = 0; const roll = luck || (() => { x = Math.imul(x, 1103515245) + 12345 & 0x7fffffff; return (x >>> 8) / 0x800000; });
   const copy = S => Object.assign({}, S, { units: S.units.map(u => ({ t: u.t, men: u.men, xp: u.xp })) }), R0 = [copy(A), copy(D)], men = R0.map(S => S.units.map(u => u.men)), R = fightRules(R0[0], R0[1], p, o || {});
   for (let i = 0; i < n; i++) { R0.forEach((S, k) => S.units.forEach((u, m) => { u.men = men[k][m]; })); if (clash(R, R0[0], R0[1], roll).win === 'A') w++; } return w / n;
 }
@@ -346,19 +346,20 @@ function battleTold(R) { // the account in words, for the player's side: { luck,
     ground: v => side(v, 'we held the high or wooded ground', 'they held the high or wooded ground'), horse: v => `${horse}, and ${side(v, suited, !suited) ? 'we' : 'they'} relied on them more`, command: v => side(v, `our command was better (${gn(mine)} against ${gn(his)})`, `their command was better (${gn(his)} against ${gn(mine)})`),
     talent: v => side(v, 'the gifts of the generals favoured us', 'the gifts of the generals favoured them'), arts: v => side(v, 'our men had better muskets and drill', 'their men had better muskets and drill'), seasoned: v => side(v, 'our men had seen more battles', 'their men had seen more battles'), stance: v => side(v, 'our order of battle was the better one', 'their order of battle was the better one'),
     winter: v => side(v, 'they attacked through mountain snow', 'we attacked through mountain snow'), home: v => side(v, 'our men stood on their own land', 'their men stood on their own land') };
-  const w = R.win === 'A' ? 1 : -1, L = (R.why || []).filter(c => say[c[0]]), pick = s => L.filter(c => c[1] * w * s > 0).map(c => [c[0], say[c[0]](c[1])]), f = pick(1).slice(0, 3), g = pick(-1).slice(0, 2), luck = !!R.why && !!R.why[0] && R.why[0][1] * w <= 0, cap = x => x ? x[0].toUpperCase() + x.slice(1) + '.' : '';
+  const w = R.win === 'A' ? 1 : -1, L = (R.why || []).filter(c => say[c[0]]), pick = s => L.filter(c => c[1] * w * s > 0).map(c => [c[0], say[c[0]](c[1])]), f = pick(1).slice(0, 3), g = pick(-1).slice(0, 2), luck = !!R.why && !!R.why[0] && R.why[0][1] * w < 0, cap = x => x ? x[0].toUpperCase() + x.slice(1) + '.' : '';
   const text = (luck ? 'Courage and luck: on paper it should have gone the other way. ' : '') + (luck && g.length ? `Against the victor: ${g.map(c => c[1]).join('; ')}. ` + (f.length ? `For him: ${f.map(c => c[1]).join('; ')}.` : '') : cap(f.map(c => c[1]).join('; ')) + (g.length ? ` Against that, ${g.map(c => c[1]).join('; ')}.` : ''));
   return { luck, for: f, against: g, text: text.trim() || 'The sides were even: courage and luck decided.' };
 }
 function stormOdds(p) { // if we storm the town we besiege, now
   const s = G.prov[p]; if (!s.siege) return 0; const f = s.siege.f; return battleOdds(mkSide(f, armiesAt(p).filter(a => a.f === f)), mkSide(s.o, armiesAt(p).filter(b => (b.f === s.o || friendly(b.f, s.o)) && atWar(b.f, f) && b.f !== 'ind'), garrison(p)), p, { assault: true });
 }
-function marchOdds(a, tgt) { // if the army a goes against { army: id } or { city: p } and finds there what stands there now: { kind, odds }. kind: 'field' a battle, 'town' a battle for a town without walls, 'out' they come out to meet us, 'siege' they stay behind the walls and odds are those of an assault
-  const f = a.f; if (tgt.army != null) { const b = G.armies[tgt.army], As = [a], Ds = [b]; for (const id in G.armies) { const c = G.armies[id]; if (c === a || c === b || c.city != null || Math.hypot(c.x - b.x, c.y - b.y) > 26) continue; if (c.f === f || (friendly(c.f, f) && atWar(c.f, b.f))) As.push(c); else if (c.f === b.f || (friendly(c.f, b.f) && atWar(c.f, f))) Ds.push(c); } return { kind: 'field', odds: battleOdds(mkSide(f, As), mkSide(b.f, Ds), b.p, {}) }; }
-  const p = tgt.city, s = G.prov[p], fort = s.b.fort || 0, my = armiesAt(p).filter(b => b !== a && (b.f === f || (friendly(b.f, f) && atWar(b.f, s.o)))).concat(a), defs = armiesAt(p).filter(b => (b.f === s.o || friendly(b.f, s.o)) && atWar(b.f, f) && b.f !== 'ind'), sum = l => l.reduce((t, b) => t + aStr(b), 0), dS = sum(defs), A = mkSide(f, my);
-  if (!fort) return { kind: 'town', odds: battleOdds(A, mkSide(s.o, defs, garrison(p)), p, {}) }; if (dS === 0 || dS < sum(my) * .8 || defs[0].st === 2) return { kind: 'siege', odds: battleOdds(A, mkSide(s.o, defs, garrison(p)), p, { assault: true }) }; return { kind: 'out', odds: battleOdds(A, mkSide(s.o, defs), p, {}) };
+function marchOdds(a, tgt) { // if the army a goes against { army: id } or { city: p } and finds there what stands there now: { kind, odds, my, his }, the last two being the strength of the sides. kind: 'field' a battle, 'town' a battle for a town without walls, 'out' they come out to meet us, 'siege' they stay behind the walls and odds are those of an assault
+  const f = a.f, sum = l => l.reduce((t, b) => t + aStr(b), 0); if (tgt.army != null) { const b = G.armies[tgt.army], As = [a], Ds = [b]; for (const id in G.armies) { const c = G.armies[id]; if (c === a || c === b || c.city != null || Math.hypot(c.x - b.x, c.y - b.y) > 26) continue; if (c.f === f || (friendly(c.f, f) && atWar(c.f, b.f))) As.push(c); else if (c.f === b.f || (friendly(c.f, b.f) && atWar(c.f, f))) Ds.push(c); } return { kind: 'field', odds: battleOdds(mkSide(f, As), mkSide(b.f, Ds), b.p, {}), my: sum(As), his: sum(Ds) }; }
+  const p = tgt.city, s = G.prov[p], fort = s.b.fort || 0, my = armiesAt(p).filter(b => b !== a && (b.f === f || (friendly(b.f, f) && atWar(b.f, s.o)))).concat(a), defs = armiesAt(p).filter(b => (b.f === s.o || friendly(b.f, s.o)) && atWar(b.f, f) && b.f !== 'ind'), dS = sum(defs), A = mkSide(f, my), both = { my: sum(my), his: defStr(p, f) };
+  if (!fort) return Object.assign(both, { kind: 'town', odds: battleOdds(A, mkSide(s.o, defs, garrison(p)), p, {}) }); if (dS === 0 || dS < sum(my) * .8 || defs[0].st === 2) return Object.assign(both, { kind: 'siege', odds: battleOdds(A, mkSide(s.o, defs, garrison(p)), p, { assault: true }) }); return { kind: 'out', odds: battleOdds(A, mkSide(s.o, defs), p, {}), my: both.my, his: dS };
 }
-const oddsSay = x => x > .9 ? 'overwhelming' : x > .65 ? 'favourable' : x > .35 ? 'even' : x > .1 ? 'poor' : 'hopeless'; // and in figures: of ten such battles we win Math.round(x * 10)
+const oddsTen = x => x >= .97 ? 'we would win it almost surely' : x <= .03 ? 'we would lose it almost surely' : `of ten such battles we would win about ${clamp(Math.round(x * 10), 1, 9)}`;
+const oddsSay = x => x > .9 ? 'overwhelming' : x > .65 ? 'favourable' : x > .35 ? 'even' : x > .1 ? 'poor' : 'hopeless';
 function captureKnowhow(wf, lf) {
   const a = G.fac[wf], b = G.fac[lf]; if (!a || !b) return; const c = Object.keys(b.tech).filter(t => !a.tech[t] && TECH[t].br === 'mil' && reqOk(wf, t)); if (!c.length) return;
   const t = pick(c); a.tp[t] = (a.tp[t] || 0) + TECH[t].cost * .12; if (wf === G.player) plog(`Captured arms and prisoners teach us something of ${TECH[t].n}.`, 'good'); checkTech(wf, t);

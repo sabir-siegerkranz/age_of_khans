@@ -22,21 +22,8 @@ function sideHtml(S, won) {
   const gc = S.gen && (G.chars[S.gid] || Object.values(G.chars).find(c => c.n === S.gen)); return `<div class="side ${won ? 'won' : 'lost'}">${gc ? `<img class="sgen ${S.died ? 'dead' : ''}" src="${portrait(gc)}" alt="">` : ''}<h3>${fl(S.f)}</h3><div>${S.gen ? `${esc(S.gen)} <span class="dim">(Command ${S.cmd})</span>${S.died ? ' <b class="bad">— slain</b>' : ''}` : '<span class="dim">no general</span>'}</div>
   <div class="big">${S.m0} → ${S.m0 - S.lost} men</div><table>${Object.values(agg).map(a => `<tr><td>${a.n}× ${UNITS[a.t].n}${a.gar ? ' <span class="dim">(garrison)</span>' : ''}</td><td>${a.b}</td><td>→ ${a.a}</td></tr>`).join('')}</table></div>`;
 }
-// why the day went as it did, read back from the report by the weights of the battle itself: each cause with its pull, + for the attacker
-function whyWon(R) {
-  const me = G.player, us = R.A.f === me ? 1 : -1, ter = W.P[R.p].ter, L = Math.log, C = [], cmd = S => S.gen ? S.cmd : 2, tot = S => Math.max(1, S.b.reduce((t, u) => t + u.men, 0)), share = (S, k) => S.b.reduce((t, u) => t + (UNITS[u.t].c === k ? u.men : 0), 0) / tot(S), arms = S => S.b.reduce((t, u) => t + (UNITS[u.t].f + UNITS[u.t].m + UNITS[u.t].d) * u.men, 0) / tot(S);
-  const gn = S => S.gen ? S.cmd : 'no general', own = x => x > 0 === us > 0; // is this cause on our side?
-  const add = (v, ours, theirs) => { if (Math.abs(v) > .07) C.push([v, own(v) ? ours : theirs]); }, n = L(R.A.m0 / Math.max(1, R.D.m0)), a = R.A.f === me ? R.A : R.D, b = a === R.A ? R.D : R.A;
-  add(n, `we were more, ${a.m0} against ${b.m0}`, `they were more, ${b.m0} against ${a.m0}`);
-  if (R.assault && R.wall > 1.05) add(-L(R.wall), `our walls broke the force of the assault (blows on us ${R.wall.toFixed(1)} times weaker)`, `the walls broke the force of our assault (blows on them ${R.wall.toFixed(1)} times weaker)`);
-  add(L((1 + cmd(R.A) * .05) / (1 + cmd(R.D) * .05)), `our command was better (${gn(a)} against ${gn(b)})`, `their command was better (${gn(b)} against ${gn(a)})`);
-  const td = { m: 1.25, h: 1.12, f: 1.1 }[ter]; if (td) add(-L(td), 'we held the high or wooded ground', 'they held the high or wooded ground');
-  const ct = { m: .6, h: .85, f: .7, s: 1.2, p: 1.05, d: 1 }[ter], cf = (S, att) => L(1 - share(S, 'cav') * (1 - ct * (R.assault ? (att ? .35 : .6) : 1))), ca = cf(R.A, 1), cd = cf(R.D, 0), bad = R.assault ? 'horsemen are of little use at a wall' : ct < 1 ? 'horsemen are of little use on such ground' : 'the open ground suited horsemen';
-  add(ca - cd, ct > 1 && !R.assault ? `${bad}, and they were a larger part of our force` : `${bad}, and they were a larger part of the enemy`, ct > 1 && !R.assault ? `${bad}, and they were a larger part of the enemy` : `${bad}, and they were a larger part of our force`);
-  add(L(arms(R.A) / arms(R.D)), 'our men were better armed', 'their men were better armed');
-  C.sort((x, y) => Math.abs(y[0]) - Math.abs(x[0])); const w = R.win === 'A' ? 1 : -1, f = C.filter(c => c[0] * w > 0).slice(0, 3), g = C.filter(c => c[0] * w < 0).slice(0, 2), cap = t => t[0].toUpperCase() + t.slice(1);
-  return `<p class="whyw"><b>What decided it.</b> ${f.length ? cap(f.map(c => c[1]).join('; ')) + '.' : 'Courage and luck: on paper it should have gone the other way.'}${g.length ? ` Against that, ${g.map(c => c[1]).join('; ')}.` : ''}</p>`;
-}
+// why the day went as it did: the battle writes down what each cause weighed, battleTold puts it into words
+function whyWon(R) { return R.why ? `<p class="whyw"><b>What decided it.</b> ${esc(battleTold(R).text)}</p>` : ''; }
 const isSmall = R => R.D.f === G.player && R.win === 'A' && !R.D.gen && R.D.b.every(u => u.gar);
 function showLosses(L) { evWin({ t: `${L.length} towns fell`, k: 'war', seed: L[0].p, x: `<p>They had only the town watch on their walls. An army within reach, or stronger walls, would have made the enemy think again.</p><table class="led">${L.map(R => `<tr><td><b>${W.P[R.p].name}</b></td><td>${fl(R.A.f)}</td><td>${R.D.m0} of the watch against ${R.A.m0}</td><td>${G.prov[R.p].o === G.player ? 'ours again' : 'lost'}</td></tr>`).join('')}</table>`, cls: 'btl' }, [['Continue', null]]); }
 function showGates(p) { // a town won by patience deserves its picture
