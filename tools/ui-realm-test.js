@@ -1,6 +1,14 @@
 // The government window by real clicks: node tools/ui-realm-test.js [outdir]
 process.env.KH_PORT = process.env.KH_PORT || '9446'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-9446');
 const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-realm');
+// every tip of every province, read as it is printed: the rows must add up to the figure below them, and that to the figure on the screen; gives [tips read, faults]
+const TIPS_ADD_UP = `(() => {
+  const bad = []; let n = 0; const num = t => +t.replace('−', '-').replace('%', ''), read = h => { n++; const t = unesc(h).split('<b>Ceiling')[0]; return [...t.matchAll(/<tr class="(\\w*)"><td>([^]*?)<\\/td><td class="n">([^<]*)<\\/td>/g)].map(m => [m[1], m[2], num(m[3])]); };
+  const same = (p, k, a, b) => { if (!(Math.abs(a - b) < 1e-6)) bad.push(W.P[p].name + ' ' + k + ': ' + a + ' against ' + b); };
+  for (let p = 0; p < W.P.length; p++) { const s = G.prov[p], add = (l, k) => { let t = 0; for (const x of l) if (x[0] === 'tot') { same(p, k + ', ' + x[1], +t.toFixed(4), x[2]); } else if (x[0] !== 'grp') t += x[2]; return l.filter(x => x[0] === 'tot').pop()[2]; };
+    same(p, 'order shown', add(read(orderTip(p)), 'order'), r0(s.order)); add(read(popTip(p)), 'growth');
+    if (s.o !== 'ind') { const l = read(incomeTip(p)), t = add(l, 'income'); if (Math.abs(t - incOf(p)) > .0501) bad.push(W.P[p].name + ' income shown: ' + t + ' against ' + incOf(p)); same(p, 'income by kind', +l.filter(x => x[0] === 'grp').reduce((a, x) => a + x[2], 0).toFixed(4), t); } }
+  return [n, bad]; })()`;
 (async () => {
   const B = await open({ w: 1366, h: 768 }); try {
   const { ev, click, sleep, cdp, mouse } = B; let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + n + (x != null ? ' — ' + x : '')); };
@@ -8,6 +16,7 @@ const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2]
   let clicks = 0; const at = async sel => ev(`(()=>{const e=${sel};if(!e)return null;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return e.disabled||!(t===e||e.contains(t))?null:[x,y];})()`);
   const hit = async sel => { const p = await at(sel); if (!p) return false; clicks++; await click(p[0], p[1]); await sleep(120); return true; }; const btn = (root, t) => `[...document.querySelectorAll('${root} button')].find(b=>b.textContent.trim().startsWith('${t}')&&!b.disabled)`;
   await ev(`F(G.player).gold=3000;mkChar(G.player,{adm:8,tr:[]});mkChar(G.player,{adm:5,tr:[]});refresh();0`);
+  const sums = await ev(TIPS_ADD_UP); ok('the reasons in ' + sums[0] + ' tips add up to their figures', sums[0] > 800 && !sums[1].length, sums[1].slice(0, 3).join('; '));
   // governor + building + village in one province
   const a = await hit(btn('.tnav', 'Realm')), b = await hit(btn('.ftabs', 'Provinces')), c = await hit(btn('.pdet', 'Find the best')), d = await hit(btn('.pdet', 'Build')), e = await hit(btn('.pdet', 'Improve'));
   const st = await ev(`(()=>{const s=G.prov[F(G.player).cap];return [!!s.gov,!!s.q,W.P[F(G.player).cap].vill.some(i=>G.vill[i].l>1),realmOpen()];})()`);
