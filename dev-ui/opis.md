@@ -101,80 +101,80 @@
 - [x] С: заголовок «The divan of …», звание и число провинций. К: вкладки Finances, Provinces → страница Offices и вкладки дивана
 - [x] С: нагрузка дивана «N of M», перебор красным. П: что её меняет → страница Offices и вкладки дивана
 - [x] К: «Toward the rank of …» или «Take the rank of …»; нет, если выше некуда → страница Offices и вкладки дивана
-- [ ] С: без земли окно не открывается: «There is no land left to govern.»
+- [x] С: без земли окно не открывается: «There is no land left to govern.»
 
 ### 3.1 Finances
 
-- [ ] С: казна по статьям, как в подсказке верхней строки; Every season; In the treasury, долг со знаком минус; печать как у двора
-- [ ] П: у воровства, содержания войска, жалованья, выплат сословиям, протеже
-- [ ] К: ползунок налога 0–100. С: прогноз меняется, пока ведёшь; ставка меняется, когда отпустил; шкала окрашена до опасной черты
-- [ ] К: Light, Customary, Heavy, Extortionate; ближайшая отмечена
-- [ ] С: прогноз с разницей: Treasury, Order from taxes, Growth, The merchants' favour; строка о беспорядке или мятеже с названием города
-- [ ] С: Caravans «N of M on the road». К: Fit out a caravan. П: расположение купцов
-- [ ] С: графики Treasury, Income, Provinces по годам. П: точные числа года; до трёх лет текст вместо графика
-- [ ] С: «What the lands send»: Land, Collected, Stolen, Kept there, Sent to us, Share, Last year, строка Ruled directly. К: строка открывает бейлербейлик. С: без бейлербейликов таблицы нет
+- [x] С: казна по статьям, как в подсказке верхней строки; Every season; In the treasury, долг со знаком минус; печать как у двора
+- [x] П: у воровства, содержания войска, жалованья, выплат сословиям, протеже
+- [x] К: ползунок налога 0–100. С: прогноз меняется, пока ведёшь; ставка меняется, когда отпустил; шкала окрашена до опасной черты
+- [x] К: Light, Customary, Heavy, Extortionate; ближайшая отмечена
+- [x] С: прогноз с разницей: Treasury, Order from taxes, Growth, The merchants' favour; строка о беспорядке или мятеже с названием города
+- [x] С: Caravans «N of M on the road». К: Fit out a caravan. П: расположение купцов
+- [x] С: графики Treasury, Income, Provinces по годам. П: точные числа года; до трёх лет текст вместо графика
+- [x] С: «What the lands send»: Land, Collected, Stolen, Kept there, Sent to us, Share, Last year, строка Ruled directly. К: строка открывает бейлербейлик. С: без бейлербейликов таблицы нет
 
 ### 3.2 Караваны
 
-- [ ] К: товар на 100, 300, 600, 1200; hire guards
-- [ ] С: Road, There and back, Profit in gold, Risk; закрытая дорога с причиной. К: Send
-- [ ] С: «On the road»: куда, сколько, охрана, когда вернётся
-- [ ] К: Back to the finances, Close
+- [x] К: товар на 100, 300, 600, 1200; hire guards
+- [x] С: Road, There and back, Profit in gold, Risk; закрытая дорога с причиной. К: Send
+- [x] С: «On the road»: куда, сколько, охрана, когда вернётся
+- [x] К: Back to the finances, Close
 
 ### 3.3 Provinces, список
 
-- [ ] К: отборы с числом: All, Nothing building, No governor, Low order, Burnt villages
-- [ ] К: сортировка по столбцам в обе стороны: Province, People, Order, Income, Governor, Building, Free, Villages. П: у Governor, Free, Villages. С: стрелка направления
-- [ ] С: строка: имя, пометка столицы, осады или причины беспорядка; стрелки роста и порядка; «none», «idle»; сожжённые деревни. П: люди, порядок, доход; полное имя, постройка, сколько осталось и сколько ждёт
-- [ ] К: строка открывает провинцию справа; галочка отмечает; общая галочка отмечает все показанные
-- [ ] С: бейлербейлик отдельной строкой: число махалов, суммы, бейлербей или «nobody», работы, theft N%. К: треугольник раскрывает, строка открывает его страницу
-- [ ] К: листание по десять строк, «leaf N of M»; открывается лист с выбранной землёй
-- [ ] С: «No province answers this.»
-- [ ] К: наибы: nothing, I decide; by a balanced plan; for wealth; for order; for war; «and see to the villages»; запас 0, 200, 500, 1000, 2000, 5000. П: как они строят
+- [x] К: отборы с числом: All, Nothing building, No governor, Low order, Burnt villages
+- [x] К: сортировка по столбцам в обе стороны: Province, People, Order, Income, Governor, Building, Free, Villages. П: у Governor, Free, Villages. С: стрелка направления
+- [x] С: строка: имя, пометка столицы, осады или причины беспорядка; стрелки роста и порядка; «none», «idle»; сожжённые деревни. П: люди, порядок, доход; полное имя, постройка, сколько осталось и сколько ждёт
+- [x] К: строка открывает провинцию справа; галочка отмечает; общая галочка отмечает все показанные
+- [x] С: бейлербейлик отдельной строкой: число махалов, суммы, бейлербей или «nobody», работы, theft N%. К: треугольник раскрывает, строка открывает его страницу
+- [x] К: листание по десять строк, «leaf N of M»; открывается лист с выбранной землёй
+- [x] С: «No province answers this.»
+- [x] К: наибы: nothing, I decide; by a balanced plan; for wealth; for order; for war; «and see to the villages»; запас 0, 200, 500, 1000, 2000, 5000. П: как они строят
 
 ### 3.4 Действия с отмеченными
 
-- [ ] С: без отметок подсказка строкой. К: Rebuild all N burnt villages с ценой
-- [ ] К: выбор постройки, Build in N с общей ценой. П: по каждому городу, что и почём или почему нельзя. С: «leaves N» или «N short», «none of them can»
-- [ ] К: Pull down N. П: сколько вернётся по городам. С: вопрос Demolish или Keep them
-- [ ] К: деревни на сумму 110, 250, 500, 1000, 2500, the whole treasury; Improve N. С: «nothing to improve»
-- [ ] К: Rebuild N burnt. С: «No burnt villages here.»
-- [ ] К: Found a beylerbeylik, со званием. С: причина отказа или «One man will govern them all.»
+- [x] С: без отметок подсказка строкой. К: Rebuild all N burnt villages с ценой
+- [x] К: выбор постройки, Build in N с общей ценой. П: по каждому городу, что и почём или почему нельзя. С: «leaves N» или «N short», «none of them can»
+- [x] К: Pull down N. П: сколько вернётся по городам. С: вопрос Demolish или Keep them
+- [x] К: деревни на сумму 110, 250, 500, 1000, 2500, the whole treasury; Improve N. С: «nothing to improve»
+- [x] К: Rebuild N burnt. С: «No burnt villages here.»
+- [x] К: Found a beylerbeylik, со званием. С: причина отказа или «One man will govern them all.»
 
 ### 3.5 Провинция на правой странице
 
-- [ ] С: картина по земле, имя, Capital, местность, вера, народ, история города
-- [ ] С: people, order, income, supply со стрелками. П: у каждого из чего сложилось
-- [ ] С: осада «season N of M»; «Newly conquered: N more seasons of unrest.»
-- [ ] К: войска в провинции: отрядов, где, полководец, сила; щелчок выбирает
-- [ ] С: наместник: портрет, имя, что приносит. К: портрет открывает страницу. П: как у двора
-- [ ] К: список Appoint или Replace с пользой каждого и нынешней должностью; Recall him; Find the best; Hire a steward 150, если некого
-- [ ] С: в бейлербейлике вместо этого строка о бейлербее. К: Open his page
-- [ ] С: деревня: имя, товар, уровень, доход сейчас и потом, срок окупаемости, full, burnt. К: Improve с ценой, Rebuild 50
-- [ ] С: «N of M places free». П: люди и места
-- [ ] С: стройка и очередь: сколько осталось, then …, Waiting for gold. К: remove
-- [ ] С: постройка: миниатюра яркая или блёклая, имя по вере края, уровень, complete. К: Build, имя следующего уровня или Queue с ценой; pull down. П: что даёт, что дальше, кому понравится, почему нельзя; сколько вернётся при сносе
-- [ ] С: Capital only и Coastal only скрыты, если не подходят
-- [ ] С: Recruits «N of M this season»; чужой народ не служит. К: Raise с ценой. П: числа отряда, содержание, причина
-- [ ] К: Show on the map
+- [x] С: картина по земле, имя, Capital, местность, вера, народ, история города
+- [x] С: people, order, income, supply со стрелками. П: у каждого из чего сложилось
+- [x] С: осада «season N of M»; «Newly conquered: N more seasons of unrest.»
+- [x] К: войска в провинции: отрядов, где, полководец, сила; щелчок выбирает
+- [x] С: наместник: портрет, имя, что приносит. К: портрет открывает страницу. П: как у двора
+- [x] К: список Appoint или Replace с пользой каждого и нынешней должностью; Recall him; Find the best; Hire a steward 150, если некого
+- [x] С: в бейлербейлике вместо этого строка о бейлербее. К: Open his page
+- [x] С: деревня: имя, товар, уровень, доход сейчас и потом, срок окупаемости, full, burnt. К: Improve с ценой, Rebuild 50
+- [x] С: «N of M places free». П: люди и места
+- [x] С: стройка и очередь: сколько осталось, then …, Waiting for gold. К: remove
+- [x] С: постройка: миниатюра яркая или блёклая, имя по вере края, уровень, complete. К: Build, имя следующего уровня или Queue с ценой; pull down. П: что даёт, что дальше, кому понравится, почему нельзя; сколько вернётся при сносе
+- [x] С: Capital only и Coastal only скрыты, если не подходят
+- [x] С: Recruits «N of M this season»; чужой народ не служит. К: Raise с ценой. П: числа отряда, содержание, причина
+- [x] К: Show on the map
 
 ### 3.6 Бейлербейлик
 
-- [ ] С: портрет, имя, с какого года, способности, верность или родня, сколько лет на посту, черты с подсказкой; без бейлербея предупреждение. К: портрет
-- [ ] К: Appoint или Replace; при замене вопрос с вероятностью сопротивления
-- [ ] К: план построек, четыре вида; ползунок «keeps N%» 0–80
-- [ ] С: Collected, Stolen, Kept in his purse, Sent to the treasury, In his purse now. К: Give 100, 300, 1000
-- [ ] С: Theft и куда идёт, причины. К: Send auditors с ценой. П: последствия
-- [ ] С: махалы и порядок в них. К: имя открывает провинцию; take back; добавить соседнюю (до шести)
-- [ ] С: «Who has held it»: имена, как пришли, годы
-- [ ] К: Dismiss him с вероятностью. П. К: Dissolve the beylerbeylik. С: оба с вопросом
+- [x] С: портрет, имя, с какого года, способности, верность или родня, сколько лет на посту, черты с подсказкой; без бейлербея предупреждение. К: портрет
+- [x] К: Appoint или Replace; при замене вопрос с вероятностью сопротивления
+- [x] К: план построек, четыре вида; ползунок «keeps N%» 0–80
+- [x] С: Collected, Stolen, Kept in his purse, Sent to the treasury, In his purse now. К: Give 100, 300, 1000
+- [x] С: Theft и куда идёт, причины. К: Send auditors с ценой. П: последствия
+- [x] С: махалы и порядок в них. К: имя открывает провинцию; take back; добавить соседнюю (до шести)
+- [x] С: «Who has held it»: имена, как пришли, годы
+- [x] К: Dismiss him с вероятностью. П. К: Dissolve the beylerbeylik. С: оба с вопросом
 
 ### 3.7 Звание и вопросы
 
-- [ ] С: The rank of …: новый титул и имя державы; условия с отметками и числами; It gives; It costs. К: Hold the coronation (N gold), Back
-- [ ] С: снятие и замена: чем грозит, какие земли уйдут, как уменьшить опасность. К: Dismiss him или Replace him, Leave him in the post
-- [ ] С: роспуск. К: Dissolve it, Keep it
-- [ ] С: события: смерть бейлербея (сын, придворный, родич, местный), требования бейлербея (Pay him, Let him keep 15% more, Refuse)
+- [x] С: The rank of …: новый титул и имя державы; условия с отметками и числами; It gives; It costs. К: Hold the coronation (N gold), Back
+- [x] С: снятие и замена: чем грозит, какие земли уйдут, как уменьшить опасность. К: Dismiss him или Replace him, Leave him in the post
+- [x] С: роспуск. К: Dissolve it, Keep it
+- [x] С: события: смерть бейлербея (сын, придворный, родич, местный), требования бейлербея (Pay him, Let him keep 15% more, Refuse)
 
 ## 4. Армия
 
