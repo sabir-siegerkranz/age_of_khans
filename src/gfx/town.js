@@ -40,14 +40,15 @@
 }
 // a slender minaret: tapering shaft, banded, a balcony on corbels, a lantern and its cap
 function minaret(mb, x, y, z, h, col, cap, r) {
-  r = r || .42; const c2 = shade(col, .86), c3 = shade(col, 1.1), pencil = cap === 'pencil', R = t => r * (1.1 - .32 * t), N = 12;
+  r = r || .42; const c2 = shade(col, .86), c3 = shade(col, 1.1), pencil = cap === 'pencil' || cap === 'stone', R = t => r * (1.1 - .32 * t), N = 12;
   mb.cyl(x, y, z, r * 1.62, .42, 8, c2, r * 1.5); mb.cyl(x, y + .42, z, r * 1.45, .3, 8, col, r * 1.12); mb.cyl(x, y + .5, z, r * 1.1, h - .5, N, col, r * .78);
   for (const t of [.24, .5, .76]) { mb.cyl(x, y + h * t - .1, z, R(t) * 1.05, .05, N, c3, R(t) * 1.09); mb.cyl(x, y + h * t - .05, z, R(t) * 1.09, .16, N, pencil ? c2 : K_.teal, R(t) * 1.09); mb.cyl(x, y + h * t + .11, z, R(t) * 1.09, .05, N, c3, R(t) * 1.03); }
   for (let i = 0; i < 4; i++) { const t = .14 + i * .24, a = 1.2 + i * 1.9; mb.box(x + Math.cos(a) * R(t) * .93, y + h * t, z + Math.sin(a) * R(t) * .93, r * .32, .34, r * .32, K_.dark); }
   mb.cyl(x, y + h - .52, z, r * .82, .17, N, c3, r * 1.05); mb.cyl(x, y + h - .35, z, r * 1.0, .17, N, c2, r * 1.32); mb.cyl(x, y + h - .18, z, r * 1.26, .18, N, c3, r * 1.58); mb.cyl(x, y + h, z, r * 1.64, .1, N, c2); // the balcony upon three courses of corbels
   mb.cyl(x, y + h + .1, z, r * 1.5, .26, N, c3, r * 1.5); mb.cyl(x, y + h + .36, z, r * 1.57, .06, N, c2, r * 1.57);
   mb.cyl(x, y + h + .14, z, r * .62, 1.05, 8, col, r * .56); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785; mb.box(x + Math.cos(a) * r * .5, y + h + .52, z + Math.sin(a) * r * .5, r * .34, .46, r * .34, K_.dark); } mb.cyl(x, y + h + 1.1, z, r * .66, .09, N, c3, r * .84); mb.cyl(x, y + h + 1.19, z, r * .84, .1, N, c2);
-  if (pencil) { mb.cone(x, y + h + 1.29, z, r * .78, 2.6, 10, K_.lead); mb.cone(x, y + h + 3.8, z, .05, .5, 4, K_.gold); }
+  if (cap === 'stone') { mb.cyl(x, y + h + 1.29, z, r * .8, .75, 10, c2, r * .1); mb.cone(x, y + h + 2.0, z, .06, .4, 5, K_.gold); }
+  else if (pencil) { mb.cone(x, y + h + 1.29, z, r * .78, 2.6, 10, K_.lead); mb.cone(x, y + h + 3.8, z, .05, .5, 4, K_.gold); }
   else { mb.ogee(x, y + h + 1.29, z, r * .72, r * 1.7, K_.teal, 8); }
 }
 // what stands in the middle of a village: not one mosque repeated across the land, but what such places had — a low
@@ -73,7 +74,7 @@ function villShrine(mb, P, st, r) {
   mosque(mb, 0, 0, 0, 1, st);
 }
 function mosque(mb, x, y, z, lvl, st) {
-  const ott = st === 'ott', wall = ott ? K_.stone : lvl >= 3 ? K_.brick : K_.mud3, w2 = shade(wall, .88), dome = ott ? K_.lead : lvl >= 2 ? K_.teal : K_.mud3, tile = [.16, .32, .62], s = 1 + (lvl - 1) * .28, W2 = 2.2 * s;
+  const ott = st === 'ott' || st === 'aul', wall = ott ? K_.stone : lvl >= 3 ? K_.brick : K_.mud3, w2 = shade(wall, .88), dome = st === 'aul' ? shade(K_.stone, .9) : ott ? K_.lead : lvl >= 2 ? K_.teal : K_.mud3, tile = [.16, .32, .62], s = 1 + (lvl - 1) * .28, W2 = 2.2 * s;
   mb.box(x, y, z, 4.4 * s, 2.7 * s, 4.4 * s, wall, w2); mb.box(x, y + 2.7 * s, z, 4.6 * s, .16, 4.6 * s, w2);
   // blind arches along the walls
   for (let f = 0; f < 3; f++) mb.sub(x, y, z, (f - 1) * 1.5708 + 3.1416, 1, () => { for (let i = -1; i <= 1; i++) { const u = i * 1.3 * s; mb.lancet(u, .3, W2 + .012, .84 * s, 1.72 * s, shade(wall, 1.08)); mb.lancet(u, .3, W2 + .024, .66 * s, 1.56 * s, shade(wall, .72)); mb.box(u, .3 + .5 * s, W2 + .02, .3 * s, .56 * s, .05, K_.dark); for (const q of [-.07, .07]) mb.box(u + q * s, .3 + .5 * s, W2 + .035, .03, .56 * s, .04, K_.woodL); } });
@@ -81,7 +82,7 @@ function mosque(mb, x, y, z, lvl, st) {
   mb.cyl(x, y + 2.86 * s, z, 1.95 * s, .9 * s, 14, wall); for (let i = 0; i < 8; i++) { const a = i * .7854 + .39; mb.box(x + Math.cos(a) * 1.93 * s, y + 3.05 * s, z + Math.sin(a) * 1.93 * s, .22, .5 * s, .22, K_.dark); }
   mb.cyl(x, y + 3.76 * s, z, 2.02 * s, .1, 14, lvl >= 2 && !ott ? tile : w2);
   if (ott) { mb.dome(x, y + 3.86 * s, z, 1.95 * s, 16, dome, .9); mb.cone(x, y + 5.6 * s, z, .1, .9, 5, K_.gold); } else mb.ogee(x, y + 3.86 * s, z, 1.9 * s, (lvl >= 2 ? 2.7 : 2.0) * s, dome, 18, lvl >= 2 ? 16 : 0);
-  if (lvl >= 2) for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.dome(x + sx * 1.55 * s, y + 2.86 * s, z + sz * 1.55 * s, .55 * s, 10, ott ? K_.lead : shade(dome, 1.08), .9);
+  if (lvl >= 2) for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.dome(x + sx * 1.55 * s, y + 2.86 * s, z + sz * 1.55 * s, .55 * s, 10, ott ? dome : shade(dome, 1.08), .9);
   // the portal: a tall frame of tile about a pointed arch
   const pw = 2.3 * s, ph = 3.7 * s, pz = z + W2 + .3; mb.box(x, y, pz, pw, ph, .6, lvl >= 2 && !ott ? tile : wall, w2); mb.box(x, y + ph, pz, pw + .2, .14, .7, lvl >= 2 && !ott ? K_.teal : w2);
   { // the arch steps back into its shade; in it two tall leaves of carved wood under a lintel, and over them a lattice that lets in the light
@@ -89,7 +90,7 @@ function mosque(mb, x, y, z, lvl, st) {
     mb.lancet(x, y, zf + .012, aw * 1.14, ah * 1.063, rich ? K_.teal : shade(wall, 1.12)); mb.lancet(x, y, zf + .024, aw, ah, shade(wall, .55)); mb.lancet(x, y, zf + .036, aw * .88, ah * .946, shade(wall, .36)); mb.doorway(x, y, zf + .048, aw, ah, rich ? [.2, .42, .6] : 0);
     for (const q of [-1, 1]) mb.box(x + q * (pw / 2 - .12), y, pz + .32, .16, ph, .05, rich ? K_.teal : w2); }
   const mh = (5.5 + lvl * 1.3) * (ott ? 1.25 : 1), mp = [[2.5, 2.5], [-2.5, 2.5], [2.5, -2.5], [-2.5, -2.5]], n = lvl === 1 ? 1 : lvl === 2 ? 2 : 4;
-  for (let i = 0; i < n; i++) minaret(mb, x + mp[i][0] * s, y, z + mp[i][1] * s, mh, ott ? K_.stone : lvl >= 2 ? K_.brick : K_.mud3, ott ? 'pencil' : 'dome');
+  for (let i = 0; i < n; i++) minaret(mb, x + mp[i][0] * s, y, z + mp[i][1] * s, st === 'aul' ? mh * .82 : mh, ott ? K_.stone : lvl >= 2 ? K_.brick : K_.mud3, st === 'aul' ? 'stone' : ott ? 'pencil' : 'dome');
   if (lvl >= 3) { mb.box(x - 5.2 * s, y, z, 3.4, 2, 3.8, wall, w2); mb.dome(x - 5.2 * s, y + 2, z, 1.3, 12, dome, .9); for (let i = -1; i <= 1; i++) mb.box(x - 5.2 * s + i * 1.0, y + .2, z + 1.92, .5, 1.2, .05, K_.dark); }
 }
 // walls with a batter, round towers crowned with merlons, and a gate between two of them
@@ -117,7 +118,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
     for (let i = 0; i < n; i++) { const A = P(i), B = P(i + 1), am = (i + .5) / n * 6.2832; if (open(am)) continue; const h = .92 + nhash(i, 77) * .22, c = Math.cos(am), s = Math.sin(am); for (let k = 0; k < 3; k++) { const t = k / 3; mb.bar([A[0] + (B[0] - A[0]) * t, oy - .1, A[1] + (B[1] - A[1]) * t], [A[0] + (B[0] - A[0]) * t, oy + h + (k % 2) * .13, A[1] + (B[1] - A[1]) * t], .085, k ? K_.woodL : K_.wood); }
       for (let k = 0; k < 6; k++) { const y = oy + .1 + k * h * .16, o = (k % 2 ? 1 : -1) * .045; mb.bar([A[0] + c * o, y, A[1] + s * o], [B[0] - c * o, y + (nhash(i, k) - .5) * .05, B[1] - s * o], .1, shade(K_.woodL, .78 + ((i + k) % 3) * .12)); } }
     for (const g of (gates || [1.5708])) for (const q of [-1, 1]) { const a = g + q * 2.0 / R, x = ox + Math.cos(a) * R, z = oz + Math.sin(a) * R; mb.cyl(x, oy - .1, z, .13, 2.5, 6, K_.wood, .1); mb.tri([x, oy + 2.35, z], [x, oy + 1.75, z], [x - Math.sin(g) * .9, oy + 2.0, z + Math.cos(g) * .9], q > 0 ? K_.cloth1 : K_.white); } return; }
-  if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.cyl(x, oy, z, 1.25, 6.5 + fort, 4, K_.stoneD, .85); mb.pyr(x, oy + 6.5 + fort, z, 2, 2, 1.1, K_.stone); for (let k = 0; k < 3; k++) mb.box(x, oy + 2 + k * 1.7, z + 1.0 - k * .06, .25, .5, .06, K_.dark); } if (fort < 2) return; }
+  if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.sub(x, oy, z, 1.5708 - a, 1, () => auTower(mb, 1.0, 6.2 + fort)); } if (fort < 2) return; }
   const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
   const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.72, .64, .48] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
   for (let i = 0; i < n; i++) {

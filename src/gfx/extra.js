@@ -148,7 +148,7 @@ function roadPts(i) { if (LF.rp[i]) return LF.rp[i]; const pts = roadLine(i), cu
 function houseDetail(mb, st, x, y, z, w, d, h) { // doors, windows, beams: what makes a box a house
   houseExtras(mb, st, x, y, z, w, d, h);
   const dk = [.13, .1, .08]; mb.box(x - w * .27, y + h * .48, z + d / 2 + .02, w * .15, h * .24, .05, dk); mb.box(x + w * .27, y + h * .48, z + d / 2 + .02, w * .15, h * .24, .05, dk); mb.box(x + w / 2 + .02, y + h * .5, z, .05, h * .22, d * .16, dk);
-  if (st === 'pers' || st === 'aul') { for (let i = -1; i <= 1; i++) mb.box(x + i * w * .3, y + h * .88, z + d / 2 + .1, .09, .09, .22, K_.wood); mb.box(x, y + h, z + d / 2 - .06, w, .16, .12, shade(K_.mud, .92)); mb.box(x, y + h, z - d / 2 + .06, w, .16, .12, shade(K_.mud, .92)); }
+  if (st === 'pers') { for (let i = -1; i <= 1; i++) mb.box(x + i * w * .3, y + h * .88, z + d / 2 + .1, .09, .09, .22, K_.wood); mb.box(x, y + h, z + d / 2 - .06, w, .16, .12, shade(K_.mud, .92)); mb.box(x, y + h, z - d / 2 + .06, w, .16, .12, shade(K_.mud, .92)); }
   if (st === 'geo' || st === 'rus') mb.box(x + w * .3, y + h * 1.25, z, .22, h * .5, .22, K_.brick);
 }
 function buildClutter(scene) { // grass tufts, stones and flowers: only drawn when the camera is near
@@ -190,6 +190,6 @@ function houseExtras(mb, st, x, y, z, w, d, h, qa, qb) { // courtyards, wind-cat
   if (st === 'pers') {
     if (q < .28) { const bx = x + w * .22, bz = z - d * .2; mb.box(bx, y + h, bz, .5, h * .95, .5, shade(K_.mud3, .98)); for (let i = -1; i <= 1; i += 2) mb.box(bx + i * .26, y + h * 1.45, bz, .03, h * .4, .3, K_.dark); mb.box(bx, y + h * 1.95, bz, .6, .08, .6, K_.mud2); }
     if (q2 < .4) { mb.box(x, y, z + d / 2 + 1.05, w * 1.25, .55, .12, K_.mud2); mb.box(x - w * .62, y, z + d / 2 + .55, .12, .55, 1.1, K_.mud2); mb.box(x + w * .62, y, z + d / 2 + .55, .12, .55, 1.1, K_.mud2); if (q2 < .2) mb.cyl(x + w * .3, y, z + d / 2 + .55, .22, .32, 7, [.5, .42, .34], .18, K_.dark); }
-  } else if (st === 'aul') { if (q < .4) mb.cone(x + w * .2, y + h + .12, z, .42, .6, 6, [.8, .68, .32]); }
+  }
   else if (st === 'rus') { if (q < .5) { mb.box(x, y, z + d / 2 + .9, w * 1.3, .5, .06, K_.woodL); mb.box(x - w * .65, y, z + d / 2 + .45, .06, .5, .9, K_.woodL); } }
 }
