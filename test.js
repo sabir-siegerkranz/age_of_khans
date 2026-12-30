@@ -49,6 +49,33 @@ function wordsFaults(x){ // what the caption promises and the answer does not do
   if(d.units&&!/warrior|battalion|murid|bands|garrison/i.test(T0))bad.push('silent: companies '+d.units);if(d.land&&!/over our border|cede|campaign|kingdom|leave|rule|ends/i.test(x.l+T0))bad.push('silent: provinces '+d.land);if(/Nothing (happens|is spent)/.test(T0)&&JSON.stringify(d)!==JSON.stringify({num:{},mods:[],rel:{},man:[],stat:[],war:{},id:0}))bad.push('says nothing happens');
   for(const q of t.matchAll(/[+-]\d+(?!\d*[-–])/g))bad.push('not understood: '+t.slice(Math.max(0,q.index-15),q.index+25).trim());if(/neighbour/.test(T0)){if(d.far)bad.push('says neighbours, touches '+d.far+' realms beyond them');if(/two neighbours/.test(T0)&&d.near!==2)bad.push('says two neighbours, touches '+d.near);}return [...new Set(bad)];
 }
+// every event of the game has its line in docs/event-pictures.md, with its own title and either a picture of the list above the table or the carpet: node test.js pictures; "pictures list" prints the lines the game needs
+function eventLines(){
+  const dir=__dirname+'/src/',files=[...fs.readdirSync(dir),...fs.readdirSync(dir+'ui').map(f=>'ui/'+f)].filter(f=>f.endsWith('.js')).map(f=>fs.readFileSync(dir+f,'utf8')),out=[],lost=[];
+  const text=fs.readFileSync(dir+'story.js','utf8'),az=vm.runInContext('azText',ctx); // a title that depends on the world is read from the source, all its forms at once
+  const words=e=>typeof e.t==='string'?e.t:[...text.split(`{ id: '${e.id}'`)[1].split(/,\s+t: /)[1].split(/, x: /)[0].matchAll(/[?:] '((?:[^'\\]|\\.)*)'/g)].map(m=>az(m[1].replace(/\\'/g,"'"))).join(' / ')||'?';
+  for(const e of vm.runInContext('EVENTS',ctx))if(e.t)out.push(['ev',e.id,words(e)]); // one of them has no window of its own
+  for(const e of vm.runInContext('FLAVOR',ctx))out.push(['fl',e.id,e.t]);
+  for(const e of vm.runInContext('CEV',ctx))out.push(['cult',e[0],e[2]]);
+  const news=new Set(),kinds=new Set(['battle','losses','majlis','caravans','begin']); // the last five are opened without the queue
+  for(const s of files){
+    for(const m of s.matchAll(/k: (?:crisis \? 'crisis' : )?'news', t: (?:'((?:[^'\\]|\\.)*)'|(\w+))/g))if(m[1])news.add(m[1].replace(/: $/,''));else if(m[2]!=='title')lost.push(m[0]);
+    for(const m of s.matchAll(/(?<!function )\bnews\((?:'((?:[^'\\]|\\.)*)'|([^,]*))/g))if(m[1])news.add(m[1]);else if(m[2]!=='say(e.t)')lost.push(m[0]);
+    for(const m of s.matchAll(/\.pend\.(?:push|unshift)\((.{0,40})/g)){const k=/^\{ k: (?:crisis \? '(\w+)' : )?'(\w+)'/.exec(m[1]);if(!k)lost.push(m[0]);else for(const x of[k[1],k[2]])if(x&&!['news','ev','fl','cult'].includes(x))kinds.add(x);}
+  }
+  for(const n of news)out.push(['news',n,n]);for(const k of kinds)out.push(['window',k,'']);
+  return{out,lost};
+}
+function pictures(list){
+  const{out,lost}=eventLines();let bad=0;const say=(...a)=>{bad++;console.log(...a);};
+  if(list){for(const r of out)console.log(r.join('\t'));return 0;}
+  for(const l of lost)say('AN EVENT WITH A NAME THIS CHECK CANNOT READ',l);
+  const md=fs.readFileSync(__dirname+'/docs/event-pictures.md','utf8').split('\n'),names=new Set(md.filter(l=>l.startsWith('- `')).map(l=>l.split('`')[1])),used=new Set(),rows=new Map();
+  for(const l of md.filter(l=>/^\| (ev|fl|cult|news|window) \|/.test(l))){const c=l.split('|').map(s=>s.trim()),k=c[1]+' '+c[2];if(rows.has(k))say('TWICE IN THE TABLE',k);rows.set(k,c);if(c[4]!=='carpet'){if(!names.has(c[4]))say('NO SUCH PICTURE',k,c[4]);used.add(c[4]);}}
+  for(const[a,b,t]of out){const k=a+' '+b,c=rows.get(k);if(!c)say('NOT IN THE TABLE',k,t);else if(t&&c[3]!==t)say('ANOTHER TITLE IN THE GAME',k,'|',t,'|',c[3]);rows.delete(k);}
+  for(const k of rows.keys())say('NO SUCH EVENT IN THE GAME',k);for(const n of names)if(!used.has(n))say('A PICTURE FOR NO EVENT',n);
+  console.log('events',out.length,'pictures',names.size,'faults',bad);return bad;
+}
 function words(){const out=JSON.parse(vm.runInContext('JSON.stringify(('+wordsProbe+')())',ctx));let bad=0,n=0;for(const x of out){if(x.miss){bad++;console.log('AN EVENT WAS NOT REACHED',x.id);continue;}n++;for(const b of wordsFaults(x)){bad++;console.log('THE CAPTION IS WRONG',x.id,'answer',x.i+1,'|',x.t,'|',b);}}console.log('captions checked',n,'faults',bad);return bad;}
 function deedsProbe(){ // every deed of the chronicle: can it be done at all, is it counted when it is done and only then, does the promised reward come
   const bad=[],odd=[],flagSrc=EVENTS.map(e=>(e.do||'')+(e.ch?e.ch.opts.map(o=>o[2]+'').join():'')).join(),lists=Object.keys(QUESTS).map(f=>[f,QUESTS[f]]).concat([['kar',QUESTS_ALL],['geo',QUESTS_ALL]]);
@@ -440,6 +467,7 @@ if(mode==='check'){
   if(process.argv[3]==='sum')sumTable(process.argv[4]); else for(let sd=+process.argv[3]||1;sd<=(+process.argv[4]||sd);sd++)console.log('GAME '+JSON.stringify(vm.runInContext('('+oneGame+')',ctx)(sd)));
 }else if(mode==='look')process.exitCode=looks(+process.argv[3]||5,process.argv[4]||null,+process.argv[5]||328)?1:0; // a game in which every land is looked at each season is the same game: node test.js look 5 [realm] [seasons]
 else if(mode==='names')names();
+else if(mode==='pictures')process.exitCode=pictures(process.argv[3]==='list')?1:0;
 else if(mode==='words')process.exitCode=words()?1:0;
 else if(mode==='reigns'){process.exitCode=reigns(process.argv.slice(3))?1:0;}
 else if(mode==='threats'){process.exitCode=threatened(process.argv.length>3?process.argv.slice(3):['kar','shr','geo','qub','shk','gan','eri','tab','urm','bak'],200)?1:0;}
