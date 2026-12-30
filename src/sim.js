@@ -86,7 +86,15 @@ function armiesOf(f) { const r = []; for (const id in G.armies) if (G.armies[id]
 function armiesAt(p) { const r = []; for (const id in G.armies) if (G.armies[id].city === p) r.push(G.armies[id]); return r; }
 const hasTech = (f, t) => !!(G.fac[f] && G.fac[f].tech[t]);
 const rel = (a, b) => G.rel[K(a, b)] || 0;
-function addRel(a, b, v) { if (a === b || a === 'ind' || b === 'ind') return; const k = K(a, b); G.rel[k] = clamp((G.rel[k] || 0) + v, -100, 100); }
+function addRel(a, b, v, why) { if (a === b || a === 'ind' || b === 'ind') return; const k = K(a, b), was = G.rel[k] || 0; G.rel[k] = clamp(was + v, -100, 100); relNote(a, b, G.rel[k] - was, why); }
+// why the others think of the player as they do: G.relW[realm] = { reason: points }, kept as things happen. It is only a record, the game never decides by it
+let relDeed = null; // the event now being told: its deeds bear its name
+const REL_OLD = 'What lay between us before';
+function relNote(a, b, d, why) { const me = G.player; if (!me || !d || (a !== me && b !== me)) return; const o = a === me ? b : a, w = G.relW || (G.relW = {}), m = w[o] || (w[o] = {}), n = why || relDeed || 'Other deeds between us'; m[n] = (m[n] || 0) + d; }
+function relFade(a, b, d) { // a year passes: friendship cools and quarrels heal, every reason on that side by its share
+  const me = G.player; if (!me || (a !== me && b !== me)) return; const o = a === me ? b : a, m = G.relW && G.relW[o]; if (!m) return; const side = Object.keys(m).filter(n => m[n] * d < 0); let s = 0; for (const n of side) s += Math.abs(m[n]);
+  const take = Math.min(s, Math.abs(d)), k = s ? 1 - take / s : 1; for (const n of side) { m[n] *= k; if (Math.abs(m[n]) < .05) { const x = m[n]; delete m[n]; if (n !== REL_OLD) m[REL_OLD] = (m[REL_OLD] || 0) + x; } } const rest = d + (d < 0 ? take : -take); if (rest) m[REL_OLD] = (m[REL_OLD] || 0) + rest;
+}
 const atWar = (a, b) => a !== b && (a === 'ind' || b === 'ind' || G.war[K(a, b)] !== undefined);
 const allied = (a, b) => !!G.ally[K(a, b)];
 const trading = (a, b) => !!G.trade[K(a, b)];
@@ -157,6 +165,7 @@ function newGame(player, diff, seed) {
     G.prov.push({ o: f, pop: P.pop0, order: 65, b, q: null, siege: null, gov: null, conq: 0, prevO: null, gdm: 0, rec: 0 });
   });
   for (const r of REL0) G.rel[K(r[0], r[1])] = r[2];
+  if (player) { G.relW = {}; G.relFull = 1; for (const r of REL0) relNote(r[0], r[1], r[2], REL_OLD); }
   for (const id in FACTIONS) {
     if (id === 'ind' || id === 'azd') continue;
     const fs = G.fac[id], Fd = FACTIONS[id], ps = provsOf(id), tp = ps.reduce((s, p) => s + G.prov[p].pop, 0);
@@ -403,7 +412,7 @@ function capture(p, by, how) {
   if (how === 'stormed') for (const b in s.b) if (rnd() < .2 && b !== 'fort') { s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; }
   const loot = Math.round(s.pop * 3 * (g && ctr(g, 'loot') ? 2 : 1));
   if (by !== 'ind') { const fb = F(by); if (fb.cap < 0 || G.prov[fb.cap].o !== by) fb.cap = p; fb.gold += loot; fb.pres += 2; fb.st.taken++; if (G.flags.zubov && by === 'rus') (G.flags.zubovCap = G.flags.zubovCap || []).push(p); }
-  if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10); }
+  if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10, 'Towns taken by the sword'); }
   log(`${fname(by)} has taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
   if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
   if (old === G.player) plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad');
@@ -451,7 +460,7 @@ function declareWar(a, b, o) {
   if (G.war[k] === undefined) {
     G.war[k] = G.turn; delete G.ally[k]; delete G.trade[k]; delete G.truce[k]; if (G.pass) delete G.pass[k];
     if (F(a).over === b) F(a).over = null; if (F(b).over === a) F(b).over = null;
-    addRel(a, b, -40); F(a).lastWar = F(b).lastWar = G.turn;
+    addRel(a, b, -40, 'War between us'); F(a).lastWar = F(b).lastWar = G.turn;
     log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
     if (b === G.player) { const w = G.pend.find(x => x.k === 'news' && x.t === 'War!'); if (w) w.x += ` ${fname(a)} marches with them.`; else G.pend.push({ k: 'news', t: 'War!', x: `${fname(a)} has declared war on us.` }); }
     else if (a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} declares war on ${fname(b)}.`, c: 'war' });
@@ -486,7 +495,7 @@ function makePeace(a, b, truce) {
 function setVassal(v, o) {
   if (!alive(v) || !alive(o) || v === o) return; makePeace(v, o, 8); for (const x of vassalsOf(v)) F(x).over = null;
   if (F(o).over === v) F(o).over = null;
-  F(v).over = o; delete G.ally[K(v, o)]; addRel(v, o, 15);
+  F(v).over = o; delete G.ally[K(v, o)]; addRel(v, o, 15, 'The oath of a vassal');
   log(`${fname(v)} becomes a vassal of ${fname(o)}.`, null, 'hist');
   if (o === G.player) plog(`${fname(v)} is now our vassal.`, 'good');
   // inherit the overlord's wars
@@ -549,17 +558,36 @@ function growthWhy(p) { // growth in percent of the people a season: { total, pa
   const stop = ind ? (s.siege ? 'hunger and flight under siege' : s.order <= 35 ? 'no growth while order is 35 or lower' : s.pop >= popCap(p) ? 'at its ceiling' : '') : gi.why, total = s.siege ? (siegeLoss(s.pop) / s.pop - 1) * 100 : stop ? 0 : ind ? .4 : gi.rate * 100;
   if (s.siege) { put('No one settles in a besieged town', -sum); put('Hunger and flight', total); } else if (stop) put(stop[0].toUpperCase() + stop.slice(1), -sum); return { total, parts, stop };
 }
+// a reason that is told besides the target: a figure still on its way there. The row is marked 'way'
+function wayParts(parts, now, aim, pace) { const target = clamp(aim, 0, 100); if (Math.abs(target - aim) > 1e-9) parts.push([target < aim ? 'It cannot rise above 100' : 'It cannot fall below 0', target - aim]); const way = now - target; if (Math.abs(way) > 1e-9) parts.push([(way < 0 ? 'Still rising: ' : 'Still falling: ') + pace, way, 'way']); return { total: now, target, parts }; }
+function loyAim(c, why, r) { // where the loyalty of a servant is heading; the new year moves it a quarter of the way. r is the ruler he judges by
+  const f = c.f; r = r || ruler(f); const put = (n, v) => { if (why && v) why.push([n, v]); return v; }, cl = cultLoy(f), post = c.army || c.gov != null || c.bey;
+  if (why) { why.push(['Service', 50]); why.push(...natParts(f, 'loy')); }
+  return 50 + natV(f, 'loy') + put(cl > 0 ? 'A brilliant court' : 'A dull court', cl) + put(r ? r.n + "'s Cunning" : '', r ? cst(r, 'cun') * 2 : 0) + put('His own nature', ctr(c, 'loy')) + put(post ? 'He has a post' : 'No post', post ? 8 : -5) + put(F(f).pres < 0 ? 'The ruler is despised' : "The ruler's prestige", Math.min(15, F(f).pres / 40));
+}
+function loyWhy(c) { // loyalty as it stands: { total, target, parts: [[label, points]] }; without the row marked 'way' the rows add up to the target
+  if (c.role === 'ruler') return { total: c.loy, target: c.loy, parts: [['He rules', c.loy]] }; if (c.fam) return { total: c.loy, target: c.loy, parts: [["Of the ruler's own house", c.loy]] };
+  const parts = []; return wayParts(parts, c.loy, loyAim(c, parts), 'a quarter of the way each new year');
+}
+function relWhy(o) { // what the realm o thinks of the player: { total, parts: [[label, points]] }, the greatest reason first
+  const total = rel(G.player, o), m = G.relW && G.relW[o] || {}, parts = Object.keys(m).filter(n => n !== REL_OLD).map(n => [n, m[n]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); let sum = 0; for (const x of parts) sum += x[1];
+  const old = total - sum; if (Math.abs(old) > 1e-9) parts.push([REL_OLD, old]); return { total, parts }; // in an old save everything that came before is one row
+}
 function roundParts(parts, total, d) { // the same rows rounded to d digits so that what is printed adds up to the printed figure
   const k = Math.pow(10, d || 0), want = Math.round(total * k), out = parts.map(x => { const y = x.slice(); y[1] = Math.floor(x[1] * k + 1e-9); return y; }); let miss = want; for (const y of out) miss -= y[1];
   const idx = parts.map((x, i) => i).sort((a, b) => (parts[b][1] * k - out[b][1]) - (parts[a][1] * k - out[a][1])); for (let i = 0; miss > 0 && idx.length; i = (i + 1) % idx.length, miss--) out[idx[i]][1]++; for (let i = idx.length - 1; miss < 0 && idx.length; i = (i + idx.length - 1) % idx.length, miss++) out[idx[i]][1]--;
   for (const y of out) y[1] /= k; return out.filter(y => y[1]);
 }
-function whyFaults() { // for the tests: every province whose reasons do not add up to its figure
+function whyFaults() { // for the tests: every province, servant, estate and neighbour whose reasons do not add up to the figure
   const out = [], near = (a, b) => Math.abs(a - b) < 1e-6, sum = (l, k) => l.reduce((t, x) => t + (!k || x[2] === k ? x[1] : 0), 0);
   for (let p = 0; p < G.prov.length; p++) { const i = incomeParts(p), v = provIncome(p), o = orderWhy(p), g = growthWhy(p), gi = G.prov[p].o === 'ind' ? null : growthInfo(p), bad = (k, a, b) => { if (!near(a, b)) out.push(W.P[p].name + ' ' + k + ': ' + a + ' against ' + b); };
     bad('income', sum(i.parts), v.tax + v.res + v.trade); bad('order', sum(o.parts), G.prov[p].order); bad('order ahead', sum(o.parts.filter(x => x[2] !== 'way')), orderTarget(p)); bad('growth', sum(g.parts), gi ? gi.rate * 100 : g.total);
     const cut = i.total ? sum(i.parts.filter(x => x[2] !== 'all')) : 0; if (cut) for (const k of ['tax', 'res', 'trade']) bad(k, sum(i.parts, k) * i.total / cut, v[k]);
     for (const [w, d] of [[i, 0], [i, 1], [o, 0], [g, 2]]) bad('rounded', sum(roundParts(w.parts, w.total, d)), Math.round(w.total * Math.pow(10, d)) / Math.pow(10, d)); for (const x of i.parts.concat(o.parts, g.parts)) if (!x[0] || /undefined|NaN/.test(x[0]) || !isFinite(x[1])) out.push(W.P[p].name + ' bad row ' + x); }
+  const fit = (n, w, t) => { const bad = (k, a, b) => { if (!near(a, b)) out.push(n + ' ' + k + ': ' + a + ' against ' + b); }; bad('sum', sum(w.parts), t); if (w.target != null) bad('ahead', sum(w.parts.filter(x => x[2] !== 'way')), w.target); bad('rounded', sum(roundParts(w.parts, w.total, 0)), Math.round(w.total)); for (const x of w.parts) if (!x[0] || /undefined|NaN/.test(x[0]) || !isFinite(x[1])) out.push(n + ' bad row ' + x); };
+  for (const id in G.chars) { const c = G.chars[id]; if (c.alive && F(c.f)) fit('loyalty of ' + c.n, loyWhy(c), c.loy); }
+  for (const f in G.fac) if (alive(f) && f !== 'ind') for (const k in EST) { const w = estWhy(k, f); fit('mood of ' + k + ' in ' + f, w, estVal(f, k)); if (f === G.player && estOn(f)) if (!near(w.target, estTarget(k))) out.push('mood ahead ' + k); }
+  if (G.player) for (const f in G.fac) if (f !== 'ind' && f !== G.player) { fit('relations with ' + f, relWhy(f), rel(G.player, f)); const m = G.relW && G.relW[f]; if (G.relFull && !near(m ? Object.values(m).reduce((a, b) => a + b, 0) : 0, rel(G.player, f))) out.push('the record of relations with ' + f + ' has lost something'); }
   return out;
 }
 function unitUpkeep(f) {

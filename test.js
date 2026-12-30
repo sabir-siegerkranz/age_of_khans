@@ -5,7 +5,7 @@ vm.runInContext(src+`
 ;function bot(){const f=G.player;if(!alive(f))return;const en=enemiesOf(f),inc=income(f),fs=F(f);if(!fs.res){const av=availTech(f);if(av.length){fs.res=av[0];}}aiChars(f);aiBuild(f);aiBuild(f);aiRecruit(f,inc,true);aiArmies(f,en);}globalThis.T={buildMoveGrid,bot,buildWorld,newGame,endTurn,W,get G(){return G},FACTIONS,QUESTS,QUESTS_ALL,qCheck,nProv,alive,armiesOf,income,fStr,provsOf,EVENTS,evChoose,whyFaults,FLAVOR,flavorChoose,flavorOk,F,SEA,BSEA,LAKE,WASTE,MAP,score,vassalsOf,fname,UNITS,knowRate,pid,TECH,BUILD};`,ctx);
 function lookAll(){ // everything the interface may ask of a foreign land and its ruler; nothing here may change the game
   for(let p=0;p<G.prov.length;p++){incomeParts(p);orderWhy(p);growthWhy(p);orderTarget(p);popCap(p);govOf(p);if(G.prov[p].o!=='ind')growthInfo(p);}
-  for(const f in G.fac)if(alive(f)&&f!=='ind'){income(f);fStr(f);for(const k in EST)estVal(f,k);estConsent(f);cultLvl(f);cultTarget(f);cultOrder(f);rankNeeds(f);overload(f);compactBonus(f);taxForecast(f,F(f).tax);if(G.player&&f!==G.player){attitude(f,G.player);attitude(G.player,f);}}
+  for(const f in G.fac)if(alive(f)&&f!=='ind'){income(f);fStr(f);for(const k in EST){estVal(f,k);estWhy(k,f);}for(const c of charsOf(f))loyWhy(c);if(G.player&&f!==G.player)relWhy(f);estConsent(f);cultLvl(f);cultTarget(f);cultOrder(f);rankNeeds(f);overload(f);compactBonus(f);taxForecast(f,F(f).tax);if(G.player&&f!==G.player){attitude(f,G.player);attitude(G.player,f);}}
 }
 function looks(seed,player,n){ // the first season at which the two games part, or 0
   const same=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(y=>[y,x[y]])):x);

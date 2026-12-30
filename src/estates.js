@@ -46,6 +46,11 @@ function estTargetParts(k) {
 }
 function sameCreed(a, b) { const m = { sh: 'm', su: 'm', ch: 'c', ar: 'c', bu: 'b' }; return m[a] === m[b]; }
 function estTarget(k) { let t = 0; for (const x of estTargetParts(k)) t += x[1]; return clamp(t, 0, 100); }
+function estWhy(k, f) { // the mood of an estate as it stands: { total, target, parts: [[label, points]] }; without the row marked 'way' the rows add up to the target. f is the player when left out
+  f = f || G.player; if (f === 'ind' || GREAT[f]) return { total: 40, target: 40, parts: [['Custom', 40]] };
+  if (f === G.player) { const l = estTargetParts(k); return wayParts(l.filter(x => x[1]).map(x => [x[0], x[1]]), estAll()[k].v, l.reduce((a, x) => a + x[1], 0), 'an eighth of the way each season'); }
+  const parts = [['Custom', 36]], b = estBuilt(f, k); if (b) parts.push(['What has been built for them', b * .5]); if (k === 'nobles' && enemiesOf(f).length) parts.push(['War and the hope of plunder', 4]); return wayParts(parts, estVal(f, k), estAiNow(f, k), 'they will think again next season');
+}
 function estBump(k, v) { if (k === 'arts') { if (typeof cultBump === 'function') cultBump(G.player, v * .6); return; } const e = estAll(); e[k].v = clamp(e[k].v + v, 0, 100); }
 // ---------- what each estate gives ----------
 const GOODS = { silk: 1, saffron: 1, cotton: 1, copper: 1, iron: 1, wine: 1, carpets: 1, madder: 1, wool: 1, timber: 1, crafts: 1, oil: 1, salt: 1 };
@@ -68,7 +73,7 @@ function estAnger() { // an estate long out of favour does something about it
     else if (k === 'bazaar') { const l = Math.round(Math.min(Math.max(0, fs.gold) * .15, 250)); fs.gold -= l; G.pend.push({ k: 'news', t: 'The Shutters Are Down', x: `${n} has closed its shops for a week. The customs-house stands empty (−${l} gold).` }); }
     else if (k === 'crafts') { addMod(me, 'trade', -.08, 8, 'The guilds hold back their goods'); G.pend.push({ k: 'news', t: 'The Guilds Down Tools', x: `${n} will not work at these prices. Trade suffers for two years.` }); }
     else if (k === 'nobles') { const p = pick(provsOf(me).filter(x => x !== fs.cap)); if (p != null) { G.prov[p].order = Math.max(0, G.prov[p].order - 30); G.pend.push({ k: 'news', t: 'The Horsemen Stay at Home', x: `${n} meet in ${W.P[p].name} and speak openly of another ruler. The district seethes.` }); } }
-    else { const ps = provsOf(me).filter(x => W.P[x].rel !== FACTIONS[me][2]); for (const p of ps) G.prov[p].order = Math.max(0, G.prov[p].order - 14); const fr = ps.length && neighborsOf(me).concat(alive('rus') ? ['rus'] : []).find(x => sameCreed(FACTIONS[x][2], W.P[ps[0]].rel) && !sameCreed(FACTIONS[x][2], FACTIONS[me][2])); if (fr) addRel(me, fr, -15); G.pend.push({ k: 'news', t: 'Petitions Go Abroad', x: `The people of other faiths have had enough. Their districts are restless${fr ? `, and their letters have reached ${fname(fr)}` : ''}.` }); }
+    else { const ps = provsOf(me).filter(x => W.P[x].rel !== FACTIONS[me][2]); for (const p of ps) G.prov[p].order = Math.max(0, G.prov[p].order - 14); const fr = ps.length && neighborsOf(me).concat(alive('rus') ? ['rus'] : []).find(x => sameCreed(FACTIONS[x][2], W.P[ps[0]].rel) && !sameCreed(FACTIONS[x][2], FACTIONS[me][2])); if (fr) addRel(me, fr, -15, 'Those of their faith under our rule'); G.pend.push({ k: 'news', t: 'Petitions Go Abroad', x: `The people of other faiths have had enough. Their districts are restless${fr ? `, and their letters have reached ${fname(fr)}` : ''}.` }); }
   }
 }
 // a realm no larger than its divan can govern is governed well
