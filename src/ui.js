@@ -70,7 +70,7 @@ function animPos(an, now) {
 }
 // ---------- drawing ----------
 function draw() {
-  dirty = false; if (!G || !GFX.on || !started) return; if (mapDirty) { recolor(); mapDirty = false; }
+  dirty = false; if (!G || !GFX.on || !started) return; fogUpdate(performance.now()); /* before anything is painted, or the first picture would show the whole map */ if (mapDirty) { recolor(); mapDirty = false; }
   const ar = V.army && G.armies[V.army], own = ar && ar.f === G.player, can = own && ar.mp >= 6 && !anims[ar.id] && !besiegedInside(ar);
   const key = (can ? ar.id + '|' + ar.mp + '|' + ar.x + '|' + ar.y + '|' + G.turn + '|' + Object.keys(G.war).length : '') + '#' + V.sel;
   if (V.reachKey !== key) { V.reachKey = key; paintReach(can ? reach(ar) : null, V.sel); }
