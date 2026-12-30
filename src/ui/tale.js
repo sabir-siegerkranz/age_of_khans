@@ -4,7 +4,7 @@ const taleEnd = t => /[.!?…”"]$/.test(t) ? t : t + '.', TALE_ILL = /unrest|a
 // what an answer brings, cut into its parts: a gain is green, a loss is red, the rest is plain
 function taleWorth(t) {
   if (!t) return ''; const cut = String(t).split(/(?<=[^\d][.;])\s+|(?<=\d[.;])\s+(?=[^\d])|,\s+(?=[+−-]\d)(?![^(]*\))/).map(x => x.trim().replace(/[.;]$/, '')).filter(Boolean);
-  return cut.map(x => { const m = /^[+−-]/.exec(x) || /\s[+−-]\d/.exec(x), up = m && m[0].includes('+'), ill = TALE_ILL.test(x); return `<span class="${!m ? '' : up !== ill ? 'good' : 'bad'}">${x}</span>`; }).join('');
+  return cut.map(x => { const y = x.replace(/\s*\([^)]*\)/g, ''), m = /^[+−-]/.exec(y) || /\s[+−-]\d/.exec(y), up = m && m[0].includes('+'), ill = TALE_ILL.test(x); return `<span class="${!m ? '' : up !== ill ? 'good' : 'bad'}">${x}</span>`; }).join('');
 }
 const taleSay = t => /^[“"]/.test(t) ? t : `“${taleEnd(t)}”`;
 const talePic = o => (typeof PICS !== 'undefined' && (PICS['ev_' + o.id] || (o.pic && PICS[o.pic]))) || (o.hall ? 'hall' : '');
