@@ -46,3 +46,4 @@ function techDetail(t) {
   ${leads.length ? `<h3>Opens the way to</h3><p>${leads.map(x => `<button class="lnk" onclick="A.tech('${x}')">${TECH[x].n}</button>`).join(', ')}</p>` : ''}`;
 }
 A.research = t => { const me = G.player, fs = F(me); if (!ADV[t] && (fs.tech[t] || !reqOk(me, t))) return A.tech(t); fs.res = t; if (fs.know > 0) { fs.tp[t] = (fs.tp[t] || 0) + fs.know; fs.know = 0; checkTech(me, t); } A.tech(t); refresh(); };
+function TI(t) { return TECH[t] || { n: ADV[t].n + ' ' + (advLvl(G.player, t) + 1), cost: advCost(G.player, t), d: ADV[t].d }; }
