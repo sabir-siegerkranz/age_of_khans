@@ -211,6 +211,7 @@ function rigMaterial() {
         outgoingLight += rim * vec3(0.34, 0.36, 0.42) * (0.25 + diffuseColor.rgb);
         if (vM.x > 3.5 && vM.x < 4.5) outgoingLight += pow(nv, 9.0) * 0.5 * vec3(1.0, 0.97, 0.9) + rim * 0.25;
         outgoingLight *= 0.9 + 0.1 * smoothstep(0.0, 1.0, nv); }
+      ${RIM_GLSL('1.0')}
       #include <opaque_fragment>`);
   };
   return m;
