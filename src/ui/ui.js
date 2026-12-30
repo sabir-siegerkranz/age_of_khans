@@ -26,6 +26,7 @@ function roadEnd(cx, x, y, n, u = 1) { cx.beginPath(); cx.arc(x, y, 14 * u, 0, 7
 // ---------- a big screen: the whole window belongs to it; the old window underneath keeps the keys, the tips and the scrolling ----------
 const kMin = (src, st) => `<span class="k-min"${st ? ` style="${st}"` : ''}>${src ? `<img src="${src}" alt="">` : ''}</span>`;
 const kLed = (l, v, c, tip) => `<div class="k-led"${tip || ''}><span>${l}</span><i></i><b class="${c || ''}">${v}</b></div>`;
+const titleIn = f => titleOf(f).replace(/^X[aə]n$/, 'Khan'); // one word for him in our sentences; in his own name he stays xan
 const lordOf = () => { const t = titleOf(G.player); return /^x[aə]n$|^khan$/i.test(t) ? 'khan' : /governor|viceroy|commander/i.test(t) ? 'lord' : t.toLowerCase(); }; // how his own people speak to him
 const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENW = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 const numWord = n => n < 20 ? NUMW[n] : n < 100 ? TENW[n / 10 | 0] + (n % 10 ? '-' + NUMW[n % 10] : '') : String(n);
