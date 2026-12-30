@@ -3248,12 +3248,12 @@ function groundCanvas() {
       x.globalAlpha = .5; x.lineWidth = .25; x.strokeRect(-w / 2, -h / 2, w, h); x.restore();
     }
   };
-  // rivers
+  // the beds of the rivers: silt and shingle, never blue (the water is a surface of its own, and where the bank stands above it the paint would show)
   RIVERS.forEach((R, ri) => {
     const wd = ri < 2 || ri === 3 ? 2.6 : 1.7;
     for (const pass of [0, 1, 2]) {
       x.beginPath(); riverLine(R).forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]));
-      x.strokeStyle = ['rgba(120,110,70,.55)', '#2f6a86', '#5a9ab2'][pass]; x.lineWidth = [wd + 1.6, wd, wd * .45][pass]; x.stroke();
+      x.strokeStyle = ['rgba(112,98,62,.5)', 'rgba(104,92,64,.85)', '#4a4a3a'][pass]; x.lineWidth = [wd + 1.6, wd, wd * .45][pass]; x.stroke();
     }
   });
   // trodden ground under towns and villages
@@ -3564,7 +3564,7 @@ function house(mb, st, x, y, z, w, d, h, r) {
   }
   else if (st === 'aul') { // stone, a flat earthen roof, a wooden gallery along the front
     const c = [K_.stone, K_.stoneD, K_.mud2][(q * 3) | 0], c2 = shade(c, .82);
-    mb.box(x, y, z, w, h, d, c, c2); mb.box(x, y + h, z, w + .22, .1, d + .22, shade(K_.earth, .9)); mb.box(x + w * .3, y + h + .1, z - d * .22, .2, .3, .2, K_.stoneD, dk);
+    mb.box(x, y - 1.1, z, w + .1, 1.13, d + .1, shade(K_.stoneD, .9), K_.stoneD); mb.box(x, y, z, w, h, d, c, c2); mb.box(x, y + h, z, w + .22, .1, d + .22, shade(K_.earth, .9)); // the footing reaches down the slope mb.box(x + w * .3, y + h + .1, z - d * .22, .2, .3, .2, K_.stoneD, dk);
     mb.box(x, y + h * .5, fz + .3, w * .96, .06, .56, K_.wood); mb.box(x, y + h * .5 + .2, fz + .56, w * .96, .04, .04, K_.woodL); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .235, y, fz + .56, .07, h * .96, .07, K_.wood); for (let i = -2; i <= 2; i++) mb.box(x + i * w * .118, y + h * .5 + .06, fz + .56, .03, .15, .03, K_.woodL);
     mb.box(x, y + h * .93, fz + .32, w * 1.02, .04, .66, K_.wood);
     door(x - w * .2, w * .17, h * .42, K_.wood, shade(K_.wood, .8)); mb.box(x - w * .2, y + h * .56, fz + .02, w * .15, h * .32, .05, dk); win(x + w * .2, y + h * .62, w * .12, h * .2, K_.woodL); mb.box(x + w * .28, y + h * .12, fz + .02, w * .1, h * .14, .05, dk); side(y + h * .58, h * .18, K_.woodL);
@@ -3692,14 +3692,18 @@ function wallRing(st, R, fort) {
 }
 function cityGeometry(p) {
   const P = W.P[p], s = G.prov[p], st = styleOf(P), b = s.b, fort = b.fort || 0, tier = s.pop >= 14 ? 4 : s.pop >= 9 ? 3 : s.pop >= 5 ? 2 : 1, cap = s.o !== 'ind' && F(s.o).cap === p, r = srand(p + 11), mb = new MB();
-  const sights = sightsNow(P.key), hc = hAt(P.x, P.y), yAt = (x, z) => Math.max(0, (hAt(P.x + x * OS, P.y + z * OS) - hc) / OS), used = [];
+  const sights = sightsNow(P.key), hc = hAt(P.x, P.y), used = []; let hillAt = () => 0; const yAt = (x, z) => Math.max(0, (hAt(P.x + x * OS, P.y + z * OS) - hc) / OS) + hillAt(x, z); // hillAt: the terraces of an aul; whatever is built stands on them
   const wx = x => P.x + x * OS, wz = z => P.y + z * OS, dryAt = (x, z, rad) => hAt(wx(x), wz(z)) > .7 && riverD(wx(x), wz(z)) > rad * OS + .25;
-  const free = (x, z, rad) => { for (const u of used) if (Math.hypot(u[0] - x, u[1] - z) < u[2] + rad) return false; return true; }, take = (x, z, rad) => used.push([x, z, rad]);
+  const free = (x, z, rad) => { for (const u of used) if (Math.hypot(u[0] - x, u[1] - z) < u[2] + rad) return false; return true; }, take = (x, z, rad) => { used.push([x, z, rad]); if (st === 'aul' && rad > 2.5 && Math.hypot(x, z) > 1) { const y = yAt(x, z); if (y > .05) mb.cyl(x, y - 1.7, z, rad * .84, 1.69, 14, K_.stoneD, rad * .8); } };
   const Rmax = townRoom(P); let top = 6, R = Math.min(Rmax, [0, 7, 9.5, 12, 14.5][tier] + (cap ? 1.5 : 0) + sights.length * 2.2);
   // faith in the middle
   const fl = b.faith || 0, fk = P.rel === 'bu' ? 'bu' : (P.rel === 'ch' || P.rel === 'ar') ? 'ch' : 'mo';
   // a place for a building of the given radius: as near the wished bearing and distance as dry, free ground inside the walls allows; if the town is full, the walls move out
   const slot = (ang, d, rad) => { rad = rad || 3.4; for (let grow = 0; grow < 5; grow++) { const lim = (st === 'rus' ? R * .66 : R + 1) - rad * .8; let best = null, bs = 1e9, wetB = null, ws = 1e9; for (let ri = 0; ri < 9; ri++) for (let k = 0; k < 28; k++) { const a = ang + ((k + 1) >> 1) * .2244 * (k % 2 ? 1 : -1), dd = d * R + ((ri + 1) >> 1) * 1.6 * (ri % 2 ? -1 : 1); if (dd < 0 || dd > lim) continue; const x = Math.cos(a) * dd, z = Math.sin(a) * dd, sc = ((k + 1) >> 1) * .5 + ((ri + 1) >> 1) * .9; if (!free(x, z, rad) || hAt(wx(x), wz(z)) < .7) continue; if (sc < bs && dryAt(x, z, rad * .8)) { bs = sc; best = [x, z]; } else if (sc < ws) { ws = sc; wetB = [x, z]; } } if (best) return best; if ((grow === 4 || R >= Rmax + (st === 'rus' ? 6.5 : 2.2)) && wetB) return wetB; R = Math.min(Rmax + (st === 'rus' ? 6.5 : 2.2), R + 1.1); } return [Math.cos(ang) * R * d, Math.sin(ang) * R * d]; };
+  // an aul stands on terraces held up by dry-stone walls, with steps toward every gate
+  if (st === 'aul') { const big = fl || tier >= 2, r1 = big ? 4.1 + Math.max(1, fl) : 4.3, r2 = Math.min(r1 + 2.5, R * .94), sd = p * 7 + 3, wob = (a, k) => 1 + .035 * Math.sin(a * 3 + sd + k) + .025 * Math.sin(a * 7 + sd * 2 + k * 3), TH = .8, gt = townGates(p, (R + 1.6) * OS); hillAt = (x, z) => { const d = Math.hypot(x, z), a = Math.atan2(z, x); return d < r1 * wob(a, 0) ? TH * 2 : d < r2 * wob(a, 1) ? TH : 0; };
+    [[r2, 0, 1], [r1, TH, 0]].forEach(([rr, y0, k]) => { const n = 40, y1 = y0 + TH, pt = (i, f, y) => { const a = i / n * 6.2832, q = rr * wob(a, k) * f; return [Math.cos(a) * q, y, Math.sin(a) * q]; }; for (let i = 0; i < n; i++) { const c = shade(K_.stoneD, .92 + nhash(i, sd + k) * .2); mb.quad(pt(i + 1, 1.018, y0 - 1.2), pt(i, 1.018, y0 - 1.2), pt(i, 1, y1), pt(i + 1, 1, y1), c); mb.quad(pt(i + 1, 1.012, y1 + .1), pt(i, 1.012, y1 + .1), pt(i, .955, y1 + .1), pt(i + 1, .955, y1 + .1), shade(K_.stone, .9 + nhash(i, sd + 9) * .18)); mb.quad(pt(i + 1, 1.012, y1 - .02), pt(i, 1.012, y1 - .02), pt(i, 1.012, y1 + .1), pt(i + 1, 1.012, y1 + .1), K_.stone); mb.quad(pt(i, .955, y1 - .02), pt(i + 1, .955, y1 - .02), pt(i + 1, .955, y1 + .1), pt(i, .955, y1 + .1), K_.stone); mb.tri(pt(i + 1, .957, y1), pt(i, .957, y1), [0, y1, 0], [.6, .53, .38]); }
+      for (const g of gt) { mb.at(Math.cos(g) * rr * wob(g, k), y0, Math.sin(g) * rr * wob(g, k), 1.5708 - g); for (let j = 0; j < 4; j++) mb.box(0, -.3, .16 + j * .26, 1.5, .3 + TH * (4 - j) / 4.6, .28, shade(K_.stone, .9 + (j % 2) * .1)); mb.at(0, 0, 0); } }); }
   if (fl || tier >= 2) { const l = Math.max(1, fl), [x, z] = dryAt(0, 0, 3.6 + l) ? [0, 0] : slot(0, .25, 3.6 + l), y = yAt(x, z); if (fk === 'mo') mosque(mb, x, y, z, l, st); else if (fk === 'ch') church(mb, x, y, z, l, P.rel, st); else khurul(mb, x, y, z, l); take(x, z, 3.6 + l); top = 8 + l * 1.6; }
   let seaAng = null; if (P.coast) for (let d = R; d < R + 90 && seaAng == null; d += 3) for (let i = 0; i < 32; i++) { const a = i / 32 * 6.283; if (hAt(P.x + Math.cos(a) * d * OS, P.y + Math.sin(a) * d * OS) < -.4) { seaAng = a; break; } }
   sights.forEach((k, i) => { const [x, z] = k === 'maiden' && seaAng != null ? slot(seaAng, .74, 4.6) : slot((seaAng != null ? seaAng + 2.2 : 3.95) + i * 1.5, k === 'rock' || k === 'naryn' ? .7 : .6, /rock|naryn|kremlin|khanpal/.test(k) ? 6.5 : 4.6); sight(mb, k, x, yAt(x, z), z, P); take(x, z, /rock|naryn|kremlin|khanpal/.test(k) ? 6.5 : 4.6); top = Math.max(top, 10); });
@@ -3726,17 +3730,16 @@ function cityGeometry(p) {
     while (a < 6.283 - .12 && placed < want) {
       const w = 1.7 + r() * 1.1, da = (w + .12 + (r() < .18 ? .9 : 0)) / rad, am = a0 + a + da / 2, x = Math.cos(am) * rad, z = Math.sin(am) * rad; a += da;
       if (gA.some(g => Math.abs(Math.atan2(Math.sin(g - am), Math.cos(g - am))) * rad < 1.9 + w * .5) || !free(x, z, Math.max(w, dep) * .6) || !dryAt(x, z, Math.max(w, dep) * .6)) continue;
-      let y = yAt(x, z); const h = 1.25 + r() * 1.0; if (st === 'aul') y += Math.max(0, 1 - rad / R) * 3.4; // an aul climbs its own hill
+      let y = yAt(x, z); const h = 1.25 + r() * 1.0;
       const fx = (out ? 1 : -1) * Math.cos(am), fzz = (out ? 1 : -1) * Math.sin(am); mb.at(x, y + (placed % 11) * .006, z, Math.atan2(fx, fzz), 1); house(mb, st, 0, 0, 0, w, dep, h, r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++;
     }
     rad += out ? dep + 1.3 : dep + .45; // a lane before the fronts, a narrow gap between the backs
   }
   // what the rings could not hold stands where there is room, turned to the middle of the town
-  for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); if (st === 'aul') y += Math.max(0, 1 - d / R) * 3.4; mb.at(x, y + (placed % 11) * .006, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
+  for (let t = 0; t < want * 14 && placed < want; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * Rin, x = Math.cos(a) * d, z = Math.sin(a) * d, w = 1.5 + r() * 1.1, dep = 1.4 + r() * .8; if (!free(x, z, Math.max(w, dep) * .62) || !dryAt(x, z, Math.max(w, dep) * .6)) continue; let y = yAt(x, z); mb.at(x, y + (placed % 11) * .006, z, Math.atan2(-Math.cos(a), -Math.sin(a)) + (r() - .5) * .5, 1); house(mb, st, 0, 0, 0, w, dep, 1.25 + r(), r); mb.at(0, 0, 0); take(x, z, Math.max(w, dep) * .56); placed++; } }
   // green within the walls: gardens laid out in four beds round a basin, and cypresses wherever a corner is free (evergreens, so they are right in every season)
   if (st !== 'yurt') {
-    let cn = [0, 4, 7, 10, 14][tier]; for (let t = 0; t < 160 && cn > 0; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * inn, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, .42) || !dryAt(x, z, .4) || gA.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) * d < 1.3)) continue; cn--; take(x, z, .4); cy(x, yAt(x, z) + (st === 'aul' ? Math.max(0, 1 - d / R) * 3.0 : 0) - .05, z, .75 + r() * .45); } }
-  if (st === 'aul') { mb.cyl(0, 0, 0, R * .5, 2.4, 8, K_.earth, R * .28); }
+    let cn = [0, 4, 7, 10, 14][tier]; for (let t = 0; t < 160 && cn > 0; t++) { const a = r() * 6.283, d = Math.sqrt(r()) * inn, x = Math.cos(a) * d, z = Math.sin(a) * d; if (!free(x, z, .42) || !dryAt(x, z, .4) || gA.some(g => Math.abs(Math.atan2(Math.sin(g - a), Math.cos(g - a))) * d < 1.3)) continue; cn--; take(x, z, .4); cy(x, yAt(x, z) - .05, z, .75 + r() * .45); } }
   CT.wallSeed = p + 1; (CT.wp || (CT.wp = {}))[p] = fort && st !== 'yurt' && !(st === 'aul' && fort < 2) ? wallPts(st, R + 1.6, fort) : null; CT.ashlar = P.key === 'Derbent' || P.key === 'Baku'; if (fort) walls(mb, st, R + 1.6, fort, r, 0, 0, 0, townGates(p, (R + 1.6) * OS));
   // what the town covers goes into the registry: buildings, and the wall with its gate left open
   const tag = 't' + p; occDrop(tag); if (typeof AR !== 'undefined') AR.spot = {}; for (const u of used) occAdd(wx(u[0]), wz(u[1]), u[2] * OS * .82, OK_.bld, tag); if (fort) for (const u of wallRing(st, R + 1.6, fort)) if (riverD(wx(u[0]), wz(u[1])) > .1) occAdd(wx(u[0]), wz(u[1]), u[2] * OS, OK_.wall, tag); CT.gate[p] = fort && st !== 'rus' && st !== 'aul' ? [P.x, P.y + (st === 'yurt' ? R + 1.6 : wallAt(wallPts(st, R + 1.6, fort), 1.5708)) * OS] : [P.x, P.y + (R + .4) * OS];
@@ -4150,7 +4153,7 @@ function buildRivers(scene) {
   if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aTb', new THREE.Float32BufferAttribute(tb, 1)); g.setIndex(idx);
   const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    vertexShader: 'attribute float aTb; varying float vTb; varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vTb = aTb; vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+    vertexShader: 'attribute float aTb; varying float vTb; varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vTb = aTb; vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); vec4 nr = mvPosition; nr.xyz *= 1.0 - min(0.05, 0.55 / length(nr.xyz)); vec4 q = projectionMatrix * nr; gl_Position = projectionMatrix * mvPosition; gl_Position.z = q.z / q.w * gl_Position.w; // drawn as if half a unit nearer: the coarse squares of the land must not bite pieces out of the bank\n#include <fog_vertex>\n}',
     fragmentShader: `uniform float uTime; uniform vec3 uSunDir, uTint; varying float vTb; varying vec2 vUv; varying vec3 vWp; // vTb: how broken the water is, where the bed falls and round the piers of a bridge
 #include <common>
 #include <fog_pars_fragment>
@@ -4171,7 +4174,10 @@ void main() {
   float wh = wav(vec2(vUv.x * 4.2, vUv.y * 1.1 - t * 2.6)), foam = smoothstep(0.78 - 0.42 * vTb, 0.95 - 0.3 * vTb, wh) * (0.12 + vTb);
   float lace = smoothstep(0.52, 0.6, e + (wav(vec2(vUv.y * 1.7 - t * 0.3, vUv.x * 2.0)) - 0.5) * 0.1) * (1.0 - smoothstep(0.62, 0.74, e)) * smoothstep(0.45, 0.7, wav(vec2(vUv.y * 2.3 - t * 0.5, 3.0)));
   col = mix(col, vec3(0.86, 0.92, 0.94) * (0.25 + 0.75 * uTint), clamp(foam * 0.8 + lace * 0.1, 0.0, 0.85));
-  gl_FragColor = vec4(col, mix(0.93, 0.5, smoothstep(0.45, 0.95, e)) + foam * 0.2);
+  // the bank is drawn here and not left to where the land happens to cut the water: it wanders in and out, the water thins to nothing over gravel, and a hand's breadth of wet earth lies beyond it
+  float px = fwidth(e), bk = 0.6 + (rn(vWp.xz * 0.55) - 0.5) * 0.2 + (rn(vWp.xz * 1.9) - 0.5) * 0.1 + (rn(vWp.xz * 6.0) - 0.5) * 0.035, wa = 1.0 - smoothstep(bk - 0.1 - px, bk + px, e), wet = 1.0 - smoothstep(bk, bk + 0.17, e);
+  float al = clamp((mix(0.93, 0.62, smoothstep(bk - 0.3, bk - 0.05, e)) + foam * 0.2) * wa, 0.0, 1.0), rim = smoothstep(bk - 0.075 - px, bk - 0.045, e) * (1.0 - smoothstep(bk - 0.03, bk + px, e)) * smoothstep(0.4, 0.62, rn(vec2(vUv.y * 2.1 - t * 0.4, 5.0))); col = mix(col, vec3(0.8, 0.86, 0.87) * (0.25 + 0.75 * uTint), rim * 0.45);
+  float ea = wet * 0.5 * (1.0 - al); gl_FragColor = vec4((col * al + vec3(0.09, 0.065, 0.035) * uTint * ea) / max(al + ea, 0.001), al + ea);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -5565,7 +5571,7 @@ function auditZoom() { const out = [], d0 = V.dist, now = performance.now(), see
 function auditArmies() { const out = []; for (const v of auditZoom()) out.push(v); for (const id in AR.pos) { const p = AR.pos[id], g = AR.g[id]; if (!g || !g.visible) continue; const o = occHit(p[0], p[2], 1.2, OK_.bld | OK_.wall | OK_.yard | OK_.still); if (o) out.push({ t: o.k === OK_.still ? 'army-on-market' : 'army-on-building', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: String(o.tag), v: 1 }); if (hAt(p[0], p[2]) < .4 && !(G.armies[id] && G.armies[id].sea)) out.push({ t: 'army-in-water', x: +p[0].toFixed(1), y: +p[2].toFixed(1), s: id, v: hAt(p[0], p[2]) }); } return out; }
 // ---- the still world: towns, villages, yards, fields
 function auditStatic() {
-  const out = [], add = (t, x, y, s, v) => out.push({ t, x: +x.toFixed(1), y: +y.toFixed(1), s, v: +(+v).toFixed(2) }), seen = new Set(), items = [];
+  const out = auditPaint(), add = (t, x, y, s, v) => out.push({ t, x: +x.toFixed(1), y: +y.toFixed(1), s, v: +(+v).toFixed(2) }), seen = new Set(), items = [];
   for (const a of OCC.map.values()) for (const o of a) if (!seen.has(o)) { seen.add(o); items.push(o); }
   for (const o of items) {
     const h = hAt(o.x, o.y);
@@ -5586,6 +5592,8 @@ function auditStatic() {
 // a map laid over the land must not be flipped (its north is its first row); and no mesh may have a broken bound
 // roads and fields are one-sided sheets on the ground: a face that looks down is never drawn, so the whole road silently disappears
 function auditSheets() { const out = []; for (const [name, L] of [['road', PR.roads], ['field', PR.fields]]) { if (!L || !L.length) { out.push({ t: 'sheet-missing', x: 0, y: 0, s: name, v: 1 }); continue; } let n = 0, bad = 0, at = null; for (const m of L) { if (m.material.side === THREE.DoubleSide) continue; const P = m.geometry.attributes.position, I = m.geometry.index, at3 = i => I ? I.getX(i) : i; for (let k = 0; k + 2 < (I || P).count; k += 3) { const i = at3(k), i1 = at3(k + 1), i2 = at3(k + 2), ux = P.getX(i1) - P.getX(i), uz = P.getZ(i1) - P.getZ(i), vx = P.getX(i2) - P.getX(i), vz = P.getZ(i2) - P.getZ(i), up = uz * vx - ux * vz; n++; if (up < -.002) { bad++; at = at || [P.getX(i), P.getZ(i)]; } } } if (bad > n * .01) out.push({ t: 'sheet-faces-down', x: at[0], y: at[1], s: name, v: +(bad / n).toFixed(2) }); } return out; }
+// the painted ground carries no water colour on dry land: along every river the paint is read back and must not be blue
+function auditPaint() { const out = [], im = groundCanvas(), c = im.getContext('2d'), kx = im.width / MAP.W, ky = im.height / MAP.H; let n = 0, at = null; RIVERS.forEach((R, ri) => { const L = riverLine(R); for (let i = 2; i < L.length; i += 6) { if (hAt(L[i][0], L[i][1]) < .3) continue; const d = c.getImageData(clamp((L[i][0] * kx) | 0, 0, im.width - 1), clamp((L[i][1] * ky) | 0, 0, im.height - 1), 1, 1).data; if (d[2] > d[0] * 1.25) { n++; at = at || L[i]; } } }); if (n) out.push({ t: 'ground-painted-as-water', x: at[0], y: at[1], s: 'river', v: n }); return out; }
 function auditScene() { const out = auditSheets(); { const gl = GFX.r.getContext(); for (const pr of GFX.r.info.programs || []) if (pr.program && !gl.getProgramParameter(pr.program, gl.LINK_STATUS)) out.push({ t: 'shader-does-not-build', x: 0, y: 0, s: String(pr.name) + ' ' + String(pr.cacheKey || '').slice(0, 40), v: 1 }); } if (GFX.sun.castShadow && !(TR.shade || []).some(m => m.castShadow && m.visible && m.material.visible)) out.push({ t: 'mountains-cast-no-shadow', x: 0, y: 0, s: 'land', v: 1 }); { const A = PR.treeAll || []; for (let o = 0; o < A.length; o += 8) for (const T of W.P) { const dx = A[o] - T.x, dz = A[o + 2] - T.y; if (Math.abs(dx) < 16 && Math.abs(dz) < 16 && Math.hypot(dx, dz) < wallReach(T.id, A[o], A[o + 2]) + .5) { out.push({ t: 'tree-inside-town', x: A[o], y: A[o + 2], s: T.name, v: 1 }); break; } } } { let run = 0; (OCC.beds || []).forEach((bed, ri) => { for (const q of bed) { if (q[2] < -.3) continue; const g1 = hAt(q[0], q[1]), over = q[2] + .3 - g1; if (over > .75 && g1 > .15) { if (run++ % 12 === 0) out.push({ t: 'river-above-its-channel', x: q[0], y: q[1], s: 'river ' + ri, v: over }); } } }); } for (const [nm, t] of [['ground colour', TR.uni.tGround.value], ['borders', TR.uni.tPol.value], ['reach', TR.uni.tReach.value], ['sea depth', TR.waterU.tD.value]]) if (t && t.flipY) out.push({ t: 'map-laid-mirrored', x: 0, y: 0, s: nm, v: 1 }); GFX.scene.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!(g.boundingSphere.radius >= 0) || !isFinite(g.boundingSphere.radius)) out.push({ t: 'geometry-nan', x: 0, y: 0, s: o.name || o.type, v: 0 }); }); return out; }
 function auditAll() { return auditStatic().concat(auditScene(), auditArmies(), auditLife()); }
 // ---- T8: is every composite figure put together rightly? Read from the models themselves, by the bone each vertex hangs from.
