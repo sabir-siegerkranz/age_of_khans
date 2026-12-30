@@ -1,0 +1,17 @@
+'use strict';
+// ===================== A TALE: a picture over the whole window, the words at its right, the answers spoken by the ruler himself =====================
+const taleEnd = t => /[.!?…”"]$/.test(t) ? t : t + '.', TALE_ILL = /unrest|anger|upkeep|cost|price|theft|grudge|risk/i;
+// what an answer brings, cut into its parts: a gain is green, a loss is red, the rest is plain
+function taleWorth(t) {
+  if (!t) return ''; const cut = String(t).split(/(?<=[^\d][.;])\s+|(?<=\d[.;])\s+(?=[^\d])|,\s+(?=[+−-]\d)/).map(x => x.trim().replace(/[.;]$/, '')).filter(Boolean);
+  return cut.map(x => { const m = /^[+−-]/.exec(x) || /\s[+−-]\d/.exec(x), up = m && m[0].includes('+'), ill = TALE_ILL.test(x); return `<span class="${!m ? '' : up !== ill ? 'good' : 'bad'}">${x}</span>`; }).join('');
+}
+const taleSay = t => /^[“"]/.test(t) ? t : `“${taleEnd(t)}”`;
+const talePic = o => (typeof PICS !== 'undefined' && (PICS['ev_' + o.id] || (o.pic && PICS[o.pic]))) || (o.hall ? 'hall' : '');
+// o: { id, pic: a key of PICS, face: a portrait, place, title, tone, text: [html], warn, more: html under the text, opts: [[words, what it brings, deed, why not, attributes of the button]] }
+function tale(o, how) {
+  const u = talePic(o), long = o.title.length > 34 ? ' lng' : '', seat = F(G.player).cap >= 0 ? W.P[F(G.player).cap].name : landName(G.player), opts = o.opts && o.opts.length ? o.opts : [['Go on', '', null]];
+  const back = u === 'hall' ? 'background-image:var(--k-divan);background-size:cover;background-position:50% 40%' : u ? `background-image:url(${u});background-size:cover;background-position:30% 40%` : '';
+  modal(`<div class="k k-tale fresh"><div class="k-scene ${u ? '' : 'k-rug'}" style="${back}"></div><div class="k-shade" style="background:linear-gradient(90deg,#0b060300 34%,#0b0603d0 58%,#0b0603f2 70%)"></div>${o.face ? `<span class="k-min k-tface"><img src="${o.face}" alt=""></span>` : ''}<div class="k-event sh${long}"><div class="dim k-tplace">${o.place || `${esc(seat)}, ${dateStr().toLowerCase()}`}</div><h1 class="${o.tone || ''}">${o.title}</h1>${(o.text || []).filter(Boolean).map(t => `<p>${t}</p>`).join('')}${o.warn ? `<p class="bad">${o.warn}</p>` : ''}${o.more || ''}${opts.map((x, i) => `<button class="opt flopt" ${x[3] ? 'disabled' : ''} ${x[4] || `onclick="A.mb(${i})"`}><span class="t">${o.opts && o.opts.length ? taleSay(x[0]) : x[0]}</span>${x[1] || x[3] ? `<small>${taleWorth(x[1])}${x[3] ? `<span class="bad">${x[3]}</span>` : ''}</small>` : ''}</button>`).join('')}</div></div>`,
+    opts.filter(x => !x[4]).map(x => [x[0], x[2] || null, '', 1]), Object.assign({ cls: 'kfull', kind: 'tale', fresh: 1, force: o.opts && o.opts.length ? 1 : 0 }, how)); $('tip').className = 'kt';
+}
