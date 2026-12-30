@@ -146,9 +146,9 @@ function wouldAccept(type, from, to, arg) {
   switch (type) {
     case 'trade': return r >= -5 ? 1 : 'They do not trust us enough (relations too low).';
     case 'ally': if (GREAT[to]) return 'Great powers take protectorates, not allies.'; return r >= 50 || (r >= 30 && enemiesOf(from).some(e => atWar(to, e))) ? 1 : 'Relations are not warm enough (50 needed, or 30 with a common enemy).';
-    case 'peace': if (sw) return 'This war will only end with the great treaty.'; return wage >= 3 && (b < a * 1.3 || mine >= theirs || wage > 16) ? 1 : 'They believe they are winning.';
+    case 'peace': if (sw) return 'This war will only end with the great treaty.'; return wage >= 3 && (b < a * 1.3 || mine >= theirs || wage > 16) ? 1 : wage < 3 ? 'The war has only begun: they will not talk for its first three seasons.' : 'They believe they are winning.';
     case 'tribute': if (sw) return 'This war will only end with the great treaty.'; return mine - theirs >= 8 + arg / 40 && F(to).gold >= arg ? 1 : 'We have not beaten them badly enough.';
-    case 'subdue': if (GREAT[to]) return 'An empire does not kneel.'; if (sw) return 'This war will only end with the great treaty.'; return (b < a * .4 && mine - theirs >= 12) || nProv(to) <= 1 ? 1 : 'They are not yet broken.';
+    case 'subdue': if (GREAT[to]) return 'An empire does not kneel.'; if (sw) return 'This war will only end with the great treaty.'; return (b < a * .4 && mine - theirs >= 12) || nProv(to) <= 1 ? 1 : `They are not yet broken. We must be two and a half times stronger (now ${(a / Math.max(1, b)).toFixed(1)}) and 12 ahead in the war (now ${Math.round(mine - theirs)}), or leave them a single province.`;
     case 'vassalize': if (GREAT[to] || F(to).over) return 'Impossible.'; return (b < a * .3 && r >= 25) || b < a * .15 ? 1 : 'They see no reason to bow to us.';
     case 'protect': if (F(from).over) return 'We already have an overlord.'; return b > a * 1.2 || GREAT[to] ? (r >= -30 || atWar(from, to) ? 1 : 'They despise us.') : 'They are too weak to protect anyone.';
     case 'pass': return r >= (GREAT[to] ? 40 : 20) ? 1 : 'Relations of ' + (GREAT[to] ? 40 : 20) + ' or more are needed.';
@@ -176,7 +176,7 @@ function doDiplo(type, to, arg) {
     case 'subdue': case 'vassalize': setVassal(to, me); fs.pres += 8; return { ok: 1 };
     case 'protect': setVassal(me, to); return { ok: 1, msg: `We are now under the protection of ${fname(to)}.` };
     case 'pass': if (!G.pass) G.pass = {}; G.pass[K(me, to)] = G.turn + 20; return { ok: 1, msg: 'Our armies may cross their land for five years.' };
-    case 'marry': fs.marr[to] = G.turn; addRel(me, to, 25); return { ok: 1, msg: 'The wedding is celebrated for seven days.' };
+    case 'marry': fs.marr[to] = G.turn; addRel(me, to, 25); return { ok: 1, msg: `Our house and the house of ${ruler(to) ? ruler(to).n : fname(to)} are joined by marriage. The wedding is celebrated for seven days.` };
     case 'mission': fs.spec = G.turn + 16; addRel(me, to, -5); return { ok: 1, msg: 'Officers, gun-founders and engineers arrive at court. For four years, foreign technologies can be studied at full speed (+3 Knowledge).' };
   }
 }
@@ -220,7 +220,8 @@ function endTurn() {
     const s = G.prov[p], P = W.P[p], f = s.o; s.rec = 0; if (s.conq > 0) s.conq--; s.gdm = Math.max(0, s.gdm - .2);
     if (s.siege) {
       const sf = s.siege.f; if (!armiesAt(p).some(a => a.f === sf) || !atWar(sf, f)) s.siege = null;
-      else { s.siege.t++; s.pop = Math.max(1, s.pop * .99); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) plog(`${P.name} opens its gates to us.`, 'good'); capture(p, sf, 'siege'); } }
+      else { s.siege.t++; s.pop = Math.max(1, s.pop * .99); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); }
+        else if (sf === G.player || f === G.player) { const n = siegeNeed(p) - s.siege.t; noteAt(`${sf === G.player ? 'The siege of ' + P.name + ' goes on' : P.name + ' is under siege by ' + fname(sf)}: ${pick(sf === G.player ? ['bread is dear inside', 'the wells are watched', 'deserters come over the wall by night', 'the garrison eats its horses'] : ['the gates hold', 'bread is counted out by the loaf', 'the watch looks for our banners on the road'])}. ${n} season${n > 1 ? 's' : ''} more and the gates open.`, sf === G.player ? '' : 'bad', null, p); } }
     }
     if (s.o === 'ind') { s.order = 60; continue; }
     const fs = F(s.o);
@@ -239,7 +240,7 @@ function endTurn() {
     const s = G.prov[a.p], P = W.P[a.p], g = a.gen && G.chars[a.gen], hostile = s.o !== 'ind' && atWar(a.f, s.o);
     let n = 0; for (const i2 in G.armies) { const b = G.armies[i2]; if (b.f === a.f && b.p === a.p) n += b.units.length; }
     const sup = supplyOf(a.p, a.f);
-    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; } else a.attr = 0;
+    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; if (a.f === G.player) noteAt(`${armyCalled(a)} goes hungry near ${P.name}: the land feeds ${sup} units, ${n} are camped there.`, 'bad', a.id); } else a.attr = 0;
     if (hostile) { // an enemy army on the land burns the nearest village each season
       let bi = -1, bd = a.city != null ? 1e9 : 400; for (const vi of P.vill) { if (G.vill[vi].d) continue; const v = W.vill[vi], d = (v.x - a.x) * (v.x - a.x) + (v.y - a.y) * (v.y - a.y); if (d < bd) { bd = d; bi = vi; } }
       if (bi >= 0) { const loot = sackVillage(bi, a.f); if (g && ctr(g, 'loot')) F(a.f).gold += loot; } s.rd = G.turn;
@@ -334,21 +335,32 @@ function autoMove() { // the player's armies carry on with the orders left from 
     if (d.army != null) { const b = G.armies[d.army]; if (!b || (b.f !== me && !atWar(me, b.f))) { a.dest = null; continue; } }
     const r = marchTo(a, d); if (!G.armies[a.id]) continue;
     if (r.fail || r.arrived || r.contact || r.merged || r.blocked) a.dest = null;
+    if ((r.blocked || r.fail) && !r.contact && !r.arrived) { const b = r.blocked && G.armies[r.blocked.id]; noteAt(`${armyCalled(a)} has halted near ${W.P[a.p].name}: ${b ? 'an army of ' + fname(b.f) + ' bars the way' : 'there is no open road'}. The order to march is ended.`, 'bad', a.id); }
     if (d.vill != null && r.arrived && atWar(me, G.prov[W.vill[d.vill].p].o)) { sackVillage(d.vill, me); a.mp = 0; }
   }
   recruitsMarch();
+}
+const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + G.chars[a.gen].n : 'Our army';
+function noteAt(m, c, army, p) { log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
+// what an event has done to our peace: the text of the event tells the story, this tells the player where he stands
+function warNews(was) {
+  const me = G.player; if (!me || !alive(me)) return ''; const now = enemiesOf(me).filter(e => e !== 'ind' && !was.includes(e)); if (!now.length) return '';
+  const till = now.map(e => G.swar[K(me, e)] || 0).filter(t => t > G.turn), al = Object.keys(G.fac).filter(f => f !== 'ind' && alive(f) && (allied(f, me) || vassalOf(f, me)) && now.some(e => !atWar(f, e) && e !== f));
+  const m = `We are now at war with ${now.map(fname).join(', ')}` + (till.length ? `. No peace can be made before ${SEASONS[Math.max(...till) % 4]} ${1748 + (Math.max(...till) >> 2)}` : '') + '.';
+  plog(m, 'war'); return m + (al.length ? ` ${al.map(fname).join(', ')} may be called to our side: Diplomacy, "Call them against…".` : '');
 }
 function runEvents() {
   for (const e of EVENTS) {
     if (G.ev[e.id] || e.y !== G.year || (e.s || 0) !== G.season) continue; G.ev[e.id] = 1;
     if (e.if && !e.if()) continue;
-    if (e.do) e.do();
+    const was = G.player ? enemiesOf(G.player) : [], b0 = G.pend.length; if (e.do) e.do(); const wn = warNews(was), n0 = G.pend.length;
     const txt = typeof e.x === 'function' ? e.x() : e.x;
     if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: e.t, x: txt });
-    else if (e.t) news(e.t, txt, e.major !== false, e.id);
+    else if (e.t) news(e.t, txt, e.major !== false || !!wn, e.id);
+    if (wn) { const q = G.pend[n0]; if (q) { q.war = wn; const i = G.pend.findIndex(x => x.k === 'news' && x.t === 'War!'); if (i >= b0 && i < n0) G.pend.splice(i, 1); } }
   }
 }
-function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); e.ch.opts[i][2](); UI.hook('map'); }
+function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const was = enemiesOf(G.player); e.ch.opts[i][2](); const wn = warNews(was); if (wn && !G.pend.some(x => x.k === 'news' && x.t === 'War!')) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
 
 // ===================== QUESTS =====================
 function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }

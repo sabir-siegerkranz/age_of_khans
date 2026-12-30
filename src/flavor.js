@@ -184,7 +184,7 @@ const FLAVOR = [
     o: [['Protect the villages', '+4% tax for 8 years; +5 prestige.', () => { FV.mod('tax', .04, 32, 'Protected villages'); FV.pres(5); }],
       ['Let the chiefs have them', 'A Kurdish captain enters your service (Command 6). −5% tax for 4 years.', () => { FV.man(pick(['Bədir', 'Şəmdin', 'Cəfər']) + ' ağa', 6, 2, 3, ['raider']); FV.mod('tax', -.05, 16, 'Villages plundered'); }],
       ['Sell your protection to both', '+180 gold. −5 prestige.', () => { FV.gold(180); FV.pres(-5); }]] },
-  { id: 'geo_press', own: 'Tiflis', img: 'poet', t: 'The Printing House of Tiflis', x: 'King Erekle\'s printers have set a Georgian Gospel in new type. They ask for paper, lead — and leave to print grammars and laws as well as prayers.',
+  { id: 'geo_press', own: 'Tiflis', img: 'poet', t: 'The Printing House of Tiflis', x: 'The king\'s printers have set a Georgian Gospel in new type. They ask for paper, lead — and leave to print grammars and laws as well as prayers.',
     o: [['Print laws and learning', '−150 gold. +2 Knowledge a season for 10 years.', () => { FV.gold(-150); FV.mod('know', 2, 40, 'The printing house of Tiflis'); }, 150],
       ['Print prayer books only', '−60 gold. +4 order everywhere for 5 years.', () => { FV.gold(-60); FV.mod('order', 4, 20, 'Prayer books for every parish'); }, 60],
       ['Paper is dear', 'Nothing happens.', () => { }]] },

@@ -242,3 +242,5 @@ table.wkt td:first-child,table.wkt th:first-child{width:22px}table.wkt tr.dim td
 @media (max-height:800px){.man.big .ring{width:104px;height:104px;padding:5px}.man.big .mn{font-size:15.5px}.man.big{padding:2px 4px}.house{gap:2px}}
 .whyw{margin:10px 0 0;padding:8px 12px;background:#f9f1dd;border-left:3px solid var(--g1);line-height:1.45}
 #top.tight .tnav kbd{display:none}#top.tight .who{max-width:170px}#top.tight .tarm span{display:none}
+.wnote{padding:8px 12px;background:#f6e3d2;border-left:3px solid #a4302a;color:#7a1f1a;font-weight:600}
+#log .go{cursor:pointer}#log .go:hover{text-decoration:underline}#log .lsub{margin-top:6px;color:#c9a14e;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
