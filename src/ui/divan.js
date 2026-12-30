@@ -53,6 +53,12 @@ function divanScreen(fresh) {
 // a name over a man at the edge of the hall is moved in, so that all of it is on the screen
 function seatNames() { for (const e of document.querySelectorAll('.k-who>span')) { e.style.marginLeft = ''; const r = e.getBoundingClientRect(), u = parseFloat(document.documentElement.style.fontSize), d = r.left < u ? u - r.left : Math.min(0, innerWidth - 5 * u - r.right); if (d) e.style.marginLeft = d + 'px'; } }
 window.addEventListener('resize', () => { if (document.querySelector('.k-who')) seatNames(); });
+// while a man is pointed at, the standing words of a neighbour give way if the two would touch
+function seatClear() {
+  const box = e => e.querySelector('span').getBoundingClientRect(), all = [...document.querySelectorAll('.k-who')], h = all.find(e => e.matches(':hover')) || all.find(e => e.matches(':focus-visible')), r = h && box(h);
+  for (const e of all) { const b = r && e !== h && box(e); e.classList.toggle('hush', !!b && b.left < r.right + 6 && b.right > r.left - 6 && b.top < r.bottom + 4 && b.bottom > r.top - 4); }
+}
+for (const k of ['mouseover', 'focusin']) document.addEventListener(k, e => { if (document.querySelector('.k-who')) seatClear(); });
 // ---------- the offices: who holds what, and what stands empty ----------
 const big1 = v => typeof v === 'number' || /^\d+$/.test(v) ? (+v < 0 ? '−' : '') + bigNum(+v) : v;
 function officesScreen(fresh) {

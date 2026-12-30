@@ -186,3 +186,4 @@
 .k-flag.f-kal{top:.5rem;width:3.7rem;margin-left:1.2rem}.k-flag.f-kal img{height:7.3rem;object-fit:cover;object-position:0 50%;-webkit-mask:none;mask:none} /* its cloth without the three long tails: on the dark strip they look like a hole */
 .k-book .scroll{-webkit-mask:linear-gradient(#000 calc(100% - 2.2rem),#0000);mask:linear-gradient(#000 calc(100% - 2.2rem),#0000);padding-bottom:2.2rem} /* a list longer than the page fades out: no line is cut in half */
 .k-chron .k-deed{font-size:2.1rem}.k-chron .k-deed p{font-size:inherit}
+.k-who.hush:not(:hover) span{opacity:0}
