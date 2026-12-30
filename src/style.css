@@ -258,3 +258,6 @@ table.wkt td:first-child,table.wkt th:first-child{width:22px}table.wkt tr.dim td
 .tleg em.t2{color:#7a5a22}
 .ests:has(>.est:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}.ests:has(>.est:nth-child(4):last-child) select{max-width:100%}
 #tip:has(.why){max-width:340px}#tip .why{width:100%}#tip .why td.n{padding:0 0 0 12px;text-align:right;white-space:nowrap;vertical-align:top}#tip .why .grp td{color:#f4e3b5;border-top:1px solid #3a2f25;padding-top:3px}#tip .why .grp~tr:not(.grp):not(.tot) td:first-child{padding-left:9px}
+.tree .art{width:var(--aw,197px)}.tree.close .art{font-size:11.5px;padding:0 6px!important}.fhead.scene h2{white-space:normal;max-width:min(560px,56vw);text-shadow:0 1px 4px rgba(20,8,4,.7)}.pt td.pn{max-width:210px;overflow:hidden;text-overflow:ellipsis}
+#top.tighter .who div{display:none}#top.tighter .tnav button{padding:0 8px}#game.witharmy #log{max-width:calc(100vw - 322px - 410px)}
+@media(max-width:1200px){.fprov{grid-template-columns:minmax(0,1fr) 346px;gap:12px}.pdet{padding-left:12px}.pt{font-size:12.5px}.pt th,.pt td{padding-left:4px;padding-right:4px}.pt td.pn{max-width:128px}.pt td.gv{max-width:78px}.tkw{grid-template-columns:minmax(0,1fr) 250px;gap:18px}#game.withpanel #log{left:auto;right:8px;bottom:88px}}
