@@ -157,7 +157,7 @@ function houseDetail(mb, st, x, y, z, w, d, h) { // doors, windows, beams: what 
 function buildClutter(scene) { // grass tufts, stones and flowers: only drawn when the camera is near
   if (GFX.q === 0) return; const dens = GFX.q === 2 ? 1 : .6, GX = 14, GZ = 16, cells = {}, Wd = MAP.W, Hd = MAP.H, g = W.grid; let sd = 9173; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   // a tuft: a fan of narrow blades, each bending outward, darker at the root, some gone to seed
-  let m = new MB(); for (let i = 0; i < 15; i++) { const a = i * 2.4, r0 = .05 + (i % 4) * .07, ca = Math.cos(a), sa = Math.sin(a), h = .5 + ((i * 7) % 5) * .13, ln = .16 + ((i * 5) % 4) * .09, w = .035, bx = ca * r0, bz = sa * r0, mx = ca * (r0 + ln * .35), mz = sa * (r0 + ln * .35), tx = ca * (r0 + ln), tz = sa * (r0 + ln), px = -sa * w, pz = ca * w, c1 = [.42, .54, .2], c2 = i % 3 ? [.6, .72, .3] : [.76, .76, .4];
+  let m = new MB(); for (let i = 0; i < 15; i++) { const a = i * 2.4, r0 = .05 + (i % 4) * .07, ca = Math.cos(a), sa = Math.sin(a), h = .5 + ((i * 7) % 5) * .13, ln = .16 + ((i * 5) % 4) * .09, w = .035, bx = ca * r0, bz = sa * r0, mx = ca * (r0 + ln * .35), mz = sa * (r0 + ln * .35), tx = ca * (r0 + ln), tz = sa * (r0 + ln), px = -sa * w, pz = ca * w, c1 = [.42, .54, .2], c2 = i % 3 ? [.5, .62, .27] : [.6, .58, .32];
     m.tri([bx - px, 0, bz - pz], [bx + px, 0, bz + pz], [mx + px * .8, h * .6, mz + pz * .8], c1); m.tri([bx - px, 0, bz - pz], [mx + px * .8, h * .6, mz + pz * .8], [mx - px * .8, h * .6, mz - pz * .8], c1); m.tri([mx - px * .8, h * .6, mz - pz * .8], [mx + px * .8, h * .6, mz + pz * .8], [tx, h, tz], c2); if (i % 5 === 0) m.box(tx, h - .05, tz, .05, .13, .05, [.62, .52, .3]); } m.at(0, 0, 0); const tuft = m.geo();
   m = new MB(); m.ball(0, .2, 0, .42, .26, .34, [.5, .48, .45], 5); m.ball(.35, .12, .2, .22, .15, .2, [.44, .42, .4], 5); const stone = m.geo();
   m = new MB(); for (let i = 0; i < 7; i++) { const a = i * 2.4, d = .1 + i * .06, x = Math.cos(a) * d, z = Math.sin(a) * d, h = .4 + (i % 3) * .14, fc = [[.86, .16, .12], [.92, .8, .25], [.8, .78, .95], [.9, .5, .7]][i % 4]; m.tri([x - .02, 0, z], [x + .02, 0, z], [x * 1.2, h, z * 1.2], [.3, .45, .18]); m.tri([x, 0, z - .02], [x, 0, z + .02], [x * 1.2, h, z * 1.2], [.3, .45, .18]); m.tri([x - .1, .02, z], [x + .02, .02, z + .05], [x - .05, .2, z + .1], [.34, .48, .2]); m.cyl(x * 1.2, h - .02, z * 1.2, .03, .06, 5, fc, .1, [.95, .85, .4]); } m.at(0, 0, 0); const flower = m.geo();
@@ -180,7 +180,50 @@ function buildClutter(scene) { // grass tufts, stones and flowers: only drawn wh
     for (let i = 0; i < n; i++) { const o = i * 8; Pv.set(a[o], a[o + 1], a[o + 2]); Q.setFromAxisAngle(up, a[o + 4]); S.setScalar(a[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(a[o + 5], a[o + 6], a[o + 7]); im.setColorAt(i, col); }
     im.frustumCulled = false; im.matrixAutoUpdate = false; im.receiveShadow = true; im.visible = false; scene.add(im); PR.clutter.push({ im, x: (+kp[1] + .5) * Wd / GX, z: (+kp[2] + .5) * Hd / GZ }); }
 }
-function clutterUpdate() { if (!PR.clutter) return; const on = V.dist < 190, r2 = Math.pow(V.dist * 1.7 + 150, 2); for (const c of PR.clutter) c.im.visible = on && (c.x - V.tx) * (c.x - V.tx) + (c.z - V.tz) * (c.z - V.tz) < r2; }
+// ---- the sward: low grass standing in drifts round the place the camera looks at, coloured by the very ground it grows from, with poppies in spring.
+// Worked out by tiles, a few a frame, each kept once made; all of it goes out in one call.
+const SW = { T: 8, R: 46, MAX: 8000, tiles: new Map(), im: null, key: '', n: 0 };
+function swardMesh() {
+  const p = [], c = [], n = []; const v = (x, y, z, r, g, b) => { p.push(x, y, z); c.push(r, g, b); n.push(0, 1, 0); }; // colour: r is height along the blade, g marks a flower's head
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, ca = Math.cos(a), sa = Math.sin(a), r0 = .06 + (i % 3) * .16, h = .55 + ((i * 7) % 5) * .11, ln = .2 + ((i * 5) % 4) * .08, w = .065, bx = ca * r0, bz = sa * r0, mx = bx + ca * ln * .35, mz = bz + sa * ln * .35, tx = bx + ca * ln, tz = bz + sa * ln, px = -sa * w, pz = ca * w;
+    v(bx - px, 0, bz - pz, 0, 0, 0); v(bx + px, 0, bz + pz, 0, 0, 0); v(mx + px * .8, h * .6, mz + pz * .8, .6, 0, 0); v(bx - px, 0, bz - pz, 0, 0, 0); v(mx + px * .8, h * .6, mz + pz * .8, .6, 0, 0); v(mx - px * .8, h * .6, mz - pz * .8, .6, 0, 0); v(mx - px * .8, h * .6, mz - pz * .8, .6, 0, 0); v(mx + px * .8, h * .6, mz + pz * .8, .6, 0, 0); v(tx, h, tz, 1, 0, 0);
+    if (i % 3 === 0) for (const [q, s] of [[0, 1], [1.57, 1]]) { const ex = Math.cos(q + a) * .1 * s, ez = Math.sin(q + a) * .1 * s; v(tx - ex, h + .02, tz - ez, 1, 1, 0); v(tx + ex, h + .02, tz + ez, 1, 1, 0); v(tx, h - .1, tz, .8, 1, 0); } }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('aB', new THREE.Float32BufferAttribute(c, 3));
+  const mk = s => { const a = new THREE.InstancedBufferAttribute(new Float32Array(SW.MAX * s), s); a.setUsage(THREE.DynamicDrawUsage); return a; }; g.setAttribute('iP', SW.a = mk(4)); g.setAttribute('iQ', SW.b = mk(2)); g.instanceCount = 0;
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), u = SW.u = { uC: { value: new THREE.Vector3() }, uTm: { value: 0 }, uSpr: { value: 1 } };
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, u, { tGround: TR.uni.tGround, uSize: TR.uni.uSize, uSnow: TR.uni.uSnow, uDry: TR.uni.uDry });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec4 iP; attribute vec2 iQ; attribute vec3 aB; uniform vec3 uC; uniform vec2 uSize; uniform float uTm, uSnow; uniform sampler2D tGround; varying vec3 vSw, vSg; varying float vKind;`).replace('#include <begin_vertex>', `float swA = fract(iQ.x) * 6.283, swS = iP.w * (1. - smoothstep(.72, 1., distance(iP.xz, uC.xy) / uC.z)) * (1. - .55 * uSnow), cs = cos(swA), sn = sin(swA);
+      vec3 transformed = vec3(position.x * cs - position.z * sn, position.y, position.x * sn + position.z * cs) * swS; transformed.xz += aB.x * aB.x * .09 * swS * vec2(sin(uTm * 1.7 + iP.x * .6 + iP.z * .4), cos(uTm * 1.3 + iP.z * .7)); transformed += iP.xyz;
+      vSw = aB; vKind = iQ.y; vSg = textureLod(tGround, iP.xz / uSize, 1.).rgb;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float uSnow, uDry, uSpr; varying vec3 vSw, vSg; varying float vKind;`).replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 g = vSg; g = mix(g, g * vec3(1.18, 1.02, .72), uDry); vec3 c = g * mix(vec3(.62, .74, .5), vec3(1.12, 1.24, .8), vSw.x) * (.85 + .3 * fract(vKind * 7.3));
+        if (vSw.y > .5) { float k = floor(vKind); if (k < .5 || uSpr < .5) c = mix(c, vec3(.55, .47, .25), .6); else c = k < 1.5 ? vec3(.62, .045, .03) : k < 2.5 ? vec3(.74, .52, .06) : vec3(.34, .2, .5); }
+        diffuseColor.rgb = mix(c, vec3(.8, .84, .9), uSnow * smoothstep(.2, .9, vSw.x) * .8); }`)
+      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); }; // lit as the ground is, from both sides alike
+  const im = SW.im = new THREE.Mesh(g, m); im.frustumCulled = false; im.matrixAutoUpdate = false; im.receiveShadow = true; im.visible = false; GFX.scene.add(im);
+}
+function swardTile(i, j) {
+  const T = SW.T, st = .74, n = Math.floor(T / st), out = [], x0 = i * T, z0 = j * T; if (x0 < 4 || z0 < 4 || x0 > MAP.W - 12 || z0 > MAP.H - 12) return out;
+  const near = W.vill.filter(v => Math.abs(v.x - x0 - 4) < 14 && Math.abs(v.y - z0 - 4) < 14), towns = W.P.filter(P => Math.hypot(P.x - x0 - 4, P.y - z0 - 4) < townReach(P) + 14);
+  for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const q = i * n + a, w = j * n + b, h1 = nhash(q, w), h2 = nhash(q + 911, w + 77), x = x0 + (a + h1) * st, z = z0 + (b + h2) * st, id = W.grid[(z | 0) * MAP.W + (x | 0)]; if (id >= W.P.length) continue;
+    const drift = vnoise(x * .13, z * .13) * .6 + vnoise(x * .37 + 40, z * .37) * .4, want = { p: .62, f: .6, h: .5, s: .5, d: .12, m: .34 }[W.P[id].ter] || .4, lim = .72 - want * .5; if (drift + (nhash(q + 5, w + 3) - .5) * .22 < lim) continue;
+    let worn = 0; for (const v of near) worn = Math.max(worn, 1 - (Math.hypot(v.x - x, v.y - z) - 4) / 5); for (const P of towns) worn = Math.max(worn, 1 - (Math.hypot(P.x - x, P.y - z) - townReach(P)) / 7); if (nhash(q + 31, w) < worn) continue;
+    const y = hAt(x, z); if (y < .7 || y > 34 || roadD(x, z) < 1.5 || riverD(x, z) < 1 || occHit(x, z, .3) || slopeAt(x, z, 2) > .62) continue;
+    const fl = vnoise(x * .09 + 9, z * .09 + 70) > .6 && nhash(q, w + 41) < .3 ? 1 + Math.floor(vnoise(x * .05, z * .05 + 300) * 2.99) : 0; out.push(x, y - .03, z, (.4 + .32 * nhash(q + 7, w + 9)) * (.7 + Math.min(.6, (drift - lim) * 1.6)), h1 * .999, fl + h2 * .99); }
+  return out;
+}
+let _sk = 0, _skT = -1e9; function provsSeenKey() { const t = performance.now(); if (t - _skT > 300) { _skT = t; let h = 7; for (const P of W.P) h = Math.imul(h, 31) + (fogFree(P.x, P.y) ? 1 : 0) | 0; _sk = h; } return _sk; }
+function swardUpdate(now) {
+  if (GFX.q === 0 || !HT.H) return; const on = V.dist < 75 && !(GFX.far); if (!on) { if (SW.im) SW.im.visible = false; return; } if (!SW.im) swardMesh();
+  const R = SW.R, T = SW.T, ahead = V.dist * .35, cx = V.tx - Math.sin(V.yaw || 0) * ahead, cz = V.tz - Math.cos(V.yaw || 0) * ahead, ci = Math.floor(cx / T), cj = Math.floor(cz / T), k = Math.ceil(R / T); let made = 0, todo = 0; const list = [];
+  for (let d = 0; d <= k; d++) for (let b = -d; b <= d; b++) for (let a = -d; a <= d; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== d || Math.hypot(a, b) * T > R + T) continue; const i = ci + a, j = cj + b, id = i * 4096 + j; let t = SW.tiles.get(id); if (!t) { if (made && performance.now() - SW.t0 > 2.5) { todo++; continue; } if (!made) SW.t0 = performance.now(); made++; t = swardTile(i, j); SW.tiles.set(id, t); } if (t.length) list.push(t); }
+  if (SW.tiles.size > 1500) for (const id of SW.tiles.keys()) { SW.tiles.delete(id); if (SW.tiles.size < 1000) break; }
+  const key = ci + ',' + cj + ',' + list.length + ',' + todo + ',' + (FOG.g ? provsSeenKey() : 0); if (key !== SW.key) { SW.key = key; const A = SW.a.array, B = SW.b.array; let n = 0; for (const t of list) for (let q = 0; q < t.length && n < SW.MAX; q += 6) { if (!fogFree(t[q], t[q + 2])) continue; A[n * 4] = t[q]; A[n * 4 + 1] = t[q + 1]; A[n * 4 + 2] = t[q + 2]; A[n * 4 + 3] = t[q + 3]; B[n * 2] = t[q + 4]; B[n * 2 + 1] = t[q + 5]; n++; } SW.n = n; SW.im.geometry.instanceCount = n; SW.a.needsUpdate = SW.b.needsUpdate = true; }
+  SW.u.uC.value.set(cx, cz, R * clamp((75 - V.dist) / 12, .05, 1)); SW.u.uTm.value = now / 1000; SW.u.uSpr.value = G && G.season === 0 ? 1 : 0; SW.im.visible = SW.n > 0; if (todo) reqDraw();
+}
+function clutterUpdate() { swardUpdate(performance.now()); if (!PR.clutter) return; const on = V.dist < 190, r2 = Math.pow(V.dist * 1.7 + 150, 2); for (const c of PR.clutter) c.im.visible = on && (c.x - V.tx) * (c.x - V.tx) + (c.z - V.tz) * (c.z - V.tz) < r2; }
 
 // legs as separate little meshes so that they can swing while the figure walks
 function smokeUpdate(now) { // thin smoke over the hearths of nearby towns
