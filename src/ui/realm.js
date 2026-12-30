@@ -27,6 +27,7 @@ const upVills = p => W.P[p].vill.filter(i => !G.vill[i].d && G.vill[i].l < 3).le
 const freeSlots = p => { const s = G.prov[p], n = {}; if (s.q) n[s.q.b] = 1; for (const b of queued(p)) n[b] = 1; for (const b in s.b) n[b] = 1; return Math.max(0, slots(p) - Object.keys(n).length); };
 const SORTF = { name: p => W.P[p].name, pop: p => G.prov[p].pop, order: p => G.prov[p].order, inc: incOf, gov: p => { const g = govOf(p); return g ? cst(g, 'adm') : -1; }, q: p => G.prov[p].q ? G.prov[p].q.t : 0, slots: freeSlots, vill: upVills };
 function trouble(p) { if (G.prov[p].order >= 50) return ''; let w = null; for (const x of orderParts(p)) if (x[1] < 0 && (!w || x[1] < w[1])) w = x; if (!w) return ''; const l = w[0]; return /taxes/.test(l) ? 'taxes' : /people under/.test(l) ? 'other faith' : /Burnt/.test(l) ? 'burnt villages' : /Newly/.test(l) ? 'new conquest' : /Overext/.test(l) ? 'overextension' : /siege/.test(l) ? 'siege' : /ulema/.test(l) ? 'the ulema' : 'unrest'; }
+const arrow = d => d > .8 ? '<i class="ar up">▲</i>' : d < -.8 ? '<i class="ar dn">▼</i>' : '';
 A.rsel = p => { RV.sel = p; RV.bey = null; RV.men = false; A.realm(); }; A.bsel = id => { RV.bey = id; RV.sel = null; RV.men = false; A.realm('prov'); };
 A.rsort = k => { if (RV.sort === k) RV.dir = -RV.dir; else { RV.sort = k; RV.dir = k === 'name' ? 1 : -1; } RV.leaf = 0; A.realm(); };
 A.mark = (p, on) => { if (on) RV.marks[p] = 1; else delete RV.marks[p]; bulkSum(); };

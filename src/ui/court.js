@@ -24,6 +24,7 @@ const pPort = x => { const q = { id: x.id, n: x.n, f: G.player, role: { munaccim
 const effTxt = x => { const e = roleOf(x)[3], k = .5 + x.skill / 10, o = []; if (e.know) o.push(`+${(e.know * k).toFixed(1)} knowledge a season`); if (e.pres) o.push(`+${(e.pres * k * .6).toFixed(1)} prestige a year`); if (e.loy) o.push(`+${(e.loy * k).toFixed(1)} loyalty at court`); if (e.ord) o.push(`+${(e.ord * k * .7).toFixed(1)} order`); if (e.est) o.push(`${sgn(e.est[1])} favour of ${estName(G.player, e.est[0]).toLowerCase()} a year`); return o; };
 const allies = f => Object.keys(G.fac).filter(o => alive(o) && allied(f, o) && !GREAT[o]);
 // the band at the head of a paper: a view fading into the colour of the house; shown at once if it is already painted
+function headScene(id, make, key) { const put = u => { const e = $(id); if (e && u) e.style.backgroundImage = `linear-gradient(90deg,var(--g1) 0,var(--g1) 36%,color-mix(in srgb,var(--g1) 55%,transparent) 52%,transparent 74%),url(${u})`; }; if (CP.cache[key]) put(CP.cache[key]); else setTimeout(() => { if ($(id) && started) put(make()); }, 40); }
 A.hire = i => { const fs = F(G.player), o = HIRE[i][3]; if (fs.gold < 150) return; fs.gold -= 150; const c = mkChar(G.player, { cmd: ri(...o.cmd), adm: ri(...o.adm), cun: ri(...o.cun) }); toast(`${c.n} enters your service.`); refresh(); A.court(); };
 A.estPay = (k, v) => { estAll()[k].pay = v; refresh(); A.court(); };
 A.proGift = id => { const x = cultOf(G.player).pro.find(q => q.id === id); if (!x || F(G.player).gold < 40) return; F(G.player).gold -= 40; joy(x, 22); refresh(); A.court(); };
@@ -59,6 +60,7 @@ A.heir = id => { F(G.player).heir = id; A.court(); };
 A.gift = id => { const fs = F(G.player), c = G.chars[id]; if (fs.gold < 50) return toast('Not enough gold.'); fs.gold -= 50; c.loy = Math.min(100, c.loy + 15); A.court(); refresh(); };
 A.dismiss = id => { const c = G.chars[id]; if (c.bey) return A.beyOut(c.bey); /* first his seat, and that is asked about */ if (c.guard) c.guard = 0; freeChar(c); c.alive = false; A.court(); refresh(); };
 A.recall = id => { G.chars[id].guard = 0; freeChar(G.chars[id]); A.court(); refresh(); };
+function charLine(c) { return `<b>${esc(c.n)}</b> <span class="dim">${age(c)}y</span> · ⚔${cst(c, 'cmd')} ⚖${cst(c, 'adm')} 🗝${cst(c, 'cun')}`; }
 // a character's page: the large portrait, what he is, what he does
 A.char = (id, back) => {
   const own = G.chars[id]; if (own && own.f === G.player && own.alive && charsOf(G.player).includes(own)) { CV.who = id; CV.give = false; CV.pg = null; A.court('men'); return; } // our own men have their page in the album
@@ -68,6 +70,7 @@ A.char = (id, back) => {
   sheet('char', esc(c.n), `<div class="k-pro">${kMin(portrait(c))}<div><b>${esc(post)}</b><small>${a} years old, born ${c.born}${c.lvl > 1 ? ', renown ' + c.lvl : ''}</small><small>${esc(job)}</small>${['cmd', 'adm', 'cun'].map(k => `<div class="k-row"><span>${ABIL[k][0]}</span><b>${cst(c, k)} of 10</b></div>`).join('')}</div></div>${c.tr.map(t => `<p><b>${TRAITS[t].n}</b>. ${esc(TRAITS[t].d)}</p>`).join('')}`,
   back === 'court' ? [['Back to the court', () => A.court()], ['Close', null]] : back === 'diplo' ? [['Back', () => A.diplo(f)], ['Close', null]] : [['Close', null]]);
 };
+function traitTags(c) { return c.tr.map(t => `<span class="tag" title="${esc(TRAITS[t].d)}">${TRAITS[t].n}</span>`).join(''); }
 function freeChars(me) { return charsOf(me).filter(c => age(c) >= 16 && !c.mis && !c.bey); } // a sitting beylerbey is not moved about like a clerk: he must be dismissed first
 function courtCap(f) { let pal = 0; for (const p of provsOf(f)) pal += G.prov[p].b.court || 0; return 3 + Math.floor(nProv(f) / 3) + pal + rankOf(f); } // every palace we hold houses courtiers, not only the capital's
 function courtCapTip(f) { let rows = [['Household', 3], ['Provinces (' + nProv(f) + ', one per three)', Math.floor(nProv(f) / 3)]]; for (const p of provsOf(f)) if (G.prov[p].b.court) rows.push([BUILD.court.n[G.prov[p].b.court - 1] + ' at ' + W.P[p].name, G.prov[p].b.court]); if (rankOf(f)) rows.push(['The rank of ' + rankName(f), rankOf(f)]); return esc(tipTable('Places at court', rows, courtCap(f), 'Hired men count against the places; your own family does not. Each palace level adds a place — also the palaces of capitals you have taken.')); }
