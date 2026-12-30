@@ -6,4 +6,5 @@ cd "$(dirname "$0")"; PY=${PY:-python3}; Q="bash ../../../khanates-team/heavy.sh
 [ "$1" = realm ] && $Q node shoot.js $(for v in bk fm mn; do for t in fin prov; do echo "realm-$v.html?$t,out/realm-$v-$t.png,1366,768,1.5"; done; done)
 [ "$1" = scene ] && $Q node shoot.js $(for c in shr geo gaz rus; do for n in 4 12; do echo "dvor.html?n=$n&c=$c,out/dvor-$c-$n.png,1366,768,1.5"; done; done)
 [ "$1" = dvor ] && $Q node shoot.js dvor.html?n=1,out/dvor-1.png,1366,768 dvor.html?n=4,out/dvor-4.png,1366,768,1.5 dvor.html?n=7,out/dvor-7.png,1366,768,1.5 dvor.html?n=12,out/dvor-12.png,1366,768,1.5 "dvor.html?n=12&long&noheir",out/dvor-long.png,1366,768 dvor.html?n=12,out/dvor-1440.png,1440,900 dvor.html?n=12,out/dvor-2880.jpg,2880,1800
+[ "$1" = know ] && $Q node shoot.js "know.html?v=sh,out/know-sh.png,1440,900,1.5" "know.html?v=kn,out/know-kn.png,1440,900,1.5"
 true
