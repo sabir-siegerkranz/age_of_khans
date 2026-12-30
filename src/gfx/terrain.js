@@ -35,8 +35,11 @@ uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG
 // a photographed surface at two sizes (fine near the eye, broad far off), as light and shade about its own mean colour
 vec3 gSurf(sampler2D t, vec2 p, vec2 dx, vec2 dy, float far, vec3 mean) { vec3 a = vec3(0.0), b = vec3(0.0); if (far < 0.995) a = textureGrad(t, p * 0.19, dx * 0.19, dy * 0.19).rgb; if (far > 0.005) b = textureGrad(t, p * 0.043 + 0.37, dx * 0.043, dy * 0.043).rgb; return mix(a, b, far) / mean; }
 vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z); return textureGrad(t, p.zy * k, dx.zy * k, dy.zy * k).rgb * w.x + textureGrad(t, p.xz * k, dx.xz * k, dy.xz * k).rgb * w.y + textureGrad(t, p.xy * k, dx.xy * k, dy.xy * k).rgb * w.z; }`).replace('#include <map_fragment>', `
-  vec2 guv = vec2(vWp.x / uSize.x, vWp.z / uSize.y);
-  vec3 g = texture2D(tGround, guv).rgb, g0 = g; float cdist = distance(cameraPosition, vWp), far = smoothstep(50.0, 240.0, cdist);
+  vec2 guv = vec2(vWp.x / uSize.x, vWp.z / uSize.y); float beyond = length(max(max(-guv, guv - 1.0), 0.0) * uSize); // how far past the edge of the map
+  vec4 gdx = vec4(dFdx(guv), dFdy(guv)); // taken before the turn, or the edge would show as a seam
+  if (beyond > 0.0) { // there the ground is that of the map seen as in a mirror, bent and softened the farther it goes: the last points of the map, drawn out, made stripes to the horizon
+    vec2 wp = (vec2(textureLod(tGrain, vWp.xz * 0.0021, 0.0).g, textureLod(tGrain, vWp.zx * 0.0021 + 0.41, 0.0).g) - 0.5) * min(beyond * 1.1, 130.0); guv = abs(mod(guv + wp / uSize + 1.0, 2.0) - 1.0); gdx *= 1.0 + min(beyond * 0.12, 24.0); }
+  vec3 g = textureGrad(tGround, guv, gdx.xy, gdx.zw).rgb, g0 = g; float cdist = distance(cameraPosition, vWp), far = smoothstep(50.0, 240.0, cdist);
   float gr1 = texture2D(tGrain, vWp.xz * 0.07).r, gr2 = texture2D(tGrain, vWp.xz * 0.015).g, gr3 = texture2D(tGrain, vWp.xz * 0.0035).b;
   vec3 wn = normalize(vWn); float slope = 1.0 - wn.y; vec3 wdx = dFdx(vWp), wdy = dFdy(vWp);
   float crg = 1.0 - smoothstep(uCrag.z, uCrag.z + 8.0, distance(vWp.xz, uCrag.xy)), rockW = smoothstep(mix(0.17, 0.05, crg), mix(0.42, 0.17, crg), slope + (gr2 - 0.5) * 0.08), sandW = smoothstep(1.5, 0.45, vWp.y) * 0.85;
@@ -71,7 +74,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
     vec3 rock = mix(vec3(0.115, 0.1, 0.085), vec3(0.26, 0.235, 0.2), gr2) * (0.65 + 0.7 * gr1); g = mix(g, rock, rockW * 0.85);
     g = mix(g, vec3(0.36, 0.3, 0.19) * (0.7 + 0.6 * gr1), sandW);
   }
-  vec2 tw = texture2D(tTown, guv).rg;
+  vec2 tw = beyond > 0.0 ? vec2(0.0) : texture2D(tTown, guv).rg;
   if (tw.r > 0.004) { // within a town no grass outlives the feet: beaten earth up to the walls, and river cobbles round the middle
     float wr = smoothstep(0.25, 0.7, tw.r + (gr1 - 0.5) * 0.3 + (gr2 - 0.5) * 0.3); vec3 e = vec3(0.4, 0.295, 0.165) * (0.84 + 0.32 * gr2) * (0.86 + 0.28 * gr1); if (uGT > 0.5) e *= mix(vec3(1.0), gSurf(tG_dirt, vWp.xz, wdx.xz, wdy.xz, far, uGM[2]), 0.7);
     g = mix(g, e, wr * 0.92);
@@ -87,12 +90,12 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   g = mix(g, vec3(dot(g, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 1.0, 0.86), uSnow * 0.6 * step(0.5, vWp.y));
   g = mix(g, vec3(0.6, 0.63, 0.69) * (0.86 + 0.28 * gr1) * (0.94 + 0.12 * gr3), sn * 0.96);
   // frontiers as on a painted map: a thin line of ink, the realm's colour drawn along it, and a wash of the same colour dying away inland; the hand trembles a little
-  vec2 pw = vWp.xz + (vec2(texture2D(tGrain, vWp.xz * 0.021).g, texture2D(tGrain, vWp.xz * 0.021 + 0.5).g) - 0.5) * 6.0; vec4 pol = texture2D(tPol, pw / uSize);
+  vec2 pw = vWp.xz + (vec2(texture2D(tGrain, vWp.xz * 0.021).g, texture2D(tGrain, vWp.xz * 0.021 + 0.5).g) - 0.5) * 6.0; vec4 pol = texture2D(tPol, pw / uSize); float polOut = 1.0 - smoothstep(0.0, 60.0, beyond + gr2 * 14.0 * min(beyond, 1.0)); // the frontier and the realm's colour die away past the edge
   float bk = clamp(cdist / 330.0, 0.8, 3.4), bd = (1.0 - clamp((pol.a - 0.204) / 0.796, 0.0, 1.0)) * 16.0, inz = step(0.21, pol.a), lg = dot(g, vec3(0.3, 0.59, 0.11));
   float wash = pow(1.0 - bd / 16.0, 1.7) * inz * (0.6 + 0.5 * gr1), edgeL = smoothstep(1.9 * bk, 1.1 * bk, bd) * inz, ink = smoothstep(0.55 * bk, 0.2 * bk, bd) * inz;
-  g = mix(g, pol.rgb * (0.25 + lg * 2.4), wash * 0.42 * (0.35 + 0.65 * uBord)); g = mix(g, pol.rgb * 0.85, edgeL * 0.7 * uBord); g = mix(g, pol.rgb * 0.1, ink * 0.75 * uBord);
-  g = mix(g, pol.rgb, uTint * step(0.08, pol.a));
-  vec4 rc = texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y));
+  g = mix(g, pol.rgb * (0.25 + lg * 2.4), wash * 0.42 * (0.35 + 0.65 * uBord) * polOut); g = mix(g, pol.rgb * 0.85, edgeL * 0.7 * uBord * polOut); g = mix(g, pol.rgb * 0.1, ink * 0.75 * uBord * polOut);
+  g = mix(g, pol.rgb, uTint * step(0.08, pol.a) * polOut);
+  vec4 rc = texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y)) * step(beyond, 0.5);
   float re = smoothstep(0.36, 0.5, rc.r) * (1.0 - smoothstep(0.5, 0.64, rc.r));
   g = mix(g, g * 1.3 + vec3(0.014, 0.034, 0.008), rc.r * 0.7); g = mix(g, vec3(0.3, 1.0, 0.15), re * 0.85);
   float se = smoothstep(0.38, 0.5, rc.g) * (1.0 - smoothstep(0.5, 0.62, rc.g)); g = mix(g, vec3(1.0, 0.78, 0.15), se * 0.9);
@@ -156,11 +159,13 @@ void main(){
 }` });
   const water = TR.water = new THREE.Mesh(wg, wm); water.position.set(MAP.W / 2, 0, MAP.H / 2); water.renderOrder = 1; water.receiveShadow = true; scene.add(water);
   // the country goes on beyond the edge of the map: the last heights are carried outward into hills that sink in the haze, and a coast goes on as a coast
-  { const off = [18, 45, 90, 170, 320, 640, 1400], ax = (L, st) => { const o = off.slice().reverse().map(v => -v); for (let v = 0; v < L; v += st) o.push(v); o.push(L); for (const v of off) o.push(L + v); return o; }, WX = (hw - 1) * HS, WY = (hh - 1) * HS, xs = ax(WX, 12), ys = ax(WY, 12), pos = [], idx = [], nx = xs.length;
-    const hOut = (x, y) => { const cx = clamp(x, 0, WX), cy = clamp(y, 0, WY), d = Math.hypot(x - cx, y - cy); if (d < .01) return Math.max(-3, H[Math.round(cy / HS) * hw + Math.round(cx / HS)]); const wv = (fbm(x / 70 + 3, y / 70 + 8, 3) - .5) * Math.min(160, d * 1.5), sx = clamp(cx + (x !== cx ? 0 : wv), 0, WX), sy = clamp(cy + (y !== cy ? 0 : wv), 0, WY), e = H[Math.round(sy / HS) * hw + Math.round(sx / HS)]; if (e < .2) return -5; const t = Math.min(1, d / 130), tt = t * t * (3 - 2 * t); return e * (1 - tt) + tt * (2.5 + fbm(x / 110, y / 110, 4) * 34 - 7); };
+  { const off = [6, 12, 18, 26, 34, 44, 56, 70, 86, 104, 126, 152, 184, 224, 274, 336, 412, 510, 640, 900, 1400], ax = (L, st) => { const o = off.slice().reverse().map(v => -v); for (let v = 0; v < L; v += st) o.push(v); o.push(L); for (const v of off) o.push(L + v); return o; }, WX = (hw - 1) * HS, WY = (hh - 1) * HS, xs = ax(WX, 6), ys = ax(WY, 6), pos = [], idx = [], nx = xs.length;
+    const Hs = (x, y) => { const u = clamp(x / HS, 0, hw - 1.001), v = clamp(y / HS, 0, hh - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * hw + i; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + hw] * (1 - a) + H[k + hw + 1] * a) * b; };
+    const rim = (x, y, ax, r) => { let s = 0, n = 0; for (let q = -3; q <= 3; q++) { const w = 4 - Math.abs(q); s += w * Math.max(-5, ax ? Hs(x, y + q * r / 3) : Hs(x + q * r / 3, y)); n += w; } return s / n; }; // the heights along the edge, smoothed: read cell by cell, the shore ran in teeth
+    const hOut = (x, y) => { const cx = clamp(x, 0, WX), cy = clamp(y, 0, WY), d = Math.hypot(x - cx, y - cy); if (d < .01) return Math.max(-3, H[Math.round(cy / HS) * hw + Math.round(cx / HS)]); const wv = (fbm(x / 260 + 3, y / 260 + 8, 2) - .5) * Math.min(150, d * .6), sx = clamp(cx + (x !== cx ? 0 : wv), 0, WX), sy = clamp(cy + (y !== cy ? 0 : wv), 0, WY), soft = Math.min(1, d / 12), e0 = Hs(sx, sy), e = e0 + (rim(sx, sy, x !== cx, 14) - e0) * soft; if (e < .2) return Math.max(-5, e - (.2 - e) * soft * 2); const t = Math.min(1, d / 420), tt = t * t * (3 - 2 * t), fold = (v, L) => { v = Math.abs(v) % (2 * L); return v > L ? 2 * L - v : v; }, q = Math.min(120, d * .9), mx = fold(x + (fbm(x / 60 + 9, y / 60 + 1, 2) - .5) * q, WX), my = fold(y + (fbm(x / 60 + 31, y / 60 + 5, 2) - .5) * q, WY), m = H[Math.round(my / HS) * hw + Math.round(mx / HS)], sh = Math.min(1, d / 40); /* the ranges run on past the edge as in a mirror, bent more and more, till they pass into plain hills */ const c = clamp((e - .2) / 5, 0, 1), full = (e * (1 - sh) + Math.max(2.2, m) * sh) * (1 - tt) + tt * (2.5 + fbm(x / 110, y / 110, 4) * 34 - 7); return e + (full - e) * c * (2 - c); /* low at the shore */ };
     for (const y of ys) for (const x of xs) pos.push(x, hOut(x, y) - .02, y);
     for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < nx - 1; i++) { if (xs[i] >= 0 && xs[i + 1] <= WX && ys[j] >= 0 && ys[j + 1] <= WY) continue; const q = j * nx + i; idx.push(q, q + nx, q + 1, q + 1, q + nx, q + nx + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); const m = TR.beyond = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = -900; scene.add(m); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); for (let j = 0; j < ys.length; j++) for (let i = 0; i < nx; i++) { const x = xs[i], y = ys[j]; if (x >= 0 && y >= 0 && x <= WX && y <= WY && (x === 0 || y === 0 || x === WX || y === WY)) nrm(Math.round(x / HS), Math.round(y / HS), g.attributes.normal.array, (j * nx + i) * 3); } /* on the very edge the light falls as on the map's own ground */ g.computeBoundingSphere(); const m = TR.beyond = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = -900; scene.add(m); }
   // and under it all, the deep
   const eg = new THREE.PlaneGeometry(MAP.W + 6000, MAP.H + 6000); eg.rotateX(-Math.PI / 2); const em = new THREE.Mesh(eg, new THREE.MeshLambertMaterial({ color: 0x1a2a33 })); em.position.set(MAP.W / 2, -11, MAP.H / 2); scene.add(em);
 }
