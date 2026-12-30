@@ -3443,7 +3443,8 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       if (green > 0.005) { vec3 md = gSurf(tG_meadow, vWp.xz, wdx.xz, wdy.xz, far, uGM[0]); det = mix(det, md, green); }
       g = g0 * (0.9 + 0.2 * gr2) * (0.88 + 0.24 * gr3) * mix(vec3(1.0), det, 0.82 - 0.25 * far);
       if (green > 0.005 && far < 0.995) g = mix(g, textureGrad(tG_meadow, vWp.xz * 0.19, wdx.xz * 0.19, wdy.xz * 0.19).rgb * 1.2, green * 0.16 * (1.0 - far));
-      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, 1.16) * 1.05; g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); /* meadow, not lime */ g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
+      g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, mix(0.8, 0.94, green)) * 1.03;
+      { float dry = (1.0 - green) * (1.0 - arid * 0.55), lay = gr2 * 0.62 + gr3 * 0.38 + (gr1 - 0.5) * 0.22; g = mix(g, g * vec3(0.7, 0.86, 0.62), smoothstep(0.5, 0.58, lay) * 0.8 * dry); g = mix(g, g * vec3(1.12, 1.13, 1.2), smoothstep(0.48, 0.4, lay) * 0.8 * dry); } /* the steppe is not one yellow sheet: wormwood and damp hollows, and between them pale feather grass */ g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); /* meadow, not lime */ g = mix(g, g * vec3(1.18, 1.02, 0.72), uDry);
       float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
       if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
     }
@@ -4470,13 +4471,14 @@ function fieldMaterial() {
     sh.vertexShader = 'attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color;');
     sh.fragmentShader = 'uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n float fN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(fH(i), fH(i + vec2(1., 0.)), f.x), mix(fH(i + vec2(0., 1.)), fH(i + vec2(1., 1.)), f.x), f.y); }\n' + sh.fragmentShader.replace('#include <color_fragment>', `
   { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float edge = min(edge0, .34 - length(rb)) + (fN(vFx.xy * 1.7 + vFc.gb * 9.) - .62) * .3 + (fN(vFx.xy * 6.) - .5) * .09;
-    float rw = vFx.y * (crop < 1.5 ? 17. : 11.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
+    float rw = (vFx.y + (fN(vFx.xy * .8 + vFc.gb * 5.) - .5) * .16) * (crop < 1.5 ? 27. : 19.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
     vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz), c;
-    vec3 grain = uSeas < .5 ? vec3(.2, .42, .1) : uSeas < 1.5 ? vec3(.72, .52, .14) : vec3(.56, .46, .24);
-    vec3 green = uSeas < 1.5 ? vec3(.13, .36, .09) : vec3(.3, .32, .1);
+    vec3 grain = uSeas < .5 ? vec3(.17, .29, .09) : uSeas < 1.5 ? vec3(.56, .42, .16) : vec3(.47, .39, .22);
+    vec3 green = uSeas < 1.5 ? vec3(.13, .25, .08) : vec3(.27, .28, .1);
     float cover = crop < .5 ? (uSeas < .5 ? .5 : uSeas < 1.5 ? .97 : .55) : crop < 1.5 ? (uSeas < 1.5 ? .8 : .5) : crop < 2.5 ? .06 : .9;
     vec3 plant = crop < .5 ? grain : crop < 1.5 ? green : crop < 2.5 ? green : (uSeas < 1.5 ? vec3(.3, .4, .12) : vec3(.5, .42, .2));
     c = mix(soil * (.75 + .35 * row), plant * (.82 + .3 * nz) * (.86 + .2 * row), clamp(cover * (crop > 2.5 ? 1. : (.45 + .75 * row)), 0., 1.));
+    c *= .84 + .32 * fN(vFx.xy * .9 + vFc.gb * 13.); c = mix(c, soil * (.9 + .3 * row), .55 * smoothstep(.6, .78, fN(vFx.xy * 1.3 + vFc.gb * 21.)) * step(crop, 2.5)); // it never comes up evenly
     c = mix(c, soil * .62, smoothstep(.2, .07, edge));
     if (uSeas > 2.5) c = mix(vec3(.6, .63, .69) * (.9 + .16 * nz), soil * .8, (1. - row) * .22 * fade + .04);
     diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .13, edge) * smoothstep(0., .05, edge0) * .96; }`);
