@@ -117,6 +117,7 @@ def kehriz():   # кяхриз: кирка, верёвка от ворота, л
     pud = []; n = 60
     for i in range(n): a = i * 2 * math.pi / n; r = .24 + .05 * math.sin(3 * a + 1) + .03 * math.sin(7 * a); pud.append((-.02 + r * 1.6 * math.cos(a), -.60 + r * .55 * math.sin(a), .006))
     ob('pud', pud, [tuple(range(n))], water); ring_ = [(p[0], p[1], .001) for p in pud]; curve(ring_, .010, mat('mud', (66, 44, 28), .5, 0, .3, 10, .3), True); lamp(.30, .84, .0)
+exec(open(H0 + 'sceny2.py').read())
 globals()[NAME]()
 wd = D.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (.05, .07, .12, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .25
 def area(loc, d, e, s, c): l = D.lights.new('a', 'AREA'); l.energy = e; l.size = s; l.color = c; o = D.objects.new('a', l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler()
