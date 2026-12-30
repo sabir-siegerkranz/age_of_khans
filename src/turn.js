@@ -302,7 +302,7 @@ function yearly() {
     if (r && !GREAT[f] && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + r.n.split(' ').slice(0, 2).join(' ') }); if (f === G.player) plog(`A son is born to ${r.n}: ${k.n.split(',')[0]}.`, 'good'); }
     if (!fs.heir || !G.chars[fs.heir] || !G.chars[fs.heir].alive) { const h = charsOf(f).filter(c => c.fam && c.role !== 'ruler').sort((x, y) => x.born - y.born)[0]; fs.heir = h ? h.id : null; }
   }
-  if (G.player && alive(G.player) && rnd() < .45) randomEvent();
+  yearBook(); if (G.player && alive(G.player) && rnd() < .45) randomEvent();
 }
 function randomEvent() {
   const me = G.player, fs = F(me), ps = provsOf(me), p = pick(ps), s = G.prov[p], P = W.P[p], r = rnd();

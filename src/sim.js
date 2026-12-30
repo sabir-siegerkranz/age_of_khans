@@ -169,7 +169,7 @@ function newGame(player, diff, seed) {
   }
   for (const id in NATION) if (natV(id, 'gold')) F(id).gold += natV(id, 'gold');
   if (player && G.diff === 0) F(player).gold += 300;
-  scriptChars(); govInit(); if (player) reigns();
+  scriptChars(); govInit(); if (player) { reigns(); yearBook(); }
   return G;
 }
 function scriptChars() {
