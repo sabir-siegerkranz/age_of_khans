@@ -22,7 +22,7 @@ c=D.cameras.new('c');x=D.objects.new('c',c);sc.collection.objects.link(x);CP,CT,
 from bpy_extras.object_utils import world_to_camera_view as wcv
 for n,x,y,z,yaw in T:
     if only and n not in only.split(','):continue
-    if not os.path.exists(CACHE+n+'.npz'):print('no',n);continue
+    if not os.path.exists(CACHE+n+'.npz') and not os.environ.get('DRAFT'):print('no',n);continue
     r,b,M,o=build(n);k=K*spec(n).get('scale',1);r.scale=(k,k,k);r.rotation_euler=(0,0,yaw);r.location=(x,y,z-r['floor']*k);bpy.context.view_layer.update();wm=np.array(r.matrix_world);R[n]=lambda p,wm=wm:(wm@np.r_[p,1])[:3]
     hand=lambda L,b=b,M=M,f=R[n]:f(b.pt(M,'finger3-2.'+L));print('PUT',n,flush=True)
     q=np.array([wcv(sc,x_,Vector(R[n](p)))[:2] for x_ in (sc.camera,) for p in np.r_[o['top'][::7],o['skirt'][::7]]]);hd=[wcv(sc,sc.camera,Vector(R[n](b.pt(M,'head',b.H('head')+np.array(p)))))[:2] for p in((0,-.6,1.6),(0,-.6,3.6))]
@@ -31,6 +31,8 @@ for n,x,y,z,yaw in T:
         a=hand('R');bm=PS.mat('bead',lin('7a3d16'),.3)
         for q in range(30):
             u=q/30*2*math.pi;bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=.0075,location=(a[0]+.038*math.sin(u),a[1]-.012+.012*math.sin(u),a[2]-.105+.105*math.cos(u)));bpy.context.object.data.materials.append(bm);bpy.ops.object.shade_smooth()
+    if spec(n).get('prop')=='scroll':   # свиток в кулаке
+        a=hand('R');w=R[n](b.pt(M,'wrist.R'));f=unit(a-w);ax=unit(np.cross(f,[0,-1,.25])+np.array([0,0,.25]));pm=PS.mat('scroll',lin('e2d3a6'),.8);[(bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=rr,depth=dd,location=tuple(a+ax*.02+np.array([0,-.018,0])),rotation=Vector(ax).to_track_quat('Z','Y').to_euler()),bpy.context.object.data.materials.append(mm)) for rr,dd,mm in((.016,.24,pm),(.0175,.03,PS.mat('ribbon',lin('8a1c1c'),.6)))]
     if n=='scribe':
         a=hand('R');f=np.array([math.sin(yaw),-math.cos(yaw),0]);c=a+f*.03;bpy.ops.mesh.primitive_cube_add(size=1,location=(c[0],c[1],a[2]-.05));q=bpy.context.object;q.scale=(.30,.24,.014);q.rotation_euler=(.18,0,yaw);q.data.materials.append(N['woodl']);bpy.ops.mesh.primitive_cube_add(size=1,location=(c[0],c[1],a[2]-.04));q=bpy.context.object;q.scale=(.24,.19,.004);q.rotation_euler=(.18,0,yaw);q.data.materials.append(N['pg'])
         cu=D.curves.new('pen','CURVE');cu.dimensions='3D';cu.bevel_depth=.0032;s=cu.splines.new('POLY');s.points.add(1);s.points[0].co=(*(a+f*.02+[0,0,-.035]),1);s.points[1].co=(*(a-f*.05+[0,0,.12]),1);cu.materials.append(N['wood']);sc.collection.objects.link(D.objects.new('pen',cu))
@@ -43,10 +45,10 @@ for m in D.materials:   # the people are a tenth of their size here: so must be 
     for q in m.node_tree.nodes:
         if q.type=='BUMP':q.inputs['Distance'].default_value*=K
         if q.type=='BSDF_PRINCIPLED':q.inputs['Subsurface Scale'].default_value*=K
-wd=D.worlds.new('w');sc.world=wd;wd.use_nodes=True;wd.node_tree.nodes['Background'].inputs[0].default_value=(.62,.78,1,1);wd.node_tree.nodes['Background'].inputs[1].default_value=1.9
-def ar(loc,t,e,s,c):l=D.lights.new('a','AREA');l.energy=e;l.size=s;l.color=c;x=D.objects.new('a',l);sc.collection.objects.link(x);x.location=loc;x.rotation_euler=(Vector(t)-x.location).to_track_quat('-Z','Y').to_euler()
+wd=D.worlds.new('w');sc.world=wd;wd.use_nodes=True;wd.node_tree.nodes['Background'].inputs[0].default_value=(.62,.78,1,1);wd.node_tree.nodes['Background'].inputs[1].default_value=N.get('SKY',1.9)
+def ar(loc,t,e,s,c,sp=180):l=D.lights.new('a','AREA');l.spread=math.radians(sp);l.energy=e;l.size=s;l.color=c;x=D.objects.new('a',l);sc.collection.objects.link(x);x.location=loc;x.rotation_euler=(Vector(t)-x.location).to_track_quat('-Z','Y').to_euler()
 for q in N.get('LIGHTS',[((-1.6,.2,2.9),(0,5.6,1.0),95,1.6,(1,.76,.50)),((2.6,.3,2.6),(-2.6,3.6,.7),30,1.4,(1,.76,.52)),((-2.6,.3,2.6),(2.6,3.6,.7),30,1.4,(1,.76,.52))]):ar(*q)
 m=D.materials.new('fog');m.use_nodes=True;t=m.node_tree;t.nodes.clear();o_=t.nodes.new('ShaderNodeOutputMaterial');v=t.nodes.new('ShaderNodeVolumeScatter');v.inputs['Density'].default_value=N.get('FOG',.02);v.inputs['Anisotropy'].default_value=.55;t.links.new(v.outputs[0],o_.inputs['Volume']);N['box'](-4.29,-2.9,.05,4.29,N.get('BACK',7.55),4.0,m)
-sc.render.engine='CYCLES';sc.cycles.samples=SM;sc.cycles.use_denoising=True;sc.cycles.max_bounces=6;sc.cycles.transparent_max_bounces=12;sc.cycles.sample_clamp_indirect=6;sc.render.resolution_x=W_;sc.render.resolution_y=H_;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=.12
+sc.render.engine='CYCLES';sc.cycles.samples=SM;sc.cycles.use_denoising=True;sc.cycles.max_bounces=6;sc.cycles.transparent_max_bounces=12;sc.cycles.sample_clamp_indirect=6;sc.render.resolution_x=W_;sc.render.resolution_y=H_;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=N.get('EXP',.12)
 if CROP:sc.render.use_border=True;sc.render.use_crop_to_border=True;sc.render.border_min_x,sc.render.border_min_y,sc.render.border_max_x,sc.render.border_max_y=CROP
 sc.render.filepath=OUT;bpy.ops.render.render(write_still=True);print('ГОТОВО',OUT)

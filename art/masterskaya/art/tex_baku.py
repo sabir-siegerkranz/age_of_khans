@@ -45,16 +45,16 @@ def carpet(o, W=240, H=384, fld=NAVY, md=MD, seed=2, meds=1):
     knot(m, o, W, H, seed)
 carpet('carpet1.png'); carpet('carpet2.png', 190, 460, MD, NAVY, 5, 3)
 # ---- шебеке
-def shebeke(o, nx=8, ny=6, S=150):
-    K = 2; s = S * K; h = s * math.sqrt(3) / 2; W, H = round(nx * s), round(ny * 2 * h); g = Image.new('RGB', (W, H), (236, 214, 160)); d = ImageDraw.Draw(g); l = Image.new('L', (W, H), 0); e = ImageDraw.Draw(l); T, B, A, C, R = (22, 132, 150), (24, 62, 168), (238, 158, 34), (252, 238, 204), (190, 26, 30)
+def shebeke(o, nx=6, ny=5, S=200):
+    K = 2; s = S * K; h = s * math.sqrt(3) / 2; W, H = round(nx * s), round(ny * 2 * h); g = Image.new('RGB', (W, H), (236, 214, 160)); d = ImageDraw.Draw(g); l = Image.new('L', (W, H), 0); e = ImageDraw.Draw(l); T, B, A, C, R = (22, 132, 150), (24, 62, 168), (232, 138, 20), (246, 218, 160), (178, 18, 24)
     def poly(p, c, w): d.polygon(p, fill=c); e.line(p + p[:2], fill=255, width=w, joint='curve')
     P = lambda x, y, r, a: (x + r * math.cos(math.radians(a)), y + r * math.sin(math.radians(a)))
     for j in range(-1, 2 * ny + 2):
         for i in range(-1, nx + 2):
             x, y = (i + (.5 if j % 2 else 0)) * s, j * h; q = (i - (j // 2)) % 3 if j % 2 == 0 else (i - (j // 2) + 1) % 3
             for k in range(6):   # ромбы между звёздами
-                a = 60 * k; v = P(x, y, s / math.sqrt(3), a + 30); poly([P(x, y, s / 2, a), P(x, y, s * .285, a + 30), v], C if k % 2 else A, 9); poly([P(x, y, s / 2, a + 60), P(x, y, s * .285, a + 30), v], A if k % 2 else C, 9)
-            poly([P(x, y, s / 2 if k % 2 == 0 else s * .285, 30 * k) for k in range(12)], (T, B, T)[q], 13); poly([P(x, y, s * .255, 60 * k) for k in range(6)], (C, A, C)[q], 9); poly([P(x, y, s * .15 if k % 2 == 0 else s * .087, 30 * k + 30) for k in range(12)], (R, C, B)[q], 7)
+                a = 60 * k; v = P(x, y, s / math.sqrt(3), a + 30); poly([P(x, y, s / 2, a), P(x, y, s * .285, a + 30), v], (A, C, (96, 186, 186))[k % 3], 11); poly([P(x, y, s / 2, a + 60), P(x, y, s * .285, a + 30), v], (A, C, (96, 186, 186))[k % 3], 11)
+            poly([P(x, y, s / 2 if k % 2 == 0 else s * .285, 30 * k) for k in range(12)], (T, B, T)[q], 16); poly([P(x, y, s * .255, 60 * k) for k in range(6)], (A, C, C)[q], 12); poly([P(x, y, s * .15 if k % 2 == 0 else s * .087, 30 * k + 30) for k in range(12)], (R, R, B)[q], 9)
     g, l = [i.resize((W // K, H // K), Image.LANCZOS) for i in (g, l)]; n = np.random.RandomState(1); b = np.asarray(Image.fromarray((n.rand(H // 60, W // 60) * 255).astype('uint8')).resize(g.size, Image.BICUBIC)).astype(float) / 255; Image.fromarray(np.clip(np.asarray(g) * (.72 + .42 * b[..., None]), 0, 255).astype('uint8')).save(D + 'sheb_g.png'); l.save(D + 'sheb_l.png')
 shebeke('sheb')
 # ---- роспись: рисунок из ornament.py, поверх время: выцвело, стёрлось, пошла штукатурка

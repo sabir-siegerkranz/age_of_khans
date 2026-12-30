@@ -66,7 +66,7 @@ def build(n,fast=0):
     # ---- skirts
     sk=mobj('skirt',o['skirt'],o['skF']);U=o['skU'];q=np.minimum(U[:,0],1-U[:,0]);attr(sk,'tr',np.maximum(.5+90*(.0036-q),.5+30*(U[:,1]-.984)));attr(sk,'sd',np.ones(len(U)));solid(sk,.05);smooth_mod(sk,1);add(sk,cm)
     # ---- the sash, wound over the seam
-    Mb=M[IX['spine05']];Mi=np.linalg.inv(Mb);loc=o['top']@Mi[:3,:3].T+Mi[:3,3];sel=loc[(abs(R[:,2]-zw-.05)<.3)&(A[:,3]<.08)];cy=(sel[:,1].min()+sel[:,1].max())/2;an=np.arctan2(sel[:,0],-(sel[:,1]-cy));rd=np.hypot(sel[:,0],sel[:,1]-cy);ang=np.linspace(-math.pi,math.pi,73)[:-1];rr=np.array([np.percentile(rd[np.abs((an-a+math.pi)%(2*math.pi)-math.pi)<.13],85) for a in ang]);rr=np.convolve(np.r_[rr[-3:],rr,rr[:3]],np.ones(5)/5,'same')[3:-3]
+    Mb=M[IX['spine05']];Mi=np.linalg.inv(Mb);loc=o['top']@Mi[:3,:3].T+Mi[:3,3];sel=loc[(abs(R[:,2]-zw-.05)<.3)&(A[:,3]<.08)];cy=(sel[:,1].min()+sel[:,1].max())/2;an=np.arctan2(sel[:,0],-(sel[:,1]-cy));rd=np.hypot(sel[:,0],sel[:,1]-cy);ang=np.linspace(-math.pi,math.pi,73)[:-1];rr=np.array([np.percentile(rd[np.abs((an-a+math.pi)%(2*math.pi)-math.pi)<.13],96) for a in ang]);rr=np.convolve(np.r_[rr[-3:],rr,rr[:3]],np.ones(5)/5,'same')[3:-3]
     sm_=fabric('sash'+n,C['sash'],C['sash'],40,.6,.6);rg=np.random.default_rng(len(n))
     for j in range(7):
         out=[.17,.13,.07,.03,0,0,0][j];z=zw-.40+j*.13;tl=rg.uniform(-.05,.05);ph=rg.uniform(0,6.28);cu=D.curves.new('sash','CURVE');cu.dimensions='3D';cu.bevel_depth=.095;cu.bevel_resolution=4;sp=cu.splines.new('NURBS');sp.points.add(71);sp.use_cyclic_u=True
