@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"
 python3 - <<'PY'
 import re
-css=open('src/style.css').read()+open('src/ui/dvor.css').read()+open('src/ui/book.css').read()+open('src/ui/know.css').read()+open('src/ui/hadise.css').read()+open('src/ui/chron.css').read()+open('src/ui/elchi.css').read()
+css=open('src/style.css').read()+open('src/ui/dvor.css').read()+open('src/ui/book.css').read()+open('src/ui/know.css').read()+open('src/ui/hadise.css').read()+open('src/ui/chron.css').read()+open('src/ui/elchi.css').read()+open('src/ui/small.css').read()
 js='\n'.join(open('src/%s.js'%f).read() for f in ['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az','gfx/heights','gfx/occ','gfx/textures','gfx/terrain','gfx/cities','gfx/trees','gfx/props','gfx/host','gfx/armies','gfx/extra','vnames','gfx/rig','gfx/town','gfx/life','gfx/audit','gfx/day','gfx/fog','gfx/post','gfx/scene','art','portrait','faces','theme','ui/core','ui/map','ui/orders','ui/input','ui/top','ui/hadise','ui/events','ui/works','ui/saves','ui/city','ui/realm','ui/book','ui/army','ui/dvor','ui/court','ui/diplo','ui/tech','ui/chron','ui/menu'])
 js=js.replace("if (typeof module !== 'undefined') module.exports = {};","")
 import os,base64,json

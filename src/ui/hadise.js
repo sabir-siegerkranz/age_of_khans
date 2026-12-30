@@ -10,13 +10,17 @@ const evNum = s => s.replace(new RegExp(`(?:\\b(${EV_BEFORE}) )?([+−])(\\d+(?:
 function evWin(o, btns) {
   const a = o.a || [], face = o.face, pic = face ? `<div class="evp rl"><div class="earch"><img src="${o.pic || portrait(face)}" alt=""></div><b>${esc(face.n)}</b>${o.post ? `<p>${esc(o.post)}</p>` : ''}</div>` : MINI ? `<div class="evp" style="background-image:var(--d-ev_${MINI_EV[o.id] || MINI_OF[o.k] || 'dvor'})"></div>` : `<div class="evp old">${artImg(o.k, o.seed, o.old)}</div>`;
   const ans = a.map((x, i) => { const m = /^−(\d+) gold\.\s*/.exec(x[1] || ''); return `<button class="opt flopt an" ${x[2] ? 'disabled' : ''} onclick="${x[3] || `A.mb(${i})`}"><u></u><span><b>${x[0]}</b> ${x[1] ? `<i>${m ? `<s>${m[0]}</s>` : ''}${evNum(m ? x[1].slice(m[0].length) : x[1])}</i> ` : ''}${x[2] ? `<em>${esc(x[2])}</em>` : ''}</span>${m ? `<strong data-g="${m[1]}"></strong>` : ''}</button>`; }).join('');
-  modal(`<div class="dbd"><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u></div>${pic}<div class="evt"><h2>${o.t}<small>${o.sub || dateStr()}</small></h2><div class="scroll evb">${o.x}${o.note ? `<p class="nt">${o.note}</p>` : ''}${o.more || ''}</div>${ans ? `<div class="eva">${ans}</div>` : ''}</div>`, btns, { wide: 2, force: o.force, style: o.style, cls: `dvor evn ${a.length ? 'ask' : 'nw'} ${o.cls || ''}` });
+  modal(`<div class="dbd"><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u></div>${pic}<div class="evt"><h2>${o.t}<small>${o.sub || dateStr()}</small></h2><div class="scroll evb">${o.x}${o.note ? `<p class="nt">${o.note}</p>` : ''}${o.more || ''}</div>${ans ? `<div class="eva">${ans}</div>` : ''}</div>`, btns, { wide: 2, kind: o.kind, force: o.force, style: o.style, cls: `dvor evn ${a.length ? 'ask' : 'nw'} ${o.cls || ''}` });
 }
+// a question before a deed: the same sheet, the deed itself in red on the right, the way back beside it. Enter does nothing here
+const askWin = (o, btns) => evWin(Object.assign({}, o, { cls: 'qn ' + (o.cls || '') }), btns);
+const oddsBar = (my, need) => { const r = my / Math.max(1, need), w = clamp(my / Math.max(1, my + need) * 100, 3, 97); return `<div class="odd"><div><b>Ours ${r0(my)}</b><strong class="${r > 1.35 ? 'good' : r > .95 ? '' : 'bad'}">the odds look ${oddsWord(r)}</strong><b>Theirs, roughly ${r0(need)}</b></div><p><i style="width:${w}%"></i></p></div>`; };
 const goldNo = n => F(G.player).gold < n ? `Not enough gold: we have ${r0(F(G.player).gold)}` : '';
 // the keys 1 to 9 choose an answer, Enter turns the page of tidings
 function evKey(e) {
   if (!$('mbox').classList.contains('evn')) return false; const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code), l = document.querySelectorAll('#mbody .an');
   if (n && l.length) { const b = l[n[1] - 1]; if (b && !b.disabled) b.click(); return true; }
+  if ($('mbox').classList.contains('qn')) return false;
   if (/^(Numpad)?Enter$/.test(e.code) && !l.length && e.target.tagName !== 'BUTTON') { const b = $('mbtn').lastElementChild; if (b) b.click(); return true; }
   return false;
 }
