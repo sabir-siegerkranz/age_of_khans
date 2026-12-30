@@ -21,14 +21,10 @@ function postInit() {
   const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', mk = (fs, u) => new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
   POST.mBright = mk('uniform sampler2D tS; uniform vec2 uPx; varying vec2 vUv; void main() { vec3 c = (texture2D(tS, vUv + uPx * vec2(-1., -1.)).rgb + texture2D(tS, vUv + uPx * vec2(1., -1.)).rgb + texture2D(tS, vUv + uPx * vec2(-1., 1.)).rgb + texture2D(tS, vUv + uPx * vec2(1., 1.)).rgb) * .25; c = min(c, vec3(12.)); float l = dot(c, vec3(.2126, .7152, .0722)); gl_FragColor = vec4(c * smoothstep(.95, 1.9, l), 1.); }', { tS: { value: null }, uPx: { value: new THREE.Vector2() } });
   POST.mBlur = mk('uniform sampler2D tS; uniform vec2 uDir; varying vec2 vUv; void main() { vec3 c = texture2D(tS, vUv).rgb * .2270; c += (texture2D(tS, vUv + uDir * 1.3846).rgb + texture2D(tS, vUv - uDir * 1.3846).rgb) * .3162; c += (texture2D(tS, vUv + uDir * 3.2308).rgb + texture2D(tS, vUv - uDir * 3.2308).rgb) * .0703; gl_FragColor = vec4(c, 1.); }', { tS: { value: null }, uDir: { value: new THREE.Vector2() } });
-  // the chance numbers under the clouds and the fog, reckoned once into a small table by the card itself: reckoned anew for every point of every frame (forty sines to a point under fog) they were the dearest part of the whole last pass
-  { POST.nz = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, format: THREE.RedFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
-    quad.material = mk('void main() { vec2 p = floor(gl_FragCoord.xy); gl_FragColor = vec4(fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453), 0., 0., 1.); }', {}); r.setRenderTarget(POST.nz); r.render(POST.scene, POST.cam); r.setRenderTarget(null); quad.material.dispose(); }
-  POST.mOut = mk(`uniform sampler2D tS, tB, tZ, tN; uniform mat4 uInv; uniform vec3 uCam, uSun, uHaze, uTone; uniform float uT, uCloud, uHz, uExp, uGlow, uDepth; uniform vec2 uPx; varying vec2 vUv;
+  POST.mOut = mk(`uniform sampler2D tS, tB, tZ, tNoise; uniform mat4 uInv; uniform vec3 uCam, uSun, uHaze, uTone; uniform float uT, uCloud, uHz, uExp, uGlow, uDepth; uniform vec2 uPx; varying vec2 vUv;
 float lum(vec3 c) { c = c / (1. + c); return dot(c, vec3(.299, .587, .114)); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return textureLod(tN, (i + f + .5) / 256., 0.).r; }
-float fbm(vec2 p) { return n2(p) * .5 + n2(p * 2.03 + 7.1) * .27 + n2(p * 4.1 + 3.3) * .15 + n2(p * 8.3 + 1.7) * .08; }
+${NOISE.glsl2('n2')}float fbm(vec2 p) { return n2(p) * .5 + n2(p * 2.03 + 7.1) * .27 + n2(p * 4.1 + 3.3) * .15 + n2(p * 8.3 + 1.7) * .08; }
 vec3 aces(vec3 v) { v *= uExp / .6; const mat3 A = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777); const mat3 B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602); v = A * v; v = (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .4329510) + .238081); return clamp(B * v, 0., 1.); }
 ${FOG_GLSL}
 void main() {
@@ -56,7 +52,7 @@ void main() {
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .3;
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
   gl_FragColor = vec4(c + (h2(vUv * 913. + uT) - .5) / 255., 1.);
-}`, { tS: { value: null }, tB: { value: null }, tZ: { value: null }, tN: { value: POST.nz.texture }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() }, uHaze: { value: new THREE.Vector3(.62, .7, .8) }, uTone: { value: new THREE.Vector3(1.05, 1, .93) }, uFogT: { value: null }, uFogS: { value: new THREE.Vector2(1, 1) }, uFogOn: { value: 0 }, uT: { value: 0 }, uCloud: { value: .5 }, uHz: { value: 1 }, uExp: { value: 1.22 }, uGlow: { value: .55 }, uDepth: { value: 1 }, uPx: { value: new THREE.Vector2() } });
+}`, { tS: { value: null }, tB: { value: null }, tZ: { value: null }, tNoise: { value: NOISE.t }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() }, uHaze: { value: new THREE.Vector3(.62, .7, .8) }, uTone: { value: new THREE.Vector3(1.05, 1, .93) }, uFogT: { value: null }, uFogS: { value: new THREE.Vector2(1, 1) }, uFogOn: { value: 0 }, uT: { value: 0 }, uCloud: { value: .5 }, uHz: { value: 1 }, uExp: { value: 1.22 }, uGlow: { value: .55 }, uDepth: { value: 1 }, uPx: { value: new THREE.Vector2() } });
   POST.on = true; r.info.autoReset = false;
 }
 function postResize(w, h) {

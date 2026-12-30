@@ -34,7 +34,7 @@ varying vec3 vWp; varying vec3 vWn;
 uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uCrag; uniform vec3 uGM[3];
 // a photographed surface at two sizes (fine near the eye, broad far off), as light and shade about its own mean colour
 vec3 gSurf(sampler2D t, vec2 p, vec2 dx, vec2 dy, float far, vec3 mean) { vec3 a = vec3(0.0), b = vec3(0.0); if (far < 0.995) a = textureGrad(t, p * 0.19, dx * 0.19, dy * 0.19).rgb; if (far > 0.005) b = textureGrad(t, p * 0.043 + 0.37, dx * 0.043, dy * 0.043).rgb; return mix(a, b, far) / mean; }
-vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z); return textureGrad(t, p.zy * k, dx.zy * k, dy.zy * k).rgb * w.x + textureGrad(t, p.xz * k, dx.xz * k, dy.xz * k).rgb * w.y + textureGrad(t, p.xy * k, dx.xy * k, dy.xy * k).rgb * w.z; }`).replace('#include <map_fragment>', `
+vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z); w = max(w - 0.02, 0.0); w /= (w.x + w.y + w.z); vec3 c = vec3(0.0); if (w.x > 0.0) c += textureGrad(t, p.zy * k, dx.zy * k, dy.zy * k).rgb * w.x; if (w.y > 0.0) c += textureGrad(t, p.xz * k, dx.xz * k, dy.xz * k).rgb * w.y; if (w.z > 0.0) c += textureGrad(t, p.xy * k, dx.xy * k, dy.xy * k).rgb * w.z; return c; }`).replace('#include <map_fragment>', `
   vec2 guv = vec2(vWp.x / uSize.x, vWp.z / uSize.y); float beyond = length(max(max(-guv, guv - 1.0), 0.0) * uSize); // how far past the edge of the map
   vec4 gdx = vec4(dFdx(guv), dFdy(guv)); // taken before the turn, or the edge would show as a seam
   if (beyond > 0.0) { // there the ground is that of the map seen as in a mirror, bent and softened the farther it goes: the last points of the map, drawn out, made stripes to the horizon
@@ -121,15 +121,14 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   const wg = new THREE.PlaneGeometry(MAP.W + 6000, MAP.H + 6000, 1, 1); wg.rotateX(-Math.PI / 2);
   const dd = new Uint8Array(hw * hh); for (let k = 0; k < hw * hh; k++) dd[k] = H[k] >= 0 ? 0 : Math.min(255, -H[k] / 3 * 255);
   const dt = new THREE.DataTexture(dd, hw, hh, THREE.RedFormat); dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.needsUpdate = true;
-  const wu = TR.waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tD: { value: null }, uSize: { value: new THREE.Vector2((hw - 1) * HS, (hh - 1) * HS) }, uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]); wu.tD.value = dt;
+  const wu = TR.waterU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { tD: { value: null }, uSize: { value: new THREE.Vector2((hw - 1) * HS, (hh - 1) * HS) }, uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]); wu.tD.value = dt; wu.tNoise = { value: NOISE.t };
   const wm = TR.waterMat = new THREE.ShaderMaterial({ uniforms: wu, transparent: true, depthWrite: false, fog: true,
     vertexShader: 'varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vWp=(modelMatrix*vec4(position,1.0)).xyz; vec4 mvPosition=viewMatrix*vec4(vWp,1.0); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
     fragmentShader: `uniform sampler2D tD; uniform vec2 uSize; uniform float uTime; uniform vec3 uSunDir; uniform vec3 uTint; varying vec3 vWp;
 #include <common>
 #include <fog_pars_fragment>
-float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wh(i), wh(i + vec2(1.0, 0.0)), f.x), mix(wh(i + vec2(0.0, 1.0)), wh(i + vec2(1.0, 1.0)), f.x), f.y); }
-// the sea surface at three sizes: long swell, chop, ripples; each drifts its own way
+uniform sampler2D tNoise;
+${NOISE.glsl2('wn')}// the sea surface at three sizes: long swell, chop, ripples; each drifts its own way
 // every size is turned to its own angle, or the noise shows its squares
 float wv(vec2 p, float t, float near){ vec2 a = mat2(0.86, 0.51, -0.51, 0.86) * p, b = mat2(0.42, -0.91, 0.91, 0.42) * p; float h = wn(p * 0.05 + t * vec2(0.035, 0.02)) * 3.2 + wn(a * vec2(0.1, 0.17) - t * vec2(0.05, 0.07)) * 1.5; h += (wn(b * 0.42 + t * vec2(0.16, -0.11)) * 0.62 + wn(a * 1.15 - t * vec2(0.25, 0.2)) * 0.28 + wn(b * 2.7 + t * vec2(0.5, 0.36)) * 0.17) * near; return h; }
 void main(){

@@ -3,6 +3,16 @@
 const GFX = { on: false, q: 1, anim: true };
 const QUAL = [{ n: 'Light', dpr: 1, shadow: 0, trees: .45 }, { n: 'Balanced', dpr: 1.5, shadow: 2048, trees: .75 }, { n: 'Rich', dpr: 2, shadow: 4096, trees: 1 }];
 const SUN_DIR = new THREE.Vector3(-.62, .5, .44).normalize();
+// Chance numbers for every pattern reckoned in a shader (clouds, fog, plaster, brick, ruts, furrows, leaves, waves), written once by the card into a table of 256 by 256 and read from there.
+// Each point of the table holds the four corners of one square of the pattern, so that one reading serves where sixteen products and four sines did; a pattern in space takes two, the storey above lying (37, 17) aside.
+// The corners are read whole and mixed here: were the card to mix them itself, it would do so in 256 steps, and the slope of a wave would come out in stairs.
+const NOISE = { t: null, glsl2: name => `float ${name}(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 q = texelFetch(tNoise, ivec2(i) & 255, 0); return mix(mix(q.r, q.g, f.x), mix(q.b, q.a, f.x), f.y); }\n`,
+  glsl3: name => `float ${name}(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); ivec2 o = ivec2(i.xy) + ivec2(37, 17) * int(i.z); vec4 q = mix(texelFetch(tNoise, o & 255, 0), texelFetch(tNoise, (o + ivec2(37, 17)) & 255, 0), f.z); return mix(mix(q.r, q.g, f.x), mix(q.b, q.a, f.x), f.y); }\n` };
+function noiseTable(r) {
+  const half = !!r.getContext().getExtension('EXT_color_buffer_float'), T = new THREE.WebGLRenderTarget(256, 256, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const m = new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'float h(vec2 p) { p = mod(p, 256.); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } void main() { vec2 p = floor(gl_FragCoord.xy); gl_FragColor = vec4(h(p), h(p + vec2(1., 0.)), h(p + vec2(0., 1.)), h(p + 1.)); }', depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(); q.frustumCulled = false; s.add(q);
+  r.setRenderTarget(T); r.render(s, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); r.setRenderTarget(null); m.dispose(); q.geometry.dispose(); NOISE.t = T.texture;
+}
 // A shadow's edge is softened over sixteen points of the shadow map, and three.js reads them all for every point of the picture. Nearly everywhere all sixteen say the same:
 // so the four corners and the four in the middle are asked first, and the other eight only where those disagree.
 function softShadow() {
@@ -18,7 +28,8 @@ function gfxInit(canvas) {
   softShadow();
   try { const q = +localStorage.getItem('kh_q'); if (q >= 0 && q <= 2 && localStorage.getItem('kh_q') != null) GFX.q = q; GFX.anim = localStorage.getItem('kh_anim') !== '0'; } catch (e) { }
   const Q = QUAL[GFX.q];
-  const r = GFX.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' }); // the last pass has no need of it, but the soldiers' cards (unitCard) are painted straight on this canvas
+  const r = GFX.r = new THREE.WebGLRenderer({ canvas, antialias: GFX.q < 1, powerPreference: 'default' }); // with the last pass on, edges are smoothed there: four samples to every point of the canvas were only carried about
+  noiseTable(r);
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.22; r.shadowMap.enabled = Q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
   const scene = GFX.scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c4dc); scene.fog = new THREE.Fog(0xa9c4dc, 600, 3000);
   GFX.cam = new THREE.PerspectiveCamera(36, 1.6, 1.5, 9000);
