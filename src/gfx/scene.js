@@ -14,10 +14,13 @@ function gfxInit(canvas) {
   const sun = GFX.sun = new THREE.DirectionalLight(0xfff0d8, 3.1); scene.add(sun); scene.add(sun.target);
   if (Q.shadow) { sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -.0006; sun.shadow.normalBias = .6; }
   GFX.pmat = townMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  postInit(); GFX.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide }); /* by default the far faces throw the shadow: a gatehouse then left the wall beside it lit and ribbed */ GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
+  shadowPass(r); postInit(); GFX.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide, visible: false }); /* by default the far faces throw the shadow: a gatehouse then left the wall beside it lit and ribbed */ GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
   buildTerrain(scene); buildProps(scene); townFloor(TR.uni.tTown.value); initCities(scene); initArmies(scene);
   GFX.on = true; gfxSeason(0); gfxAnim();
 }
+// things that are there only to throw a shadow (GFX.cast, the coarse land) are kept out of the picture itself, where they were drawn in full to no effect; and the near trees outside the view are counted in only while the shadows are drawn. What throws its shadow wholly outside the picture is left out too
+function shadowPass(r) { const fr = GFX.sun.shadow.getFrustum(), vf = new THREE.Frustum(), vm = new THREE.Matrix4(), bs = new THREE.Sphere(); fr.intersectsObject = o => { const b = o.boundingSphere || o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); bs.copy(b).applyMatrix4(o.matrixWorld); return fr.intersectsSphere(bs) && shadowIn(vf, bs.center, bs.radius); };
+  const sm = r.shadowMap, f0 = sm.render; sm.render = function (lights, scene, cam) { if (!lights.length) return f0.call(sm, lights, scene, cam); vf.setFromProjectionMatrix(vm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const M = [GFX.cast, TR.shadeMat]; for (const m of M) if (m) m.visible = true; for (const t of PR.treeHi || []) if (t.userData.nS != null) t.count = t.userData.nS; f0.call(sm, lights, scene, cam); for (const m of M) if (m) m.visible = false; for (const t of PR.treeHi || []) if (t.userData.nV != null) t.count = t.userData.nV; }; }
 function gfxAnim() { clearInterval(GFX.timer); if (GFX.anim) GFX.timer = setInterval(() => { if (typeof started !== 'undefined' && started && !document.hidden) reqDraw(); }, 34); }
 function gfxSeason(s) { // 0 spring 1 summer 2 autumn 3 winter
   if (!GFX.on) return; const u = TR.uni; u.uSnow.value = s === 3 ? 1 : 0; if (s === 0 && G) townFloor(u.tTown.value); u.uDry.value = s === 2 ? .55 : s === 1 ? .2 : 0;
@@ -67,9 +70,8 @@ function shadowLOD() {
   GFX.scene.traverse(o => { if (!o.isMesh) return; const u = o.userData; if (u.cs === undefined) u.cs = o.castShadow; if (u.cs) o.castShadow = lv === 0 || !!u.land || (lv === 1 && !u.tree && o.material !== GFX.fmat); });
 }
 // from high above, towns and villages are drawn with only their larger faces
-// a village house is a few points wide from halfway up: there it sheds its door handles and window bars (three steps: whole, middling, large faces only)
-function houseLOD() { const lv = V.dist > 470 ? 1 : V.dist > (GFX.hl === 3 ? 205 : 220) ? 3 : 0; if (lv === GFX.hl) return; GFX.hl = lv; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) im.geometry = im.userData.g[lv]; } if (CT.fins) CT.fins.visible = lv === 0; }
-function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) { im.userData.sh.visible = !far; } } }
+function houseLOD() { const lv = V.dist > 220 ? 1 : 0; if (lv === GFX.hl) return; GFX.hl = lv; if (CT.fins) CT.fins.visible = lv === 0; }
+function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; }
 function gfxRender(now) {
   if (!GFX.on) return; dayUpdate(now); camUpdate(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
   landOrder(); farLOD(); houseLOD(); housesCull(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;

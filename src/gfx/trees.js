@@ -171,11 +171,22 @@ function treesUpdate(now) {
       for (let bz = z0; bz <= z1; bz++) for (let bx = x0; bx <= x1; bx++) { const L = bk.get(bx + bz * 1000); if (L) for (const id of L) { const o = id * 8; if ((all[o] - V.tx) * (all[o] - V.tx) + (all[o + 2] - V.tz) * (all[o + 2] - V.tz) < RR * RR) ids.push(id); } }
       if (ids.length <= TREE_CAP || R < 40) break; R *= .78;
     }
-    const by = {}; for (const im of PR.treeHi) { by[im.userData.key] = im; im.count = 0; }
-    for (const id of ids) { const o = id * 8, im = by[all[o + 7]]; if (!im || !fogFree(all[o], all[o + 2]) || im.count >= TREE_CAP) continue; const i = im.count++; Pv.set(all[o], all[o + 1], all[o + 2]); Q.setFromAxisAngle(up, all[o + 5]); S.set(all[o + 3], all[o + 4], all[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(all[o + 6], all[o + 6], all[o + 6] * .92); im.setColorAt(i, col); }
-    for (const im of PR.treeHi) { im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; }
+    const by = {}; for (const im of PR.treeHi) by[im.userData.key] = { im, m: [], c: [] };
+    for (const id of ids) { const o = id * 8, b = by[all[o + 7]]; if (!b || !fogFree(all[o], all[o + 2])) continue; Pv.set(all[o], all[o + 1], all[o + 2]); Q.setFromAxisAngle(up, all[o + 5]); S.set(all[o + 3], all[o + 4], all[o + 3]); M.compose(Pv, Q, S); for (let q = 0; q < 16; q++) b.m.push(M.elements[q]); col.setRGB(all[o + 6], all[o + 6], all[o + 6] * .92); b.c.push(col.r, col.g, col.b); }
+    PR.treePool = Object.values(by); PR.treeKey = null;
     F = PR.treeFill = { x: V.tx, z: V.tz, want, R: ids.length > TREE_CAP ? 0 : R + TREE_PAD };
   }
-  U.uFocus.value.set(V.tx, V.tz); U.uR.value = Math.max(0, Math.min(want, F.R - Math.hypot(V.tx - F.x, V.tz - F.z) - 1));
+  U.uFocus.value.set(V.tx, V.tz); U.uR.value = Math.max(0, Math.min(want, F.R - Math.hypot(V.tx - F.x, V.tz - F.z) - 1)); treesCull(U.uR.value);
+}
+// of the pool only what this view needs is handed over: first the trees before the camera, after them those that only throw a shadow into it (the shadow pass takes both, see shadowPass)
+const _tv = new THREE.Frustum(), _tm = new THREE.Matrix4(), _ts = new THREE.Sphere(), _tc = new THREE.Vector3();
+// can a thing within r of c throw its shadow into the view? It is drawn out along the light as far as the level of the sea, where every shadow has ended, and tried against every side of the view
+function shadowIn(fr, c, r) { const L = Math.max(0, c.y + r + 4) / Math.max(.2, SUN_DIR.y); for (const p of fr.planes) { const d = p.distanceToPoint(c); if (d < -r && d - p.normal.dot(SUN_DIR) * L < -r) return false; } return true; }
+function treesCull(uR) {
+  const cam = GFX.cam, key = cam.matrixWorld.elements.join() + cam.projectionMatrix.elements.join() + uR + SUN_DIR.x.toFixed(2) + SUN_DIR.y.toFixed(2); if (key === PR.treeKey) return; PR.treeKey = key; _tv.setFromProjectionMatrix(_tm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const R2 = (uR + .5) * (uR + .5), F = PR.treeU.uFocus.value;
+  for (const { im, m, c } of PR.treePool) { const u = im.userData, A = im.instanceMatrix, B = im.instanceColor, n = m.length / 16, late = []; let j = 0, sum = 0;
+    const put = i => { for (let q = 0; q < 16; q++) A.array[j * 16 + q] = m[i * 16 + q]; for (let q = 0; q < 3; q++) B.array[j * 3 + q] = c[i * 3 + q]; j++; sum = (sum * 31 + i + 1) % 1e12; };
+    for (let i = 0; i < n && j < TREE_CAP; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], dx = x - F.x, dz = z - F.y; if (dx * dx + dz * dz > R2) continue; const k = m[o + 5]; _tc.set(x, m[o + 13] + 3.2 * k, z); _ts.set(_tc, 4.6 * Math.max(k, Math.hypot(m[o], m[o + 2]))); if (_tv.intersectsSphere(_ts)) put(i); else if (shadowIn(_tv, _tc, _ts.radius)) late.push(i); }
+    u.nV = j; for (const i of late) if (j < TREE_CAP) put(i); u.nS = j; im.count = u.nV; im.visible = j > 0; sum = sum * 1e3 + u.nV % 1e3; if (sum !== u.sum || PR.treeFill !== u.F) { u.sum = sum; u.F = PR.treeFill; for (const [a, w] of [[A, 16], [B, 3]]) { if (a.clearUpdateRanges) { a.clearUpdateRanges(); a.addUpdateRange(0, j * w); } a.needsUpdate = true; } } }
 }
 function treesSeason(s) { const U = PR.treeU; if (U) { U.uAut.value = s === 2 ? 1 : 0; U.uSnow.value = s === 3 ? 1 : 0; U.uSpr.value = s === 0 ? 1 : 0; } }
