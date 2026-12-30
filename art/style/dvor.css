@@ -1,0 +1,19 @@
+/* Двор-миниатюра (ART-5). Окно 1290x722 в единицах макета, под экран растёт переменной --z. Общие цвета, шрифты, кнопки, каймы — в court.css */
+#w{zoom:var(--z,1)}
+.b_ .pic{height:380px;background-size:100% auto;background-position:center bottom;overflow:hidden}
+/* человек на ковре: лист 6 на 2, клетка 108x126 единиц сцены; --x --y — место, --s — размер, --i --j — клетка */
+.b_ .pic i{--u:.99676px;position:absolute;width:calc(108*var(--u));height:calc(126*var(--u));left:calc((var(--x) - 3 - 50)*var(--u));bottom:calc((394 - var(--y) - 8 + 3)*var(--u));background:var(--men) calc(var(--i)*20%) calc(var(--j)*100%)/600% 200%;transform-origin:46.300% 93.650%;transform:scale(calc(var(--s)*var(--f)),var(--s))}
+.b_ .ti{max-width:470px}.b_ .tabs{top:390px;right:auto;padding-left:0;left:60px}.b_ .bar{top:421px}
+.b_ .cel{top:457px;height:233px;grid-template-columns:repeat(var(--n),1fr)}.b_ .man{padding-top:9px;gap:4px}
+/* до семи карточек — один ряд крупных */
+.one .man .nic{width:112px;height:128px}.one .man .n{font-size:20px;min-height:38px}.one .man .tag{top:119px;font-size:13.5px}.one .man .ab{font-size:16px;gap:10px}.one .man .ab .lead{font-size:20px}.one .seat .n{min-height:0;margin-top:3px}.one .seat .post{display:block}
+/* больше семи — два ряда по шесть, лицо слева, текст справа */
+.one .t{display:contents}.b_ .n{overflow:hidden}
+.two .cel{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}.two .man{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:9px;padding:0 5px 0 7px;min-width:0;border-right:1px solid var(--gold2)}.two .man:nth-child(6n){border-right:0}.two .man:nth-child(-n+6){border-bottom:1px solid var(--gold2)}
+.two .man .nic{width:80px;height:97px}.two .t{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;flex:1}
+.two .man .n{font-size:18px;min-height:0;margin:0;line-height:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%}.two .man .tag{position:static;font-size:13px;border-radius:8px;padding:1px 8px 3px}.two .man .ab{gap:7px;font-size:15px}.two .man .ab .lead{font-size:18px}.two .man .tas{gap:2px}.two .man .tas i{width:7.500px;height:7.500px}
+.two .seat .post{display:block;font-size:13.500px;line-height:1.05}.two .seat .b{margin-top:0}.two .empty .nic{opacity:.55}
+.b_ .man:focus-visible{outline:2px solid var(--lapis);outline-offset:-3px}.b_ .man.sel{background:rgba(142,31,31,.12);box-shadow:inset 0 0 0 2px var(--red)}
+.two .man .n.l1{font-size:16px}.two .man .n.l2{font-size:14.500px}
+/* строка поста есть всегда, имя держит две строки: имена, числа и чётки соседей стоят вровень */
+.b_ .tag.no{visibility:hidden}.two .man:not(.seat) .n{min-height:36px}.two .t{gap:3px}.two .seat .t{gap:5px}
