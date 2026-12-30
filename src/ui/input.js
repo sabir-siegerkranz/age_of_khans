@@ -84,7 +84,7 @@ function initInput() {
     const st = V.dist * .14, cs = Math.cos(V.yaw), sn = Math.sin(V.yaw), pan = (r, f) => { V.tx += cs * r - sn * f; V.tz += -sn * r - cs * f; clampView(); reqDraw(); };
     const md = MODES.find(m => m[2] === c);
     if (md) A.mode(md[0]);
-    else if (c === 'Enter' || c === 'NumpadEnter') A.endTurn();
+    else if (c === 'Enter' || c === 'NumpadEnter') { if (!e.repeat) A.endTurn(); }
     else if (c === 'ArrowLeft') pan(-st, 0); else if (c === 'ArrowRight') pan(st, 0); else if (c === 'ArrowUp') pan(0, st); else if (c === 'ArrowDown') pan(0, -st);
     else if (c === 'Comma' || c === 'BracketLeft') { V.yaw -= .2; reqDraw(); } else if (c === 'Period' || c === 'BracketRight') { V.yaw += .2; reqDraw(); } else if (c === 'KeyN') { V.yaw = 0; reqDraw(); }
     else if (c === 'Equal' || c === 'NumpadAdd') { V.dist = Math.max(9, V.dist / 1.25); reqDraw(); } else if (c === 'Minus' || c === 'NumpadSubtract') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
