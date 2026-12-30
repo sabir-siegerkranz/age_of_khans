@@ -1,0 +1,9 @@
+cache/
+/art/*.png
+/art/baku/
+/art/ekran/
+/lyudi/*.png
+/lyudi/dvor/*.png
+/lyudi/dvor/*.json
+*.log
+__pycache__/
