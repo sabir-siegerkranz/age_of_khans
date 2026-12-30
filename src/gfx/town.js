@@ -22,14 +22,31 @@
     this.loft(rs, col, { n: n || 16, open: 1 }); this.cone(x, y + h - .02, z, r * .05, r * .5, 6, K_.gold); this.ell && this.ell(x, y + h + r * .2, z, r * .09, r * .09, r * .09, K_.gold, 6, 3);
   };
 }
+{
+  const P = MB.prototype;
+  // a part set within whatever frame the builder already stands in, which is put back afterwards (at() alone forgets it)
+  P.sub = function (x, y, z, ang, k, fn) { const o = [this.ox, this.oy, this.oz, this.k, this.cs, this.sn], a0 = Math.atan2(this.sn, this.cs); this.at(o[0] + (x * o[4] + z * o[5]) * o[3], o[1] + y * o[3], o[2] + (-x * o[5] + z * o[4]) * o[3], a0 + (ang || 0), o[3] * (k || 1)); fn(this); [this.ox, this.oy, this.oz, this.k, this.cs, this.sn] = o; return this; };
+  // the flat of a pointed arch facing +z, standing on y; y0: how high above it the shape begins
+  P.lancet = function (x, y, z, w, h, col, y0) {
+    y0 = y0 || 0; const W = w / 2, sp = Math.max(y0, h * .58), q = [[-W, y0], [-W, sp]]; for (let a = 1; a < 5; a++) { const t = a / 5; q.push([-W * Math.cos(t * 1.36) * (1 - t * .05), sp + (h - sp) * Math.sin(t * 1.5708)]); } q.push([0, h]); for (let a = q.length - 2; a >= 0; a--) q.push([-q[a][0], q[a][1]]);
+    const m = [x, y + (y0 + h) * .5, z]; for (let a = 0; a < q.length; a++) { const A = q[a], B = q[(a + 1) % q.length]; this.tri(m, [x + B[0], y + B[1], z], [x + A[0], y + A[1], z], col); }
+  };
+  // two tall leaves of carved wood under a lintel, a lattice above them; aw, ah: the arch they stand in
+  P.doorway = function (x, y, zf, aw, ah, lat, sill) {
+    const dh = ah * .56, dw = aw * .62, wd = shade(K_.wood, 1.15), dk = shade(K_.wood, .6), t = Math.min(1, aw / 1.2); this.lancet(x, y, zf, aw * .74, ah * .883, lat || K_.woodL, dh + .05 * t); for (let a = -2; a <= 2; a++) this.box(x + a * aw * .115, y + dh + .1 * t, zf + .012, .035 * t, (ah * .84 - dh) * (1 - Math.abs(a) * .24) - .1 * t, .03, dk); for (let a = 1; a <= 2; a++) this.box(x, y + dh + a * ah * .085, zf + .018, aw * (.62 - a * .1), .035 * t, .03, dk);
+    this.box(x, y, zf + .007, dw + .16 * t, dh + .08 * t, .03, shade(K_.wood, .75)); for (const q of [-1, 1]) { this.box(x + q * dw * .25, y + .03, zf + .032, dw * .47, dh - .05, .04, wd); for (let a = 0; a < 3; a++) this.box(x + q * dw * .25, y + .1 * t + a * (dh - .12 * t) / 3, zf + .06, dw * .33, (dh - .12 * t) / 3 - .1 * t, .025, shade(wd, a % 2 ? .78 : .86)); this.box(x + q * .06 * t, y + dh * .46, zf + .08, .05 * t, .1 * t, .05, K_.bronze); }
+    if (sill !== 0) this.box(x, y - .02, zf + .172, dw + .5 * t, .1, .4, K_.stone);
+  };
+}
 // a slender minaret: tapering shaft, banded, a balcony on corbels, a lantern and its cap
 function minaret(mb, x, y, z, h, col, cap, r) {
-  r = r || .42; const c2 = shade(col, .86), c3 = shade(col, 1.1), pencil = cap === 'pencil';
-  mb.cyl(x, y, z, r * 1.5, .5, 8, c2, r * 1.15); mb.cyl(x, y + .5, z, r * 1.1, h - .5, 8, col, r * .78);
-  for (const t of [.3, .62]) mb.cyl(x, y + h * t, z, r * (1.1 - .32 * t) * 1.08, .16, 8, pencil ? c2 : K_.teal, r * (1.1 - .32 * t) * 1.08);
-  mb.cyl(x, y + h - .45, z, r * .8, .45, 8, c3, r * 1.55); mb.cyl(x, y + h, z, r * 1.6, .14, 8, c2); // the corbelled balcony
-  mb.cyl(x, y + h + .14, z, r * 1.5, .34, 8, c3, r * 1.5);
-  mb.cyl(x, y + h + .14, z, r * .62, 1.05, 8, col, r * .56); mb.cyl(x, y + h + 1.19, z, r * .8, .1, 8, c2);
+  r = r || .42; const c2 = shade(col, .86), c3 = shade(col, 1.1), pencil = cap === 'pencil', R = t => r * (1.1 - .32 * t), N = 12;
+  mb.cyl(x, y, z, r * 1.62, .42, 8, c2, r * 1.5); mb.cyl(x, y + .42, z, r * 1.45, .3, 8, col, r * 1.12); mb.cyl(x, y + .5, z, r * 1.1, h - .5, N, col, r * .78);
+  for (const t of [.24, .5, .76]) { mb.cyl(x, y + h * t - .1, z, R(t) * 1.05, .05, N, c3, R(t) * 1.09); mb.cyl(x, y + h * t - .05, z, R(t) * 1.09, .16, N, pencil ? c2 : K_.teal, R(t) * 1.09); mb.cyl(x, y + h * t + .11, z, R(t) * 1.09, .05, N, c3, R(t) * 1.03); }
+  for (let i = 0; i < 4; i++) { const t = .14 + i * .24, a = 1.2 + i * 1.9; mb.box(x + Math.cos(a) * R(t) * .93, y + h * t, z + Math.sin(a) * R(t) * .93, r * .32, .34, r * .32, K_.dark); }
+  mb.cyl(x, y + h - .52, z, r * .82, .17, N, c3, r * 1.05); mb.cyl(x, y + h - .35, z, r * 1.0, .17, N, c2, r * 1.32); mb.cyl(x, y + h - .18, z, r * 1.26, .18, N, c3, r * 1.58); mb.cyl(x, y + h, z, r * 1.64, .1, N, c2); // the balcony upon three courses of corbels
+  mb.cyl(x, y + h + .1, z, r * 1.5, .26, N, c3, r * 1.5); mb.cyl(x, y + h + .36, z, r * 1.57, .06, N, c2, r * 1.57);
+  mb.cyl(x, y + h + .14, z, r * .62, 1.05, 8, col, r * .56); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785; mb.box(x + Math.cos(a) * r * .5, y + h + .52, z + Math.sin(a) * r * .5, r * .34, .46, r * .34, K_.dark); } mb.cyl(x, y + h + 1.1, z, r * .66, .09, N, c3, r * .84); mb.cyl(x, y + h + 1.19, z, r * .84, .1, N, c2);
   if (pencil) { mb.cone(x, y + h + 1.29, z, r * .78, 2.6, 10, K_.lead); mb.cone(x, y + h + 3.8, z, .05, .5, 4, K_.gold); }
   else { mb.ogee(x, y + h + 1.29, z, r * .72, r * 1.7, K_.teal, 8); }
 }
@@ -59,7 +76,7 @@ function mosque(mb, x, y, z, lvl, st) {
   const ott = st === 'ott', wall = ott ? K_.stone : lvl >= 3 ? K_.brick : K_.mud3, w2 = shade(wall, .88), dome = ott ? K_.lead : lvl >= 2 ? K_.teal : K_.mud3, tile = [.16, .32, .62], s = 1 + (lvl - 1) * .28, W2 = 2.2 * s;
   mb.box(x, y, z, 4.4 * s, 2.7 * s, 4.4 * s, wall, w2); mb.box(x, y + 2.7 * s, z, 4.6 * s, .16, 4.6 * s, w2);
   // blind arches along the walls
-  for (const sd of [-1, 1]) for (let i = -1; i <= 1; i++) { mb.box(x + sd * (W2 + .02), y + .3, z + i * 1.3 * s, .05, 1.5 * s, .7 * s, shade(wall, .7)); mb.box(x + i * 1.3 * s, y + .3, z - W2 - .02, .7 * s, 1.5 * s, .05, shade(wall, .7)); }
+  for (let f = 0; f < 3; f++) mb.sub(x, y, z, (f - 1) * 1.5708 + 3.1416, 1, () => { for (let i = -1; i <= 1; i++) { const u = i * 1.3 * s; mb.lancet(u, .3, W2 + .012, .84 * s, 1.72 * s, shade(wall, 1.08)); mb.lancet(u, .3, W2 + .024, .66 * s, 1.56 * s, shade(wall, .72)); mb.box(u, .3 + .5 * s, W2 + .02, .3 * s, .56 * s, .05, K_.dark); for (const q of [-.07, .07]) mb.box(u + q * s, .3 + .5 * s, W2 + .035, .03, .56 * s, .04, K_.woodL); } });
   // the drum with its windows, and the dome
   mb.cyl(x, y + 2.86 * s, z, 1.95 * s, .9 * s, 14, wall); for (let i = 0; i < 8; i++) { const a = i * .7854 + .39; mb.box(x + Math.cos(a) * 1.93 * s, y + 3.05 * s, z + Math.sin(a) * 1.93 * s, .22, .5 * s, .22, K_.dark); }
   mb.cyl(x, y + 3.76 * s, z, 2.02 * s, .1, 14, lvl >= 2 && !ott ? tile : w2);
@@ -68,9 +85,8 @@ function mosque(mb, x, y, z, lvl, st) {
   // the portal: a tall frame of tile about a pointed arch
   const pw = 2.3 * s, ph = 3.7 * s, pz = z + W2 + .3; mb.box(x, y, pz, pw, ph, .6, lvl >= 2 && !ott ? tile : wall, w2); mb.box(x, y + ph, pz, pw + .2, .14, .7, lvl >= 2 && !ott ? K_.teal : w2);
   { // the arch steps back into its shade; in it two tall leaves of carved wood under a lintel, and over them a lattice that lets in the light
-    const aw = pw * .6, ah = ph * .82, zf = pz + .305, rich = lvl >= 2 && !ott, fan = (k, o, c, y0) => { const W = aw / 2 * k, H = ah * (1 - (1 - k) * .45), sp = Math.max(y0 || 0, H * .6), q = [[-W, y0 || 0], [-W, sp]]; for (let a = 1; a < 6; a++) { const t = a / 6; q.push([-W * Math.cos(t * 1.36) * (1 - t * .05), sp + (H - sp) * Math.sin(t * 1.5708)]); } q.push([0, H]); for (let a = 6; a >= 0; a--) q.push([-q[a][0], q[a][1]]); const m = [x, y + ((y0 || 0) + H) * .5, zf + o]; for (let a = 0; a < q.length; a++) { const A = q[a], B = q[(a + 1) % q.length]; mb.tri(m, [x + B[0], y + B[1], zf + o], [x + A[0], y + A[1], zf + o], c); } };
-    const dh = ah * .56, dw = aw * .62, wd = shade(K_.wood, 1.15); fan(1.14, .012, rich ? K_.teal : shade(wall, 1.12)); fan(1, .024, shade(wall, .55)); fan(.88, .036, shade(wall, .36)); fan(.74, .048, rich ? [.2, .42, .6] : K_.woodL, dh + .05); for (let a = -2; a <= 2; a++) mb.box(x + a * aw * .115, y + dh + .1, zf + .06, .035, (ah * .84 - dh) * (1 - Math.abs(a) * .24) - .1, .03, shade(K_.wood, .6)); for (let a = 1; a <= 2; a++) mb.box(x, y + dh + a * ah * .085, zf + .066, aw * (.62 - a * .1), .035, .03, shade(K_.wood, .6));
-    mb.box(x, y, zf + .055, dw + .16, dh + .08, .03, shade(K_.wood, .75)); for (const q of [-1, 1]) { mb.box(x + q * dw * .25, y + .03, zf + .08, dw * .47, dh - .05, .04, wd); for (let a = 0; a < 3; a++) mb.box(x + q * dw * .25, y + .1 + a * (dh - .12) / 3, zf + .108, dw * .33, (dh - .12) / 3 - .1, .025, shade(wd, a % 2 ? .78 : .86)); mb.box(x + q * .06, y + dh * .46, zf + .13, .05, .1, .05, K_.bronze); } mb.box(x, y - .02, zf + .22, dw + .5, .1, .4, K_.stone);
+    const aw = pw * .6, ah = ph * .82, zf = pz + .305, rich = lvl >= 2 && !ott;
+    mb.lancet(x, y, zf + .012, aw * 1.14, ah * 1.063, rich ? K_.teal : shade(wall, 1.12)); mb.lancet(x, y, zf + .024, aw, ah, shade(wall, .55)); mb.lancet(x, y, zf + .036, aw * .88, ah * .946, shade(wall, .36)); mb.doorway(x, y, zf + .048, aw, ah, rich ? [.2, .42, .6] : 0);
     for (const q of [-1, 1]) mb.box(x + q * (pw / 2 - .12), y, pz + .32, .16, ph, .05, rich ? K_.teal : w2); }
   const mh = (5.5 + lvl * 1.3) * (ott ? 1.25 : 1), mp = [[2.5, 2.5], [-2.5, 2.5], [2.5, -2.5], [-2.5, -2.5]], n = lvl === 1 ? 1 : lvl === 2 ? 2 : 4;
   for (let i = 0; i < n; i++) minaret(mb, x + mp[i][0] * s, y, z + mp[i][1] * s, mh, ott ? K_.stone : lvl >= 2 ? K_.brick : K_.mud3, ott ? 'pencil' : 'dome');
