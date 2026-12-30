@@ -4,7 +4,8 @@
 # Лёгкие снимки, где игры нет (макеты, листы): отдельное место, тяжёлых они не ждут:
 #   LIGHT=1 bash ../khanates-team/heavy.sh node shoot.js ...
 # Замер скорости или времени (perf, load) — один на всей машине. Он ждёт, не занимая места: остальные идут мимо него, пока не освободится всё сразу.
-# Прождал десять минут — новые команды не начинаются, пока он не пройдёт. Сам замер не дольше пяти минут:
+# Прождал полчаса — новые команды не начинаются, пока он не пройдёт. Сам замер не дольше пяти минут:
+# Поэтому и обычная команда не дольше пятнадцати минут: длинный расчёт дели на куски, каждый своим запуском.
 #   ALONE=1 bash ../khanates-team/heavy.sh node tools/perf.js
 B="${TMPDIR:-/tmp}"; B="${B%/}/khanates-heavy"; mine=(); said=""; Q="$B-q"; [ -n "$LIGHT" ] && Q="$B-ql"; [ -n "$ALONE" ] && Q="$B-qa"; mkdir -p "$Q"; T="$Q/$(date +%s)-$$"
 free() { [ -d "$1" ] && rm -f "$1/pid" "$1/what" && rmdir "$1" 2>/dev/null; }
@@ -17,7 +18,7 @@ wait_msg() { [ -z "$said" ] && { echo "жду очередь: $(cat "$B/what" "$
 trap 'rm -f "$T"; for d in "${mine[@]}"; do free "$d"; done' EXIT; trap 'exit 130' INT TERM; CMD="$*"; touch "$T"
 until first; do wait_msg; done
 if [ -n "$ALONE" ]; then
-  want=""; t0=$SECONDS; until whole; do [ -z "$want" ] && [ $((SECONDS-t0)) -ge "${WANT_AFTER:-600}" ] && take "$B-want" && want=1; wait_msg; done; until take "$B-alone"; do wait_msg; done; [ -n "$want" ] && free "$B-want"
+  want=""; t0=$SECONDS; until whole; do [ -z "$want" ] && [ $((SECONDS-t0)) -ge "${WANT_AFTER:-1800}" ] && take "$B-want" && want=1; wait_msg; done; until take "$B-alone"; do wait_msg; done; [ -n "$want" ] && free "$B-want"
 elif [ -n "$LIGHT" ]; then until quiet && take "$B-light"; do wait_msg; done
 else until quiet && { take "$B" || take "$B-2"; }; do wait_msg; done; fi
 rm -f "$T"
