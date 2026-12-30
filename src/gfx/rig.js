@@ -406,7 +406,7 @@ function rigKit(mb, o, by, gi) {
   if (cul === 'ru') {
     mb.m(M.leather); for (const s of [-1, 1]) mb.loft([{ c: [s * .85, 8.05 + by, .5], ru: .09, rv: .03, u: [1, 0, 0], v: [0, 0, 1] }, { c: [0, 7.0 + by, z + .1], ru: .09, rv: .03, u: [1, 0, 0], v: [0, 0, 1] }, { c: [-s * .8, 6.1 + by, z], ru: .09, rv: .03, u: [1, 0, 0], v: [0, 0, 1] }], K_.white, { n: 4 });
     mb.box(0, 6.6 + by, -1.0, 1.25, 1.2, .5, [.3, .2, .13]); mb.m(M.cloth); mb.limb([-.75, 7.95 + by, -.95], [.75, 7.95 + by, -.95], .26, .26, [.45, .45, .47], 7); mb.m(M.leather); mb.box(.8, 5.5 + by, -.7, .5, .45, .28, K_.dark);
-    mb.m(M.metal); for (let i = 0; i < 5; i++) mb.ell(0, 6.5 + i * .36 + by, z + .08 + (i > 2 ? .03 : 0), .055, .055, .03, RCOL.brass, 5, 3); mb.m(M.cloth); for (const s of [-1, 1]) mb.ell(s * 1.14, 8.3 + by, 0, .42, .1, .44, o.gen ? RCOL.brass : K_.red, 8, 3);
+    mb.m(M.metal); for (let i = 0; i < 5; i++) mb.ell(0, 6.5 + i * .36 + by, z + .08 + (i > 2 ? .03 : 0), .055, .055, .03, RCOL.brass, 5, 3); mb.m(M.cloth); for (const s of [-1, 1]) mb.loft([{ c: [s * .5, 8.3 + by, 0], ru: .15, rv: .05, u: [0, 0, 1], v: [0, 1, 0] }, { c: [s * .85, 8.2 + by, 0], ru: .17, rv: .05, u: [0, 0, 1], v: [0, 1, 0] }, { c: [s * 1.2, 7.98 + by, 0], ru: .17, rv: .05, u: [0, 0, 1], v: [0, 1, 0] }], o.gen ? RCOL.brass : shade(o.col, .7), { n: 6 }); /* a strap of cloth lying along the shoulder, not a plate over it */
     return;
   }
   if (kit.pouch) rigPouch(mb, by, z);
@@ -509,6 +509,8 @@ function rigPack(mb, kind, y, rb) {
 }
 
 // ===================== DRESS: what each people wears =====================
+// the realm's colour as wool takes it: the map's bright ink is too light for cloth, and under the sun its reds went pink. Madder and cochineal carry no blue
+const dye = c => { const l = c[0] * .3 + c[1] * .59 + c[2] * .11, o = c.map(x => clamp((l + (x - l) * 1.06) * .78, 0, 1)); if (c[0] > c[1] * 1.5 && c[0] > c[2] * 2) { o[0] *= .9; o[1] *= .72; o[2] = Math.min(o[2], o[1]) * .95; } else if (c[0] > c[1] * 1.4 && c[2] > c[1] * 1.3) return mixc(o, [.34, .16, .2], .5); /* a purple goes to wine */ return o; };
 function dressOf(cul, col, gen, v) {
   const dark = mixc(col, [.12, .1, .1], .45), o = { col, cul, gen, coat: 1, trim: gen ? RCOL.brass : shade(col, .6), cuff: gen ? RCOL.brass : shade(col, 1.2) };
   if (cul === 'ir' || cul === 'ku') { o.coat = 2; o.sash = [[.8, .68, .3], [.7, .25, .2], [.3, .45, .4]][v % 3]; o.sashCloth = 1; if (cul === 'ku') { o.hat = 'turban'; o.hatCol = [.86, .82, .74]; } }
@@ -540,7 +542,7 @@ const figWhen = f => figEra() + (figSarbaz(f) ? 's' : '');
 const figKey = (f, role, v, lo) => 'fig|' + f + '|' + role + '|' + v + (lo ? '|lo' : '') + '|' + figWhen(f), figReady = (f, role, v, lo) => !!AR.geo[figKey(f, role, v, lo)];
 function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole formation is drawn
   const key = figKey(f, role, v, lo); if (AR.geo[key]) return AR.geo[key];
-  const mb = new MB(), col = hex(FACTIONS[f][1]).map(x => x / 255), cul = FACTIONS[f][3], seed = (f.charCodeAt(0) * 31 + f.charCodeAt(1) * 7 + v * 13 + role.length * 5) | 0;
+  const mb = new MB(), col = dye(hex(FACTIONS[f][1]).map(x => x / 255)), cul = FACTIONS[f][3], seed = (f.charCodeAt(0) * 31 + f.charCodeAt(1) * 7 + v * 13 + role.length * 5) | 0;
   const lead = role.startsWith('lead') || role.startsWith('bear'); RG.q = lead ? 1 : lo ? .45 : .62; figSet(seed, role === 'lead_gen' ? { girth: 1.06, beard: 2, old: 0 } : null);
   const D = dressOf(cul, col, role === 'lead_gen' ? 1 : 0, v), era = figEra(); D.era = era; if (cul !== 'ru' && cul !== 'ir' && cul !== 'ot' && cul !== 'st' && era === 0) D.kit = { gazyr: 0, horn: 0, pouch: 1 };
   if (role === 'inf' || role === 'cav') levyDress(D, cul, col, role === 'cav' ? [0, 1, 3][v % 3] : v);

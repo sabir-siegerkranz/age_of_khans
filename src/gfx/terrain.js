@@ -22,6 +22,7 @@ function buildTerrain(scene) {
   TR.reachData = new Uint8Array(MV.cw * MV.ch * 4);
   const rch = TR.reach = new THREE.DataTexture(TR.reachData, MV.cw, MV.ch, THREE.RGBAFormat); rch.magFilter = rch.minFilter = THREE.LinearFilter; rch.needsUpdate = true;
   const uni = TR.uni = { tGround: { value: gt }, tGrain: { value: gr }, tPol: { value: pol }, uBord: { value: 1 }, tReach: { value: rch }, uSize: { value: new THREE.Vector2(MAP.W, MAP.H) }, uCell: { value: new THREE.Vector2(MV.cw * CS, MV.ch * CS) }, uSnow: { value: 0 }, uTint: { value: 0 }, uDry: { value: 0 }, uGT: { value: 0 }, tTown: { value: townFloor() }, uGM: { value: [0, 1, 2].map(() => new THREE.Vector3(.5, .5, .5)) } };
+  { const P = W.P.find(P => P.key === 'Shusha'); uni.uCrag = { value: P ? new THREE.Vector3(P.x, P.y, townReach(P) + 9) : new THREE.Vector3(-999, -999, 0) }; } // the scarp under Shusha is bare rock even where it is not steep
   // photographed ground (CC0, Poly Haven): meadow, steppe, bare earth, rock, sand, crag — they give the map's own colours a real surface
   { const names = ['meadow', 'steppe', 'dirt', 'rock', 'sand', 'crag'], blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true; let left = 0; for (const nm of names) { uni['tG_' + nm] = { value: blank }; const src = typeof TEXS !== 'undefined' && GFX.q > 0 && TEXS['g_' + nm]; if (!src) continue; left++; const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; uni['tG_' + nm].value = t; { const mi = ['meadow', 'steppe', 'dirt'].indexOf(nm); if (mi >= 0) { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0; for (let k = 0; k < 256; k += 4) { r += Math.pow(d[k] / 255, 2.2); g += Math.pow(d[k + 1] / 255, 2.2); b += Math.pow(d[k + 2] / 255, 2.2); } uni.uGM.value[mi].set(r / 64 + .004, g / 64 + .004, b / 64 + .004); } } if (--left === 0) { uni.uGT.value = 1; if (typeof reqDraw === 'function') reqDraw(); } }; im.src = src; } }
   const mat = TR.mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
@@ -30,7 +31,7 @@ function buildTerrain(scene) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWp; varying vec3 vWn;
-uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uGM[3];
+uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uCrag; uniform vec3 uGM[3];
 // a photographed surface at two sizes (fine near the eye, broad far off), as light and shade about its own mean colour
 vec3 gSurf(sampler2D t, vec2 p, vec2 dx, vec2 dy, float far, vec3 mean) { vec3 a = vec3(0.0), b = vec3(0.0); if (far < 0.995) a = textureGrad(t, p * 0.19, dx * 0.19, dy * 0.19).rgb; if (far > 0.005) b = textureGrad(t, p * 0.043 + 0.37, dx * 0.043, dy * 0.043).rgb; return mix(a, b, far) / mean; }
 vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow(abs(n), vec3(5.0)); w /= (w.x + w.y + w.z); return textureGrad(t, p.zy * k, dx.zy * k, dy.zy * k).rgb * w.x + textureGrad(t, p.xz * k, dx.xz * k, dy.xz * k).rgb * w.y + textureGrad(t, p.xy * k, dx.xy * k, dy.xy * k).rgb * w.z; }`).replace('#include <map_fragment>', `
@@ -38,7 +39,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   vec3 g = texture2D(tGround, guv).rgb, g0 = g; float cdist = distance(cameraPosition, vWp), far = smoothstep(50.0, 240.0, cdist);
   float gr1 = texture2D(tGrain, vWp.xz * 0.07).r, gr2 = texture2D(tGrain, vWp.xz * 0.015).g, gr3 = texture2D(tGrain, vWp.xz * 0.0035).b;
   vec3 wn = normalize(vWn); float slope = 1.0 - wn.y; vec3 wdx = dFdx(vWp), wdy = dFdy(vWp);
-  float rockW = smoothstep(0.17, 0.42, slope + (gr2 - 0.5) * 0.08), sandW = smoothstep(1.5, 0.45, vWp.y) * 0.85;
+  float crg = 1.0 - smoothstep(uCrag.z, uCrag.z + 8.0, distance(vWp.xz, uCrag.xy)), rockW = smoothstep(mix(0.17, 0.05, crg), mix(0.42, 0.17, crg), slope + (gr2 - 0.5) * 0.08), sandW = smoothstep(1.5, 0.45, vWp.y) * 0.85;
   if (uGT > 0.5) { // the land's own colour, carried by a real surface chosen by what the map says grows there; each surface is read only where it shows
     float green = clamp((g0.g - max(g0.r, g0.b)) * 9.0 + 0.3, 0.0, 1.0), arid = clamp((g0.r - g0.g) * 7.0 + 0.15, 0.0, 1.0) * 0.8;
     if (rockW < 0.995) {
