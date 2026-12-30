@@ -52,7 +52,14 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
       if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
     }
-    if (rockW > 0.004) { vec3 rk = gTri(tG_rock, vWp, wdx, wdy, wn, 0.021); if (cdist < 420.0) rk = mix(gTri(tG_rock, vWp, wdx, wdy, wn, 0.085) * 0.6 + rk * 0.4, rk, smoothstep(300.0, 420.0, cdist)); rk = mix(rk, vec3(dot(rk, vec3(0.3, 0.59, 0.11))), 0.45) * vec3(1.75, 1.7, 1.62) * (0.8 + 0.4 * gr2); g = mix(g, rk, rockW * 0.94); }
+    if (rockW > 0.004) { vec3 rk = gTri(tG_rock, vWp, wdx, wdy, wn, 0.021); if (cdist < 420.0) rk = mix(gTri(tG_rock, vWp, wdx, wdy, wn, 0.085) * 0.6 + rk * 0.4, rk, smoothstep(300.0, 420.0, cdist)); rk = mix(rk, vec3(dot(rk, vec3(0.3, 0.59, 0.11))), 0.62) * vec3(1.42, 1.41, 1.37) * (0.78 + 0.44 * gr2);
+      // the rock lies in beds, a little tilted and none as thick as the next: a lit lip, a shadowed face under it, grass where a ledge holds earth; and down across them run the gullies the rain has cut
+      float ax2 = smoothstep(0.35, 0.65, abs(wn.x) / (abs(wn.x) + abs(wn.z) + 1e-4)), gl1 = mix(texture2D(tGrain, vec2(vWp.x * 0.06, vWp.y * 0.011)).g, texture2D(tGrain, vec2(vWp.z * 0.06, vWp.y * 0.011)).g, ax2), gl2 = mix(texture2D(tGrain, vec2(vWp.x * 0.16, vWp.y * 0.05)).r, texture2D(tGrain, vec2(vWp.z * 0.16, vWp.y * 0.05)).r, ax2);
+      float hy = vWp.y + dot(vWp.xz, vec2(0.07, -0.045)) + (gr2 - 0.5) * 7.0 + (gr1 - 0.5) * 1.5 + (texture2D(tGrain, vWp.xz * 0.19 + vWp.y * 0.05).r - 0.5) * 0.7, bd1 = hy * 0.27 + 0.35 * sin(hy * 0.19), bf = fract(bd1), bi = fract(sin(floor(bd1) * 12.99) * 437.58), seeB = clamp(1.35 - cdist / 420.0, 0.25, 1.0) * smoothstep(0.32, 0.55, gr3 * 0.5 + gr2 * 0.3 + bi * 0.35);
+      float brkn = 0.45 + 0.75 * smoothstep(0.4, 0.6, texture2D(tGrain, vWp.xz * 0.045 + bi).g); rk *= 1.0 + seeB * brkn * (0.26 * smoothstep(0.62, 0.9, bf) - 0.42 * smoothstep(0.34, 0.08, bf) * smoothstep(0.0, 0.05, bf)) + (bi - 0.5) * 0.24; rk = mix(rk, rk * vec3(1.1, 0.98, 0.84), step(0.66, bi) * 0.7);
+      rk *= 1.0 - 0.3 * smoothstep(0.5, 0.34, gl1) + 0.12 * smoothstep(0.55, 0.7, gl1) - 0.22 * smoothstep(0.46, 0.34, gl2) * (1.0 - 0.6 * smoothstep(150.0, 420.0, cdist));
+      float led = smoothstep(0.7, 0.92, bf) * smoothstep(0.5, 0.62, gl2 * 0.5 + gr1 * 0.5) * (1.0 - smoothstep(0.42, 0.62, slope)); rk = mix(rk, g0 * vec3(0.8, 0.86, 0.7) * (0.7 + 0.6 * gr1), led * 0.8);
+      g = mix(g, rk, rockW * 0.94); }
     if (sandW > 0.004) g = mix(g, textureGrad(tG_sand, vWp.xz * 0.13, wdx.xz * 0.13, wdy.xz * 0.13).rgb * vec3(1.25, 1.2, 1.05), sandW);
   } else { // no pictures (Light): the old painted grain
     float gr0 = texture2D(tGrain, vWp.xz * 0.37).r; g *= (0.66 + 0.68 * gr1) * (0.8 + 0.4 * gr2) * (0.86 + 0.28 * gr3) * (0.82 + 0.36 * gr0);
