@@ -75,7 +75,7 @@ def man(M,face=0,coatc='#4a3022',acc='#a3202c',hat='papaq',hatc=None,gun=0,arms=
     bd=pt('coat','collar','belt','sash')&(z<6.4);P[bd,0]*=1+(build-1)*.9;P[bd,1]*=1+(build-1)*1.3
     V=skin(M,mm['W'],P)
     if tall!=1:V=V*np.array([1,1,tall])
-    drop=['turban']+[h for h in HATS if h!=hat]+([] if gun else GUN)+([] if arms else ARMS)+([] if gaz else GAZ)+([] if beard else['beard'])+['belts','epaul']+([] if sash else['sash'])+([] if burka else['burka'])
+    drop=['turban']+[h for h in HATS if h!=hat]+([] if gun else GUN)+([] if arms else ARMS+['belt'])+([] if gaz else GAZ)+([] if beard else['beard'])+['belts','epaul']+([] if sash else['sash'])+([] if burka else['burka'])
     if burka:drop+=GAZ+['collar']
     I=mm['I'];I=I[~np.isin(mm['part'][I[:,0]],[nm.index(d) for d in drop if d in nm])]
     s,h=SKIN[face];base=coat(coatc,acc,s,h,0 if gaz else 1);wool=pm('hat'+(hatc or 'k'),hatc or '#1a1512',.95,0,9,.5,.9,.12,.3) ;hm=pm('hair'+HAIR[hair],HAIR[hair],.6,0,30,.4,.5,.03)
@@ -147,6 +147,12 @@ def close_holes(o):
         try:res=bmesh.ops.holes_fill(b,edges=L,sides=0)
         except Exception:continue
         nf=res['faces']
+        if not nf:   # петля не замкнута или вывернута: зашить веером от середины
+            vs=list({v for e in L for v in e.verts});nn=sum((f.normal for v in vs for f in v.link_faces),Vector()).normalized();cc=sum((v.co for v in vs),Vector())/len(vs);u=nn.orthogonal().normalized();w=nn.cross(u);vs.sort(key=lambda v:math.atan2((v.co-cc).dot(w),(v.co-cc).dot(u)));cv=b.verts.new(cc)
+            for i in range(len(vs)):
+                try:nf.append(b.faces.new((cv,vs[i],vs[(i+1)%len(vs)])))
+                except ValueError:pass
+            for f in nf:f.normal_update()
         for f in nf:
             f.material_index=0;f.smooth=True
             for l in f.loops:

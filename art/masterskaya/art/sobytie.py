@@ -4,7 +4,7 @@ NAME = sys.argv[1]; sys.argv = [sys.argv[0], 'ev'] + (sys.argv[2:] or ['720', '4
 CAM, TGT, LN, FOC = (.50, -2.05, 1.22), (.40, .18, .06), 37, 2.35; WARM = ((-1.5, -1.2, 1.3), 16); COOL = 60; R = random.uniform
 def stol(a='carpet1.png', b='carpet2.png'):   # ковёр на полу, подушки в глубине
     ta = imat('c1', a, .95, .18); tb = imat('c2', b, .95, .18); quad([(1.53, -1.9, -.002), (3.7, -1.9, -.002), (3.7, 4.4, -.002), (1.53, 4.4, -.002)], tb); quad([(-4, -3, -.01), (6, -3, -.01), (6, 7, -.01), (-4, 7, -.01)], mat('fl', (96, 62, 40), .7, 0, .2, 5, .2)); quad([(-2.1, -1.6, 0), (1.5, -1.6, 0), (1.5, 4.2, 0), (-2.1, 4.2, 0)], ta)
-def monety():   # обрезанные монеты: весы врут, ножницы лежат на счётной книге
+def monety(): # обрезанные монеты: весы врут, ножницы лежат на счётной книге
     stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.4, .2, 1.5, .7, .5, velg); cyl(.8, 2.6, .2, .2, 1.4, och); tray(-.12, .28, .004, .72, bra); a, b = scales(-.20, .56, .026, .09, .92, .12)
     for i in range(7): coin(a[0] + R(-.05, .05), a[1] + R(-.05, .05), a[2] + .012 + .009 * (i // 2), .046, silver, [(R(0, 6.28), R(.62, .8)), (R(0, 6.28), .85)], (R(-.15, .15), R(-.15, .15), 0))
     for i in range(3): coin(b[0] + R(-.035, .035), b[1] + R(-.035, .035), b[2] + .012 + .01 * i, .048, silver, (), (R(-.1, .1), R(-.1, .1), 0))
@@ -34,13 +34,13 @@ def novruz():   # Новруз: семени с красной лентой, к�
         r = .145 * math.sqrt(random.random()); a = R(0, 6.283); x, y = -.18 + r * math.cos(a), .46 + r * math.sin(a); h = R(.17, .25); k = r / .145 * .07; curve([(x, y, .07), (x + k * .3 * math.cos(a), y + k * .3 * math.sin(a), .07 + h * .6), (x + k * math.cos(a) + R(-.02, .02), y + k * math.sin(a) + R(-.02, .02), .07 + h)], .0034, g[i % 3], taper=lambda t: 1.2 - t, res=1)
     ec = [mat('eg%d' % i, c, .32, 0, .25, 30, .1) for i, c in enumerate(((168, 26, 28), (214, 140, 26), (40, 92, 120), (98, 128, 44), (134, 44, 80)))]
     for i, (x, y) in enumerate(((.26, .30), (.37, .24), (.30, .16), (.41, .36), (.20, .19), (.36, .10))): o = sph(x, y, .072, .043, ec[i % 5], 1.); o.scale = (1, 1.28, 1); o.rotation_euler = (R(-.2, .2), 0, R(0, 6))
-    dough = mat('dough', (226, 186, 122), .8, 0, .3, 40, .25)
+    dough = mat('dough', (206, 156, 88), .8, 0, .3, 40, .25)
     for i in range(9):   # шекербура: полумесяц с витым краем
-        x, y = -.56 + (i % 3) * .125 + (i // 3) * .03, .02 + (i // 3) * .115; z = .034 + (.05 if i == 4 else 0); a0 = .3 + R(-.15, .15); T = lambda u, v, h: (x + u * math.cos(a0) - v * math.sin(a0), y + u * math.sin(a0) + v * math.cos(a0), z + h); n, m = 20, 8; v = []
+        x, y = -.60 + (i % 3) * .150 + (i // 3) * .05, .00 + (i // 3) * .130; z = .034; a0 = .3 + R(-.15, .15); T = lambda u, v, h: (x + u * math.cos(a0) - v * math.sin(a0), y + u * math.sin(a0) + v * math.cos(a0), z + h); n, m = 20, 8; v = []
         for a in range(n + 1):
-            for b in range(m + 1): t = math.pi * a / n; q = b / m; rr = .062 * q; v.append(T(rr * math.cos(t), rr * math.sin(t) - .02, .038 * math.sqrt(max(0, 1 - q * q)) * math.sin(t) ** .4))
-        ob('sk', v, [(a * (m + 1) + b, a * (m + 1) + b + 1, (a + 1) * (m + 1) + b + 1, (a + 1) * (m + 1) + b) for a in range(n) for b in range(m)], dough, None, True); [sph(*T(.062 * math.cos(math.pi * q / 15), .062 * math.sin(math.pi * q / 15) - .02, .005), .0085, dough, .8) for q in range(16)]; [rod(T(u, .002, .034), T(u + .012, .024, .026), .0022, dough) for u in (-.03, -.015, 0, .015)]
-    for x, y, h in ((-.66, .40, .26), (-.55, .52, .20), (.12, .70, .23), (.02, .02, .17)): candle(x, y, .026, h, .02, 9)
+            for b in range(m + 1): t = math.pi * a / n; q = b / m; rr = .082 * q; v.append(T(rr * math.cos(t), rr * math.sin(t) - .02, .046 * math.sqrt(max(0, 1 - q * q)) * math.sin(t) ** .4))
+        ob('sk', v, [(a * (m + 1) + b, a * (m + 1) + b + 1, (a + 1) * (m + 1) + b + 1, (a + 1) * (m + 1) + b) for a in range(n) for b in range(m)], dough, None, True); [sph(*T(.082 * math.cos(math.pi * q / 15), .082 * math.sin(math.pi * q / 15) - .02, .006), .0105, dough, .8) for q in range(16)]; [rod(T(u, .002, .046), T(u + .014, .034, .036), .0028, dough) for u in (-.03, -.015, 0, .015)]
+    for x, y, h in ((-.66, .40, .26), (-.55, .52, .20), (.12, .70, .23), (.10, -.08, .15)): candle(x, y, .026, h, .02, 5)
     lathe([(0, 0), (.09, 0), (.1, .02), (.04, .05), (.03, .13), (0, .14)], .60, .74, .004, bra, 1, 48); mir = mat('mir', (225, 225, 220), .02, 1, 0, 1, 0); bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=.19, depth=.012, location=(.60, .74, .33), rotation=(1.42, 0, .35)); bpy.context.object.data.materials.append(mir); ring(.60, .74, .33, .195, .02, bra, (1.42, 0, .35))
     for i in range(46): sph(.52 + random.gauss(0, .07), -.40 + random.gauss(0, .05), .014 + .012 * (i % 2), .014, mat('nut', (124, 78, 40), .6, 0, .4, 40, .4), .85)
     sheet(-.62, -.50, .004, .2, .5, .36, '', .01, imat('rm', 'baku/frieze.png', .9, .1))
@@ -84,7 +84,7 @@ def ashiq():   # состязание ашугов: два саза, гавал,
         for q in O: q.parent = E
         E.location = (x, y, z); E.rotation_euler = (tilt, 0, a); E.scale = (s,) * 3
     saz(-.42, .06, .012, .38, 1.12, .10); saz(.30, -.12, .012, 2.62, 1.0, -.12)
-    gx, gy = -.02, .86; ring(gx, gy, .30, .27, .022, woodl, (1.25, 0, .2)); bpy.ops.mesh.primitive_cylinder_add(vertices=72, radius=.268, depth=.006, location=(gx, gy - .016, .30), rotation=(1.25, 0, .2)); bpy.context.object.data.materials.append(mat('skin_', (222, 190, 138), .7, 0, .25, 6, .1)); pillow(gx, gy + .28, .1, .5, .3, .3, velb)
+    gx, gy = -.02, .86; ring(gx, gy, .30, .27, .022, woodl, (1.25, 0, .2)); bpy.ops.mesh.primitive_cylinder_add(vertices=72, radius=.268, depth=.006, location=(gx, gy - .016, .30), rotation=(1.25, 0, .2)); bpy.context.object.data.materials.append(mat('skin_', (176, 134, 84), .7, 0, .25, 6, .1)); pillow(gx, gy + .28, .1, .5, .3, .3, velb)
     lathe([(0, 0), (.05, 0), (.085, .035), (.09, .05), (.083, .05), (.05, .015), (0, .01)], .42, .30, .004, cer, 1.3, 48); lathe([(0, .042), (.078, .042)], .42, .30, .004, mat('serbet', (150, 24, 34), .08, 0, 0, 1, 0), 1.3, 40); purse(-.50, -.44, .003, wine_(), .95); [coin(-.30 + R(-.07, .07), -.46 + R(-.05, .05), .005 + .008 * (i % 2), .045, silver, (), (R(-.1, .1), R(-.1, .1), 0)) for i in range(9)]; lamp(.60, .70, .004)
 def multan():   # купцы из Мультана: кубы индиго, пряности горками, рупии, штуки ткани, счётная книга
     stol(); indigo = mat('indigo', (22, 32, 96), .85, 0, .45, 30, .35); chintz = imat('chz', 'baku/panel.png', .9, .15)
@@ -104,7 +104,7 @@ def multan():   # купцы из Мультана: кубы индиго, пр�
     purse(.56, -.42, .003, mat('pg_', (150, 96, 26), .9, 0, .4, 60, .25), 1.1); openbook(-.14, -.50, .004, -.12, 'tx_hesab.png', .95, velv); lamp(.52, .78, .004)
 def kehriz():   # кяхриз: кирка, верёвка от ворота, лампа, глиняные кольца, кувшин и чаша с водой, земля на полу
     quad([(-4, -3, 0), (6, -3, 0), (6, 7, 0), (-4, 7, 0)], mat('earth', (122, 84, 52), .98, 0, .45, 2.2, .7)); water = mat('water', (30, 62, 66), .02, 0, 0, 1, 0)
-    for i in range(420): x, y = R(-1.8, 2.8), R(-1.4, 3.4); r = abs(random.gauss(0, .016)) + .006; o = sph(x, y, r * .3, r, mat('st%d' % (i % 3), ((132, 104, 74), (104, 80, 58), (150, 126, 96))[i % 3], .95, 0, .4, 20, .4), .7); o.scale = (1, R(.6, 1), 1); o.rotation_euler = (0, 0, R(0, 6))
+    for i in range(420): x, y = R(-1.8, 2.8), R(-1.4, 3.4); r = abs(random.gauss(0, .013)) + .005; o = sph(x, y, r * .2, r, mat('st%d' % (i % 3), ((132, 104, 74), (104, 80, 58), (150, 126, 96))[i % 3], .95, 0, .4, 20, .4), .7); o.scale = (1.2, R(.55, .9), R(.45, .7)); o.rotation_euler = (R(-.3, .3), R(-.3, .3), R(0, 6))
     for x, y, z, rx, a in ((-.86, 1.02, .0, 0, 0), (-.80, 1.05, .30, 0, .4), (.02, 1.22, .0, 0, 0)):   # глиняные кольца, которыми крепят ход
         o = lathe([(.30, 0), (.345, 0), (.355, .03), (.345, .06), (.345, .24), (.355, .27), (.345, .295), (.30, .295), (.296, .15), (.30, 0)], x, y, z, clay, 1, 72)
     bpy.ops.object.select_all(action='DESELECT'); hd = [(-.62, -.36, .035), (.34, .10, .060)]; rod(hd[0], hd[1], .024, woodl, .021); hx, hy, hz = .30, .08, .062   # кирка
@@ -115,12 +115,13 @@ def kehriz():   # кяхриз: кирка, верёвка от ворота, л
     curve([(-.55, .42, .285), (-.50, .42, .42), (-.40, .42, .47), (-.30, .42, .42), (-.25, .42, .285)], .009, iron)
     lathe(JUG, .56, .42, .0, clay, .80, 64); lathe([(0, 0), (.06, 0), (.12, .035), (.145, .085), (.137, .085), (.11, .04), (0, .02)], .50, -.30, .002, cer, 1.05, 64); lathe([(0, .072), (.132, .072)], .50, -.30, .002, water, 1.05, 56)
     pud = []; n = 60
-    for i in range(n): a = i * 2 * math.pi / n; r = .24 + .05 * math.sin(3 * a + 1) + .03 * math.sin(7 * a); pud.append((-.02 + r * 1.6 * math.cos(a), -.60 + r * .55 * math.sin(a), .006))
-    ob('pud', pud, [tuple(range(n))], water); ring_ = [(p[0], p[1], .001) for p in pud]; curve(ring_, .010, mat('mud', (66, 44, 28), .5, 0, .3, 10, .3), True); lamp(.30, .84, .0)
+    for i in range(n): a = i * 2 * math.pi / n; r = .20 + .025 * math.sin(3 * a + 1) + .012 * math.sin(7 * a); pud.append((-.10 + r * 1.5 * math.cos(a), -.54 + r * .62 * math.sin(a), .006))
+    ob('pud', pud + [(-.10, -.54, .006)], [(i, (i + 1) % n, n) for i in range(n)], mat('luzha', (24, 40, 42), .22, 0, .05, 6, .2), None, True); ring_ = [(p[0], p[1], .001) for p in pud]; curve(ring_, .010, mat('mud', (66, 44, 28), .5, 0, .3, 10, .3), True); lamp(.30, .84, .0)
 exec(open(H0 + 'sceny2.py').read())
+TGT = dict(monety=(.40, .20, .13)).get(NAME, TGT)
 globals()[NAME]()
 wd = D.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (.05, .07, .12, 1); wd.node_tree.nodes['Background'].inputs[1].default_value = .25
-def area(loc, d, e, s, c): l = D.lights.new('a', 'AREA'); l.energy = e; l.size = s; l.color = c; o = D.objects.new('a', l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler()
-area(WARM[0], (1.6, 1.5, -1.2), WARM[1], .8, (1, .66, .36)); area((-.3, 1.9, 1.5), (.1, -1.7, -1.5), 14, 1.1, (1, .74, .46)); area((2.4, 2.6, 1.9), (-2.2, -2.4, -1.8), COOL, 1.3, (.5, .65, 1))
+def area(loc, d, e, s, c, g=True): l = D.lights.new('a', 'AREA'); l.energy = e; l.size = s; l.color = c; o = D.objects.new('a', l); sc.collection.objects.link(o); o.location = loc; o.visible_glossy = g; o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler()
+area(WARM[0], (1.6, 1.5, -1.2), WARM[1], .8, (1, .66, .36)); area((-.3, 1.9, 1.5), (.1, -1.7, -1.5), 14, 1.1, (1, .74, .46), NAME != 'kehriz'); area((2.4, 2.6, 1.9), (-2.2, -2.4, -1.8), COOL, 1.3, (.5, .65, 1))
 c = D.cameras.new('c'); c.lens = LN; o = D.objects.new('c', c); sc.collection.objects.link(o); o.location = CAM; o.rotation_euler = (Vector(TGT) - Vector(CAM)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; c.dof.use_dof = True; c.dof.focus_distance = FOC; c.dof.aperture_fstop = 3.2
 sc.render.engine = 'CYCLES'; sc.cycles.samples = SM; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 7; sc.cycles.sample_clamp_indirect = 6; sc.render.resolution_x = W; sc.render.resolution_y = H; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = float(sys.argv[5]) if len(sys.argv) > 5 else .2; sc.render.filepath = H0 + 'ev_' + NAME + '.png'; bpy.ops.render.render(write_still=True); print('ГОТОВО', NAME)
