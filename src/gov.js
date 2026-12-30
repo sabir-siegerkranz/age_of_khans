@@ -52,7 +52,7 @@ function enqueue(p, b) { const s = G.prov[p]; if (!s.q && !queued(p).length) ret
 function dequeue(p, i) { const q = queued(p); if (i >= 0 && i < q.length) q.splice(i, 1); }
 function queueNext(p) { // the next work begins when the last is done; its price is paid only now
   const s = G.prov[p]; if (s.qq && s.qf !== s.o) s.qq = null;
-  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${BUILD[b].n[Math.min(BUILD[b].n.length - 1, s.b[b] || 0)]} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
+  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${BUILD[b].n[Math.min(BUILD[b].n.length - 1, s.b[b] || 0)]} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
 }
 
 // ---------- governors: what a man would bring to this very province ----------
@@ -170,15 +170,17 @@ function beyTick() { // every season: lost lands fall away, theft drifts, dead m
     if (!alive(b.f)) { dissolveBey(b.id); continue; }
     for (const p of b.ps.slice()) if (G.prov[p].o !== b.f || G.prov[p].bey !== b.id) { b.ps = b.ps.filter(x => x !== p); if (G.prov[p].bey === b.id) G.prov[p].bey = null; }
     if (b.ps.length < 2 && !(b.ps.length === 1 && G.turn - b.since < 2)) { if (b.ps.length < 2) { dissolveBey(b.id); if (b.f === G.player) plog(`The beylerbeylik of ${b.n} is no more: too little of it is left.`, 'bad'); continue; } }
+    { const cp = F(b.f).cap; if (b.ps.includes(cp)) { beyRemove(b.id, cp); if (!beyById(b.id)) continue; } } // the court has moved here: the seat of the ruler answers to no beylerbey
     const c = b.gov && G.chars[b.gov]; if (c && (!c.alive || c.f !== b.f || c.bey !== b.id)) b.gov = null;
-    if (!b.gov) { const last = b.lastGov && G.chars[b.lastGov], died = last && !last.alive; if (died && !b.vac) { b.vac = 1; if (b.f === G.player) G.pend.push({ k: 'beysucc', id: b.id, old: last.n }); else beySuccAI(b, last); } }
+    if (!b.gov) { const last = b.lastGov && G.chars[b.lastGov], died = last && !last.alive; if (last && last.alive) b.lastGov = null; if (b.f !== G.player) beySuccAI(b, died ? last : null); else if (died && !b.vac) { b.vac = 1; G.pend.push({ k: 'beysucc', id: b.id, old: last.n }); } }
     b.audit *= .9; b.cor += (beyCorTarget(b) - b.cor) * .2;
     if (b.f !== G.player || G.turn > 0) beyBuild(b);
   }
 }
 function beySon(b, old) { const f = b.f, first = (old && old.n ? old.n.split(',')[0].split(' ').slice(0, 2).join(' ') : 'the old beylerbey'); const c = mkChar(f, { n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
 function beyChief(b) { const c = mkChar(b.f, { adm: ri(3, 6), cmd: ri(3, 7), cun: ri(2, 5) }); c.loy = ri(30, 48); return c; }
-function beySuccAI(b, old) { const free = charsOf(b.f).filter(c => c.role !== 'ruler' && age(c) >= 16 && !c.army && c.gov == null && !c.bey && !c.mis).sort((x, y) => cst(y, 'adm') - cst(x, 'adm'))[0]; if (rnd() < .55 || !free) setBey(b, beySon(b, old), 'son'); else setBey(b, free, 'new'); }
+function beySuccAI(b, old) { // without a dead man there is no son to inherit
+  const free = charsOf(b.f).filter(c => c.role !== 'ruler' && age(c) >= 16 && !c.army && c.gov == null && !c.bey && !c.mis).sort((x, y) => cst(y, 'adm') - cst(x, 'adm'))[0]; if (old && (rnd() < .55 || !free)) setBey(b, beySon(b, old), 'son'); else setBey(b, free || mkChar(b.f, {}), old ? 'new' : 'app'); }
 function beySecede(b, why) { // a strong and faithless beylerbey takes his mahals with him
   const f = b.f, c = b.gov && G.chars[b.gov], names = b.ps.map(p => W.P[p].name).join(', '); for (const p of b.ps.slice()) transfer(p, 'ind'); if (c) { c.alive = false; c.bey = null; } const msg = `${c ? c.n : 'The beylerbey'} of ${b.n} has thrown off his allegiance. ${names} no longer answer to us.`;
   if (f === G.player) G.pend.push({ k: 'news', t: 'A Beylerbey Breaks Away', x: msg }); else log(msg, null, 'hist'); dissolveBey(b.id);
@@ -187,7 +189,7 @@ function beyDismissRisk(b) { const c = b.gov && G.chars[b.gov]; if (!c || c.fam)
 function beyDismiss(id) { const b = beyById(id), c = b.gov && G.chars[b.gov]; if (!c) return 'none'; const risk = beyDismissRisk(b); if (rnd() < risk) { if (c.loy < 25) { beySecede(b); return 'secede'; } for (const p of b.ps) G.prov[p].order = Math.max(0, G.prov[p].order - 25); b.fund = 0; c.bey = null; b.gov = null; b.lastGov = null; c.loy = Math.max(0, c.loy - 30); return 'revolt'; } c.bey = null; b.gov = null; b.lastGov = null; c.loy = Math.max(0, c.loy - 12); return 'ok'; }
 function beyYear(f) { // once a year: yearly accounts, faithless governors, and computer shahs founding their own
   for (const b of beysOf(f)) {
-    b.sentP = b.sentY; b.sentY = 0; b.stolenP = b.stolenY || 0; const c = b.gov && G.chars[b.gov]; if (!c || c.fam) continue;
+    b.sentP = b.sentY; b.sentY = 0; b.stolenY = (b.stolenY || 0) * .5; /* old theft is harder to recover */ const c = b.gov && G.chars[b.gov]; if (!c || c.fam) continue;
     if (c.loy < 20 && rnd() < .3) { beySecede(b); continue; }
     if (c.loy < 38 && b.fund > 250 && f === G.player && rnd() < .35 && !G.pend.some(x => x.k === 'beydemand')) G.pend.push({ k: 'beydemand', id: b.id });
   }

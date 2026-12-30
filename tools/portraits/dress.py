@@ -62,7 +62,7 @@ def _make(M, d):
             u = ph * 7.5 + warp + z * 1.3; drape = (np.sin(u) + .4 * np.sin(2.3 * u + 1.)) * sm(6.55, 6.0, z) * (.35 + .65 * sm(.2, 1., abs(x)))
             t = z * 6.5 + abs(x) * 3 + 1.2 * vnoise(p, 1.3, fseed + 9); arm = (np.sin(t) + .35 * np.sin(2.1 * t)) * sm(1.15, 1.6, abs(x))
             pull = np.sin((abs(x) * 1.2 + z) * 9 + warp) * np.exp(-((abs(x) - 1.05) / .3) ** 2 - ((z - 5.75) / .3) ** 2)  # armpit creases
-            f_ = (drape * .55 + arm * .8 + pull * .8) * fold; set_co(me, p + no * f_[:, None])
+            f_ = (drape * .55 + arm * .8 + pull * (.8 if not whole else .25)) * fold; set_co(me, p + no * f_[:, None])
         return o
 
     def cut(m, kk, w0, z1, sh=0, lap=0.):
@@ -200,7 +200,7 @@ def lower(M, d):
     if outer: _cut(outer, 0, w0, 99)
     n = 72; seed = M.seed
 
-    knees = .38 if kind == 'sit' else .0
+    knees = .45 if kind == 'sit' else .0
 
     def ring_mesh(name, prof, grow, mat_, cy=y0):
         """prof: [(z, rx, ry, ycentre shift)]"""
@@ -216,11 +216,11 @@ def lower(M, d):
     if kind == 'stand':
         H = 2.9 - floor; prof = [(2.9 - H * t, rx * (1 + .55 * t ** .8), ry * (1 + .75 * t ** .8), -.15 * t) for t in np.linspace(0, 1, 9)]
     else:
-        zf = .3; prof = [(2.9, rx, ry, 0), (2.2, rx * 1.05, ry * 1.1, -.1), (1.75, rx * 1.4, ry * 1.5, -.45), (1.35, rx * 1.9, ry * 1.9, -.75), (.9, rx * 2.1, ry * 2.05, -.85), (zf + .12, rx * 2.1, ry * 2.05, -.85), (zf, rx * 1.95, ry * 1.9, -.85)]
+        zf = .3; prof = [(2.9, rx, ry, 0), (2.35, rx * 1.03, ry * 1.08, -.08), (1.95, rx * 1.15, ry * 1.3, -.3), (1.6, rx * 1.6, ry * 1.75, -.7), (1.2, rx * 2.0, ry * 2.1, -.95), (.75, rx * 2.15, ry * 2.2, -1.0), (zf + .1, rx * 2.15, ry * 2.2, -1.0), (zf, rx * 2.0, ry * 2.05, -1.0)]
         if kind == 'chair':
             prof = prof[:5] + [(.4, rx * 1.75, ry * 1.9, -.9), (-1.5, rx * 1.5, ry * 1.5, -1.3), (-4.2, rx * 1.7, ry * 1.55, -1.5)]
     ring_mesh('low_in', prof, 0, inner)
     if outer: ring_mesh('low_out', prof, .035, outer)
     if d.get('belt', 1) and k != 'burka':   # sash round the waist
         bm = clothmat(M, 'belt', lin(d.get('beltc', 'b98c3e') if isinstance(d.get('beltc'), str) else 'a8843a'), .6, 14, .3, .02, .5)
-        tube(M, [((rx + .06) * math.cos(a), y0 + (ry + .06) * math.sin(a), 2.95 + .05 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], .2, bm, cyclic=True, rigid=None)
+        tube(M, [((rx - .16) * math.cos(a), y0 + (ry - .16) * math.sin(a), 2.95 + .05 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 40, endpoint=False)], .17, bm, cyclic=True, rigid=None)

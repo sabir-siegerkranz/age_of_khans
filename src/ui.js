@@ -439,7 +439,7 @@ A.char = (id, back) => {
   back === 'court' ? [['Back to the court', () => A.court()], ['Close', null]] : back === 'diplo' ? [['Back', () => A.diplo(f)], ['Close', null]] : [['Close', null]], { wide: 1, kind: 'char' });
 };
 function traitTags(c) { return c.tr.map(t => `<span class="tag" title="${esc(TRAITS[t].d)}">${TRAITS[t].n}</span>`).join(''); }
-function freeChars(me) { return charsOf(me).filter(c => age(c) >= 16 && !c.mis); }
+function freeChars(me) { return charsOf(me).filter(c => age(c) >= 16 && !c.mis && !c.bey); } // a sitting beylerbey is not moved about like a clerk: he must be dismissed first
 function renderHud() {
   const me = G.player, ar = V.army && G.armies[V.army]; if (V.army && !ar) V.army = null;
   const lg = modeLegend();
@@ -527,7 +527,7 @@ A.wkGo = () => {
 // ---- court ----
 A.heir = id => { F(G.player).heir = id; A.court(); };
 A.gift = id => { const fs = F(G.player), c = G.chars[id]; if (fs.gold < 50) return toast('Not enough gold.'); fs.gold -= 50; c.loy = Math.min(100, c.loy + 15); A.court(); refresh(); };
-A.dismiss = id => { const c = G.chars[id]; if (c.guard) c.guard = 0; freeChar(c); c.alive = false; A.court(); refresh(); };
+A.dismiss = id => { const c = G.chars[id]; if (c.bey) { const r = beyDismiss(c.bey); mapDirty = true; if (r !== 'ok') { toast(r === 'secede' ? 'He refused, and took his lands with him.' : 'He resisted: his lands are in turmoil and his purse is gone.'); A.court(); refresh(); return; } } if (c.guard) c.guard = 0; freeChar(c); c.alive = false; A.court(); refresh(); };
 A.recall = id => { G.chars[id].guard = 0; freeChar(G.chars[id]); A.court(); refresh(); };
 // ---- technology ----
 function TI(t) { return TECH[t] || { n: ADV[t].n + ' ' + (advLvl(G.player, t) + 1), cost: advCost(G.player, t), d: ADV[t].d }; }

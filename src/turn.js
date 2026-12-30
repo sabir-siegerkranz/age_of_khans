@@ -24,9 +24,9 @@ function aiChars(f) {
   const fs = F(f), cs = charsOf(f).filter(c => age(c) >= 16 && !c.mis);
   for (const a of armiesOf(f).sort((x, y) => y.units.length - x.units.length)) {
     if (a.gen && G.chars[a.gen] && G.chars[a.gen].alive) continue; a.gen = null;
-    const fr = cs.filter(c => !c.army && !c.bey).sort((x, y) => cst(y, 'cmd') - cst(x, 'cmd'))[0]; if (fr && a.units.length >= 3) setGeneral(fr, a);
+    const fr = cs.filter(c => !c.army && !c.bey && !c.guard).sort((x, y) => cst(y, 'cmd') - cst(x, 'cmd'))[0]; if (fr && a.units.length >= 3) setGeneral(fr, a);
   }
-  const free = cs.filter(c => !c.army && c.gov == null && !c.bey && c.role !== 'ruler'), ps = provsOf(f).filter(p => !G.prov[p].gov && !inBey(p)).sort((a, b) => G.prov[b].pop - G.prov[a].pop);
+  const free = cs.filter(c => !c.army && c.gov == null && !c.bey && !c.guard && c.role !== 'ruler'), ps = provsOf(f).filter(p => !G.prov[p].gov && !inBey(p)).sort((a, b) => G.prov[b].pop - G.prov[a].pop);
   free.forEach((c, i) => { if (ps[i] != null) setGovernor(c, ps[i]); });
   if (cs.length < 2 + nProv(f) / 6 && fs.gold > 350 && rnd() < .1) { fs.gold -= 150; mkChar(f, {}); }
 }
@@ -164,13 +164,13 @@ function doDiplo(type, to, arg) {
   if (type === 'free') { freeVassal(to); addRel(me, to, 30); return { ok: 1 }; }
   if (type === 'break') { const o = fs.over; fs.over = null; addRel(me, o, -40); plog(`We have renounced the suzerainty of ${fname(o)}.`, 'war'); if (isAI(o) && fStr(o) > fStr(me) * .8) declareWar(o, me); return { ok: 1 }; }
   if (type === 'cancelTrade') { delete G.trade[K(me, to)]; addRel(me, to, -10); return { ok: 1 }; }
-  if (type === 'cancelAlly') { delete G.ally[K(me, to)]; addRel(me, to, -25); return { ok: 1 }; }
+  if (type === 'cancelAlly') { delete G.ally[K(me, to)]; if (G.league) delete G.league[K(me, to)]; addRel(me, to, -25); return { ok: 1 }; }
   const cost = { marry: 150, mission: 300, pass: 100 }[type] || 0; if (fs.gold < cost) return { msg: 'Not enough gold.' };
   const w = wouldAccept(type, me, to, arg); if (w !== 1) { return { msg: w }; }
   fs.gold -= cost;
   switch (type) {
     case 'trade': G.trade[K(me, to)] = 1; addRel(me, to, 5); return { ok: 1, msg: 'Caravans will now pass freely between our lands.' };
-    case 'ally': G.ally[K(me, to)] = 1; addRel(me, to, 10); return { ok: 1, msg: 'An alliance is sworn.' };
+    case 'ally': if (G.league) delete G.league[K(me, to)]; G.ally[K(me, to)] = 1; addRel(me, to, 10); return { ok: 1, msg: 'An alliance is sworn.' };
     case 'peace': makePeace(me, to, 12); return { ok: 1 };
     case 'tribute': F(to).gold -= arg; fs.gold += arg; makePeace(me, to, 16); return { ok: 1, msg: `They pay ${arg} gold for peace.` };
     case 'subdue': case 'vassalize': setVassal(to, me); fs.pres += 8; return { ok: 1 };

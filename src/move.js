@@ -88,10 +88,11 @@ function repairVillage(i) { const v = W.vill[i], st = G.vill[i], f = G.prov[v.p]
 function place(a, p) { a.x = W.P[p].x; a.y = W.P[p].y; a.city = p; a.p = p; }
 const ARMY_MAX = 80; // the player's armies; the others keep to 20
 function armyMax(f) { return f === G.player ? ARMY_MAX : 20; }
+function rejoin(a, b) { for (const id in G.armies) { const x = G.armies[id]; if (x.join === a) { x.join = b; x.dest = { army: b }; } } } // recruits on the road follow the army their own has become
 function mergeInto(main, b) { // as many units as fit join `main`; the rest stay where they are
   if (main.tag || b.tag) return false; const room = armyMax(main.f) - main.units.length; if (room <= 0) return false;
   main.units.push(...b.units.splice(0, room)); main.mp = Math.min(main.mp, b.mp);
-  if (!b.units.length) { const g = b.gen && G.chars[b.gen]; if (g) { const mg = main.gen && G.chars[main.gen]; if (!mg || cst(g, 'cmd') > cst(mg, 'cmd')) setGeneral(g, main); else g.army = null; } delete G.armies[b.id]; }
+  if (!b.units.length) { const g = b.gen && G.chars[b.gen]; if (g) { const mg = main.gen && G.chars[main.gen]; if (!mg || cst(g, 'cmd') > cst(mg, 'cmd')) setGeneral(g, main); else g.army = null; } rejoin(b.id, main.id); delete G.armies[b.id]; }
   return true;
 }
 // walk along a cell path, paying movement; stops at enemy zones of control

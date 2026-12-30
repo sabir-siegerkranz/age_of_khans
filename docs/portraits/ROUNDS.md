@@ -72,4 +72,24 @@ Also on the coordinator's request during this round: 11 boys of about twelve wer
 - Long loose hair (west Georgian princes) is the least convincing part: it reads as straight heavy hair, not as the waved hair of the period portraits.
 - Mouths: three or four men of the pool keep slightly parted lips (for example `p_dg_08`, `r_kal_2`).
 - Likeness to the historical pictures is in type, beard, headgear and colours, not in exact features: see `compare.jpg`.
-- Court scenes (`court_<style>.jpg`) were not made.
+
+# Court scenes: quality rounds
+
+Ten scenes, `src/img/court_<style>.jpg`, 1100×400, built by `tools/portraits/scenes.py` from the same people as the portraits (the ruler of a typical state of the style plus four or five men of his people from the pool). All figures stand in one Blender scene with the room, so light and shadows are real. Figures are built at a lower level of detail (30% of the hair, one subdivision level less).
+
+Layout rule from the game: the left 45% is under a gradient and text, the right 25% partly under tabs, so the ruler sits at about 63% of the width, his group between 45% and 80%, and the left holds only architecture and the light source.
+
+## Scene round 1 — figures and a first tent
+
+New: whole figures. Arms and hands are in the picture (hands are part of the skin), coat and robe go down to the waist, below it a cross-legged lap, a seated skirt for a chair or throne, or a skirt to the floor.
+Worst: 1) no arms — shoulders ended in cut ovals and pieces of forearms lay on the floor. Cause: the arm-lowering step also rotated the hips and legs, and 80° of lowering swung the arms through the body (the MakeHuman rest pose already holds them 50° down); 2) the waist sash was a loose hoop, the lap a bell; 3) evenly lit like a shop window, the striped tent louder than the people.
+Changed: arm rotation limited to arm vertices; seated men hold their arms 24° lower than the rest pose, which puts the hands on the knees; lap widened at the knees and flattened; sash tightened.
+
+## Scene round 2 — light and arrangement (nomad, then all ten as drafts)
+
+Changed after the coordinator's review of the first draft: one warm low light from the left (tent opening, window or hearth) with a narrow spread, 5% cool fill, almost no ambient light, strong vignette; walls and wall hangings darkened to 35–55% so that faces and the ruler's robe are the brightest things; the ruler sits on a low takht or cushion and is 10–15% larger; four men in a loose arc turned towards him at different distances; weapons lie on the carpet or lean on the wall; the view out of the tent is an evening haze with tents and horses, blurred.
+Worst after this round: 1) windows and hearths burned out to white rectangles; 2) the Persian mirror panels were flat grey, the Georgian cross was in the dark, the Russian wall map unreadable; 3) the pasha's white robe overexposed.
+
+## Scene round 3 — all ten at full size
+
+Changed: emission of windows and fires cut to a third and tinted; Persian wall: painted blue-and-gold panels with mirror insets; cross moved over the throne; the map lit; the pasha's light lowered.

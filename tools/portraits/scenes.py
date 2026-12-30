@@ -96,18 +96,23 @@ def lattice():
     return tex('lattice', fn)
 
 
-def landscape(sky1='9fb6c8', sky2='e8d8b8', hill='6a7a5a', far='8a96a4'):
+def landscape(sky1='7a8a9a', sky2='e8b890', hill='5a5a48', far='8a8490'):
+    """Evening haze over the steppe: a few tents, horses. Kept soft: it is only a backdrop."""
     def fn(im, d):
-        w, h = im.size; a, b = np.array(_hx(sky1)), np.array(_hx(sky2))
-        for y in range(h): d.line([(0, y), (w, y)], fill=tuple(int(v) for v in a + (b - a) * min(1, y / (h * .6))))
-        r = np.random.default_rng(8)
-        for c, base, amp in ((_hx(far), .52, .16), (tuple(int(v * .85) for v in _hx(far)), .6, .1), (_hx(hill), .7, .05)):
+        w, h = im.size; a, b = np.array(_hx(sky1)), np.array(_hx(sky2)); r = np.random.default_rng(8)
+        for y in range(h): d.line([(0, y), (w, y)], fill=tuple(int(v) for v in a + (b - a) * min(1, (y / (h * .62)) ** 1.6)))
+        d.ellipse([w * .55, h * .42, w * .75, h * .7], fill=tuple(min(255, int(v * 1.12)) for v in _hx(sky2)))
+        for c, base, amp in ((_hx(far), .56, .18), (tuple(int(v * .82) for v in _hx(far)), .63, .1), (_hx(hill), .72, .04)):
             pts = [(0, h)]; y = base
-            for x in range(0, w + 40, 40): y = base - amp * abs(math.sin(x * .004 + r.uniform(0, .6))) + r.normal(0, .012); pts.append((x, h * y))
+            for x in range(0, w + 40, 30): y = base - amp * abs(math.sin(x * .0043 + r.uniform(0, .6))) + r.normal(0, .01); pts.append((x, h * y))
             d.polygon(pts + [(w, h)], fill=c)
-        for _ in range(7):   # distant tents and horses as dots
-            x, y = r.uniform(0, w), r.uniform(h * .74, h * .86); d.polygon([(x - 14, y), (x, y - 12), (x + 14, y)], fill=(210, 200, 180))
-    return tex('land_%s_%s_%s_%s' % (sky1, sky2, hill, far), fn, (1024, 512))
+        g = tuple(int(v * .9) for v in _hx(hill)); d.rectangle([0, h * .8, w, h], fill=g)
+        for _ in range(9):
+            x, y = r.uniform(0, w), r.uniform(h * .74, h * .84); s_ = r.uniform(10, 20); d.polygon([(x - s_, y), (x - s_ * .3, y - s_ * .8), (x + s_ * .3, y - s_ * .8), (x + s_, y)], fill=(196, 176, 150)); d.line([(x, y - s_ * .8), (x + 3, y - s_ * 1.8)], fill=(150, 140, 130), width=2)
+        for _ in range(16):
+            x, y = r.uniform(0, w), r.uniform(h * .78, h * .92); c = (60, 44, 34) if r.random() < .6 else (120, 100, 84); d.ellipse([x - 9, y - 4, x + 9, y + 4], fill=c); d.line([(x - 6, y), (x - 7, y + 9)], fill=c, width=2); d.line([(x + 6, y), (x + 7, y + 9)], fill=c, width=2); d.ellipse([x + 7, y - 9, x + 13, y - 2], fill=c)
+        im.paste(im.filter(ImageFilter.GaussianBlur(2.2)))
+    return tex('land2_%s_%s_%s_%s' % (sky1, sky2, hill, far), fn, (1024, 512))
 
 
 def wallmap():
@@ -202,20 +207,25 @@ class Scene:
         l = bpy.data.lights.new('l', 'AREA'); l.energy = energy; l.size = size; l.color = col; o = bpy.data.objects.new('l', l); self.sc.collection.objects.link(o); o.location = loc
         o.rotation_euler = (Vector(target) - o.location).to_track_quat('-Z', 'Y').to_euler(); return o
 
+    def key(self, gx, e=42000, col=(1, .8, .58), src=(-26, -9, 8), size=9, fill=.05, aim=(0, 0, 4.5)):
+        """The one warm low light from the left (window, tent opening, hearth) and a faint cool fill; corners stay dark."""
+        o = self.area(src, (gx + aim[0], aim[1], aim[2]), e, size, col); o.data.spread = math.radians(110)
+        self.area((gx + 22, -34, 9), (gx, 0, 5), e * fill, 22, (.8, .87, 1)); wd = bpy.data.worlds.new('w'); self.sc.world = wd; wd.use_nodes=True; bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value = (.5, .45, .42, 1); bg.inputs[1].default_value = .02
+
     def point(self, loc, energy, col=(1, .7, .4), r=.3):
         l = bpy.data.lights.new('p', 'POINT'); l.energy = energy; l.color = col; l.shadow_soft_size = r; o = bpy.data.objects.new('p', l); self.sc.collection.objects.link(o); o.location = loc; return o
 
-    def man(self, pid, x, y, rot=0., body='sit', dz=0., turn=.5, pitch=0., over=None):
+    def man(self, pid, x, y, rot=0., body='sit', dz=0., turn=.5, pitch=0., over=None, scale=1.):
         """Put a man from the cast into the scene. rot: body turn in degrees (+ = towards +x); turn: how far the head turns back to the viewer."""
         C = dict([c for c, m_ in cast.everyone() if m_['id'] == pid][0]); C = {k: (dict(v) if isinstance(v, dict) else v) for k, v in C.items()}
-        C['lod'] = self.lod; C['hands'] = True; C['dress']['body'] = body; C['pose'] = dict(yaw=-rot * turn, pitch=pitch, roll=0, cam=-rot - math.degrees(math.atan2(x, self.D)), el=3)
+        C['lod'] = self.lod; C['hands'] = True; C['arms'] = 24 if body != 'stand' else 50; C['dress']['body'] = body; C['pose'] = dict(yaw=-rot * turn, pitch=pitch, roll=0, cam=-rot - math.degrees(math.atan2(x, self.D)), el=3)
         for k, v in (over or {}).items():
             if isinstance(v, dict): C[k].update(v)
             else: C[k] = v
         before = set(bpy.data.objects); M = Man(C, int(hashlib.md5(pid.encode()).hexdigest()[:6], 16), fresh=False).build(); new = [o for o in bpy.data.objects if o not in before]
         e = bpy.data.objects.new('man_' + pid, None); self.sc.collection.objects.link(e)
         for o in new: o.parent = e
-        foot = M.BV[:, 2].min(); e.location = (x, y, dz - (.3 if body == 'sit' else -4.2 if body == 'chair' else foot)); e.rotation_euler = (0, 0, math.radians(rot)); return M
+        foot = M.BV[:, 2].min(); e.location = (x, y, dz - scale * (.3 if body == 'sit' else -4.2 if body == 'chair' else foot)); e.rotation_euler = (0, 0, math.radians(rot)); e.scale = (scale,) * 3; return M
 
     def render(self, path, q='hi', key=None):
         sc = self.sc; sc.render.engine = 'CYCLES'; sc.cycles.samples = 24 if q == 'lo' else 72; sc.cycles.use_denoising = True; k = .5 if q == 'lo' else 1
@@ -231,8 +241,8 @@ def finish(png, jpg, seed=1, limit=110_000):
     """Painterly pass for a whole scene, vignette, then JPEG under the size limit."""
     from scipy.ndimage import gaussian_filter
     a = np.asarray(Image.open(png).convert('RGB').resize((W, H), Image.LANCZOS)).astype(float); r = np.random.default_rng(seed); h, w = a.shape[:2]; yy, xx = np.mgrid[0:h, 0:w]
-    k = post.kuwa(a, 2); L = a.mean(2); det = np.clip(np.abs(L - gaussian_filter(L, 3)) / 18, 0, 1)[..., None]; a = a * (.55 + .3 * det) + k * (.45 - .3 * det)   # flat areas become paint, edges and faces stay
-    v = 1 - .35 * np.clip(np.hypot((xx - w * .6) / (w * .7), (yy - h * .5) / (h * .9)) - .5, 0, 1) ** 1.3; a *= v[..., None]
+    k = post.kuwa(a, 2); L = a.mean(2); det = np.clip(np.abs(L - gaussian_filter(L, 3)) / 18, 0, 1)[..., None]; a = a * (.68 + .25 * det) + k * (.32 - .25 * det)   # flat areas become paint, edges and faces stay
+    v = 1 - .5 * np.clip(np.hypot((xx - w * .6) / (w * .62), (yy - h * .5) / (h * .85)) - .45, 0, 1) ** 1.3; a *= v[..., None]
     cv = gaussian_filter(r.normal(0, 1, (h, w)), (.5, 1.6)) + gaussian_filter(r.normal(0, 1, (h, w)), (1.6, .5)); a += cv[..., None] * 1.5; a = a * np.array([1.05, 1.02, .96]) + np.array([3, 2, 0])
     im = Image.fromarray(a.clip(0, 255).astype('uint8'))
     for q in (88, 84, 80, 76, 72, 68, 64):
@@ -245,26 +255,34 @@ def finish(png, jpg, seed=1, limit=110_000):
 GX = 5.7   # the ruler's place: about 63% of the width when the view is 44 units wide
 
 
+def group(S, gx, ruler, men, ry=3., dz=1.1, scale=1.1, body='sit', others='sit'):
+    """The ruler raised in the middle and four men in a loose arc turned towards him, at different distances."""
+    S.man(ruler, gx, ry, 0, body, dz, scale=scale)
+    for pid, (x, y, rot) in zip(men, ((-5.3, .9, 36), (5.2, .5, -34), (-7.7, -3.9, 58), (7.9, -3.4, -56), (2.4, -5.2, -8))):
+        S.man(pid, gx + x, y, rot, others, 0, turn=.4)
+
+
 def nomad(S):
     """Karabakh and the tribal khanates: the khan as chief, cross-legged on carpets in an open tent."""
-    earth = S.plaster(lin('6a5a40')); S.floor(-40, 40, -30, 30, 0, earth)
-    cloth = S.imat(stripes('c8b890', '7a2a1e', '2a3a4a'), .9, bump=.2); S.wall(-9, 40, 9, 0, 26, cloth, (3.2, 1)); S.quad([(-9, 9, 15), (40, 9, 15), (40, -30, 24), (-9, -30, 24)], cloth, (3.2, 2.5))   # back wall and roof of the tent
-    S.wall(-60, -9, 30, -2, 30, S.imat(landscape(), 1, emit=1.6), (1, 1))   # the opening: steppe and hills
-    S.quad([(-9, 9, 0), (-9, 9, 26), (-10.5, 4, 26), (-12.5, 6, 0)], S.imat(stripes('7a2a1e', 'c8b890', '2a3a4a', 5), .9), (1, 1)); wood = S.wood(lin('5a3a20')); S.cyl((-9.3, 7.5, 10), .25, 20, wood); S.cyl((24, 2, 10), .25, 20, wood)
-    S.floor(-5, 20, -9, 8, .03, S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14'), .9, bump=.15), (1, 1)); S.floor(-9, -3.5, -6, 3, .03, S.imat(carpet('1e2e4e', '7a1c20', 'c8b890', '3a1a14', 'kilim'), .9), (1, 1))
-    S.cushion((GX, 2.3, 1.1), (3.2, .9, 1.3), '7a1c24'); S.cushion((GX - 2.9, 1.6, .7), (.8, 1.6, .7), '2a4a34', 20); S.cushion((GX + 2.9, 1.6, .7), (.8, 1.6, .7), 'b08a3a', -20)
+    gx = GX; earth = S.plaster(lin('4a4030')); S.floor(-40, 40, -30, 30, 0, earth)
+    cloth = S.imat(stripes('7a6c54', '5a3028', '4a4440'), .95, bump=.3, tint=(.4, .36, .33)); S.wall(-9, 40, 9, 0, 26, cloth, (2.6, 1)); S.quad([(-9, 9, 15), (40, 9, 15), (40, -30, 24), (-9, -30, 24)], cloth, (2.6, 2.5))   # back wall and roof of the tent
+    S.wall(-60, -9, 30, -2, 30, S.imat(landscape(), 1, emit=1.1), (1, 1))   # the opening: steppe at evening
+    S.quad([(-9, 9, 0), (-9, 9, 26), (-10.5, 4, 26), (-12.5, 6, 0)], S.imat(stripes('5a2a22', '8a7a5c', '3a3a40', 5), .9, tint=(.6, .55, .5)), (1, 1)); wood = S.wood(lin('4a3020')); S.cyl((-9.3, 7.5, 10), .25, 20, wood); S.cyl((24, 2, 10), .25, 20, wood)
+    S.floor(-5, 20, -9, 8, .03, S.imat(carpet('6a181c', '1a2844', 'b89048', '2a1a14'), .9, bump=.15, tint=(.8, .8, .8)), (1, 1)); S.floor(-11, -5.6, -6, 3, .02, S.imat(carpet('1e2e4e', '7a1c20', 'c8b890', '3a1a14', 'kilim'), .9, tint=(.7, .7, .7)), (1, 1))
+    S.box((gx, 3.3, .45), (8, 4.6, .9), S.imat(carpet('1a2844', '6a181c', 'b89048', '2a1a14', 'geo'), .9), .15)   # low takht
+    S.cushion((gx, 5.3, 2.), (3.2, .8, 1.3), '6a1820'); S.cushion((gx - 3.1, 4.1, 1.4), (.8, 1.5, .7), '2a4a34', 20); S.cushion((gx + 3.1, 4.1, 1.4), (.8, 1.5, .7), '9a7830', -20)
     steel = S.mat('steel', lin('8a8a86'), .3, Metallic=1.); brass = S.mat('brass', lin('b88a3a'), .35, Metallic=.9)
-    sh = S.cyl((GX + 6.5, 8.7, 11), 1.9, .2, steel, 'y'); S.ball((GX + 6.5, 8.5, 11), .5, brass, (1, .5, 1))   # shield and sabres on the tent wall
-    for s in (-1, 1): o = S.box((GX + 6.5, 8.6, 11), (.22, .1, 6), steel); o.rotation_euler = (0, math.radians(s * 55), 0)
-    S.cyl((GX + 9.5, 3.5, 3.5), .12, 7, wood); S.cyl((GX + 9.5, 3.5, 7), .1, 1.8, wood, 'x')   # falcon on its perch
-    fm = S.mat('falcon', lin('5a4632'), .8); S.ball((GX + 9.5, 3.5, 7.9), .5, fm, (.75, .8, 1.35)); S.ball((GX + 9.5, 3.4, 8.75), .3, S.mat('fh', lin('d8ccb0'), .8)); S.ball((GX + 9.5, 3.9, 7.1), .25, fm, (.6, .7, 1.8))
-    S.cyl((GX - .3, -4.2, .25), 1.5, .12, brass); S.cyl((GX - .6, -4.2, .9), .3, 1.2, brass, r2=.12); S.ball((GX + .3, -4.0, .5), .25, S.mat('fruit', lin('a0301e'), .5))   # tray, ewer
-    S.man('r_kar', GX, 0, 0, 'sit', .35); S.man('p_az_09', GX - 5.6, -1.2, 32, 'sit'); S.man('p_az_22', GX + 5.3, -1.6, -34, 'sit'); S.man('p_az_15', GX - 4.0, 3.2, 14, 'sit'); S.man('p_az_10', GX + 4.4, 3.4, -16, 'sit')
-    S.area((-30, -22, 22), (GX, 0, 5), 60000, 16, (1, .93, .82)); S.area((30, -30, 10), (GX, 0, 5), 9000, 20, (.85, .9, 1)); S.point((GX, -6, 9), 600, (1, .75, .5), 2)
+    o = S.cyl((gx + 10.6, 7.6, 1.9), 1.9, .2, steel, 'y'); o.rotation_euler = (math.radians(72), 0, 0); S.ball((gx + 10.6, 7.3, 2.0), .45, brass, (1, .5, 1))   # shield leaning on the tent wall
+    o = S.box((gx + 9.6, 5.6, .16), (.22, 5.4, .1), steel, rot=58); S.box((gx + 11.8, 5.9, .2), (.3, 6.4, .25), wood, rot=-20)   # sabre and musket laid on the carpet
+    S.cyl((gx - 9.6, 5.5, 3.2), .12, 6.4, wood); S.cyl((gx - 9.6, 5.5, 6.4), .1, 1.8, wood, 'x')   # falcon on its perch, by the opening
+    fm = S.mat('falcon', lin('4a3a2a'), .8); S.ball((gx - 9.6, 5.5, 7.3), .5, fm, (.75, .8, 1.35)); S.ball((gx - 9.6, 5.4, 8.15), .3, S.mat('fh', lin('c8bca0'), .8)); S.ball((gx - 9.6, 5.9, 6.5), .25, fm, (.6, .7, 1.8))
+    S.cyl((gx - 1.2, -2.6, .1), 1.5, .1, brass); S.cyl((gx - 1.6, -2.6, .75), .3, 1.2, brass, r2=.12); S.ball((gx - .7, -2.4, .4), .25, S.mat('fruit', lin('a0301e'), .5)); S.ball((gx - 1., -3.1, .4), .25, S.mat('fruit2', lin('c89a30'), .5))
+    group(S, gx, 'r_kar', ('p_az_09', 'p_az_22', 'p_az_15', 'p_az_10'))
+    S.key(gx, 46000, (1, .78, .55), (-22, -4, 7))
 
 
 def mirror(S):
-    m = S.mat('mirror', (.82, .8, .74), .12, Metallic=1.); nt = m.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 2.2; bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.; bp.inputs['Distance'].default_value = .4
+    m = S.mat('mirror', (.75, .74, .7), .2, Metallic=1.); nt = m.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 2.2; bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.; bp.inputs['Distance'].default_value = .4
     nt.links.new(tc.outputs['Object'], vo.inputs['Vector']); nt.links.new(vo.outputs['Color'], bp.inputs['Height']); nt.links.new(bp.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal']); return m
 
 
@@ -275,67 +293,67 @@ def weapons(S, x, y, z, r=1.7):
 
 def palace(S):
     """Sheki, Ganja, Baku: a hall with shebeke windows and painted walls, the khan on a divan, scribes."""
-    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.wood(lin('6a4a2a'))); wallp = S.plaster(lin('c8b48a')); S.wall(-40, 40, 9, 0, 30, wallp)
-    sh = S.imat(shebeke(), .3, emit=2.6); S.wall(-21, -3, 8.9, 2.2, 17, sh, (2.2, 1.6)); fr = S.wood(lin('4a2e18'))
+    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.wood(lin('6a4a2a'))); wallp = S.plaster(lin('5a4c38')); S.wall(-40, 40, 9, 0, 30, wallp)
+    sh = S.imat(shebeke(), .3, emit=1.1); S.wall(-21, -3, 8.9, 2.2, 17, sh, (3, 2.4)); fr = S.wood(lin('4a2e18'))
     for x in (-21.4, -12, -2.6): S.box((x, 8.7, 9.6), (.8, .5, 15.6), fr)
     S.box((-12, 8.7, 17.3), (19.6, .5, .8), fr); S.box((-12, 8.7, 1.9), (19.6, .6, .8), fr)
-    paint = S.imat(dress.brocade('c8b890', '7a2028', '2a4a34'), .85)
+    paint = S.imat(dress.brocade('c8b890', '7a2028', '2a4a34'), .85, tint=(.42, .38, .33))
     for x in (2.5, 9.5, 16.5, 23.5): S.arch(x, 8.85, 4.5, 5.2, 9.5, paint); S.arch(x, 8.9, 4.2, 5.9, 10.2, S.mat('gilt', lin('8a6a2a'), .5, Metallic=.6))
-    S.wall(-3, 40, 8.88, 15.8, 18.2, S.imat(dress.brocade('1e3a5a', 'c9a24a', 'e8d8a0'), .8), (9, .5)); S.wall(-3, 40, 8.88, 0, 3.6, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .8), (10, .8))
+    S.wall(-3, 40, 8.88, 15.8, 18.2, S.imat(dress.brocade('1e3a5a', 'c9a24a', 'e8d8a0'), .8, tint=(.6, .6, .6)), (9, .5)); S.wall(-3, 40, 8.88, 0, 3.6, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .8, tint=(.55, .55, .55)), (10, .8))
     S.floor(-6, 22, -9, 7, .03, S.imat(carpet('1e2e4e', '7a1c20', 'c8a050', '2a1a14'), .9, bump=.15)); S.box((gx, 4.6, .45), (11, 6, .9), S.imat(carpet('7a1c20', 'c8a050', '1e2e4e', '2a1a14', 'kilim'), .9), .1)
     S.cushion((gx, 6.6, 2.2), (3.4, .8, 1.4), '2a4a34'); S.cushion((gx - 3.4, 5.2, 1.5), (.8, 1.5, .7), '8a6a30', 15); S.cushion((gx + 3.4, 5.2, 1.5), (.8, 1.5, .7), '7a1c24', -15)
-    S.man('r_shk', gx, 4.2, 0, 'sit', .9); S.man('p_az_04', gx - 6.4, -.8, 36, 'sit'); S.man('p_az_17', gx - 3.2, -3.6, 18, 'sit'); S.man('p_az_06', gx + 5.6, -.2, -34, 'sit'); S.man('p_az_12', gx + 9.2, 2.6, -24, 'sit')
+    group(S, gx, 'r_shk', ('p_az_04', 'p_az_06', 'p_az_17', 'p_az_12'), 4.2, 1.)
     brass = S.mat('brass', lin('b88a3a'), .35, Metallic=.9); S.box((gx - 4.6, -3.2, .7), (1.6, 1.1, .25), S.wood(lin('5a3a20')), rot=20); S.box((gx - 4.6, -3.2, .86), (1.1, .8, .04), S.mat('paper', (.85, .8, .68), .9), rot=20)
-    S.area((-14, 4, 12), (gx, 0, 5), 26000, 12, (1, .82, .6)); S.area((-25, -25, 20), (gx, 0, 5), 30000, 16, (1, .92, .8)); S.area((30, -30, 10), (gx, 0, 5), 8000, 20, (.85, .9, 1))
-    for i, c in enumerate(((1, .3, .2), (.2, .4, 1), (1, .8, .2), (.2, .9, .4))): S.point((-18 + i * 4.2, 4, 1.2), 900, c, 1.5)
+    S.key(gx, 50000, (1, .8, .58), (-16, 2, 9))
+    for i, c in enumerate(((1, .3, .2), (.2, .4, 1), (1, .8, .2), (.2, .9, .4))): S.point((-18 + i * 4.2, 3, 1.), 500, c, 1.5)
 
 
 def persian(S):
     """Shirvan, Tabriz, Zand, Qajar: throne, mirror-work, courtiers standing by rank."""
-    gx = S.vw * .13; S.floor(-50, 50, -30, 14, 0, S.mat('marble', lin('b8ac98'), .25)); S.wall(-50, 50, 11, 0, 34, S.plaster(lin('2a3a5a'), .15)); mir = mirror(S); gilt = S.mat('gilt', lin('c8973a'), .3, Metallic=.95)
+    gx = S.vw * .13; S.floor(-50, 50, -30, 14, 0, S.mat('marble', lin('5a5248'), .3)); S.wall(-50, 50, 11, 0, 34, S.plaster(lin('1a2438'), .15)); mir = mirror(S); gilt = S.mat('gilt', lin('c8973a'), .3, Metallic=.95)
     for x in np.arange(-26, 40, 8.6):
-        S.arch(x, 10.9, 3, 6.4, 17, gilt); S.arch(x, 10.8, 3.5, 5.4, 15.8, mir)
+        S.arch(x, 10.9, 3, 6.4, 17, gilt); S.arch(x, 10.8, 3.5, 5.4, 15.8, S.imat(dress.brocade('1e3a5a', 'c9a24a', 'e8d8a0'), .5, tint=(.75, .75, .75))); S.arch(x, 10.7, 7, 2.6, 7, mir)
         S.cyl((x + 4.3, 10.2, 11), .45, 22, S.mat('col', lin('d8d0c0'), .3))
     S.wall(-50, 50, 10.85, 21.5, 24.5, S.imat(dress.brocade('1e3a5a', 'c9a24a', 'e8d8a0'), .6), (14, .5))
     S.floor(gx - 7, gx + 7, -12, 9, .03, S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14'), .9, bump=.15), (1, 1))
     S.box((gx, 5, .9), (9.5, 6.5, 1.8), gilt, .15); S.box((gx, 4.6, 1.85), (8.6, 5.6, .12), S.imat(carpet('1e2e4e', '7a1c20', 'c8a050', '2a1a14', 'geo'), .9)); S.arch(gx, 8, 1.8, 8.4, 11.5, gilt); S.arch(gx, 7.9, 2.4, 7, 10, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .7))
     for s in (-1, 1): S.cyl((gx + s * 4.5, 7.6, 5), .28, 8, gilt); S.ball((gx + s * 4.5, 7.6, 9.3), .5, gilt)
     S.cushion((gx, 6.6, 3.1), (3., .7, 1.3), '7a1c24')
-    S.man('r_znd', gx, 4.4, 0, 'sit', 1.9); S.man('p_ir_09', gx - 7.6, 2.2, 22, 'stand'); S.man('p_ir_02', gx - 11.4, -.6, 30, 'stand'); S.man('p_ir_12', gx + 7.6, 2.2, -22, 'stand'); S.man('p_ir_03', gx + 11.4, -.6, -30, 'stand'); S.man('p_ir_10', gx + 15, 1.4, -34, 'stand')
-    S.area((-34, -26, 26), (gx, 2, 8), 110000, 18, (1, .93, .82)); S.area((34, -34, 12), (gx, 0, 8), 16000, 22, (.85, .9, 1)); S.point((gx, 0, 16), 5000, (1, .8, .5), 3); S.point((-16, 2, 12), 4000, (1, .8, .5), 3)
+    S.man('r_znd', gx, 4.4, 0, 'sit', 1.9, scale=1.15); S.man('p_ir_09', gx - 7.4, 3., 28, 'stand', turn=.4); S.man('p_ir_02', gx - 10.6, -1.6, 44, 'stand', turn=.4); S.man('p_ir_12', gx + 7.4, 2.6, -28, 'stand', turn=.4); S.man('p_ir_03', gx + 10.8, -1.2, -42, 'stand', turn=.4); S.man('p_ir_10', gx + 14.2, 3.4, -30, 'stand', turn=.4)
+    S.key(gx, 120000, (1, .82, .6), (-30, -8, 13), 12, aim=(0, 2, 8)); S.point((gx, 2, 17), 2500, (1, .75, .45), 2)
 
 
 def highland(S):
     """Avar, Gazikumukh, Kaitag: a bare stone hall, the khan with his murids sitting round him."""
     gx = S.vw * .13; st = S.stone(lin('6a6258'), .22); S.floor(-40, 40, -30, 12, 0, S.stone(lin('5a544c'), .18)); S.wall(-40, 40, 9, 0, 30, st)
-    S.wall(-13.5, -9.5, 8.95, 7, 13.5, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(.75, .85, 1, 1), Emission_Strength=7.)); S.box((-11.5, 8.6, 6.7), (5, 1.2, .5), st)   # one deep window
+    S.wall(-13.5, -9.5, 8.95, 7, 13.5, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(.6, .72, 1, 1), Emission_Strength=1.2)); S.box((-11.5, 8.6, 6.7), (5, 1.2, .5), st)   # one deep window
     wood = S.wood(lin('4a3220'))
     for x in (-20, -3.5, 13, 29): S.cyl((x, 7.6, 9), .55, 18, wood)
     S.box((0, 7.6, 17.6), (80, .9, .9), wood)
-    S.box((-21, 6, 1.6), (5, 3, 3.2), st); S.box((-21, 5.2, 1.2), (3, 1.6, 1.6), S.mat('fire', (0, 0, 0), 1, Emission_Color=(1, .35, .08, 1), Emission_Strength=14.))   # hearth
+    S.box((-21, 6, 1.6), (5, 3, 3.2), st); S.box((-21, 5.2, 1.2), (3, 1.6, 1.6), S.mat('fire', (0, 0, 0), 1, Emission_Color=(1, .3, .06, 1), Emission_Strength=3.5))   # hearth
     S.floor(gx - 9, gx + 9, -8, 7, .03, S.imat(carpet('5a1a1e', '1e2a3a', 'b89a5a', '1c1512', 'geo'), .95, bump=.2)); weapons(S, gx + 7.5, 9, 11.5); weapons(S, gx - 7.5, 9, 11.5, 1.4)
     S.box((gx, 3.4, .5), (7, 3.4, 1.), wood, .08); S.cushion((gx, 3.4, 1.15), (2.6, 1.4, .35), '5a1a1e')
-    S.man('r_ava', gx, 3.2, 0, 'sit', 1.2); S.man('p_dg_06', gx - 6.2, -.6, 34, 'sit'); S.man('p_dg_01', gx - 3.4, -3.6, 16, 'sit'); S.man('p_dg_09', gx + 6.2, -.6, -34, 'sit'); S.man('p_dg_13', gx + 3.6, -3.8, -14, 'sit'); S.man('p_dg_10', gx + 9.6, 2.6, -26, 'sit')
-    S.area((-13, 2, 14), (gx, 0, 4), 24000, 6, (.8, .88, 1)); S.point((-20, 3.2, 1.6), 9000, (1, .5, .2), 1.2); S.area((20, -30, 14), (gx, 0, 5), 14000, 18, (1, .85, .7))
+    group(S, gx, 'r_ava', ('p_dg_06', 'p_dg_09', 'p_dg_01', 'p_dg_13'), 3.2, 1.2)
+    S.key(gx, 38000, (1, .62, .32), (-19, 2, 3.5), 5, fill=.04); S.area((-11.5, 6, 12), (gx - 4, 0, 3), 9000, 4, (.75, .85, 1))
 
 
 def circassian(S):
     """Kabarda, Circassia, Chechnya: the guest house, a council of elders."""
-    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.plaster(lin('7a6a52'))); S.wall(-40, 40, 9, 0, 30, S.plaster(lin('cfc6b0'), .12)); wood = S.wood(lin('5a4028'))
+    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.plaster(lin('7a6a52'))); S.wall(-40, 40, 9, 0, 30, S.plaster(lin('6a6252'), .15)); wood = S.wood(lin('4a3220'))
     for x in np.arange(-24, 36, 7.5): S.cyl((x, 8.7, 8.5), .32, 17, wood)
     S.box((0, 8.6, 16.6), (80, .6, .7), wood); S.box((0, 8.6, 4.2), (80, .4, .4), wood)
-    S.cyl((-15, 5.5, .5), 3.2, 1., S.stone(lin('5a544c'), .3)); S.cyl((-15, 5.5, 1.1), 2., .5, S.mat('fire', (0, 0, 0), 1, Emission_Color=(1, .4, .1, 1), Emission_Strength=10.)); steel = S.mat('iron', lin('2a2a2a'), .5, Metallic=1.)
+    S.cyl((-15, 5.5, .5), 3.2, 1., S.stone(lin('5a544c'), .3)); S.cyl((-15, 5.5, 1.1), 2., .5, S.mat('fire', (0, 0, 0), 1, Emission_Color=(1, .3, .06, 1), Emission_Strength=3.)); steel = S.mat('iron', lin('2a2a2a'), .5, Metallic=1.)
     S.cyl((-15, 5.5, 10), .06, 13, steel); S.cyl((-15, 5.5, 3.4), .9, 1.2, steel, r2=1.1)   # the hearth chain and cauldron
     S.floor(gx - 9, gx + 10, -8, 7, .03, S.imat(carpet('8a8070', '3a3028', '6a2a1e', '2a221c', 'felt'), .95, bump=.2)); weapons(S, gx + 2, 9, 11.5, 1.5); S.box((gx - 6, 8.7, 10.5), (.25, .2, 7), wood, rot=0); S.box((gx + 9, 8.7, 10.5), (4.5, .15, 5.5), S.imat(carpet('5a1a1e', '1e2a3a', 'b89a5a', '1c1512', 'kilim'), .95))
     S.cyl((gx - .2, -3.6, .9), 1.5, .14, wood); [S.cyl((gx - .2 + 1.1 * math.cos(a), -3.6 + 1.1 * math.sin(a), .45), .08, .9, wood) for a in (0, 2.1, 4.2)]; S.cyl((gx - .2, -3.6, 1.15), .5, .35, S.mat('bowl', lin('8a5a2a'), .5))
-    S.man('r_kab', gx, 3., 0, 'sit', .2); S.man('p_nc_04', gx - 5.6, .6, 30, 'sit'); S.man('p_nc_06', gx + 5.6, .6, -30, 'sit'); S.man('p_nc_10', gx - 8.6, -3.2, 40, 'sit'); S.man('p_nc_02', gx + 8.8, -3., -42, 'sit')
-    S.area((-28, -24, 20), (gx, 0, 5), 46000, 16, (1, .93, .84)); S.point((-15, 4.6, 2.2), 7000, (1, .5, .2), 1.2); S.area((30, -30, 10), (gx, 0, 5), 8000, 20, (.85, .9, 1))
+    S.box((gx, 3.2, .35), (7, 3.6, .7), wood, .08); group(S, gx, 'r_kab', ('p_nc_04', 'p_nc_06', 'p_nc_10', 'p_nc_02'), 3., .9)
+    S.key(gx, 34000, (1, .62, .32), (-14, 2, 3.2), 5, fill=.06)
 
 
 def steppe(S):
     """Nogai and Kalmyk: a great felt tent."""
-    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.plaster(lin('8a7a5a'))); lat = S.imat(lattice(), .9, bump=.3); S.wall(-8, 40, 9, 0, 9, lat, (4, 1)); felt = S.plaster(lin('b8a88a'), .15); S.wall(-8, 40, 9.05, 9, 30, felt)
-    S.wall(-60, -8, 30, -2, 30, S.imat(landscape('a8c0d8', 'e8dcc0', '8a8a52', '9aa0a0'), 1, emit=1.7)); red = S.mat('pole', lin('8a2a1e'), .6)
+    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.plaster(lin('8a7a5a'))); lat = S.imat(lattice(), .9, bump=.3, tint=(.5, .46, .42)); S.wall(-8, 40, 9, 0, 9, lat, (4, 1)); felt = S.plaster(lin('5a5040'), .15); S.wall(-8, 40, 9.05, 9, 30, felt)
+    S.wall(-60, -8, 30, -2, 30, S.imat(landscape('8a94a4', 'e8c8a0', '6a6a42', '8a8a8a'), 1, emit=1.1)); red = S.mat('pole', lin('5a1c14'), .6)
     for i in range(14):   # roof poles
         x = -6 + i * 3.4; o = S.cyl((x + (8 - x) * .28, 3, 13.5), .16, 14, red); o.rotation_euler = (math.radians(-50), math.radians((x - 8) * 1.6), 0)
     S.box((-8.4, 8.5, 6.5), (.7, .7, 13), red); S.quad([(-8.2, 8.6, 0), (-8.2, 8.6, 13), (-11.5, 5, 13), (-13, 7, 0)], S.imat(carpet('8a2a1e', 'c8a050', '1e2e4e', '2a1a14', 'felt'), .9), (1, 1))
@@ -345,67 +363,67 @@ def steppe(S):
     for a in (0, 2.1, 4.2): o = S.cyl((-3.5 + .9 * math.cos(a), -1 + .9 * math.sin(a), 1.2), .07, 2.6, iron)
     S.ball((-3.5, -1, .3), .9, S.mat('fire', (0, 0, 0), 1, Emission_Color=(1, .4, .1, 1), Emission_Strength=8.), (1, 1, .3))
     S.cushion((gx, 5.2, 1.), (3., .8, 1.1), '1e3a4a')
-    S.man('r_nog', gx, 3., 0, 'sit', .3); S.man('p_st_04', gx - 5.8, .4, 30, 'sit'); S.man('p_st_01', gx + 5.6, .2, -30, 'sit'); S.man('p_st_06', gx - 3.2, -3.8, 14, 'sit'); S.man('p_st_08', gx + 9., -2.6, -40, 'sit')
-    S.area((-30, -20, 20), (gx, 0, 5), 56000, 16, (1, .95, .88)); S.area((30, -30, 10), (gx, 0, 5), 9000, 20, (.85, .9, 1)); S.point((-3.5, -1.6, 1.6), 3000, (1, .5, .2), 1.)
+    S.box((gx, 3.2, .3), (7.4, 4, .6), S.imat(carpet('1e3a4a', '8a2a1e', 'c8a050', '2a1a14', 'felt'), .9), .15); group(S, gx, 'r_nog', ('p_st_04', 'p_st_01', 'p_st_06', 'p_st_08'), 3., .8)
+    S.key(gx, 46000, (1, .8, .58), (-22, -4, 7)); S.point((-3.5, -1.6, 1.6), 1500, (1, .5, .2), 1.)
 
 
 def kurd(S):
     """Ardalan: the hall at Sanandaj, the Vali and the chiefs of the tribes, carpets everywhere."""
-    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.mat('tile', lin('8a6a4a'), .5)); wallp = S.plaster(lin('d0c0a0'), .12); S.wall(-40, 40, 9, 0, 30, wallp); dark = S.mat('niche', lin('3a2a22'), .9)
-    for x in (-22, -14.5, -7): S.arch(x, 8.95, 2.5, 5, 12.5, S.plaster(lin('a89878'), .1)); S.arch(x, 8.9, 3.2, 3.6, 10.6, S.imat(shebeke(), .3, emit=1.6) if x == -14.5 else dark)
-    S.wall(1, 13, 8.9, 3.2, 14.5, S.imat(carpet('7a1c20', '1e2e4e', 'd8b060', '1c1512', 'geo'), .95, bump=.2)); S.wall(15, 25, 8.9, 3.2, 14.5, S.imat(carpet('1e2e4e', '8a2a1e', 'd8b060', '1c1512', 'kilim'), .95, bump=.2)); S.wall(-40, 40, 8.92, 16.5, 18.2, S.imat(dress.brocade('2a4a34', 'c9a24a', '7a1c24'), .8), (12, .4))
+    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.mat('tile', lin('8a6a4a'), .5)); wallp = S.plaster(lin('6a5e48'), .12); S.wall(-40, 40, 9, 0, 30, wallp); dark = S.mat('niche', lin('3a2a22'), .9)
+    for x in (-22, -14.5, -7): S.arch(x, 8.95, 2.5, 5, 12.5, S.plaster(lin('54493a'), .1)); S.arch(x, 8.9, 3.2, 3.6, 10.6, S.imat(shebeke(), .3, emit=1.6) if x == -14.5 else dark)
+    S.wall(1, 13, 8.9, 3.2, 14.5, S.imat(carpet('7a1c20', '1e2e4e', 'd8b060', '1c1512', 'geo'), .95, bump=.2, tint=(.5, .5, .5))); S.wall(15, 25, 8.9, 3.2, 14.5, S.imat(carpet('1e2e4e', '8a2a1e', 'd8b060', '1c1512', 'kilim'), .95, bump=.2, tint=(.45, .45, .45))); S.wall(-40, 40, 8.92, 16.5, 18.2, S.imat(dress.brocade('2a4a34', 'c9a24a', '7a1c24'), .8), (12, .4))
     S.floor(-5, 22, -9, 8, .03, S.imat(carpet('8a2a1e', '1e2e4e', 'd8b060', '1c1512', 'geo'), .95, bump=.2)); S.floor(-18, -6.5, -7, 5, .03, S.imat(carpet('1e2e4e', '8a2a1e', 'c8b890', '1c1512', 'medallion'), .95))
     S.box((gx, 4.4, .4), (9, 5, .8), S.imat(carpet('2a4a34', '8a2a1e', 'd8b060', '1c1512', 'kilim'), .9), .1); S.cushion((gx, 6.4, 2.), (3.2, .8, 1.3), '8a2a1e'); S.cushion((gx - 3.2, 5, 1.3), (.8, 1.5, .7), '1e2e4e', 15); S.cushion((gx + 3.2, 5, 1.3), (.8, 1.5, .7), 'b08a3a', -15)
-    S.man('r_adl', gx, 4., 0, 'sit', .8); S.man('p_ku_04', gx - 6.2, -.2, 32, 'sit'); S.man('p_ku_01', gx + 6., -.4, -32, 'sit'); S.man('p_ku_06', gx - 3., -3.8, 14, 'sit'); S.man('p_ku_02', gx + 9.4, 2.8, -24, 'sit')
+    group(S, gx, 'r_adl', ('p_ku_04', 'p_ku_01', 'p_ku_06', 'p_ku_02'), 4., .9)
     brass = S.mat('brass', lin('b88a3a'), .35, Metallic=.9); S.cyl((gx + 1.5, -4.4, .25), 1.4, .12, brass); S.cyl((gx + 1.2, -4.4, .9), .3, 1.2, brass, r2=.12)
-    S.area((-28, -24, 20), (gx, 0, 5), 56000, 16, (1, .92, .8)); S.area((30, -30, 10), (gx, 0, 5), 9000, 20, (.85, .9, 1)); S.area((-14.5, 4, 9), (gx, 0, 3), 9000, 5, (1, .7, .4))
+    S.key(gx, 50000, (1, .8, .56), (-16, 1, 8))
 
 
 def georgian(S):
     """Kartli-Kakheti, Imereti, Mingrelia, Abkhazia: throne hall, princes, clergy, cross and vine."""
-    gx = S.vw * .13; st = S.stone(lin('8a8070'), .2); S.floor(-50, 50, -30, 14, 0, S.stone(lin('7a7060'), .12)); S.wall(-50, 50, 11, 0, 36, S.plaster(lin('b8a888'), .18)); gilt = S.mat('gilt', lin('c8973a'), .3, Metallic=.95)
+    gx = S.vw * .13; st = S.stone(lin('8a8070'), .2); S.floor(-50, 50, -30, 14, 0, S.stone(lin('7a7060'), .12)); S.wall(-50, 50, 11, 0, 36, S.plaster(lin('5a5042'), .18)); gilt = S.mat('gilt', lin('c8973a'), .3, Metallic=.95)
     for x in (-27, -15, -3):   # arcade on the left with one window of daylight
-        S.cyl((x - 6, 9.6, 8), .9, 16, st); S.arch(x, 10.9, 0, 9.6, 19, S.mat('recess', lin('4a4238'), .9) if x != -15 else S.mat('sky', (.9, .9, 1), 1, Emission_Color=(.85, .9, 1, 1), Emission_Strength=5.))
-    S.cyl((3, 9.6, 8), .9, 16, st); vine = S.imat(dress.brocade('b8a888', '2a4a34', '7a1c24'), .85); S.wall(-50, 50, 10.9, 20, 23, vine, (16, .5)); S.wall(4, 50, 10.9, 0, 4.2, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .85), (9, .7))
-    S.box((gx + 11, 10.6, 13), (.7, .3, 7.5), gilt); S.box((gx + 11, 10.6, 14.4), (4.2, .3, .7), gilt)   # the cross
+        S.cyl((x - 6, 9.6, 8), .9, 16, st); S.arch(x, 10.9, 0, 9.6, 19, S.mat('recess', lin('4a4238'), .9) if x != -15 else S.mat('sky', (.9, .9, 1), 1, Emission_Color=(1, .85, .65, 1), Emission_Strength=1.1))
+    S.cyl((3, 9.6, 8), .9, 16, st); vine = S.imat(dress.brocade('b8a888', '2a4a34', '7a1c24'), .85, tint=(.55, .52, .48)); S.wall(-50, 50, 10.9, 20, 23, vine, (16, .5)); S.wall(4, 50, 10.9, 0, 4.2, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .85), (9, .7))
+    S.box((gx, 8.5, 17.4), (.55, .3, 4.6), gilt); S.box((gx, 8.5, 18.2), (2.6, .3, .55), gilt)   # the cross over the throne
     wood = S.wood(lin('4a2a1a')); S.box((gx, 6.2, .5), (11, 7, 1.), S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14', 'kilim'), .9), .1)
     S.box((gx, 7.2, 3.2), (5.6, 4.2, 4.4), wood, .12); S.box((gx, 9, 9.5), (5.6, .7, 9), wood, .12); S.arch(gx, 8.6, 5.6, 4.6, 8, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .7)); S.ball((gx - 2.8, 9, 14.3), .5, gilt); S.ball((gx + 2.8, 9, 14.3), .5, gilt)
     for s in (-1, 1): S.box((gx + s * 2.9, 6.6, 6.2), (.5, 3.6, .5), gilt, .1)
     S.floor(gx - 5, gx + 5, -12, 3, .03, S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14'), .9, bump=.15))
-    S.man('r_ime', gx, 5.6, 0, 'chair', 1.2); S.man('p_ge_05', gx - 7.4, 2.4, 22, 'stand'); S.man('p_ge_03', gx - 11.2, -.4, 30, 'stand'); S.man('p_ge_12', gx + 7.4, 2.4, -22, 'stand'); S.man('p_ge_10', gx + 11.2, -.4, -30, 'stand'); S.man('p_ge_01', gx + 15, 2., -34, 'stand')
-    S.area((-30, -22, 28), (gx, 2, 8), 110000, 16, (1, .95, .88)); S.area((34, -34, 12), (gx, 0, 8), 16000, 22, (.85, .9, 1)); S.area((-15, 4, 12), (gx, 0, 6), 20000, 8, (.9, .93, 1))
+    S.man('r_ime', gx, 5.6, 0, 'chair', 1.2, scale=1.12); S.man('p_ge_05', gx - 7.4, 3., 28, 'stand', turn=.4); S.man('p_ge_03', gx - 10.6, -1.6, 44, 'stand', turn=.4); S.man('p_ge_12', gx + 7.4, 2.6, -28, 'stand', turn=.4); S.man('p_ge_10', gx + 10.8, -1.2, -42, 'stand', turn=.4); S.man('p_ge_01', gx + 14.2, 3.4, -30, 'stand', turn=.4)
+    S.key(gx, 120000, (1, .86, .68), (-24, -2, 14), 10, aim=(0, 2, 8))
 
 
 def russian(S):
     """Russia: not the Empress's court but the study of a governor-general: map, papers, officers."""
-    gx = S.vw * .13; S.floor(-50, 50, -30, 14, 0, S.wood(lin('6a4a2a'))); S.wall(-50, 50, 11, 0, 36, S.plaster(lin('4a5a48'), .1)); wood = S.wood(lin('4a2a1a')); S.wall(-50, 50, 10.9, 0, 5, wood, (1, 1)); S.box((0, 10.7, 5.1), (100, .4, .4), wood)
-    S.wall(-22, -9, 10.9, 4.5, 21, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(.8, .88, 1, 1), Emission_Strength=6.))   # tall window
+    gx = S.vw * .13; S.floor(-50, 50, -30, 14, 0, S.wood(lin('6a4a2a'))); S.wall(-50, 50, 11, 0, 36, S.plaster(lin('2a362c'), .1)); wood = S.wood(lin('4a2a1a')); S.wall(-50, 50, 10.9, 0, 5, wood, (1, 1)); S.box((0, 10.7, 5.1), (100, .4, .4), wood)
+    S.wall(-22, -9, 10.9, 4.5, 21, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(.7, .8, 1, 1), Emission_Strength=1.2))   # tall window
     for x in (-22.3, -15.5, -8.7): S.box((x, 10.6, 12.7), (.5, .4, 17), S.mat('frame', lin('d8d0c0'), .6))
     for z in (4.5, 10, 15.5, 21): S.box((-15.5, 10.6, z), (14, .4, .45), S.mat('frame', lin('d8d0c0'), .6))
     cur = S.imat(stripes('5a1a1e', '4a1418', '6a2228', 9), .9, bump=.6); S.quad([(-26, 10.3, 0), (-22, 10.3, 0), (-22.5, 10.3, 24), (-27, 10.3, 24)], cur); S.quad([(-9, 10.3, 0), (-5.5, 10.3, 0), (-5, 10.3, 24), (-8.5, 10.3, 24)], cur)
-    S.wall(gx - 2, gx + 14, 10.8, 8, 19, S.imat(wallmap(), .8)); S.box((gx + 6, 10.7, 13.5), (16.8, .3, 11.8), wood)
+    S.wall(gx - 2, gx + 14, 10.8, 8, 19, S.imat(wallmap(), .8, emit=.12)); S.box((gx + 6, 10.7, 13.5), (16.8, .3, 11.8), wood)
     S.box((-1, 9.6, 9), (4.5, 2, 18), wood, .1)   # bookcase
     for z in (3, 6.5, 10, 13.5): S.box((-1, 8.5, z), (3.8, .3, 2.6), S.imat(stripes('5a2a1e', '2a3a2a', 'b89a5a', 11), .7))
     cloth = S.mat('baize', lin('1e4a34'), .9); S.box((gx, -1.2, 2.6), (11, 4.6, 5.2), wood, .1); S.box((gx, -1.2, 5.25), (11.3, 4.9, .15), cloth)   # the desk
     paper = S.mat('paper', (.88, .84, .74), .9)
     for dx, dy, r in ((-2.6, -1.6, 12), (.4, -1.2, -8), (2.8, -2., 25), (-.6, -2.6, 40)): S.box((gx + dx, dy - .4, 5.36), (1.7, 1.2, .03), paper, rot=r)
     brass = S.mat('brass', lin('b88a3a'), .35, Metallic=.9); S.cyl((gx + 4.2, -.6, 6), .12, 1.3, brass); S.cyl((gx + 4.2, -.6, 7.2), .1, 1.2, S.mat('wax', (.9, .88, .8), .6)); S.point((gx + 4.2, -.9, 8.2), 500, (1, .7, .35), .2); S.ball((gx - 4.2, -.4, 6.3), .9, S.mat('globe', lin('5a7a8a'), .4)); S.cyl((gx - 4.2, -.4, 5.6), .5, .4, brass)
-    S.man('r_rus', gx, 2.2, 0, 'chair', 1.); S.man('p_ru_08', gx - 8.6, 1.6, 26, 'stand'); S.man('p_ru_01', gx + 8.4, 2.4, -24, 'stand'); S.man('p_ru_03', gx + 12.4, -.6, -32, 'stand'); S.man('p_ru_02', gx - 12.6, -1., 34, 'stand')
-    S.area((-16, 2, 14), (gx, 0, 7), 60000, 10, (.85, .9, 1)); S.area((-34, -26, 22), (gx, 0, 7), 60000, 18, (1, .93, .84)); S.area((34, -34, 12), (gx, 0, 8), 14000, 22, (1, .85, .7))
+    S.man('r_rus', gx, 2.2, 0, 'chair', 1., scale=1.1); S.man('p_ru_08', gx - 8.4, 2.2, 30, 'stand', turn=.4); S.man('p_ru_01', gx + 8.4, 2.6, -28, 'stand', turn=.4); S.man('p_ru_03', gx + 11.8, -1.2, -44, 'stand', turn=.4); S.man('p_ru_02', gx - 11.6, -2., 46, 'stand', turn=.4)
+    S.key(gx, 110000, (.92, .93, 1), (-18, 3, 13), 9, fill=.05, aim=(0, 0, 8))
 
 
 def ottoman(S):
     """The reception room of the pasha at Erzurum: tiles, a low divan under the windows."""
-    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.wood(lin('7a5a3a'))); tile = S.imat(dress.brocade('1e4a8a', 'e8e4d8', '2a9a9a'), .35); S.wall(-40, 40, 9, 0, 11, tile, (14, 2)); S.wall(-40, 40, 9, 11, 30, S.plaster(lin('d8d0b8'), .08))
+    gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.wood(lin('7a5a3a'))); tile = S.imat(dress.brocade('1e4a8a', 'e8e4d8', '2a9a9a'), .35, tint=(.5, .5, .52)); S.wall(-40, 40, 9, 0, 11, tile, (14, 2)); S.wall(-40, 40, 9, 11, 30, S.plaster(lin('6a6456'), .1))
     lat = S.imat(shebeke(), .3, emit=1.4, tint=(1, .95, .8))
-    for x in (-21, -13, -5): S.arch(x, 8.95, 5.5, 5.4, 11, S.wood(lin('4a2e18'))); S.arch(x, 8.9, 6, 4.4, 9.8, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(.9, .92, 1, 1), Emission_Strength=5.) if x != -13 else lat)
+    for x in (-21, -13, -5): S.arch(x, 8.95, 5.5, 5.4, 11, S.wood(lin('4a2e18'))); S.arch(x, 8.9, 6, 4.4, 9.8, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(1, .85, .65, 1), Emission_Strength=1.1) if x != -13 else lat)
     S.wall(-40, 40, 8.9, 11, 12.2, S.imat(dress.brocade('e8e4d8', '1e4a8a', '8a2a1e'), .5), (16, .3))
     S.box((6, 6.4, .9), (70, 5, 1.8), S.imat(stripes('7a1c24', 'c8a050', '1e3a5a', 22), .9), .15)   # the divan runs along the wall
     for x in np.arange(-26, 36, 4.4): S.cushion((x, 8.1, 3.1), (1.9, .6, 1.3), ['7a1c24', '1e3a5a', '2a5a3a', 'b08a3a'][int(x * 7) % 4])
     S.floor(-8, 24, -10, 3.6, .03, S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14'), .9, bump=.15)); brass = S.mat('brass', lin('b88a3a'), .3, Metallic=.95)
     S.cyl((-2.5, -2.5, 1.2), 1.7, .5, brass, r2=2.2); S.cyl((-2.5, -2.5, .5), .5, 1., brass); S.cyl((-2.5, -2.5, 1.55), 1.5, .1, S.mat('fire', (0, 0, 0), 1, Emission_Color=(1, .35, .08, 1), Emission_Strength=6.))   # brazier
-    S.man('r_ott', gx, 5.8, 0, 'sit', 1.9); S.man('p_ot_04', gx - 5.6, .2, 30, 'sit'); S.man('p_ot_02', gx + 5.6, 5.8, -24, 'sit', 1.9); S.man('p_ot_01', gx + 9.6, .4, -38, 'stand'); S.man('p_ot_06', gx - 3.2, -3.6, 14, 'sit')
-    S.area((-13, 2, 12), (gx, 2, 5), 30000, 8, (1, .9, .75)); S.area((-28, -24, 20), (gx, 0, 5), 46000, 16, (1, .93, .84)); S.area((30, -30, 10), (gx, 0, 5), 9000, 20, (.85, .9, 1))
+    S.man('r_ott', gx, 5.8, 0, 'sit', 1.9, scale=1.1); S.man('p_ot_02', gx + 6., 5.8, -26, 'sit', 1.9, turn=.4); S.man('p_ot_04', gx - 5.4, .6, 36, 'sit', turn=.4); S.man('p_ot_06', gx - 7.8, -3.8, 58, 'sit', turn=.4); S.man('p_ot_01', gx + 8.4, -2.6, -52, 'sit', turn=.4)
+    S.key(gx, 36000, (1, .84, .62), (-15, 2, 10), aim=(0, 3, 5))
 
 
 STYLES = {'nomad': nomad, 'palace': palace, 'persian': persian, 'highland': highland, 'circassian': circassian, 'steppe': steppe, 'kurd': kurd, 'georgian': georgian, 'russian': russian, 'ottoman': ottoman}

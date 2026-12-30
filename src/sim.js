@@ -127,7 +127,7 @@ function succession(f, old) {
   let crisis = false;
   if (!h) { h = mkChar(f, { fam: 1 }); crisis = true; }
   else if (!h.fam) { crisis = true; h.fam = true; }
-  fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; if (h.bey) { const b = beyById(h.bey); if (b) b.gov = null; h.bey = null; } if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; }
+  fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; h.mis = null; h.guard = 0; if (h.bey) { const b = beyById(h.bey); if (b) b.gov = null; h.bey = null; } if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; }
   const nh = charsOf(f).filter(c => c.fam && c.id !== h.id).sort((a, b) => a.born - b.born)[0]; if (nh) fs.heir = nh.id;
   if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);
   for (const c of charsOf(f)) if (!c.fam) c.loy = clamp(c.loy - (crisis ? 20 : 8) + cst(h, 'cun'), 0, 100);
@@ -198,7 +198,7 @@ function destroyArmy(a, why) {
 function mergeArmies(p, f) {
   const as = armiesAt(p).filter(a => a.f === f && !a.tag && !a.join); if (as.length < 2) return;
   as.sort((x, y) => y.units.length - x.units.length); const main = as[0];
-  for (let i = 1; i < as.length; i++) { const b = as[i]; if (main.units.length + b.units.length > armyMax(f)) { if (f === G.player && main.units.length < armyMax(f)) { main.units.push(...b.units.splice(0, armyMax(f) - main.units.length)); } continue; } main.units.push(...b.units); const g = b.gen && G.chars[b.gen]; if (g) { const mg = main.gen && G.chars[main.gen]; if (!mg || cst(g, 'cmd') > cst(mg, 'cmd')) setGeneral(g, main); else g.army = null; } main.mp = Math.min(main.mp, b.mp); delete G.armies[b.id]; }
+  for (let i = 1; i < as.length; i++) { const b = as[i]; if (main.units.length + b.units.length > armyMax(f)) { if (f === G.player && main.units.length < armyMax(f)) { main.units.push(...b.units.splice(0, armyMax(f) - main.units.length)); } continue; } main.units.push(...b.units); const g = b.gen && G.chars[b.gen]; if (g) { const mg = main.gen && G.chars[main.gen]; if (!mg || cst(g, 'cmd') > cst(mg, 'cmd')) setGeneral(g, main); else g.army = null; } main.mp = Math.min(main.mp, b.mp); rejoin(b.id, main.id); delete G.armies[b.id]; }
 }
 function uStr(u) { const T = UNITS[u.t]; return u.men / 100 * (T.m + T.f * .9 + T.ch * .3 + T.d * .8) * (1 + .05 * (u.xp || 0)); }
 function aStr(a) { let s = 0; for (const u of a.units) s += uStr(u); const g = a.gen && G.chars[a.gen]; return s * (1 + (g ? cst(g, 'cmd') : 2) * .05); }

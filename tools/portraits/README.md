@@ -1,6 +1,6 @@
 # Portraits: MakeHuman + Blender
 
-Finished pictures live in `src/img/por/` (300×375 JPEG, about 16 KB each) with `manifest.json`. Nothing is rendered in the game. This folder holds the scripts that made them.
+Finished pictures live in `src/img/por/` (300×375 JPEG, about 16 KB each) with `manifest.json`, and the ten court scenes in `src/img/court_<style>.jpg`. Nothing is rendered in the game. This folder holds the scripts that made them.
 
 ## Setup (once)
 
@@ -23,6 +23,8 @@ Everything goes into a workspace folder outside the repository; its path is give
     $KHAN_WS/venv/bin/python render.py p_dg_           # a whole group: an id prefix ending in "_"
     $KHAN_WS/venv/bin/python render.py --sheet all     # contact sheet into docs/portraits/all.jpg
     $KHAN_WS/venv/bin/python rounds.py r9 lo           # the three test men of the quality rounds
+    $KHAN_WS/venv/bin/python scenes.py all             # the ten court scenes, 1100x400 (add `lo` for half-size drafts)
+    $KHAN_WS/venv/bin/python scenes.py nomad           # one scene
 
 One portrait takes 30–90 s on an M1 with 4 threads (longer when the machine is busy). Each person is a separate process run with `nice -n 15`; the driver never starts two at once. Masters (450×562) are kept in `$KHAN_WS/out/`.
 
@@ -36,9 +38,11 @@ One portrait takes 30–90 s on an M1 with 4 threads (longer when the machine is
 | `dress.py` | shirt, robe, coat with sculpted folds; fur trim, brocade, burka, mail, cartridge rows, sash, star |
 | `post.py` | dark painted ground, light painterly pass that leaves the face alone, card export |
 | `people.py` | the three layers: `FACES` (45 base faces in 9 peoples), `spec()` (age, build, beard, expression, pose, light), `costume()` (role) |
-| `cast.py` | who is drawn: `RULERS` (42), `HEIRS` (45 scripted successors and named characters), the pool (113) |
+| `cast.py` | who is drawn: `RULERS` (42), `HEIRS` (45 scripted successors and named characters), the pool (113), 11 boys |
 | `render.py` | batch driver, manifest, contact sheets |
 | `rounds.py` | the three test men used in the quality rounds |
+| `scenes.py` | the ten court scenes (`src/img/court_<style>.jpg`): rooms, props, light, people from the cast as whole figures |
+| `compare.py` | sheet of our renders next to public-domain portraits |
 | `SOURCES.md` | for every ruler: whose image the likeness is based on, artist, link |
 
 ## How a person is put together
@@ -55,7 +59,7 @@ To add a person, add a line to `RULERS`, `HEIRS` or raise a count in `POOL_N` in
 
 `src/img/por/manifest.json` is an array of `{id, people, face, age, role, expr, ruler, name}`.
 
-- `r_<faction>` — ruler of 1748; `r_<faction>_2`, `_3`… — scripted successors in order of `CHAR_SCRIPT`; `g_<faction>_<n>` — scripted generals and Vagif; `p_<people>_<nn>` — the pool.
+- `r_<faction>` — ruler of 1748; `r_<faction>_2`, `_3`… — scripted successors in order of `CHAR_SCRIPT`; `g_<faction>_<n>` — scripted generals and Vagif; `p_<people>_<nn>` — the pool; `c_<people>_<n>` — boys of about twelve (`role: "child"`).
 - `ruler` is the faction code for named people and `null` for the pool; `name` is as in `RULERS` / `CHAR_SCRIPT`.
 - `expr` is one of firm, sly, merry, tired, proud, pious. Cruel and warlike men are drawn with a harder face and are listed as `firm`.
 - `role: "mullah"` means the clergy of that people: an Orthodox priest for `ge` and `ru`, a lama for `st`.
