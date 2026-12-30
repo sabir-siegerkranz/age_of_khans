@@ -9,7 +9,10 @@ const { open } = require('./cdp.js');
   const names = await ev(`[c0,c1,c2].map(p=>p>=0?W.P[p].name:'none')`), t1 = await text(); ok('the lost capital is named', t1.includes(names[0] + ', our capital, is lost'), names.join(' > ')); ok('the court sits where it is today', t1.includes('sits now in ' + names[2])); ok('the refuge that fell is told', t1.includes(names[1] + ', where it first took refuge, fell')); if (out) await B.shot(out + '/ui-10-twice.jpg', { jpg: 1 });
   ok('no second window of the capital', !(await ev(`G.pend.some(x=>x.k==='capital')`)));
   // the house falls: its end is told, not the flight of the court, and no envoy waits
-  await fresh(); await ev(`(()=>{closeModal();const me=G.player;G.reports=[];G.pend=[];for(const p of provsOf(me))capture(p,'qub');G.pend.push({k:'peace',from:'sha'});G.reports=[];pump();})();0`); await sleep(400);
-  ok('the house is lost', (await ev('G.over')) === 'lost'); const t2 = await text(); ok('the end is told at once', t2.includes('Your house has fallen'), t2.slice(0, 60)); if (out) await B.shot(out + '/ui-10-fallen.jpg', { jpg: 1 });
+  await fresh(); await ev(`(()=>{closeModal();const me=G.player;window.c0=F(me).cap;G.reports=[];G.pend=[];for(const p of provsOf(me))capture(p,'qub');G.pend.push({k:'peace',from:'sha'});pump();})();0`); await sleep(400);
+  ok('the house is lost', (await ev('G.over')) === 'lost'); const t2 = await text(); ok('the end is told at once', t2.includes('Your house has fallen'), t2.slice(0, 60)); const n = await ev('W.P.filter((P,p)=>G.prov[p].prevO===G.player).length'); ok('the last losses stand on it', t2.includes('The last to fall') && t2.includes(await ev('W.P[c0].name')), n + ' towns'); if (out) await B.shot(out + '/ui-10-fallen.jpg', { jpg: 1 });
+  // the save of a fallen house opens on its end, not on the windows of its last season
+  await ev(`(()=>{const g=JSON.stringify(G);started=false;closeModal();G=JSON.parse(g);enter();})();0`); for (let i = 0; i < 20 && !(await text()); i++) await sleep(300); const t3 = await text(); ok('a loaded game tells the end first', t3.includes('Your house has fallen') && t3.includes('The last to fall'), t3.slice(0, 60));
+  ok('the only way on is the main menu', (await ev(`[...document.querySelectorAll('#mbtn button')].map(b=>b.textContent).join()`)) === 'Main menu');
   ok('no errors on the page', !B.errs.length, B.errs.slice(0, 2).join(' | ')); console.log(bad ? 'END TEST FAILED ' + bad : 'END TEST CLEAN'); await B.close(); process.exit(bad ? 1 : 0);
 })();
