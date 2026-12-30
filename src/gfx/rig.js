@@ -193,8 +193,13 @@ function rigMaterial() {
         else if (mt < 3.5) g = 0.84 + mid * 0.22 + fine * 0.08;
         else if (mt < 4.5) g = 0.95 + fine * 0.1;
         else if (mt < 5.5) g = 0.96 + mid * 0.08;
-        else { g = 0.84 + rgNoise(q * vec3(3.0, 9.0, 3.0)) * 0.2 + mid * 0.12; float lm = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); // a horse's coat: dapples on a grey, a gloss along the back, the belly paler, the legs darker
-          if (lm > 0.3) g *= 1.0 - 0.3 * smoothstep(0.42, 0.62, rgNoise(q * 2.4 + 5.0)) * smoothstep(3.2, 5.2, q.y); g *= mix(0.72, 1.0, smoothstep(0.6, 3.4, q.y)) * (1.0 + 0.22 * smoothstep(0.55, 1.0, vON.y)) * (1.0 + 0.12 * smoothstep(0.4, 1.0, -vON.y)); }
+        else { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)), leg = 1.0 - smoothstep(4.3, 5.3, q.y), side = smoothstep(0.35, 0.8, abs(vON.x)) * (1.0 - leg); // a horse's coat: hair lying along the body and down the legs, a gloss on the back, the belly paler, black below the knee on a bay, soft dapples on a grey
+          float hair = rgNoise(mix(q * vec3(15.0, 13.0, 3.6), q * vec3(17.0, 3.6, 17.0), leg)), clump = rgNoise(q * vec3(2.3, 2.9, 1.7) + 3.0); g = 0.86 + hair * 0.17 + clump * 0.12;
+          vec3 hd2 = diffuseColor.rgb; hd2 = mix(vec3(lm), hd2, 0.86); float red = smoothstep(1.35, 1.7, hd2.r / max(hd2.b, 0.004)) * (1.0 - smoothstep(0.16, 0.26, lm));
+          hd2 = mix(hd2, vec3(0.02, 0.016, 0.014), red * 0.82 * (1.0 - smoothstep(2.5, 3.9, q.y + (clump - 0.5) * 0.9)));
+          if (lm > 0.3) { float dp = 0.5 * (rgNoise(q * 2.7 + 5.0) + rgNoise(vec3(q.y + q.z, q.z - q.y, q.x) * 1.9 + 11.0)); g *= 1.0 - 0.2 * smoothstep(0.46, 0.62, dp) * smoothstep(3.0, 5.2, q.y); hd2 *= mix(0.62, 1.0, smoothstep(0.8, 3.6, q.y)); }
+          float e1 = (q.z - 0.95 - 0.22 * (q.y - 6.0)) / 0.2, e2 = (q.z + 1.35 + 0.35 * (q.y - 6.0)) / 0.24; g *= 1.0 - side * (0.2 * exp(-e1 * e1) + 0.16 * exp(-e2 * e2)); // the hollow behind the shoulder and before the haunch
+          g *= (1.0 + 0.24 * smoothstep(0.5, 1.0, vON.y)) * (1.0 + 0.14 * smoothstep(0.4, 1.0, -vON.y)); diffuseColor.rgb = hd2; }
         if (mt > 0.5 && mt < 1.5) { // cloth falls in folds: long ones down a skirt, deeper toward the hem; short creases across a bent sleeve
           float an2 = atan(q.x, q.z), wob = rgNoise(vec3(an2 * 1.5, q.y * 0.35, 3.0)) * 3.0, fold = sin(an2 * 11.0 + wob) * 0.6 + sin(an2 * 19.0 - wob * 1.7) * 0.4;
           g *= 1.0 + fold * 0.13 * smoothstep(5.9, 2.4, q.y) * smoothstep(0.35, 0.8, length(q.xz)) - 0.05 * smoothstep(5.9, 2.4, q.y);
