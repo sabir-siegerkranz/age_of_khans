@@ -17,7 +17,8 @@ window.addEventListener('resize', dvorFit);
 function dvorRug(k, n) {
   return DVORSEAT[k].slice(0, n).map((s, i) => [s[1], `<i style="--x:${s[0]};--y:${s[1]};--s:${s[2]};--f:${s[3] ? -1 : 1};--i:${i % 6};--j:${i / 6 | 0}"></i>`]).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('');
 }
-const longName = n => { const w = Math.max(...n.split(/[\s-]/).map(x => x.length)); return w > 12 ? 'l2' : w > 10 ? 'l1' : ''; };
+// the size of the letters at which a name stands whole in two lines of its card, or in three of the smallest
+const longName = n => { const fits = (w, m) => { let l = 1, x = 0; for (const t of n.split(/(?<=[\s-])/)) { const k = t.trim().length; if (k > w) return false; if (x + k > w) { l++; x = 0; } x += t.length; } return l <= m; }; return fits(11, 2) ? '' : fits(12.5, 2) ? 'l1' : fits(14, 2) ? 'l2' : 'l3'; };
 function beads(l) { const n = Math.round(l / 10); return `<div class="tas ${l < 30 ? 'low' : l < 50 ? 'mid' : ''}">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? '' : 'o'}"></i>`).join('')}</div>`; }
 function manCard(c) {
   const me = G.player, fs = F(me), d = duty(c), r = c.role === 'ruler', heir = c.id === fs.heir, kid = age(c) < 16, best = ['cmd', 'adm', 'cun'].sort((a, b) => cst(c, b) - cst(c, a))[0], lead = ABIL[CV.sort] ? CV.sort : best, tag = r ? titleOf(me) : heir ? (d[2] === 'free' ? 'Heir' : 'Heir, ' + d[0].toLowerCase()) : d[2] === 'free' ? '' : d[0];
