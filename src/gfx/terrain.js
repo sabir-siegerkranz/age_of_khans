@@ -175,9 +175,10 @@ function paintPolitics(colors) {
   const g = W.grid, n = g.length, d = TR.polData, Wd = MAP.W, ow = G.prov, NP = W.P.length;
   for (let i = 0, j = 0; i < n; i++, j += 4) { const id = g[i]; if (id >= 0xFFF0) { d[j + 3] = 0; continue; } const k = id * 3; d[j] = colors[k]; d[j + 1] = colors[k + 1]; d[j + 2] = colors[k + 2]; d[j + 3] = 48; }
   // how far each point lies from the frontier, inward, up to POL_R steps: kept in the alpha channel (255 on the frontier itself, 52 at the end of the wash)
+  const beside = (i, s) => s === 0 ? (i % Wd === Wd - 1 ? -1 : i + 1) : s === 1 ? (i % Wd ? i - 1 : -1) : s === 2 ? i + Wd : i - Wd; // the last point of a row has no neighbour in the next: the west edge once bordered on the east one, and a false frontier showed there
   const Q = TR.polQ || (TR.polQ = new Int32Array(n)), D = TR.polD || (TR.polD = new Uint8Array(n)); let qh = 0, qt = 0; D.fill(255);
-  for (let p = 0; p < NP; p++) { const bl = W.border[p], o = ow[p].o; for (let q = 0; q < bl.length; q++) { const i = bl[q]; for (let s = 0; s < 4; s++) { const nb = s === 0 ? i + 1 : s === 1 ? i - 1 : s === 2 ? i + Wd : i - Wd; if (nb < 0 || nb >= n) continue; const id = g[nb]; if (id !== p && id < 0xFFF0 && ow[id].o !== o) { if (D[i]) { D[i] = 0; Q[qt++] = i; } break; } } } }
-  while (qh < qt) { const i = Q[qh++], dd = D[i]; d[i * 4 + 3] = Math.round(255 - dd * 203 / POL_R); if (dd >= POL_R) continue; const o = ow[g[i]].o; for (let s = 0; s < 4; s++) { const nb = s === 0 ? i + 1 : s === 1 ? i - 1 : s === 2 ? i + Wd : i - Wd; if (nb < 0 || nb >= n || D[nb] !== 255) continue; const id = g[nb]; if (id >= 0xFFF0 || ow[id].o !== o) continue; D[nb] = dd + 1; Q[qt++] = nb; } }
+  for (let p = 0; p < NP; p++) { const bl = W.border[p], o = ow[p].o; for (let q = 0; q < bl.length; q++) { const i = bl[q]; for (let s = 0; s < 4; s++) { const nb = beside(i, s); if (nb < 0 || nb >= n) continue; const id = g[nb]; if (id !== p && id < 0xFFF0 && ow[id].o !== o) { if (D[i]) { D[i] = 0; Q[qt++] = i; } break; } } } }
+  while (qh < qt) { const i = Q[qh++], dd = D[i]; d[i * 4 + 3] = Math.round(255 - dd * 203 / POL_R); if (dd >= POL_R) continue; const o = ow[g[i]].o; for (let s = 0; s < 4; s++) { const nb = beside(i, s); if (nb < 0 || nb >= n || D[nb] !== 255) continue; const id = g[nb]; if (id >= 0xFFF0 || ow[id].o !== o) continue; D[nb] = dd + 1; Q[qt++] = nb; } }
   TR.pol.needsUpdate = true;
 }
 // movement range (R) and selected district outline (G), per pathfinding cell
