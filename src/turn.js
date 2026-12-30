@@ -354,10 +354,9 @@ function runEvents() {
   for (const e of EVENTS) {
     if (G.ev[e.id] || e.y !== G.year || (e.s || 0) !== G.season) continue; G.ev[e.id] = 1;
     if (e.if && !e.if()) continue;
-    const was = G.player ? enemiesOf(G.player) : [], b0 = G.pend.length; if (e.do) e.do(); const wn = warNews(was), n0 = G.pend.length;
-    const txt = typeof e.x === 'function' ? e.x() : e.x;
-    if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: e.t, x: txt });
-    else if (e.t) news(e.t, txt, e.major !== false || !!wn, e.id);
+    const was = G.player ? enemiesOf(G.player) : [], b0 = G.pend.length, b = e.pre ? e.pre() : null; if (e.do) e.do(); const wn = warNews(was), n0 = G.pend.length, say = v => typeof v === 'function' ? v(b) : v;
+    if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: say(e.t), x: say(e.x) });
+    else if (e.t && (!e.show || e.show(b))) news(say(e.t), say(e.x), e.major !== false || !!wn, e.id);
     if (wn) { const q = G.pend[n0]; if (q) { q.war = wn; const i = G.pend.findIndex(x => x.k === 'news' && x.t === 'War!'); if (i >= b0 && i < n0) G.pend.splice(i, 1); } }
   }
 }
