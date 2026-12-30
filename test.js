@@ -79,7 +79,7 @@ function deedsProbe(){ // every deed of the chronicle: can it be done at all, is
 }
 function deeds(){const o=JSON.parse(vm.runInContext('JSON.stringify(('+deedsProbe+')())',ctx));for(const x of o.bad.concat(o.odd))console.log('THE DEED IS WRONG',x);console.log('deeds checked',o.n,'faults',o.bad.length+o.odd.length);return o.bad.length+o.odd.length;}
 // the windows of the interface: node test.js windows. The real code of src/ui opens each window that asks for a decision, every button is pressed from the same state, and the words are held against what has changed
-const UI_FILES=['core','diplo','events','realm','court'];
+const UI_FILES=['core','diplo','hadise','events','realm','court'];
 function windowsLoad(){
   const el=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k==='style'||k==='classList'?el():k==='querySelectorAll'?()=>[]:k in t?t[k]:el(),set:()=>true,apply:()=>el()});
   Object.assign(ctx,{document:el(),localStorage:{getItem:()=>null,setItem(){}},performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},innerWidth:1200,innerHeight:800,addEventListener(){}});ctx.window=ctx;

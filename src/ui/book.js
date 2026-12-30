@@ -11,7 +11,7 @@ A.realm = (tab, filt) => {
   const fin = RV.tab === 'fin';
   modal(`<div class="kpg l"><div class="khd"><h1>The divan of ${esc(landName(me))}</h1><small>${rankName(me)}, ${numWord(n)} province${n === 1 ? '' : 's'}</small></div>${fin ? bookTreasury() : bookList()}</div>
   <div class="kpg r">${divanLoad()}<div class="kscr scroll">${fin ? bookTaxes() : RV.bey ? bookBey(beyById(RV.bey)) : bookLand(RV.sel)}</div></div>
-  <div class="ktabs"><button class="${fin ? 'on' : ''}" onclick="A.realm('fin')">Finances</button><button class="${fin ? '' : 'on'}" onclick="A.realm('prov','')">Provinces</button></div><button class="dx" onclick="A.mb(0)" aria-label="Close">×</button>`, [['Close', null]], { wide: 2, kind: 'realm', cls: 'dvor book', fresh }); dvorFit();
+  <div class="ktabs"><button class="${fin ? 'on' : ''}" onclick="A.realm('fin')">Finances</button><button class="${fin ? '' : 'on'}" onclick="A.realm('prov','')">Provinces</button></div><button class="dx" onclick="A.mb(0)" aria-label="Close">×</button>`, [['Close', null]], { wide: 2, kind: 'realm', cls: 'dvor book', fresh });
   if (fin) taxShow(F(me).tax); else bulkSum();
 };
 function divanLoad() { // how much the divan carries, and the way to a higher rank
