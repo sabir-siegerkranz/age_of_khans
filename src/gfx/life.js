@@ -135,6 +135,8 @@ function lifeSpawn() {
     const crowd = ['porter', 'wplain', 'chador', 'merchant', 'boy', 'water', 'mullah', 'wtray', 'chador2', 'peasant2', 'elder', 'wjug2', 'noker', 'girl']; for (let i = 0; i < 2 + got; i++) lifeRoam(pickOf(crowd), gx, gy + 4.4, 0, 3.4 + got * .4, .45 + rnd() * .2, { rest: 2.5, town: P.id });
     if (!LF.list.some(e => e.town === P.id)) lifeAdd('sentry', { x: gx, y: gy + 1.2, hd: 0, still: 1, town: P.id, ghost: 1 }).m.visible = false; // nothing fitted here: remember it, do not try again each frame
   } else if (q < .86) { // around a village
+    { const wl = WILDS.filter(w => w.on && near(w[0], w[1]) && !LF.list.some(e => e.wild === w)); // the lonely places have their own people: a few, going about round them
+      if (wl.length && rnd() < .4) { const w = pickOf(wl), o = { wild: w, rest: 4, look: [w[0], w[1]] }; for (const k of WILD_FOLK[w[2]] || []) if (/camel/.test(k)) lifeStill(k, w[0] + 4.6, w[1] + 1.5, 1.1, { wild: w }, 3); else lifeRoam(k, w[0], w[1], 3.9, 6.2, k === 'dog' || k === 'boy' ? 1.5 : .5, o); return; } }
     const vs = []; for (let i = 0; i < W.vill.length; i++) if (near(W.vill[i].x, W.vill[i].y) && !(G.vill[i] && G.vill[i].d)) vs.push(i); if (!vs.length) return; const v = W.vill[pickOf(vs)], t = rnd(), ext = v.ext || 4, mine = LF.list.filter(e => e.vill === v);
     if (mine.length >= 7) return; const V_ = { vill: v }, has = k => mine.some(e => e.kind === k || e.tag === k), roam = (kind, r0, r1, sp, o) => lifeRoam(kind, v.x, v.y, r0, r1, sp, Object.assign({}, V_, o || {}));
     if (t < .22) { roam(pickOf(['wjug', 'wjug2']), 1.2, ext + 1.5, .6); if (rnd() < .6) roam(pickOf(['wtray', 'wchild', 'wplain']), 1.2, ext + 1, .5); }
