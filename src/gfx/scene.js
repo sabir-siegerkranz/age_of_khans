@@ -15,7 +15,7 @@ function gfxInit(canvas) {
   if (Q.shadow) { sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -.0006; sun.shadow.normalBias = .6; }
   GFX.pmat = townMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   postInit(); GFX.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
-  buildTerrain(scene); buildProps(scene); initCities(scene); initArmies(scene);
+  buildTerrain(scene); buildProps(scene); townFloor(TR.uni.tTown.value); initCities(scene); initArmies(scene);
   GFX.on = true; gfxSeason(0); gfxAnim();
 }
 function gfxAnim() { clearInterval(GFX.timer); if (GFX.anim) GFX.timer = setInterval(() => { if (typeof started !== 'undefined' && started && !document.hidden) reqDraw(); }, 34); }

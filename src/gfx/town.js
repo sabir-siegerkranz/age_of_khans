@@ -52,7 +52,7 @@ function villShrine(mb, P, st, r) {
     const c = st === 'aul' || st === 'geo' ? K_.stone : r() < .5 ? K_.brick : K_.mud3, c2 = shade(c, .84);
     mb.cyl(0, 0, 0, 1.75, .3, 8, shade(K_.stone, .95), 1.6); mb.cyl(0, .3, 0, 1.35, 2.5, 8, c, 1.3); mb.cyl(0, 2.8, 0, 1.42, .14, 8, c2, 1.42); mb.cone(0, 2.94, 0, 1.4, 2.1, 8, st === 'pers' ? [.16, .5, .56] : c2); mb.cone(0, 5.0, 0, .05, .3, 4, K_.gold);
     for (let i = 0; i < 8; i++) { const a = i * .7854 + .3927, cx = Math.cos(a), sz = Math.sin(a); if (i === 1) { mb.box(cx * 1.26, .3, sz * 1.26, .5, 1.2, .5, K_.dark); } else mb.box(cx * 1.24, 1.0, sz * 1.24, .16, .9, .16, shade(c, .66)); }
-    mb.box(1.9, 0, 1.2, .5, .55, .14, K_.stoneD); mb.box(-1.7, 0, 1.6, .45, .45, .14, K_.stone); return; }
+    mb.box(1.95, -.5, 1.2, .5, 1.05, .14, K_.stoneD); mb.box(-1.8, -.5, 1.6, .45, .95, .14, K_.stone); return 'round'; }
   mosque(mb, 0, 0, 0, 1, st);
 }
 function mosque(mb, x, y, z, lvl, st) {
@@ -67,8 +67,11 @@ function mosque(mb, x, y, z, lvl, st) {
   if (lvl >= 2) for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.dome(x + sx * 1.55 * s, y + 2.86 * s, z + sz * 1.55 * s, .55 * s, 10, ott ? K_.lead : shade(dome, 1.08), .9);
   // the portal: a tall frame of tile about a pointed arch
   const pw = 2.3 * s, ph = 3.7 * s, pz = z + W2 + .3; mb.box(x, y, pz, pw, ph, .6, lvl >= 2 && !ott ? tile : wall, w2); mb.box(x, y + ph, pz, pw + .2, .14, .7, lvl >= 2 && !ott ? K_.teal : w2);
-  { const aw = pw * .56, ah = ph * .78, zf = pz + .31, N = 7; mb.box(x, y, zf, aw, ah * .62, .04, K_.dark); for (let i = 0; i < N; i++) { const t0 = i / N, t1 = (i + 1) / N, w0 = aw / 2 * Math.cos(t0 * 1.5708), w1 = aw / 2 * Math.cos(t1 * 1.5708), y0 = y + ah * (.62 + .38 * Math.sin(t0 * 1.5708)), y1 = y + ah * (.62 + .38 * Math.sin(t1 * 1.5708)); mb.quad([x - w0, y0, zf + .02], [x + w0, y0, zf + .02], [x + w1, y1, zf + .02], [x - w1, y1, zf + .02], K_.dark); }
-    mb.box(x, y, zf + .03, aw * .5, ah * .5, .03, K_.wood); for (const q of [-1, 1]) mb.box(x + q * (pw / 2 - .12), y, pz + .32, .16, ph, .05, lvl >= 2 && !ott ? K_.teal : w2); }
+  { // the arch steps back into its shade; in it two tall leaves of carved wood under a lintel, and over them a lattice that lets in the light
+    const aw = pw * .6, ah = ph * .82, zf = pz + .305, rich = lvl >= 2 && !ott, fan = (k, o, c, y0) => { const W = aw / 2 * k, H = ah * (1 - (1 - k) * .45), sp = Math.max(y0 || 0, H * .6), q = [[-W, y0 || 0], [-W, sp]]; for (let a = 1; a < 6; a++) { const t = a / 6; q.push([-W * Math.cos(t * 1.36) * (1 - t * .05), sp + (H - sp) * Math.sin(t * 1.5708)]); } q.push([0, H]); for (let a = 6; a >= 0; a--) q.push([-q[a][0], q[a][1]]); const m = [x, y + ((y0 || 0) + H) * .5, zf + o]; for (let a = 0; a < q.length; a++) { const A = q[a], B = q[(a + 1) % q.length]; mb.tri(m, [x + B[0], y + B[1], zf + o], [x + A[0], y + A[1], zf + o], c); } };
+    const dh = ah * .56, dw = aw * .62, wd = shade(K_.wood, 1.15); fan(1.14, .012, rich ? K_.teal : shade(wall, 1.12)); fan(1, .024, shade(wall, .55)); fan(.88, .036, shade(wall, .36)); fan(.74, .048, rich ? [.2, .42, .6] : K_.woodL, dh + .05); for (let a = -2; a <= 2; a++) mb.box(x + a * aw * .115, y + dh + .1, zf + .06, .035, (ah * .84 - dh) * (1 - Math.abs(a) * .24) - .1, .03, shade(K_.wood, .6)); for (let a = 1; a <= 2; a++) mb.box(x, y + dh + a * ah * .085, zf + .066, aw * (.62 - a * .1), .035, .03, shade(K_.wood, .6));
+    mb.box(x, y, zf + .055, dw + .16, dh + .08, .03, shade(K_.wood, .75)); for (const q of [-1, 1]) { mb.box(x + q * dw * .25, y + .03, zf + .08, dw * .47, dh - .05, .04, wd); for (let a = 0; a < 3; a++) mb.box(x + q * dw * .25, y + .1 + a * (dh - .12) / 3, zf + .108, dw * .33, (dh - .12) / 3 - .1, .025, shade(wd, a % 2 ? .78 : .86)); mb.box(x + q * .06, y + dh * .46, zf + .13, .05, .1, .05, K_.bronze); } mb.box(x, y - .02, zf + .22, dw + .5, .1, .4, K_.stone);
+    for (const q of [-1, 1]) mb.box(x + q * (pw / 2 - .12), y, pz + .32, .16, ph, .05, rich ? K_.teal : w2); }
   const mh = (5.5 + lvl * 1.3) * (ott ? 1.25 : 1), mp = [[2.5, 2.5], [-2.5, 2.5], [2.5, -2.5], [-2.5, -2.5]], n = lvl === 1 ? 1 : lvl === 2 ? 2 : 4;
   for (let i = 0; i < n; i++) minaret(mb, x + mp[i][0] * s, y, z + mp[i][1] * s, mh, ott ? K_.stone : lvl >= 2 ? K_.brick : K_.mud3, ott ? 'pencil' : 'dome');
   if (lvl >= 3) { mb.box(x - 5.2 * s, y, z, 3.4, 2, 3.8, wall, w2); mb.dome(x - 5.2 * s, y + 2, z, 1.3, 12, dome, .9); for (let i = -1; i <= 1; i++) mb.box(x - 5.2 * s + i * 1.0, y + .2, z + 1.92, .5, 1.2, .05, K_.dark); }
