@@ -444,7 +444,7 @@ function refreshCities() {
   if (!GFX.on || !G) return;
   for (let p = 0; p < W.P.length; p++) {
     const P = W.P[p], s = G.prov[p], k = cityKey(p), hc = hAt(P.x, P.y);
-    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) g.dispose(); } const cg = cityGeometry(p), m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [cg, geoFar(cg, .3), geoFar(cg, .07)]; geoWeld(cg); { const sg = m.userData.g[2]; sg.deleteAttribute('normal'); sg.deleteAttribute('color'); geoWeld(sg); } /* the shadow's copy needs only its shape */ m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); { const sh = new THREE.Mesh(m.userData.g[2], GFX.cast); sh.castShadow = true; sh.matrixAutoUpdate = false; m.add(sh); } CT.scene.add(m); CT.mesh[p] = m; } // the shadow is thrown by a copy without the small parts
+    if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) if (g) g.dispose(); } const cg = cityGeometry(p), near = !!(old && old.userData.g[0]) || cg.attributes.position.count > 100000, m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [near ? cg : null, geoFar(cg, .3), geoFar(cg, .07)]; m.userData.keep = cg.attributes.position.count > 100000; if (near) geoWeld(cg); geoWeld(m.userData.g[2]); if (!near) m.geometry = m.userData.g[2]; /* the whole town is kept only while the camera is by it, see townsLOD; the copy without its small parts serves from further off and throws the shadow */ m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); { const sh = new THREE.Mesh(m.userData.g[2], GFX.cast); sh.castShadow = true; sh.matrixAutoUpdate = false; m.add(sh); } CT.scene.add(m); CT.mesh[p] = m; } // the shadow is thrown by a copy without the small parts
     let fg = CT.flag[p];
     if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
     const cap = s.o !== 'ind' && F(s.o).cap === p, ph = CT.H[p] + (cap ? 3.6 : 2.3), sc = cap ? .78 : .55;
@@ -460,6 +460,15 @@ function refreshCities() {
   refreshVillages();
   for (let vi = 0; vi < W.vill.length; vi++) { const v = W.vill[vi], dv = G.vill[vi].d; if (!dv) continue; let sp = CT.smoke[i]; if (!sp) { sp = CT.smoke[i] = new THREE.Sprite(CT.smokeMat); CT.scene.add(sp); } const h = 3 + dv * .7; sp.scale.set(h * .5, h, 1); sp.position.set(v.x, hAt(v.x, v.y) + h / 2, v.y); sp.visible = true; i++; }
   for (; i < CT.smoke.length; i++) CT.smoke[i].visible = false;
+}
+// a town in full: built again from its seed when somebody comes to look. The same seed gives the same town to the last corner
+function townDetail(p) { const m = CT.mesh[p]; if (!m) return null; const u = m.userData; if (!u.g[0]) { const spot = typeof AR !== 'undefined' ? AR.spot : null; u.g[0] = geoWeld(cityGeometry(p)); if (spot) AR.spot = spot; } return m.geometry = u.g[0]; }
+function townPlain(p) { const m = CT.mesh[p], u = m && m.userData; if (!u || !u.g[0] || u.keep) return; m.geometry = u.g[2]; u.g[0].dispose(); u.g[0] = null; }
+// once a frame: the nearest town in view still without its small parts gets them, one at a time and not in every frame; those left far behind lose them
+function townsLOD() {
+  if (V.dist > 130) return; const R = 30 + V.dist * 1.5; let best = -1, bd = 1e9;
+  for (let p = 0; p < W.P.length; p++) { const m = CT.mesh[p]; if (!m) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz), has = !!m.userData.g[0]; if (!has && d < R && d < bd) { bd = d; best = p; } else if (has && d > R + 90) townPlain(p); }
+  if (best >= 0) { if ((CT.tick = (CT.tick | 0) + 1) % 3 === 0) townDetail(best); reqDraw(); }
 }
 const _cm = new THREE.Matrix4();
 // from high above, the towns of a quarter of the map are drawn as one thing (their larger faces only)

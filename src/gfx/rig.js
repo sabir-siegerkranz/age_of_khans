@@ -520,8 +520,9 @@ const figYear = () => typeof G !== 'undefined' && G && G.year || 1748, figEra = 
 function figSarbaz(f) { if (figYear() < 1807 || FACTIONS[f][3] !== 'ir' && FACTIONS[f][3] !== 'az') return false; const P = W.P.find(P => P.key === 'Tabriz'); return !!P && G.prov[P.id].o === f; }
 const figWhen = f => figEra() + (figSarbaz(f) ? 's' : '');
 // one figure of an army, cached: role = lead_gen | lead_cav | lead_inf | bear | bear_cav | inf | cav | gun
+const figKey = (f, role, v, lo) => 'fig|' + f + '|' + role + '|' + v + (lo ? '|lo' : '') + '|' + figWhen(f), figReady = (f, role, v, lo) => !!AR.geo[figKey(f, role, v, lo)];
 function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole formation is drawn
-  const key = 'fig|' + f + '|' + role + '|' + v + (lo ? '|lo' : '') + '|' + figWhen(f); if (AR.geo[key]) return AR.geo[key];
+  const key = figKey(f, role, v, lo); if (AR.geo[key]) return AR.geo[key];
   const mb = new MB(), col = hex(FACTIONS[f][1]).map(x => x / 255), cul = FACTIONS[f][3], seed = (f.charCodeAt(0) * 31 + f.charCodeAt(1) * 7 + v * 13 + role.length * 5) | 0;
   const lead = role.startsWith('lead') || role.startsWith('bear'); RG.q = lead ? 1 : lo ? .45 : .62; figSet(seed, role === 'lead_gen' ? { girth: 1.06, beard: 2, old: 0 } : null);
   const D = dressOf(cul, col, role === 'lead_gen' ? 1 : 0, v), era = figEra(); D.era = era; if (cul !== 'ru' && cul !== 'ir' && cul !== 'ot' && cul !== 'st' && era === 0) D.kit = { gazyr: 0, horn: 0, pouch: 1 };
