@@ -20,6 +20,8 @@ const ORN = { // one 48×48 tile for each manner, drawn in the line colour on th
   russian: (a, b, l, w) => `<g fill="none" stroke="${l}" stroke-width="1.3"><path d="M0 24c12-22 36 22 48 0M0 24c12 22 36-22 48 0M0 24c12-12 36 12 48 0M0 24c12 12 36-12 48 0"/></g><path d="M0 4h48M0 44h48" stroke="${l}" stroke-width="2"/>`,
   ottoman: (a, b, l, w) => `<path d="M24 42V24" stroke="${l}" stroke-width="2"/><path d="M24 27c-9-3-9-13-7-19 4 3 5 5 7 9 2-4 3-6 7-9 2 6 2 16-7 19z" fill="${b}" stroke="${l}" stroke-width="1.5"/><path d="M24 40c-4-8-12-8-16-6 3 6 10 9 16 6zM24 40c4-8 12-8 16-6-3 6-10 9-16 6z" fill="${l}"/><circle cx="0" cy="16" r="4" fill="${w}"/><circle cx="48" cy="16" r="4" fill="${w}"/>`,
 };
+// the scene of a court: with this very ruler while he lives, afterwards the scene of courts of its kind
+function courtPic(f) { if (typeof PICS === 'undefined') return null; const r = G && G.fac && G.fac[f] && ruler(f), own = !G || !G.player || !r || r.n === RULERS[f][0]; return (own && PICS['court_' + f]) || PICS['court_' + courtStyle(f)] || null; }
 const ornCache = {};
 function ornURL(st) { if (ornCache[st]) return ornCache[st]; const [a, b, l, w] = THEME[st]; return ornCache[st] = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" fill="${a}"/>${ORN[st](a, b, l, w)}</svg>`)}")`; }
 function themeVars(st) { const t = THEME[st]; return { '--g1': t[0], '--g2': t[1], '--gold': t[2], '--lite': t[3], '--paper': t[4], '--orn': ornURL(st) }; }

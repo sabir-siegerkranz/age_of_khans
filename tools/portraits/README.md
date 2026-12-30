@@ -25,6 +25,8 @@ Everything goes into a workspace folder outside the repository; its path is give
     $KHAN_WS/venv/bin/python rounds.py r9 lo           # the three test men of the quality rounds
     $KHAN_WS/venv/bin/python scenes.py all             # the ten court scenes, 1100x400 (add `lo` for half-size drafts)
     $KHAN_WS/venv/bin/python scenes.py nomad           # one scene
+    $KHAN_WS/venv/bin/python scenes.py realms          # the 40 realm scenes that are missing (FORCE=1 to redo all)
+    $KHAN_WS/venv/bin/python scenes.py kar             # one realm
 
 One portrait takes 30–90 s on an M1 with 4 threads (longer when the machine is busy). Each person is a separate process run with `nice -n 15`; the driver never starts two at once. Masters (450×562) are kept in `$KHAN_WS/out/`.
 
@@ -42,6 +44,7 @@ One portrait takes 30–90 s on an M1 with 4 threads (longer when the machine is
 | `render.py` | batch driver, manifest, contact sheets |
 | `rounds.py` | the three test men used in the quality rounds |
 | `scenes.py` | the ten court scenes (`src/img/court_<style>.jpg`): rooms, props, light, people from the cast as whole figures |
+| `realms.py` | one scene per realm (`src/img/court_<faction>.jpg`): ruler, men, arrangement, realm colour, campaign details |
 | `compare.py` | sheet of our renders next to public-domain portraits |
 | `SOURCES.md` | for every ruler: whose image the likeness is based on, artist, link |
 

@@ -322,7 +322,7 @@ function attackPreview(a, tgt, tb) {
 }
 function artImg(key, seed, pic) { // an old master where we have one, otherwise a scene painted from the living land
   if (pic && typeof PICS !== 'undefined' && PICS[pic]) return `<figure class="evpic"><img src="${PICS[pic]}" alt=""><figcaption>${esc(PIC_CAP[pic] || '')}</figcaption></figure>`;
-  if (key === 'throne') { const u = typeof PICS !== 'undefined' && PICS['court_' + courtStyle(G.player)]; if (u) return `<div class="evscene throne" style="background-image:url(${u})"></div>`; key = 'court'; }
+  if (key === 'throne') { const u = courtPic(G.player); if (u) return `<div class="evscene throne" style="background-image:url(${u})"></div>`; key = 'court'; }
   const k0 = 'S' + key + ((seed || 0) % 3) + G.season + G.player; if (CP.cache[k0]) return `<div class="evscene" style="background-image:url(${CP.cache[k0]})"></div>`;
   const id = 'sc' + (artImg.n = (artImg.n || 0) + 1); setTimeout(() => { const e = $(id); if (!e || !started) return; const u = paintScene(key, seed || 0); if (u) { e.style.backgroundImage = `url(${u})`; e.classList.add('in'); } else e.remove(); }, 40); return `<div class="evscene" id="${id}"></div>`; }
 A.flav = (id, i, n) => { closeModal(); flavorChoose(id, i, n); mapDirty = true; after(); };

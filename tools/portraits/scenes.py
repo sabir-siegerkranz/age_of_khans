@@ -135,7 +135,7 @@ def wallmap():
 # ---------------------------------------------------------------- scene helpers
 class Scene:
     def __init__(self, vw=44., zc=.4, pitch=7., lod=.3):
-        bpy.ops.wm.read_factory_settings(use_empty=True); self.sc = bpy.context.scene; self.vw = vw; self.vh = vw * H / W; self.zc = self.vh * zc; self.pitch = pitch; self.lod = lod; self.D = 80.
+        bpy.ops.wm.read_factory_settings(use_empty=True); self.sc = bpy.context.scene; self.vw = vw; self.vh = vw * H / W; self.zc = self.vh * zc; self.pitch = pitch; self.lod = lod; self.D = 80.; self.cfg = {}
 
     def mat(self, name, rgb, rough=.7, **k):
         m = bpy.data.materials.new(name); m.use_nodes=True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = rough
@@ -207,10 +207,13 @@ class Scene:
         l = bpy.data.lights.new('l', 'AREA'); l.energy = energy; l.size = size; l.color = col; o = bpy.data.objects.new('l', l); self.sc.collection.objects.link(o); o.location = loc
         o.rotation_euler = (Vector(target) - o.location).to_track_quat('-Z', 'Y').to_euler(); return o
 
-    def key(self, gx, e=42000, col=(1, .8, .58), src=(-26, -9, 8), size=9, fill=.05, aim=(0, 0, 4.5)):
-        """The one warm low light from the left (window, tent opening, hearth) and a faint cool fill; corners stay dark."""
-        o = self.area(src, (gx + aim[0], aim[1], aim[2]), e, size, col); o.data.spread = math.radians(110)
-        self.area((gx + 22, -34, 9), (gx, 0, 5), e * fill, 22, (.8, .87, 1)); wd = bpy.data.worlds.new('w'); self.sc.world = wd; wd.use_nodes=True; bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value = (.5, .45, .42, 1); bg.inputs[1].default_value = .02
+    def key(self, gx, e=42000, col=(1, .8, .58), src=(-26, -9, 8), size=9, fill=.07, aim=(0, 0, 4.5)):
+        """The one warm low light from the side (window, tent opening, hearth), a faint cool fill and a soft light on the faces;
+        corners stay dark. cfg['mirror'] puts the light on the right."""
+        m = -1 if self.cfg.get('mirror') else 1; col = self.cfg.get('keycol', col); sx = gx + m * (src[0] - gx) if m < 0 else src[0]
+        o = self.area((sx, src[1], src[2]), (gx + aim[0], aim[1], aim[2]), e, size, col); o.data.spread = math.radians(110)
+        self.area((gx + m * 22, -34, 9), (gx, 0, 5), e * fill, 22, (.8, .87, 1)); self.area((gx - m * 4, -40, aim[2] + 5), (gx, 0, aim[2] + 2.5), e * .09, 26, (1, .9, .8))
+        wd = bpy.data.worlds.new('w'); self.sc.world = wd; wd.use_nodes = True; bg = wd.node_tree.nodes['Background']; bg.inputs[0].default_value = (.5, .45, .42, 1); bg.inputs[1].default_value = .025
 
     def point(self, loc, energy, col=(1, .7, .4), r=.3):
         l = bpy.data.lights.new('p', 'POINT'); l.energy = energy; l.color = col; l.shadow_soft_size = r; o = bpy.data.objects.new('p', l); self.sc.collection.objects.link(o); o.location = loc; return o
@@ -255,11 +258,38 @@ def finish(png, jpg, seed=1, limit=110_000):
 GX = 5.7   # the ruler's place: about 63% of the width when the view is 44 units wide
 
 
-def group(S, gx, ruler, men, ry=3., dz=1.1, scale=1.1, body='sit', others='sit'):
-    """The ruler raised in the middle and four men in a loose arc turned towards him, at different distances."""
-    S.man(ruler, gx, ry, 0, body, dz, scale=scale)
-    for pid, (x, y, rot) in zip(men, ((-5.3, .9, 36), (5.2, .5, -34), (-7.7, -3.9, 58), (7.9, -3.4, -56), (2.4, -5.2, -8))):
-        S.man(pid, gx + x, y, rot, others, 0, turn=.4)
+ARR_SIT = [
+    [(-5.3, .9, 36), (5.2, .5, -34), (-7.7, -3.9, 58), (7.9, -3.4, -56), (2.4, -5.4, -8), (-2.6, -5.6, 10)],
+    [(5.4, 1., -36), (-5., .2, 34), (8., -3.6, -58), (-7.2, -4.2, 56), (8.3, 3.2, -30), (-2.2, -5.6, 12)],
+    [(-5.6, -.4, 40), (6., 1.6, -30), (-8.2, -4.4, 62), (8.2, -2.2, -50), (-3.4, 4.6, 16), (3.4, -5.6, -12)],
+    [(5.8, -.6, -42), (-5.8, 1.8, 30), (8.4, -4.4, -62), (-7.9, -2.4, 52), (3.6, 4.4, -16), (-3.2, -5.4, 12)],
+    [(-5.2, 2.2, 28), (-7.8, -1.6, 50), (5.6, -.2, -40), (-5.4, -5., 42), (8.2, -3.8, -60), (8., 2.8, -28)],
+]
+ARR_STAND = [
+    [(-7.4, 3., 28), (7.4, 2.6, -28), (-10.6, -1.6, 44), (10.8, -1.2, -42), (13.6, 3.4, -30), (-13.4, 3., 30)],
+    [(7.2, 3.2, -28), (-7.6, 2., 30), (10.4, -.8, -42), (13.4, 2.8, -32), (-10.8, -2., 46), (-13.4, 3., 28)],
+    [(-7.2, 1., 34), (-10.2, 3.8, 26), (7.8, 3.4, -26), (11., -.6, -44), (-12.6, -2.2, 48), (13.6, 3., -30)],
+    [(7.4, 1., -34), (10.4, 3.8, -26), (-7.8, 3.2, 28), (-11., -.8, 44), (13., -2., -48), (-13.6, 3.2, 30)],
+]
+
+
+def group(S, gx, ruler, men, ry=3., dz=1.1, scale=1.1, body='sit', others='sit', over=None, rover=None):
+    """The ruler raised in the middle and his men in a loose arc turned towards him, at different distances.
+    S.cfg may replace the ruler, the men, the arrangement and add extra figures."""
+    c = S.cfg; ruler = c.get('ruler', ruler); men = c.get('men', men); arr = (ARR_STAND if others == 'stand' else ARR_SIT); arr = arr[c.get('arr', 0) % len(arr)]
+    S.man(ruler, gx, ry, 0, body, dz, scale=scale, over=rover)
+    for pid, (x, y, rot) in zip(men, arr):
+        S.man(pid, gx + x, y, rot, others, 0, turn=.4, over=(over or {}).get(pid, (over or {}).get('*')))
+    for pid, x, y, rot, b_, dz_, sc_, ov in c.get('extra', ()): S.man(pid, gx + x, y, rot, b_, dz_, scale=sc_, over=ov)
+    if c.get('detail'): c['detail'](S, gx)
+    if c.get('accent'): hanging(S, gx, c['accent'], c.get('arr', 0))
+
+
+def hanging(S, gx, col, arr=0):
+    """A hanging in the colour of the realm on the back wall beside the ruler, with a gold border."""
+    y = S.cfg.get('wy', 9) - .2; k = S.vw / 44.; x0 = gx + (7.2 if arr % 2 == 0 else -10.6) * k; w = 3.4 * k; z0, z1 = 6.5 * k, 15.5 * k
+    S.wall(x0, x0 + w, y, z0, z1, clothmat(S, 'realm', lin(col), .8, 5, .4, .06, .5)); gold = S.mat('fringe', lin('b88a3a'), .4, Metallic=.8)
+    S.wall(x0 - .12, x0 + w + .12, y + .03, z0 - .12, z1 + .12, gold); S.wall(x0 + w * .3, x0 + w * .7, y - .03, z0 + (z1 - z0) * .4, z0 + (z1 - z0) * .6, gold)
 
 
 def nomad(S):
@@ -268,7 +298,7 @@ def nomad(S):
     cloth = S.imat(stripes('7a6c54', '5a3028', '4a4440'), .95, bump=.3, tint=(.4, .36, .33)); S.wall(-9, 40, 9, 0, 26, cloth, (2.6, 1)); S.quad([(-9, 9, 15), (40, 9, 15), (40, -30, 24), (-9, -30, 24)], cloth, (2.6, 2.5))   # back wall and roof of the tent
     S.wall(-60, -9, 30, -2, 30, S.imat(landscape(), 1, emit=1.1), (1, 1))   # the opening: steppe at evening
     S.quad([(-9, 9, 0), (-9, 9, 26), (-10.5, 4, 26), (-12.5, 6, 0)], S.imat(stripes('5a2a22', '8a7a5c', '3a3a40', 5), .9, tint=(.6, .55, .5)), (1, 1)); wood = S.wood(lin('4a3020')); S.cyl((-9.3, 7.5, 10), .25, 20, wood); S.cyl((24, 2, 10), .25, 20, wood)
-    S.floor(-5, 20, -9, 8, .03, S.imat(carpet('6a181c', '1a2844', 'b89048', '2a1a14'), .9, bump=.15, tint=(.8, .8, .8)), (1, 1)); S.floor(-11, -5.6, -6, 3, .02, S.imat(carpet('1e2e4e', '7a1c20', 'c8b890', '3a1a14', 'kilim'), .9, tint=(.7, .7, .7)), (1, 1))
+    S.floor(-5, 20, -9, 8, .03, S.imat(S.cfg.get('carpet') or carpet('6a181c', '1a2844', 'b89048', '2a1a14'), .9, bump=.15, tint=(.8, .8, .8)), (1, 1)); S.floor(-11, -5.6, -6, 3, .02, S.imat(carpet('1e2e4e', '7a1c20', 'c8b890', '3a1a14', 'kilim'), .9, tint=(.7, .7, .7)), (1, 1))
     S.box((gx, 3.3, .45), (8, 4.6, .9), S.imat(carpet('1a2844', '6a181c', 'b89048', '2a1a14', 'geo'), .9), .15)   # low takht
     S.cushion((gx, 5.3, 2.), (3.2, .8, 1.3), '6a1820'); S.cushion((gx - 3.1, 4.1, 1.4), (.8, 1.5, .7), '2a4a34', 20); S.cushion((gx + 3.1, 4.1, 1.4), (.8, 1.5, .7), '9a7830', -20)
     steel = S.mat('steel', lin('8a8a86'), .3, Metallic=1.); brass = S.mat('brass', lin('b88a3a'), .35, Metallic=.9)
@@ -294,7 +324,7 @@ def weapons(S, x, y, z, r=1.7):
 def palace(S):
     """Sheki, Ganja, Baku: a hall with shebeke windows and painted walls, the khan on a divan, scribes."""
     gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.wood(lin('6a4a2a'))); wallp = S.plaster(lin('5a4c38')); S.wall(-40, 40, 9, 0, 30, wallp)
-    sh = S.imat(shebeke(), .3, emit=1.1); S.wall(-21, -3, 8.9, 2.2, 17, sh, (3, 2.4)); fr = S.wood(lin('4a2e18'))
+    sh = S.imat(S.cfg['view'], 1, emit=.9) if S.cfg.get('view') else S.imat(shebeke(), .3, emit=1.1); S.wall(-21, -3, 8.9, 2.2, 17, sh, (1, 1) if S.cfg.get('view') else (3, 2.4)); fr = S.wood(lin('4a2e18'))
     for x in (-21.4, -12, -2.6): S.box((x, 8.7, 9.6), (.8, .5, 15.6), fr)
     S.box((-12, 8.7, 17.3), (19.6, .5, .8), fr); S.box((-12, 8.7, 1.9), (19.6, .6, .8), fr)
     paint = S.imat(dress.brocade('c8b890', '7a2028', '2a4a34'), .85, tint=(.3, .27, .23))
@@ -319,14 +349,14 @@ def persian(S):
     S.box((gx, 5, .9), (9.5, 6.5, 1.8), gilt, .15); S.box((gx, 4.6, 1.85), (8.6, 5.6, .12), S.imat(carpet('1e2e4e', '7a1c20', 'c8a050', '2a1a14', 'geo'), .9)); S.arch(gx, 8, 1.8, 8.4, 11.5, gilt); S.arch(gx, 7.9, 2.4, 7, 10, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .7))
     for s in (-1, 1): S.cyl((gx + s * 4.5, 7.6, 5), .28, 8, gilt); S.ball((gx + s * 4.5, 7.6, 9.3), .5, gilt)
     S.cushion((gx, 6.6, 3.1), (3., .7, 1.3), '7a1c24')
-    S.man('r_znd', gx, 4.4, 0, 'sit', 1.9, scale=1.15); S.man('p_ir_09', gx - 7.4, 3., 28, 'stand', turn=.4); S.man('p_ir_02', gx - 10.6, -1.6, 44, 'stand', turn=.4); S.man('p_ir_12', gx + 7.4, 2.6, -28, 'stand', turn=.4); S.man('p_ir_03', gx + 10.8, -1.2, -42, 'stand', turn=.4); S.man('p_ir_10', gx + 14.2, 3.4, -30, 'stand', turn=.4)
+    group(S, gx, 'r_znd', ('p_ir_09', 'p_ir_12', 'p_ir_02', 'p_ir_03', 'p_ir_10'), 4.4, 1.9, 1.15, 'sit', 'stand')
     S.key(gx, 120000, (1, .82, .6), (-30, -8, 13), 12, aim=(0, 2, 8)); S.point((gx, 2, 17), 2500, (1, .75, .45), 2)
 
 
 def highland(S):
     """Avar, Gazikumukh, Kaitag: a bare stone hall, the khan with his murids sitting round him."""
     gx = S.vw * .13; st = S.stone(lin('6a6258'), .22); S.floor(-40, 40, -30, 12, 0, S.stone(lin('5a544c'), .18)); S.wall(-40, 40, 9, 0, 30, st)
-    S.wall(-13.5, -9.5, 8.95, 7, 13.5, S.imat(landscape('6a7a9a', 'c8c0b8', '4a4a44', '7a8088'), 1, emit=.7), (.3, .6)); S.box((-11.5, 8.6, 6.7), (5, 1.2, .5), st)   # one deep window
+    S.wall(-13.5, -9.5, 8.95, 7, 13.5, S.imat(landscape('6a7a9a', 'c8c0b8', '4a4a44', '7a8088'), 1, emit=.4), (.3, .6)); S.box((-11.5, 8.6, 6.7), (5, 1.2, .5), st)   # one deep window
     wood = S.wood(lin('4a3220'))
     for x in (-20, -3.5, 13, 29): S.cyl((x, 7.6, 9), .55, 18, wood)
     S.box((0, 7.6, 17.6), (80, .9, .9), wood)
@@ -383,21 +413,21 @@ def georgian(S):
     """Kartli-Kakheti, Imereti, Mingrelia, Abkhazia: throne hall, princes, clergy, cross and vine."""
     gx = S.vw * .13; st = S.stone(lin('8a8070'), .2); S.floor(-50, 50, -30, 14, 0, S.stone(lin('7a7060'), .12)); S.wall(-50, 50, 11, 0, 36, S.plaster(lin('5a5042'), .18)); gilt = S.mat('gilt', lin('c8973a'), .3, Metallic=.95)
     for x in (-27, -15, -3):   # arcade on the left with one window of daylight
-        S.cyl((x - 6, 9.6, 8), .9, 16, st); S.arch(x, 10.9, 0, 9.6, 19, S.mat('recess', lin('4a4238'), .9) if x != -15 else S.imat(landscape('8a94a4', 'e8c8a0', '4a5a3a', '7a8a8a'), 1, emit=.8))
+        S.cyl((x - 6, 9.6, 8), .9, 16, st); S.arch(x, 10.9, 0, 9.6, 19, S.mat('recess', lin('4a4238'), .9) if x != -15 else S.imat(landscape('8a94a4', 'e8c8a0', '4a5a3a', '7a8a8a'), 1, emit=.42))
     S.cyl((3, 9.6, 8), .9, 16, st); vine = S.imat(dress.brocade('b8a888', '2a4a34', '7a1c24'), .85, tint=(.55, .52, .48)); S.wall(-50, 50, 10.9, 20, 23, vine, (16, .5)); S.wall(4, 50, 10.9, 0, 4.2, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .85), (9, .7))
     S.box((gx, 8.5, 17.4), (.55, .3, 4.6), gilt); S.box((gx, 8.5, 18.2), (2.6, .3, .55), gilt)   # the cross over the throne
     wood = S.wood(lin('4a2a1a')); S.box((gx, 6.2, .5), (11, 7, 1.), S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14', 'kilim'), .9), .1)
     S.box((gx, 7.2, 3.2), (5.6, 4.2, 4.4), wood, .12); S.box((gx, 9, 9.5), (5.6, .7, 9), wood, .12); S.arch(gx, 8.6, 5.6, 4.6, 8, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .7)); S.ball((gx - 2.8, 9, 14.3), .5, gilt); S.ball((gx + 2.8, 9, 14.3), .5, gilt)
     for s in (-1, 1): S.box((gx + s * 2.9, 6.6, 6.2), (.5, 3.6, .5), gilt, .1)
     S.floor(gx - 5, gx + 5, -12, 3, .03, S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14'), .9, bump=.15))
-    S.man('r_ime', gx, 5.6, 0, 'chair', 1.2, scale=1.12); S.man('p_ge_05', gx - 7.4, 3., 28, 'stand', turn=.4); S.man('p_ge_03', gx - 10.6, -1.6, 44, 'stand', turn=.4); S.man('p_ge_12', gx + 7.4, 2.6, -28, 'stand', turn=.4); S.man('p_ge_10', gx + 10.8, -1.2, -42, 'stand', turn=.4); S.man('p_ge_01', gx + 14.2, 3.4, -30, 'stand', turn=.4)
+    group(S, gx, 'r_ime', ('p_ge_05', 'p_ge_12', 'p_ge_03', 'p_ge_10', 'p_ge_01'), 5.6, 1.2, 1.12, 'chair', 'stand')
     S.key(gx, 120000, (1, .86, .68), (-24, -2, 14), 10, aim=(0, 2, 8))
 
 
 def russian(S):
     """Russia: not the Empress's court but the study of a governor-general: map, papers, officers."""
     gx = S.vw * .13; S.floor(-50, 50, -30, 14, 0, S.wood(lin('6a4a2a'))); S.wall(-50, 50, 11, 0, 36, S.plaster(lin('2a362c'), .1)); wood = S.wood(lin('4a2a1a')); S.wall(-50, 50, 10.9, 0, 5, wood, (1, 1)); S.box((0, 10.7, 5.1), (100, .4, .4), wood)
-    S.wall(-22, -9, 10.9, 4.5, 21, S.imat(landscape('8a9ab0', 'd8d4cc', '5a6a5a', '8a9098'), 1, emit=.8))   # tall window
+    S.wall(-22, -9, 10.9, 4.5, 21, S.imat(landscape('8a9ab0', 'd8d4cc', '5a6a5a', '8a9098'), 1, emit=.42))   # tall window
     for x in (-22.3, -15.5, -8.7): S.box((x, 10.6, 12.7), (.5, .4, 17), S.mat('frame', lin('d8d0c0'), .6))
     for z in (4.5, 10, 15.5, 21): S.box((-15.5, 10.6, z), (14, .4, .45), S.mat('frame', lin('d8d0c0'), .6))
     cur = S.imat(stripes('5a1a1e', '4a1418', '6a2228', 9), .9, bump=.6); S.quad([(-26, 10.3, 0), (-22, 10.3, 0), (-22.5, 10.3, 24), (-27, 10.3, 24)], cur); S.quad([(-9, 10.3, 0), (-5.5, 10.3, 0), (-5, 10.3, 24), (-8.5, 10.3, 24)], cur)
@@ -408,7 +438,9 @@ def russian(S):
     paper = S.mat('paper', (.88, .84, .74), .9)
     for dx, dy, r in ((-2.6, -1.6, 12), (.4, -1.2, -8), (2.8, -2., 25), (-.6, -2.6, 40)): S.box((gx + dx, dy - .4, 5.36), (1.7, 1.2, .03), paper, rot=r)
     brass = S.mat('brass', lin('b88a3a'), .35, Metallic=.9); S.cyl((gx + 4.2, -.6, 6), .12, 1.3, brass); S.cyl((gx + 4.2, -.6, 7.2), .1, 1.2, S.mat('wax', (.9, .88, .8), .6)); S.point((gx + 4.2, -.9, 8.2), 500, (1, .7, .35), .2); S.ball((gx - 4.2, -.4, 6.3), .9, S.mat('globe', lin('5a7a8a'), .4)); S.cyl((gx - 4.2, -.4, 5.6), .5, .4, brass)
-    eu = dict(dress=dict(legs=True, belt=0)); S.man('r_rus', gx, 2.2, 0, 'chair', 1., scale=1.1, over=dict(dress=dict(belt=0))); S.man('p_ru_08', gx - 8.4, 2.2, 30, 'stand', turn=.4, over=eu); S.man('p_ru_01', gx + 8.4, 2.6, -28, 'stand', turn=.4, over=eu); S.man('p_ru_03', gx + 11.8, -1.2, -44, 'stand', turn=.4, over=dict(dress=dict(legs=True, belt=0, coat='24364a'))); S.man('p_ru_02', gx - 11.6, -2., 46, 'stand', turn=.4, over=eu)
+    eu = dict(dress=dict(legs=True, belt=0)); own = dict(wig=False, head='mid', hcurl=.03)
+    group(S, gx, 'r_rus', ('p_ru_08', 'p_ru_01', 'p_ru_02', 'p_ru_03'), 2.2, 1., 1.1, 'chair', 'stand', rover=dict(dress=dict(belt=0)),
+          over={'*': eu, 'p_ru_01': dict(dress=dict(legs=True, belt=0), hair=dict(own, hc='5a4030')), 'p_ru_03': dict(dress=dict(legs=True, belt=0, coat='24364a'), hat=dict(k='tricorne', c='141210', z=.52, lace='c9a24a'), hair=dict(own, hc='2a2018'))})
     S.key(gx, 110000, (.92, .93, 1), (-18, 3, 13), 9, fill=.05, aim=(0, 0, 8))
 
 
@@ -416,7 +448,7 @@ def ottoman(S):
     """The reception room of the pasha at Erzurum: tiles, a low divan under the windows."""
     gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.wood(lin('7a5a3a'))); tile = S.imat(dress.brocade('1e4a8a', 'e8e4d8', '2a9a9a'), .35, tint=(.5, .5, .52)); S.wall(-40, 40, 9, 0, 11, tile, (14, 2)); S.wall(-40, 40, 9, 11, 30, S.plaster(lin('6a6456'), .1))
     lat = S.imat(shebeke(), .3, emit=1.4, tint=(1, .95, .8))
-    for x in (-21, -13, -5): S.arch(x, 8.95, 5.5, 5.4, 11, S.wood(lin('4a2e18'))); S.arch(x, 8.9, 6, 4.4, 9.8, S.imat(landscape('8a94a4', 'e8c8a0', '5a5a48', '8a8490'), 1, emit=.8) if x != -13 else lat)
+    for x in (-21, -13, -5): S.arch(x, 8.95, 5.5, 5.4, 11, S.wood(lin('4a2e18'))); S.arch(x, 8.9, 6, 4.4, 9.8, S.imat(landscape('8a94a4', 'e8c8a0', '5a5a48', '8a8490'), 1, emit=.42) if x != -13 else lat)
     S.wall(-40, 40, 8.9, 17.6, 18.8, S.imat(dress.brocade('e8e4d8', '1e4a8a', '8a2a1e'), .5, tint=(.6, .6, .6)), (16, .3))
     S.box((6, 6.4, .9), (70, 5, 1.8), S.imat(stripes('7a1c24', 'c8a050', '1e3a5a', 22), .9), .15)   # the divan runs along the wall
     for x in np.arange(-26, 36, 4.4): S.cushion((x, 8.1, 3.1), (1.9, .6, 1.3), ['7a1c24', '1e3a5a', '2a5a3a', 'b08a3a'][int(x * 7) % 4])
@@ -430,15 +462,24 @@ STYLES = {'nomad': nomad, 'palace': palace, 'persian': persian, 'highland': high
 VIEW = {'persian': dict(vw=58., zc=.42), 'georgian': dict(vw=58., zc=.42), 'russian': dict(vw=56., zc=.42), 'ottoman': dict(vw=48.)}
 
 
-def build(style, q='hi'):
-    t = time.time(); S = Scene(**VIEW.get(style, {})); STYLES[style](S); d = os.path.join(WS, 'scenes'); os.makedirs(d, exist_ok=True); png = os.path.join(d, style + ('_lo' if q == 'lo' else '') + '.png')
-    S.render(png, q); im = finish(png, os.path.join(OUT, 'court_%s.jpg' % style) if q == 'hi' else os.path.join(d, style + '_lo.jpg')); print('SCENE %s %.0fs' % (style, time.time() - t), flush=True); return im
+WY = {'persian': 11, 'georgian': 11, 'russian': 11}
+
+
+def build(style, q='hi', cfg=None, name=None, limit=110_000):
+    t = time.time(); S = Scene(**VIEW.get(style, {})); S.cfg = dict(cfg or {}); S.cfg.setdefault('wy', WY.get(style, 9)); STYLES[style](S); d = os.path.join(WS, 'scenes'); os.makedirs(d, exist_ok=True); name = name or style
+    png = os.path.join(d, name + ('_lo' if q == 'lo' else '') + '.png'); S.render(png, q)
+    im = finish(png, os.path.join(OUT, 'court_%s.jpg' % name) if q == 'hi' else os.path.join(d, name + '_lo.jpg'), limit=limit); print('SCENE %s %.0fs' % (name, time.time() - t), flush=True); return im
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; q = 'lo' if 'lo' in a else 'hi'
-    if a[0] == 'all' or len([x for x in a if x in STYLES]) > 1:   # one process per scene
+    a = sys.argv[1:]; q = 'lo' if 'lo' in a else 'hi'; a = [x for x in a if x not in ('lo', 'hi')]; child = bool(os.environ.get('KHAN_CHILD'))   # a child process renders exactly one scene and never starts another
+    import realms
+    names = (list(STYLES) if a[0] == 'all' else list(realms.REALMS) if a[0] == 'realms' else a)
+    if child: names = names[:1]
+    if len(names) > 1 and not child:   # one process per scene
         import subprocess
-        for s in (list(STYLES) if a[0] == 'all' else [x for x in a if x in STYLES]):
-            r = subprocess.run(['nice', '-n', '15', sys.executable, os.path.abspath(__file__), s, q], capture_output=True, text=True); print(([l for l in r.stdout.splitlines() if l.startswith('SCENE')] or ['FAIL ' + s + ' ' + r.stderr.strip()[-700:]])[0], flush=True)
-    else: build(a[0], q)
+        for n_ in names:
+            if a[0] == 'realms' and os.path.exists(os.path.join(OUT, 'court_%s.jpg' % n_)) and q == 'hi' and not os.environ.get('FORCE'): continue
+            r = subprocess.run(['nice', '-n', '15', sys.executable, os.path.abspath(__file__), n_, q], capture_output=True, text=True, env=dict(os.environ, KHAN_CHILD='1')); print(([l for l in r.stdout.splitlines() if l.startswith('SCENE')] or ['FAIL ' + n_ + ' ' + r.stderr.strip()[-700:]])[0], flush=True)
+    elif names[0] in STYLES: build(names[0], q)
+    else: st, cfg = realms.config(names[0]); build(st, q, cfg, names[0], 90_000)

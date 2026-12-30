@@ -93,3 +93,22 @@ Worst after this round: 1) windows and hearths burned out to white rectangles; 2
 ## Scene round 3 — all ten at full size
 
 Changed: emission of windows and fires cut to a third and tinted; Persian wall: painted blue-and-gold panels with mirror insets; cross moved over the throne; the map lit; the pasha's light lowered.
+
+## Scene round 4
+
+Worst: 1) windows were still white sheets; 2) Russian officers in floor-length robes looked like monks, all in the same wig; 3) the Ottoman tile band ran across the window arches, the highland hearth was a glowing box.
+Changed: windows show a hazy view at low brightness; Russians wear a coat to the knee, breeches and boots, two of the officers have their own hair or a hat; band moved above the windows; hearth is a dark opening with a small fire.
+
+## Scene round 5 — one scene for each realm
+
+`realms.py` gives each of the 40 playable realms its own scene (`court_<faction>.jpg`): the court style of the realm, its own ruler (the same build data as his portrait `r_<faction>`), three to six men of his people chosen from the pool, one of five seated or four standing arrangements, a hanging in the colour of the realm, and in about a third of the halls the light from the right.
+The ten campaign realms have a detail of their own: Karabakh — saddle and tack beside the falcon; Quba — the boy Fatali beside his father; Sheki — bales of silk under the shebeke; Shirvan — silk merchants with their bales; Ganja — a sword of honour on a cushion and light from the right; Kartli-Kakheti — Erekle standing at the king's right hand; Qajars — a tent with a Turkmen carpet instead of a palace; Erivan — a window on Ararat; Talysh — green forest light; Urmia — an Afshar helmet on a stand and weapons on the wall.
+Also changed for all scenes: a soft warm light on the faces from the viewer's side (9% of the key) and a slightly stronger fill, so that no face is lost in shadow.
+
+## What is still weak in the scenes
+
+- The figures are built from robe volumes below the waist; seated men read well, standing men are stiff and all hold their hands the same way.
+- Faces are about 40 px high: the likeness to the portrait is carried by beard, hat and robe colours more than by features.
+- Rooms are simple: flat walls with ornament, few props. Carpets, hangings and tiles are generated ornament, not copies of real pieces.
+- Realms of one style share the room; they differ by ruler, men, arrangement, hanging and, for the campaigns, one detail.
+- The painterly pass softens the picture; at 1100 px some edges (hat rims, hands) are slightly smeared.
