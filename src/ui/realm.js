@@ -21,7 +21,7 @@ function yearCharts() {
 A.taxSet = t => { F(G.player).tax = t; if ($('ledger')) $('ledger').innerHTML = ledger(); taxShow(t); mapDirty = true; refresh(); };
 
 // ---------- provinces ----------
-const FILT = [['', 'All'], ['idle', 'Nothing building'], ['nogov', 'No governor'], ['low', 'Low order'], ['burnt', 'Burnt villages']];
+const FILT = [['', 'All'], ['idle', 'Idle'], ['nogov', 'No governor'], ['low', 'Low order'], ['burnt', 'Burnt']];
 const FILTF = { '': () => true, idle: p => !G.prov[p].q, nogov: p => !govOf(p), low: p => G.prov[p].order < 45, burnt: p => W.P[p].vill.some(i => G.vill[i].d) };
 const upVills = p => W.P[p].vill.filter(i => !G.vill[i].d && G.vill[i].l < 3).length;
 const freeSlots = p => { const s = G.prov[p], n = {}; if (s.q) n[s.q.b] = 1; for (const b of queued(p)) n[b] = 1; for (const b in s.b) n[b] = 1; return Math.max(0, slots(p) - Object.keys(n).length); };
