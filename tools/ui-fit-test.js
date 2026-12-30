@@ -1,4 +1,4 @@
-// Does every text fit its place: node tools/ui-fit-test.js [outdir] [only=court]. Opens every screen in several windows, with ordinary, empty and overfull data and very long names,
+// Does every text fit its place: node tools/ui-fit-test.js [outdir] [only=court] [size=1024]. Opens every screen in several windows, with ordinary, empty and overfull data and very long names,
 // and looks for text that is cut off, runs off the screen or lies over another text. AUDIT is also meant for ui-test.js.
 const fs = require('fs'), path = require('path');
 // runs in the page; returns a list of faults
@@ -32,7 +32,7 @@ const SCREENS = [['map', 'closeModal();A.desel()'], ['town', 'A.selProv(F(G.play
 module.exports = { AUDIT, SCREENS };
 if (require.main === module) (async () => {
   const { open } = require('./cdp'), args = process.argv.slice(2), only = (args.find(a => a.startsWith('only=')) || '').slice(5), OUT = args.find(a => !a.includes('=')) || path.join(require('os').tmpdir(), 'kh-ui-fit'); fs.mkdirSync(OUT, { recursive: true });
-  const SIZES = [[1024, 700, 1], [1440, 900, 1], [2880, 1800, 1]], B = await open({ w: 1440, h: 900 }), { ev, sleep, cdp } = B; let bad = 0; await B.load();
+  const wide = (args.find(a => a.startsWith('size=')) || '').slice(5), SIZES = [[1024, 700, 1], [1440, 900, 1], [2880, 1800, 1]].filter(x => !wide || x[0] === +wide), B = await open({ w: 1440, h: 900 }), { ev, sleep, cdp } = B; let bad = 0; await B.load();
   const LONG = 'Məhəmmədhəsən ağa Sarıcalı-Cavanşir Qarabaği', DATA = { plain: '0',
     long: `(()=>{for(const c of charsOf(G.player))c.n='${LONG}';for(const P of W.P)if(P.name.length>6)P.name=P.name+' ül-Mömünin qalası';})()`,
     full: `(()=>{const f=G.player,a=armiesOf(f)[0];while(a.units.length<80)a.units.push({t:a.units[0].t,men:100,xp:0});F(f).gold=1234567;for(let i=0;i<60;i++)G.notes.push({m:'The caravan masters of the northern road report delays, and ask that the ruler himself should look into it, number '+i,c:'bad'});})()`,
