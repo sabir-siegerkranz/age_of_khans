@@ -62,6 +62,7 @@ const whyRows = (parts, d, u) => parts.map(x => `<tr class="${x[2] === 'way' ? '
 const sumRow = (l, v) => `<tr class="tot"><td>${l}</td><td class="n">${v}</td></tr>`;
 // a figure still on its way: first what it is heading for and why, then where it stands today
 function whyWay(w, now) { const way = w.parts.find(x => x[2] === 'way'), n = r0(w.total), to = r0(w.target), gap = n - to; return `<table class="why">${whyRows(roundParts(w.parts.filter(x => x !== way), w.target, 0))}${gap ? sumRow('Heading for', to) + whyRows([[way[0], gap, 'way']]) : ''}${sumRow(now, n)}</table>`; }
+function sumTip(title, w, label, d, note) { return esc(`<b>${title}</b><table class="why">${whyRows(roundParts(w.parts, w.total, d), d)}${sumRow(label, signed(w.total, d))}</table>${note ? `<span class="dim">${note}</span>` : ''}`); }
 function relTip(o) { const w = relWhy(o), rows = roundParts(w.parts, w.total, 0), top = rows.slice(0, 9), rest = rows.slice(9).reduce((a, x) => a + x[1], 0); if (rest) top.push(['Lesser deeds', rest]); return esc(`<b>${esc(fname(o))} toward us</b><table class="why">${whyRows(top)}${sumRow('Relations', signed(w.total))}</table><span class="dim">Gifts, treaties and marriages warm them; war, broken words and spies caught turn them away.</span>`); }
 function orderTip(p) {
   const w = orderWhy(p);
