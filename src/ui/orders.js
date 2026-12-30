@@ -2,7 +2,7 @@
 // ===================== ORDERS TO AN ARMY: the march, the attack and the odds, dividing and joining =====================
 // ---------- orders ----------
 function order(a, tgt) {
-  const me = G.player; if (a.f !== me) return;
+  const me = G.player; if (a.f !== me) return; if (GOAL && GOAL.key !== JSON.stringify(tgt)) osOff();
   if (besiegedInside(a)) { toast('This army is shut inside the walls. Sally out to break the siege.'); return; }
   let tb = tgt.army != null ? G.armies[tgt.army] : null;
   if (tb && tb.f === me && (tb.city != null ? tb.city === a.city : Math.hypot(tb.x - a.x, tb.y - a.y) < ZOC)) { // already standing together: join on the spot
@@ -12,10 +12,10 @@ function order(a, tgt) {
   if (tb && tb.city != null) { tgt = { city: tb.city }; tb = null; }
   const tp = tgt.city != null ? tgt.city : tb ? tb.p : provAt(tgt.x, tgt.y); if (tp < 0) return;
   if (tb && tb.f !== me && !atWar(me, tb.f)) { toast('We are not at war with ' + fname(tb.f) + '.'); return; }
-  if (!canEnter(me, tp)) { const o = G.prov[tp].o; modal(`<h2>Foreign soil</h2><p>That land belongs to ${fl(o)}, with whom we are at peace. To march in, we must declare war.</p>`, [['Open diplomacy', () => A.diplo(o)], ['Cancel', null]]); return; }
+  if (!canEnter(me, tp)) { const o = G.prov[tp].o; orderSlip(a, tgt, tb, 'Foreign soil', `${esc(fname(o))} is at peace with us. To march in we must declare war.`, [['Send word', () => A.diplo(o)], ['Cancel', () => {}]]); return; }
   const hostile = tb ? tb.f !== me : (tgt.city != null && hostileTo(me, tgt.city) && !(G.prov[tgt.city].siege && G.prov[tgt.city].siege.f === me));
-  if (hostile) { attackPreview(a, tgt, tb); return; }
-  if (tgt.vill != null && !G.vill[tgt.vill].d && atWar(me, G.prov[W.vill[tgt.vill].p].o)) { const v = W.vill[tgt.vill]; modal(`<h2>Plunder ${esc(v.name)}?</h2><p>${fl(G.prov[v.p].o)} · a village in the district of ${W.P[v.p].name}</p><p>The army will march on the village, burn it and carry off what it finds. This ends its movement for the season.</p><p class="dim">If you meant the town, cancel and right-click the town itself.</p>`, [['Plunder', () => doMarch(a, tgt)], ['Cancel', null]]); return; }
+  if (hostile) { if (GOAL && GOAL.a === a.id && GOAL.key === JSON.stringify(tgt)) { A.os(0); return; } foreSlip(a, tgt, tb); return; } // the second right click says yes
+  if (tgt.vill != null && !G.vill[tgt.vill].d && atWar(me, G.prov[W.vill[tgt.vill].p].o)) { if (GOAL && GOAL.a === a.id && GOAL.key === JSON.stringify(tgt)) { A.os(0); return; } const v = W.vill[tgt.vill]; orderSlip(a, tgt, tb, esc(v.name), 'The army will burn the village and carry off what it finds. This ends its march for the season.', [['Raid the village', () => doMarch(a, tgt)], [`March on ${esc(W.P[v.p].name)}`, () => order(a, { city: v.p })], ['Cancel', () => {}]]); return; }
   doMarch(a, tgt);
 }
 function doMarch(a, tgt) {
@@ -29,30 +29,31 @@ function doMarch(a, tgt) {
   if (r.merged) { V.army = r.merged; if (st) toast(`The army was full: ${st.units.length} units stay behind.`); }
   V.reachKey = null; refresh(); startAnim(id, r.trail, ghost, () => { if (V.army && !G.armies[V.army]) V.army = null; after(); });
 }
-const oddsHtml = x => `<b class="${x > .65 ? 'good' : x > .35 ? '' : 'bad'}">${oddsSay(x)}</b>${x > .03 && x < .97 ? `, we win ${clamp(Math.round(x * 10), 1, 9)} of 10` : ''}`; // one line: the window keeps its size
-function attackPreview(a, tgt, tb) {
-  const me = G.player, m = marchOdds(a, tb ? { army: tb.id } : tgt); let head, body;
-  if (tb) {
-    let en = 0; for (const id in G.armies) { const c = G.armies[id]; if (c.city == null && atWar(c.f, me) && Math.hypot(c.x - tb.x, c.y - tb.y) < 26) en += c.units.length; }
-    head = `Attack the army of ${esc(fname(tb.f))}?`; body = `<p>${fl(tb.f)} · ${en} units in the field near ${W.P[tb.p].name} · ${TER_NAME[W.P[tb.p].ter]}</p>`;
-  } else {
-    const p = tgt.city, s = G.prov[p], P = W.P[p], fort = s.b.fort || 0;
-    let en = 0; for (const b of armiesAt(p)) if (atWar(b.f, me)) en += b.units.length;
-    head = `March on ${P.name}?`; body = `<p>${fl(s.o)} · ${TER_NAME[P.ter]}${fort ? ` · <b>${BUILD.fort.n[fort - 1]}</b>` : ' · unwalled'}</p><p>Enemy units in the town: <b>${en}</b>, plus the garrison.</p><p class="dim">${fort ? 'If the enemy stays behind the walls we will lay siege; the place falls in time, or you may order an assault.' : 'There are no walls: beat the defenders and the town is ours.'}</p>`;
-  }
-  modal(`<h2>${head}</h2>${body}<p>Our strength <b>${r0(m.my)}</b> against roughly <b>${r0(m.his)}</b>. ${m.kind === 'siege' ? 'A storm' : m.kind === 'out' ? 'In the field' : 'The odds'}: ${oddsHtml(m.odds)}.</p><p class="dim">If the army cannot reach them this season it will march on when the season ends and attack on arrival, unless you give it other orders.</p>`, [['Attack', () => doMarch(a, tgt)], ['Cancel', null]]);
+// ---------- the slip beside the goal: what may be done there, or how the battle would end ----------
+let GOAL = null; // { a, x, y (the goal on the land), rows or fore, go }
+const slipAt = (a, tgt, tb) => tb ? [tb.x, tb.y] : tgt.city != null ? [W.P[tgt.city].x, W.P[tgt.city].y] : [tgt.x, tgt.y];
+const osOff = () => { if (!GOAL) return; GOAL = null; const e = $('oslip'); if (e) e.innerHTML = ''; };
+function osPlace() { // follows the goal while the map moves; to the right of it, or to the left where there is no room
+  const e = $('oslip'); if (!GOAL || !e || !e.firstChild) return; const q = proj(GOAL.x, gAt(GOAL.x, GOAL.y), GOAL.y), s = e.firstChild; if (!q || q[0] < 0 || q[0] > innerWidth || q[1] < 0 || q[1] > innerHeight) { osOff(); return; }
+  const w = s.offsetWidth, h = s.offsetHeight, u = parseFloat(getComputedStyle(document.documentElement).fontSize), x = q[0] + 5 * u + w < innerWidth - 6 * u ? q[0] + 5 * u : q[0] - 5 * u - w; s.style.left = Math.max(u, x) + 'px'; s.style.top = clamp(q[1] - h / 2, 9 * u, innerHeight - h - 13 * u) + 'px';
+}
+function osShow(o, html) { GOAL = o; let e = $('oslip'); if (!e) { e = document.createElement('div'); e.id = 'oslip'; e.className = 'k'; $('game').appendChild(e); } e.innerHTML = html; $('tip').style.display = 'none'; osPlace(); }
+A.os = i => { const r = GOAL && GOAL.rows[i]; if (!r) return; osOff(); r[1](); };
+function orderSlip(a, tgt, tb, title, note, rows) { const [x, y] = slipAt(a, tgt, tb); osShow({ a: a.id, x, y, key: JSON.stringify(tgt), rows }, `<div class="k-slip k-orders"><div class="t">${title}</div>${note ? `<div>${note}</div>` : ''}${rows.map((r, i) => `<button class="${i ? '' : 'act'}" onclick="A.os(${i})">${r[0]}</button>`).join('')}</div>`); }
+const FOREW = { overwhelming: 'We cannot lose', favourable: 'We should win', even: 'It could go either way', poor: 'We should lose', hopeless: 'We will be destroyed' };
+function foreSlip(a, tgt, tb, o) { // o: { storm }
+  const at = slipAt(a, tgt, tb), storm = !!(o && o.storm), F0 = forecast(a, tb ? { army: tb.id } : storm ? { city: tgt.city, storm: true } : tgt), c = F0.share > .65 ? 'good' : F0.share > .35 ? '' : 'bad', s = tgt.city != null && G.prov[tgt.city], left = storm && s.siege ? Math.max(1, siegeNeed(tgt.city) - s.siege.t) : 0, go = storm ? () => { assault(tgt.city); after(); } : () => doMarch(a, tgt), cap = t => esc(t[0].toUpperCase() + t.slice(1));
+  const kind = F0.kind === 'siege' ? 'They will stay behind the walls, and we lay siege. The word is for a storm.' : F0.kind === 'out' ? 'They will come out to meet us.' : left ? `If we wait, hunger opens the gates in ${left} season${left > 1 ? 's' : ''}.` : '', num = `${F0.about ? 'about ' : ''}${bigNum(F0.men[1])}`;
+  const tip = `<b>${cap(F0.odds)}</b><br>We win ${F0.share < .05 ? 'hardly ever' : F0.share > .95 ? 'almost every time' : `about ${clamp(Math.round(F0.share * 10), 1, 9)} times of 10`}. Our strength ${r0(F0.my)} against ${F0.about ? 'about ' : ''}${r0(F0.his)}.${F0.blind ? '<br>We do not see the place: only its garrison is counted.' : ''}`;
+  osShow({ a: a.id, x: at[0], y: at[1], key: JSON.stringify(tgt), rows: [['Attack', go], ['Cancel', () => {}]] }, `<div class="k-slip k-fore"><div class="k-row"><b>${bigNum(F0.men[0])}</b><span class="t ${F0.blind ? '' : c}" data-tip="${esc(tip)}">${FOREW[F0.odds]}${F0.blind ? ', if no army stands there' : ''}</span><b class="${F0.about ? 'k-abt' : ''}">${num}</b></div><div class="k-bar"><i style="width:${clamp(F0.my / Math.max(1, F0.my + F0.his) * 100, 2, 98)}%"></i></div><div class="k-fw">${F0.blind ? '<span class="bad">We do not see the place: only its garrison is counted.</span><br>' : ''}${F0.for.map(t => `<span class="good">${cap(t)}</span><br>`).join('')}${F0.against.map(t => `<span class="bad">${cap(t)}</span><br>`).join('')}${F0.lose != null ? `${F0.lose ? `We lose about ${bigNum(F0.lose)}` : 'We lose hardly a man'}<br>` : ''}${kind}</div><button class="k-seal" onclick="A.os(0)">${storm ? 'Storm' : 'Attack'}</button></div>`);
 }
 A.selArmy = id => { const a = G.armies[id]; if (!a) return; closeModal(); V.army = id; V.sel = null; V.vill = null; V.alist = false; V.reachKey = null; centerAt(a.x, a.y); refresh(); };
 A.setGen = (id, c) => { if (c) setGeneral(G.chars[c], G.armies[id]); refresh(); };
 A.stance = (id, v) => { G.armies[id].st = +v; };
-A.assault = p => { // the same count of strength as before a march, and a question before men are sent up the ladders
-  const me = G.player, s = G.prov[p], my = armiesAt(p).filter(b => b.f === me).reduce((t, b) => t + aStr(b), 0), need = defStr(p, me), left = Math.max(1, siegeNeed(p) - s.siege.t);
-  modal(`<h2>Storm ${W.P[p].name}?</h2><p>${s.b.fort ? '<b>' + BUILD.fort.n[s.b.fort - 1] + '</b> · ' : ''}Our strength <b>${r0(my)}</b> against roughly <b>${r0(need)}</b> behind the walls. The odds: ${oddsHtml(stormOdds(p))}.</p><p>Men die on ladders even when they win. If we only wait, hunger should open the gates in about ${left} season${left > 1 ? 's' : ''}.</p>`, [['Storm the walls', () => { assault(p); after(); }], ['Wait', null]]);
-};
+A.assault = p => { const a = (V.army && G.armies[V.army] && G.armies[V.army].city === p && G.armies[V.army]) || armiesAt(p).find(b => b.f === G.player); if (a) foreSlip(a, { city: p }, null, { storm: true }); };
 A.sally = p => { sally(p); after(); };
 A.joinMode = id => { V.join = true; toast('Now click the army to join.'); };
 A.halt = id => { G.armies[id].dest = null; refresh(); };
-const checked = () => [...document.querySelectorAll('.ucard.on')].map(x => +x.dataset.i);
 A.halve = id => { const a = G.armies[id]; if (!a || a.units.length < 2) return; if (besiegedInside(a)) { toast('The army is shut inside the walls.'); return; } const ord = a.units.map((u, i) => i).sort((x, y) => (a.units[x].t < a.units[y].t ? -1 : a.units[x].t > a.units[y].t ? 1 : a.units[y].men - a.units[x].men)), take = {}; ord.forEach((i, k) => { if (k % 2) take[i] = 1; }); const b = mkArmy(a.f, a.p, []); b.x = a.x + (a.city == null ? 7 : 0); b.y = a.y; b.city = a.city; b.refT = a.refT; b.st = a.st; b.units = a.units.filter((u, i) => take[i]); a.units = a.units.filter((u, i) => !take[i]); b.mp = Math.min(a.mp, armyMP(b)); a.mp = Math.min(a.mp, armyMP(a)); V.reachKey = null; mapDirty = true; refresh(); toast(`Divided: ${a.units.length} and ${b.units.length} units.`); };
 A.split = id => { const a = G.armies[id], ix = checked(); if (!ix.length || ix.length >= a.units.length) { toast('Click some (not all) unit cards to highlight them, then Detach.'); return; } const b = mkArmy(a.f, a.p, []); b.x = a.x + (a.city == null ? 7 : 0); b.y = a.y; b.city = a.city; b.refT = a.refT; b.units = a.units.filter((u, i) => ix.includes(i)); a.units = a.units.filter((u, i) => !ix.includes(i)); b.mp = Math.min(a.mp, armyMP(b)); a.mp = Math.min(a.mp, armyMP(a)); V.army = b.id; V.reachKey = null; refresh(); };
 A.merge = id => { const a = G.armies[id]; if (a.city != null) { mergeArmies(a.city, a.f); V.army = armiesAt(a.city).find(x => x.f === a.f).id; } else for (const b of armiesOf(a.f)) if (b !== a && b.city == null && Math.hypot(b.x - a.x, b.y - a.y) < 16) mergeInto(a, b); V.reachKey = null; refresh(); };

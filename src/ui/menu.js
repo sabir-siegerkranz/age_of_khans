@@ -94,7 +94,7 @@ A.settings = () => modal(`<h2>Settings</h2>${settingsHtml()}`, [['Close', null]]
 A.qual = i => { try { localStorage.setItem('kh_q', i); } catch (e) { } if (started) save('auto'); location.reload(); };
 A.living = () => { GFX.anim = !GFX.anim; try { localStorage.setItem('kh_anim', GFX.anim ? '1' : '0'); } catch (e) { } gfxAnim(); if (started) A.menu(); else { A.settings(); menuLoop(); } };
 function enter(fresh) {
-  MN.scr = null; MN.world = null; $('menu').style.display = 'none'; $('game').classList.remove('inmenu'); $('game').style.display = 'block'; started = true; V.sel = null; V.army = null; V.vill = null; V.hov = -1; V.mode = 'pol'; V.polSig = null; V.reachKey = null; mapDirty = true; resize();
+  MN.scr = null; MN.world = null; $('armyw').style.display = $('panel').style.display = ''; $('menu').style.display = 'none'; $('game').classList.remove('inmenu'); $('game').style.display = 'block'; started = true; V.sel = null; V.army = null; V.vill = null; V.hov = -1; V.mode = 'pol'; V.polSig = null; V.reachKey = null; mapDirty = true; resize();
   V.dist = 105; V.yaw = 0; gfxSeason(G.season); const me = G.player; center(F(me).cap >= 0 ? F(me).cap : provsOf(me)[0] ?? Math.max(0, homeOf(me))); refresh();
   if (fresh) { const C = CAMPAIGNS.find(c => c.f === me); modal(`${artImg('throne', 3)}<h2>${C ? esc(C.title) : esc(fname(me))}</h2><p class="dim">Spring 1748</p><p>${C ? esc(C.txt) : esc(azText(STORY[me] || ''))}</p><p>Choose something to study under <b>Knowledge</b>, give your towns something to build under <b>Realm</b>, and open the <b>Chronicle</b> to see the deeds your house may be remembered for.</p>`, [['Begin', null], ['How to play', () => A.help()]], { cls: 'firman', wide: 1 }); }
   else pump();

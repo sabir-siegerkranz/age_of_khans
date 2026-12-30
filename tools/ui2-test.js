@@ -24,7 +24,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui2');
       const exp = await ev(`(()=>{const r=document.getElementById('map').getBoundingClientRect(),sx=${x}-r.left,sy=${y}-r.top;if(armyHit(sx,sy))return 'army';const hc=cityHit(sx,sy),hv=hc>=0?-1:villHit(sx,sy),wp=pickGround(sx,sy);let p=hc>=0?hc:hv>=0?W.vill[hv].p:wp?provAt(wp[0],wp[1]):-1;if(p<0)return 'sea';const o=G.prov[p].o;return (o===G.player?'own':o==='ind'?'ind':'for:'+o)+'|'+p;})()`);
       if (exp === 'army' || exp === 'sea') continue;
       await click(x, y); await sleep(160);
-      const got = await ev(`(()=>{const m=document.getElementById('modal').style.display==='flex',pn=document.getElementById('panel').style.display==='block';return (m?'modal:'+modal.kind+':'+(V.dprov!=null?G.prov[V.dprov].o:''):'')+'|'+(pn?'panel:'+V.sel:'');})()`);
+      const got = await ev(`(()=>{const m=document.getElementById('modal').style.display==='flex',pn=document.getElementById('panel').offsetHeight>0;return (m?'modal:'+modal.kind+':'+(V.dprov!=null?G.prov[V.dprov].o:''):'')+'|'+(pn?'panel:'+V.sel:'');})()`);
       const [kind, p] = exp.split('|'); let fine;
       if (kind === 'own' || kind === 'ind') fine = got === '|panel:' + p; else fine = got.indexOf('modal:diplo:' + kind.slice(4)) === 0;
       n++; if (fine) good++; else wrong.push(exp + ' → ' + got);
@@ -33,18 +33,18 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui2');
   ok(`clicks on the land open the right window (${good} of ${n})`, n >= 40 && good === n, wrong.slice(0, 4).join('; '));
   // an army in hand: first click only lets it go
   await ev(`closeModal();A.selArmy(armiesOf(G.player)[0].id);V.dist=120;camUpdate();refresh();draw();0`); await sleep(300);
-  ok('army window is shown', await ev(`document.getElementById('armyw').style.display`) === 'flex');
+  ok('army window is shown', await ev(`!!document.querySelector('#armyw>*')&&document.querySelector('#armyw>*').offsetHeight>0`));
   await click(500, 600); await sleep(200); ok('a click on the land lets the army go and opens nothing', await ev(`V.army===null&&V.sel===null&&document.getElementById('modal').style.display!=='flex'`));
   // army window with eighty units fits and scrolls inside
-  await ev(`(()=>{const a=armiesOf(G.player)[0];while(a.units.length<80)a.units.push({t:a.units[0].t,men:100,xp:0});A.selArmy(a.id);})();0`); await sleep(300);
-  const fit = await ev(`(()=>{const w=document.getElementById('armyw').getBoundingClientRect(),c=document.querySelector('#armyw .awbody');return [w.bottom<=768-70,c.scrollHeight>c.clientHeight,Math.round(w.bottom)];})()`);
-  ok('army window with 80 units stays on screen (bottom ' + fit[2] + ') and scrolls inside', fit[0] && fit[1]); await B.shot(path.join(OUT, 'army80.jpg'), { jpg: 1 });
-  await key('Escape'); ok('Esc closes the army window', await ev(`document.getElementById('armyw').style.display`) === 'none');
+  await ev(`(()=>{const a=armiesOf(G.player)[0];while(a.units.length<80)a.units.push({t:a.units[0].t,men:100,xp:0});A.selArmy(a.id);A.aw('men:'+armOf(a.units[0].t));})();0`); await sleep(300);
+  const fit = await ev(`(()=>{const w=document.querySelector('#armyw .k-aslip').getBoundingClientRect(),c=document.querySelector('#armyw .k-men');return [w.top>=0&&w.bottom<=768,!!c&&getComputedStyle(document.querySelector('#armyw .k-aslip')).overflowY==='auto',Math.round(w.top)];})()`);
+  ok('army window with 80 units stays on screen (top ' + fit[2] + ') and scrolls inside', fit[0] && fit[1]); await B.shot(path.join(OUT, 'army80.jpg'), { jpg: 1 });
+  await key('Escape'); ok('Esc closes the army window', await ev(`!document.querySelector('#armyw>*')`));
   // the research warning appears once, then only the sign in the top bar
   await key('Enter'); await sleep(300); const w1 = await ev(`document.getElementById('mbody').textContent.includes('Nothing is being studied')`); await ev(`closeModal();0`);
-  await ev(`A.endTurn();0`); await sleep(2500); let g = 0; while (await ev(`document.getElementById('modal').style.display==='flex'`) && g++ < 10) { await ev(`(()=>{const b=document.querySelector('#mbtn button')||document.querySelector('#mbody button.pri');if(b)b.click();})();0`); await sleep(400); }
+  await ev(`A.endTurn();0`); await sleep(2500); let g = 0; while (await ev(`document.getElementById('modal').style.display==='flex'`) && g++ < 10) { await ev(`(()=>{const b=document.querySelector('#mbody .k-event .opt:not(:disabled),#mbody .k-sacts button:not(:disabled),#mbtn button')||document.querySelector('#mbody button.close');if(b)b.click();})();0`); await sleep(400); }
   await ev(`A.endTurn();0`); await sleep(2500); const w2 = await ev(`document.getElementById('modal').style.display==='flex'&&document.getElementById('mbody').textContent.includes('Nothing is being studied')`);
-  ok('idle scribes: warned once, then a sign in the top bar', w1 && !w2 && await ev(`!!document.querySelector('#top .stat.alert')`));
+  ok('idle scribes: warned once, then a sign in the top bar', w1 && !w2 && await ev(`!!document.querySelector('[data-letter="res"]')`));
   const q = await ev(`(()=>{closeModal();G.reports=[];G.pend=[{k:'news',t:'Test tidings',x:'x'}];const id=armiesOf(G.player)[0].id,a=G.armies[id];startAnim(id,[[a.x-40,a.y],[a.x,a.y]]);const t=G.turn;pump();const hid=document.getElementById('modal').style.display!=='flex';A.endTurn();return hid&&G.turn===t&&document.getElementById('modal').style.display==='flex'&&document.getElementById('mbody').textContent.includes('Test tidings');})()`); ok('a season cannot be ended over tidings not yet read', q);
   const q2 = await ev(`(()=>{closeModal();G.pend=[{k:'news',t:'Late tidings',x:'x'}];const id=armiesOf(G.player)[0].id,a=G.armies[id];startAnim(id,[[a.x-40,a.y],[a.x,a.y]]);anims[id].dur=300;pump();return true;})()`); await sleep(900); ok('tidings wait for the march and then come by themselves', q2 && await ev(`document.getElementById('modal').style.display==='flex'&&document.getElementById('mbody').textContent.includes('Late tidings')`)); await ev('closeModal();0');
   ok('no page errors', !B.errs.length, B.errs.slice(0, 3).join(' | '));
