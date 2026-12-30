@@ -13,6 +13,7 @@ function pump() {
   if (wait) { if (G.reports.length || G.pend.length || G.over) { clearTimeout(pump.t); pump.t = setTimeout(pump, Math.min(wait, 700) + 20); } return; } // wait for the armies to finish marching, then try again
   const small = G.reports.filter(isSmall); if (small.length > 1) { G.reports = G.reports.filter(r => !isSmall(r)); showLosses(small); return; } // towns held only by their watch: one window for all
   if (G.reports.length) { showReport(G.reports.shift()); return; }
+  if (G.over === 'lost') G.pend.length = 0; // a fallen house has no court to move and no envoys to answer: only its end is left to tell
   if (G.pend.length) { showPend(G.pend.shift()); return; }
   if (G.over && !G.flags.overShown) { G.flags.overShown = 1; showOver(); }
 }
@@ -50,8 +51,10 @@ function showReport(R) {
 }
 const optB = (i, t, d) => `<button class="opt flopt" onclick="A.mb(${i})"><b>${t}</b><span>${d}</span></button>`; // the whole box is the button
 function showCapital(p) {
+  // the court may have fled more than once in a season: one window tells of the lost capital and of the place where the court sits today
+  const me = G.player, now = F(me).cap, on = G.pend.filter(x => x.k === 'capital'), via = [...new Set([p.to, ...on.map(x => x.to)])].filter(x => x !== now && x !== p.p); G.pend = G.pend.filter(x => x.k !== 'capital'); if (now < 0 || now === p.p) return pump();
   const s = G.prov[p.p], b = Object.keys(s.b).filter(k => s.b[k]).map(k => bName(k, s.b[k], W.P[p.p].rel)), camp = steppeTown(p.p);
-  modal(`<div class="evscene" id="brp"></div><h2 class="bad">${W.P[p.p].name}, our capital, is lost</h2><p class="dim">${dateStr()}</p><p>${fl(p.by)} ${p.how === 'siege' ? 'waited until the bread was gone' : 'took it sword in hand'}. The court left by night with the ${camp ? 'white felts' : 'archive'} and what the mules could carry, and sits now in <b>${W.P[p.to].name}</b>.</p>${b.length ? `<p>Left behind: ${esc(b.join(', '))}. A palace, a mint or a great house of prayer must be built anew in the new capital, or the old one won back.</p>` : ''}`, [['See the new capital', () => { A.selProv(p.to); }], ['Continue', null]], { wide: 1 });
+  modal(`<div class="evscene" id="brp"></div><h2 class="bad">${W.P[p.p].name}, our capital, is lost</h2><p class="dim">${dateStr()}</p><p>${fl(p.by)} ${p.how === 'siege' ? 'waited until the bread was gone' : 'took it sword in hand'}. The court left by night with the ${camp ? 'white felts' : 'archive'} and what the mules could carry, and sits now in <b>${W.P[now].name}</b>.${via.length ? ` ${via.map(x => W.P[x].name).join(' and ')}, where it first took refuge, fell in the same season.` : ''}</p>${b.length ? `<p>Left behind: ${esc(b.join(', '))}. A palace, a mint or a great house of prayer must be built anew in the new capital, or the old one won back.</p>` : ''}`, [['See the new capital', () => { A.selProv(now); }], ['Continue', null]], { wide: 1 });
   setTimeout(() => { const e = $('brp'), x = e && (CP.cache[facetKey(p.p)] || paintCity(p.p)); if (x) { e.style.backgroundImage = `url(${x})`; e.classList.add('in'); } }, 40);
 }
 function showCrisis(p) { // nobody of the blood was ready: the player may soften the blow
