@@ -28,7 +28,7 @@ function showMenu(scr) {
   scr = scr || MN.scr || 'main'; const same = MN.scr === scr, m = $('menu'), st = same && m.querySelector('.plistm') ? m.querySelector('.plistm').scrollTop : null; if (started) { started = false; } menuWorld();
   $('game').style.display = 'block'; $('game').classList.add('inmenu'); $('armyw').style.display = $('panel').style.display = 'none'; m.style.display = 'block'; m.className = 'scr-' + scr; $('tip').style.display = 'none';
   const was = MN.scr; MN.scr = scr; V.mode = scr === 'pick' ? 'pick' : 'pol'; mapDirty = true; if (!same) resize();
-  m.innerHTML = scr === 'pick' ? pickHtml() : mainHtml(); if (scr === 'main' && !same) menuTour(was == null || was === undefined); if (scr === 'pick' && !same) menuFly(frameOf(pickF));
+  m.innerHTML = typo(scr === 'pick' ? pickHtml() : mainHtml()); if (scr === 'main' && !same) menuTour(was == null || was === undefined); if (scr === 'pick' && !same) menuFly(frameOf(pickF));
   if (st != null) m.querySelector('.plistm').scrollTop = st; else { const on = m.querySelector('.rrow.on'); if (on) on.scrollIntoView({ block: 'center' }); } menuLoop(); reqDraw();
 }
 function mainHtml() {
