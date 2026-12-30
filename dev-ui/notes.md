@@ -4,7 +4,7 @@
 
 Одна строка на пункт: что изменилось и кого касается. Старше трёх дней — удалить.
 
-- С UI-31: новые окна живут в `.k` (`src/ui/ui.css`, размеры в rem), двор и диван в `album.js` и `divan.js`; `src/img/dvor` и `court_*` окна двора в сборку больше не идут. Касается designer и dev-rules (test.js, reigns).
+- С UI-31: новые окна живут в `.k` (`src/ui/ui.css`, размеры в rem), двор и диван в `album.js` и `divan.js`; картинки `src/img/dvor` в сборку больше не идут, `court_*` остались. Касается designer и dev-rules (test.js, reigns).
 - `src/ui.js` и `src/ui_*.js` больше нет: экраны лежат в `src/ui/` (core, map, orders, input, top, events, works, saves, city, realm, army, court, diplo, tech, chron, menu). Имена функций прежние. Касается всех, кто ищет код интерфейса.
 
 ## Прочитано
