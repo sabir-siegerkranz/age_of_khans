@@ -7,6 +7,8 @@ function postOf(c) { // his place in a word or two, as it stands under his pictu
   const d = duty(c); return c.role === 'ruler' ? 'the ' + lordOf() : c.id === F(G.player).heir ? 'the heir' : c.gov != null ? 'governor of ' + esc(W.P[c.gov].name) : c.bey && beyById(c.bey) ? 'beylerbey of ' + esc(beyById(c.bey).n) : age(c) < 16 ? `child, ${age(c)}` : d[2] === 'free' ? (c.fam ? 'of the house' : 'without a post') : d[0].toLowerCase();
 }
 const joyWord = x => x.joy >= 55 ? ['happy here', 'good'] : x.joy > 30 ? ['restless', ''] : ['may leave', 'bad'];
+// the size of the letters at which a name stands whole in two lines, or in three of the smallest
+const longName = n => { const fits = (w, m) => { let l = 1, x = 0; for (const t of n.split(/(?<=[\s-])/)) { const k = t.trim().length; if (k > w) return false; if (x + k > w) { l++; x = 0; } x += t.length; } return l <= m; }; return fits(11, 2) ? '' : fits(12, 2) ? 'l1' : fits(13, 2) ? 'l2' : 'l3'; };
 const albumSay = (t, who) => `<div class="sh" style="left:119rem;top:61rem;width:38rem"><div class="t" style="font-size:3.4rem;line-height:1.08">${quoted(t)}</div><small class="dim" style="font-size:2.3rem">${who}</small></div><button class="btn sh" style="left:119rem;top:83.6rem;font-size:2.7rem" onclick="A.mb(0)">Close the album</button>`;
 function manSays(c) { // one sentence out of his own state; the same man says the same all season
   const L = lordOf(), i = (G.turn + (c.n.length * 7) + c.born) % 2, two = (a, b) => i ? a : b;
