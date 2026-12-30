@@ -33,7 +33,7 @@ function showMenu(scr) {
 }
 function mainHtml() {
   const auto = saveInfo('auto'), any = [1, 2, 3].some(i => saveInfo(i)), it = (n, a, d) => `<button onclick="${a}"><b>${n}</b>${d ? `<span>${d}</span>` : ''}</button>`;
-  return `<div class="mm"><div class="mmt"><h1>Khanates</h1><p>After Nadir, 1748–1829</p></div><nav>${auto ? it('Continue', 'A.cont()', esc(auto)) : ''}${it('New game', "showMenu('pick')", 'Choose a realm and begin in the spring of 1748')}${it('Load game', 'A.loadMenu()', any || auto ? 'Saved games and files' : 'From a file')}${it('Settings', 'A.settings()', '')}${it('How to play', 'A.help()', '')}</nav></div>`;
+  return `<div class="mm"><div class="mmt"><h1>Khanates</h1><p>After Nadir, 1748–1829</p></div><nav>${auto ? it('Continue', 'A.goCont()', esc(auto)) : ''}${it('New game', "showMenu('pick')", 'Choose a realm and begin in the spring of 1748')}${it('Load game', 'A.loadMenu()', any || auto ? 'Saved games and files' : 'From a file')}${it('Settings', 'A.settings()', '')}${it('How to play', 'A.help()', '')}</nav></div>`;
 }
 const STORY = { // the thirty realms without a written campaign: where they stand in the spring of 1748
   bak: 'A walled town on a bare cape, rich in neft and salt and poor in soldiers. Everyone who wants the Caspian wants Baku, and the strongest of them live an easy ride away.',
@@ -81,14 +81,14 @@ function pickHtml() {
   <div class="pktr">${trs.map(t => `<span class="tag" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + TRAITS[t].d)}">${TRAITS[t].n}</span>`).join('')}</div>
   <div class="pktxt">${C ? `<h3>${esc(C.title)}</h3><p>${esc(C.txt)}</p>` : `<p>${esc(azText(STORY[f] || ''))}</p>`}${typeof natHtml === 'function' ? natHtml(f) : ''}<p class="dim">${ps.length} provinces around ${W.P[pid(FACTIONS[f][4])].name}, ${r0(ps.reduce((t, P) => t + P.pop0, 0))} thousand people. ${REL_NAME[FACTIONS[f][2]]} faith. ${done ? `${done} of ${qn.length} deeds done in earlier games.` : `${qn.length} deeds to be done.`}</p></div>
   <div class="pksc">${(() => { const u = typeof PICS !== 'undefined' && (PICS['court_' + f] || PICS['court_' + courtStyle(f)]); return u ? `<img src="${u}" alt="">` : ''; })()}</div>
-  <div class="pkgo"><div class="pkd">${DIFF.map((d, i) => `<button class="${pickD === i ? 'on' : ''}" onclick="A.diff(${i})" data-tip="${esc('<b>' + d[0] + '</b><br>' + d[1])}">${d[0]}</button>`).join('')}</div><button class="begin" onclick="A.start()">Begin, spring 1748</button></div></aside></div>`;
+  <div class="pkgo"><div class="pkd">${DIFF.map((d, i) => `<button class="${pickD === i ? 'on' : ''}" onclick="A.diff(${i})" data-tip="${esc('<b>' + d[0] + '</b><br>' + d[1])}">${d[0]}</button>`).join('')}</div><button class="begin" onclick="A.goNew()">Begin, spring 1748</button></div></aside></div>`;
 }
 A.pickTab = t => { MN.tab = t; showMenu('pick'); };
 A.pick = f => { if (f === pickF) return; pickF = f; if (MN.tab === 'camp' && !CAMPAIGNS.some(c => c.f === f)) MN.tab = 'all'; V.polSig = null; showMenu('pick'); menuFly(frameOf(f)); };
 A.diff = d => { pickD = d; showMenu('pick'); };
 A.start = () => { newGame(pickF, pickD); enter(true); };
 A.cont = () => { if (load('auto')) enter(); else loadFail(); };
-A.loadMenu = () => { const s = ['auto', 1, 2, 3].map(i => [i, saveInfo(i)]); modal(`<h2>Load a game</h2>${s.map(x => `<div class="bld sv"><span>${x[0] === 'auto' ? 'Saved by the game' : 'Slot ' + x[0]}<br><span class="dim">${x[1] ? esc(x[1]) : 'empty'}</span></span><button ${x[1] ? '' : 'disabled'} onclick="A.load('${x[0]}')">Load</button></div>`).join('')}`, [['Load from a file…', () => $('imp').click()], ['Close', null]], { cls: 'firman' }); };
+A.loadMenu = () => { const s = ['auto', 1, 2, 3].map(i => [i, saveInfo(i)]); modal(`<h2>Load a game</h2>${s.map(x => `<div class="bld sv"><span>${x[0] === 'auto' ? 'Saved by the game' : 'Slot ' + x[0]}<br><span class="dim">${x[1] ? esc(x[1]) : 'empty'}</span></span><button ${x[1] ? '' : 'disabled'} onclick="A.goLoad('${x[0]}')">Load</button></div>`).join('')}`, [['Load from a file…', () => $('imp').click()], ['Close', null]], { cls: 'firman' }); };
 function settingsHtml() { return `<h3>Picture</h3><div class="row">${QUAL.map((q, i) => `<button class="${GFX.q === i ? 'pri' : ''}" onclick="A.qual(${i})" data-tip="${['No shadows, thinner woods, lower resolution: coolest and longest on battery', 'Shadows and full woods at moderate resolution', 'Sharp shadows at full resolution'][i]}">${q.n}</button>`).join('')}</div><p class="dim">Changing it reloads the page${started ? '; the game is saved first' : ''}.</p><div class="row"><button class="${GFX.anim ? 'pri' : ''}" onclick="A.living()">Living land: ${GFX.anim ? 'on' : 'off'}</button></div><p class="dim">Caravans, riders, shepherds, eagles and boats move about and banners stir. It uses more battery.</p>`; }
 A.settings = () => modal(`<h2>Settings</h2>${settingsHtml()}`, [['Close', null]], { cls: 'firman', kind: 'set' });
 A.qual = i => { try { localStorage.setItem('kh_q', i); } catch (e) { } if (started) save('auto'); location.reload(); };
@@ -101,10 +101,40 @@ function enter(fresh) {
 }
 let flagsT = 0;
 function flagsLoaded(f) { delete TX['fu_' + f]; clearTimeout(flagsT); flagsT = setTimeout(() => { if (started) refresh(); else if (MN.scr) showMenu(); }, 60); }
-window.addEventListener('load', () => { // the title first, then the long work of raising the mountains
-  const o = ornURL('nomad'); $('menu').innerHTML = `<div class="splash"><h1>Khanates</h1><p>The land is being drawn</p><i><b>${`<img alt="" src='${o.replace(/^url\(["']?|["']?\)$/g, '')}'>`.repeat(16)}</b></i><small>${/Firefox/.test(navigator.userAgent) ? 'In Firefox this can take half a minute.' : 'This takes a few seconds.'}</small></div>`; // the ornament must be on the screen before the long work begins: afterwards the page has no moment to draw it
-  Promise.race([Promise.all([...document.querySelectorAll('.splash img')].map(i => i.decode())), new Promise(r => setTimeout(r, 500))]).catch(() => 0).then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(boot, 30))));
+// how long a piece of work took last time on this computer: the bars of both waiting screens run by it
+function lastMs(k, d) { try { const v = +localStorage.getItem(k); return v > 200 && v < 180000 ? v : d; } catch (e) { return d; } }
+function keepMs(k, v) { try { localStorage.setItem(k, Math.round(v)); } catch (e) { } }
+// the bar moves by transform alone, so it goes on while the page is busy; it slows toward the end and is full only when the work is done
+function runBar(s, ms) { s.style.transition = 'none'; s.style.transform = 'scaleX(0)'; s.getBoundingClientRect(); s.style.transition = `transform ${Math.round(ms * 1.15)}ms cubic-bezier(.3,.55,.6,1)`; s.style.transform = 'scaleX(.96)'; }
+const weaveHtml = () => { const o = ornURL('nomad'); return `<b>${`<img alt="" src='${o.replace(/^url\(["']?|["']?\)$/g, '')}'>`.repeat(16)}</b>`; };
+window.addEventListener('load', () => { // the title is already there (index.tpl.html); now the long work of raising the mountains
+  const ff = /Firefox/.test(navigator.userAgent), ms = lastMs('kh_boot', ff ? 20000 : 6000);
+  $('menu').innerHTML = `<div class="splash"><h1>Khanates</h1><p>The land is being drawn</p><i>${weaveHtml()}</i><u><s></s></u><small>${ms > 12000 ? `About ${ms > 50000 ? 'a minute' : ms > 25000 ? 'half a minute' : 'a quarter of a minute'}${ff ? ' in Firefox; Chrome, Edge and Safari are quicker' : ''}.` : 'This takes a few seconds.'}</small></div>`; // the ornament must be on the screen before the long work begins: afterwards the page has no moment to draw it
+  Promise.race([Promise.all([...document.querySelectorAll('.splash img')].map(i => i.decode())), new Promise(r => setTimeout(r, 500))]).catch(() => 0).then(() => { runBar(document.querySelector('.splash s'), ms); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const t = performance.now(); boot(); /* the first picture of the map is a long work too */ if (GFX.on) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => keepMs('kh_boot', performance.now() - t), 0))); }, 30))); });
 });
+// ---------- the curtain before a game: it hides the towns while they are being built and goes when the map runs smoothly ----------
+const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy a green mark means they would agree.', 'A library, a school and a great house of prayer draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
+function curtainFill(f, sub) {
+  const c = $('curtain'); if (!c) return; const pic = f && PICS['court_' + f] || f && PICS['court_' + courtStyle(f)];
+  if (pic) c.querySelector('.cpic').style.backgroundImage = `url(${pic})`;
+  if (f) c.querySelector('.cwho').innerHTML = `<img src="${flagURL(f)}" alt=""><h1>${esc(started && G && G.player === f ? fname(f) : FACTIONS[f][0])}</h1>`;
+  if (sub) c.querySelector('p').textContent = sub;
+}
+function go(fn, f, sub) { // fn starts the game and tells whether it did
+  if ($('curtain')) return; const c = document.createElement('div'), t0 = performance.now(); c.id = 'curtain'; c.innerHTML = `<div class="cpic"></div><div class="cbox"><div class="cwho"><h1>Khanates</h1></div><p></p><i>${weaveHtml()}</i><u><s></s></u><small>${TIPS[Math.random() * TIPS.length | 0]}</small></div>`; document.body.appendChild(c); curtainFill(f, sub); runBar(c.querySelector('s'), lastMs('kh_enter', 2200));
+  const off = () => { const s = c.querySelector('s'); s.style.transition = 'transform .2s'; s.style.transform = 'scaleX(1)'; c.classList.add('off'); setTimeout(() => c.remove(), 420); };
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+    let ok = false; try { ok = fn(); } catch (e) { console.error(e); c.remove(); toast('The game could not be opened.'); return; } if (!ok) { c.remove(); return; }
+    curtainFill(G.player, sub || dateStr()); let last = performance.now(), calm = 0; const t1 = last;
+    const look = () => { const n = performance.now(), d = n - last; last = n; calm = d < 90 ? calm + 1 : 0; reqDraw(); if (n - t1 > 1300 && calm >= 10 || n - t1 > 12000) { keepMs('kh_enter', n - t0); off(); } else requestAnimationFrame(look); }; requestAnimationFrame(look);
+  }, 30)));
+}
+window.addEventListener('keydown', e => { if ($('curtain')) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+const loaded = fn => () => { const g = G; fn(); return G !== g; };
+A.goNew = () => go(() => { A.start(); return true; }, pickF, 'Spring 1748');
+const savedAt = i => (saveInfo(i) || '').replace(/^[^,]*, /, ''); // the name of the realm stands above already
+A.goCont = () => go(loaded(A.cont), null, savedAt('auto'));
+A.goLoad = i => go(loaded(() => A.load(i)), null, savedAt(i));
 function boot() {
   cv = $('map'); ov = $('ovl'); cx = ov.getContext('2d');
   try { initMap(); } catch (e) { console.error(e); const gl = (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (x) { return false; } })(); $('menu').innerHTML = `<div class="nogl"><h1>Khanates</h1><p>${gl ? 'The map could not be drawn, so the game cannot start.' : 'This browser cannot draw the map: it has no WebGL 2, or it is switched off.'}</p><p>Try a current Chrome, Edge, Firefox or Safari and turn on hardware acceleration in its settings.</p><p class="dim">${esc(String(e.message || e)).slice(0, 160)}</p></div>`; return; }
