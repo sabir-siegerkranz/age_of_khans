@@ -254,7 +254,7 @@ def spec(pid, people, face, years, role='courtier', expr='firm', weight=None, mu
     if hc in (RED, LBROWN, FAIR, BROWN): H['b'] = mix(hc, '1a120e', .5)
     if people == 'ge' or people == 'ru': H.update(head=ch(['mid', 'mid', 'short']), hcurl=u(.025, .05), recede=max(0, (years - 40) / 250))
     if people == 'ru':
-        H['b'] = mix(hc, '2a1c14', .8)
+        H['b'] = mix(hc, '241a14', .9)
         if role in ('ruler', 'general', 'courtier', 'heir', 'chief'): H.update(head='mid', wig=True, hc=ch(['c8c4b8', 'bcb8ac', 'b0aaa0']), hgrey=0, hcurl=.014, recede=-.2, hdens=1.8, hlen=(.45, .8))
         elif role == 'mullah': H.update(head='long', hcurl=.03)
     if people in ('nc',) and r.random() < .3: H['head'] = 'short'

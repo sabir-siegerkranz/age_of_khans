@@ -102,7 +102,8 @@ function enter(fresh) {
 let flagsT = 0;
 function flagsLoaded(f) { delete TX['fu_' + f]; clearTimeout(flagsT); flagsT = setTimeout(() => { if (started) refresh(); else if (MN.scr) showMenu(); }, 60); }
 window.addEventListener('load', () => { // the title first, then the long work of raising the mountains
-  const o = ornURL('nomad'); $('menu').innerHTML = `<div class="splash"><h1>Khanates</h1><p>The land is being drawn</p><i><b style='background-image:${o}'></b></i><small>${/Firefox/.test(navigator.userAgent) ? 'In Firefox this can take half a minute.' : 'This takes a few seconds.'}</small></div>`; requestAnimationFrame(() => setTimeout(boot, 30));
+  const o = ornURL('nomad'); $('menu').innerHTML = `<div class="splash"><h1>Khanates</h1><p>The land is being drawn</p><i><b>${`<img alt="" src='${o.replace(/^url\(["']?|["']?\)$/g, '')}'>`.repeat(16)}</b></i><small>${/Firefox/.test(navigator.userAgent) ? 'In Firefox this can take half a minute.' : 'This takes a few seconds.'}</small></div>`; // the ornament must be on the screen before the long work begins: afterwards the page has no moment to draw it
+  Promise.race([Promise.all([...document.querySelectorAll('.splash img')].map(i => i.decode())), new Promise(r => setTimeout(r, 500))]).catch(() => 0).then(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(boot, 30))));
 });
 function boot() {
   cv = $('map'); ov = $('ovl'); cx = ov.getContext('2d');
