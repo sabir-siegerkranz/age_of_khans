@@ -435,7 +435,8 @@ function flavorOk(e) {
   if (F(me).cap < 0 || !ruler(me)) return false; try { return !e.if || !!e.if(); } catch (x) { return false; }
 }
 function flavorTick() { // at most one such scene every few seasons; a realm's own stories come first
-  if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; if (G.turn - (G.flT || 0) < 3 || rnd() > .34) return;
+  if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= 5 && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for more than five seasons
+ 
   const ok = FLAVOR.filter(flavorOk); if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
 }
