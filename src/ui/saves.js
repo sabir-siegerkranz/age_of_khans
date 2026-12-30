@@ -1,0 +1,32 @@
+'use strict';
+// ===================== SAVES, THE MENU OF THE GAME AND THE HELP =====================
+function save(slot) { try { G.at = Date.now(); localStorage.setItem('kh_save_' + slot, JSON.stringify(G)); return true; } catch (e) { return false; } }
+function load(slot) { try { const s = localStorage.getItem('kh_save_' + slot); if (!s) return false; const g = JSON.parse(s); if (!saveOk(g)) return false; G = g; return true; } catch (e) { return false; } }
+function saveOk(g) { if (!g || !g.prov || !g.fac || (g.v !== 2 && g.v !== 3) || g.prov.length !== W.P.length) return false; if (!g.vill || g.vill.length !== W.vill.length) g.vill = W.vill.map(() => ({ l: 1, d: 0 })); g.v = 3; migrate(g); return true; }
+function saveInfo(slot) { try { const s = localStorage.getItem('kh_save_' + slot); if (!s) return null; const m = s.match(/"turn":(\d+)/), p = s.match(/"player":"(\w+)"/), at = s.match(/"at":(\d{12,})/), d = at && new Date(+at[1]), two = n => String(n).padStart(2, '0'); return p ? `${fname(p[1])}, ${SEASONS[m[1] % 4]} ${1748 + (m[1] >> 2)}${d ? `, saved ${d.toDateString() === new Date().toDateString() ? 'today' : `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`} at ${two(d.getHours())}:${two(d.getMinutes())}` : ''}` : null; } catch (e) { return null; } }
+A.menu = () => {
+  modal(`<h2>Menu</h2>${[1, 2, 3].map(i => `<div class="bld"><span>Slot ${i}: <span class="dim">${saveInfo(i) || 'empty'}</span></span><span><button onclick="A.save(${i})">Save</button><button ${saveInfo(i) ? '' : 'disabled'} onclick="A.goLoad(${i})">Load</button></span></div>`).join('')}
+  <div class="row"><button onclick="A.exp()">Export save to file</button><button onclick="$('imp').click()">Import save from file</button></div>
+  <p class="dim">The game saves itself at the end of every season and when you leave it.</p>
+  ${settingsHtml()}`, [['Resume', null], ['How to play', () => A.help()], ['Save and quit to main menu', () => { if (!G.over) save('auto'); started = false; showMenu('main'); }]], { cls: 'firman' });
+};
+A.save = i => { toast(save(i) ? 'Saved.' : 'Could not save.'); A.menu(); };
+A.load = i => { if (load(i)) { closeModal(); enter(); } else loadFail(); };
+function loadFail() { modal('<h2>The save could not be read</h2><p>It is damaged or was made by an incompatible version of the game.</p>', [['Close', null]]); }
+A.exp = () => { const b = new Blob([JSON.stringify(G)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `khanates-${G.player}-${G.year}.json`; a.click(); };
+A.imp = inp => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const g = JSON.parse(r.result); if (!saveOk(g)) throw 0; go(() => { G = g; closeModal(); enter(); return true; }); } catch (e) { toast('Not a valid save file.'); } }; r.readAsText(f); inp.value = ''; };
+A.help = () => { const k = (...a) => a.map(x => `<kbd>${x}</kbd>`).join(' '), S = (t, ...p) => `<section><h3>${t}</h3>${p.map(x => `<p>${x}</p>`).join('')}</section>`;
+  modal(`<h2>How to play</h2><div class="hlp">${[
+    S('Your first season', 'Open <b>Knowledge</b> and give the scribes something to study. Open <b>Realm</b>, choose a province, press <b>Find the best</b> for a governor (a court without a free man must first hire one) and give the town something to build. Then end the season.'),
+    S('The land', `Drag to move, scroll or pinch to come closer, drag with the right button to turn, ${k('N')} faces north. Click anywhere: our province opens its page, a foreign land its diplomacy, the sea closes everything.`, `Ways of colouring the map: ${k('Q')} land, ${k('W')} realms, ${k('E')} relations, ${k('R')} faith, ${k('T')} peoples, ${k('Y')} order, ${k('U')} income.`, 'We see our own lands, those of allies, vassals and neighbours, and the country round our armies. Over the rest lies a haze.'),
+    S('Government', `${k('F1')} Realm, ${k('F2')} Court, ${k('F3')} Diplomacy, ${k('F4')} Knowledge, ${k('F5')} Chronicle; the digits ${k('1')} to ${k('5')} do the same. ${k('Enter')} ends the season, ${k('Space')} finds the next army, ${k('Esc')} closes.`, 'Almost every number explains itself: rest the pointer on it.'),
+    S('Armies', 'Click an army and its window opens. Right-click the land to march, a town to enter or besiege, an enemy to attack, one of ours to join. The lit ground is this season\'s reach.', 'Under <b>Recruit</b> the clerks find men in all our towns within two seasons\' march, and the recruits come by themselves. Only our own people will serve.'),
+    S('War', 'Numbers, arms, ground, walls and above all the general decide a battle. Open towns fall with their defenders; walls must be besieged or stormed. An army on enemy land burns its villages.'),
+    S('Money and order', 'The tax slider shows what every rate would bring and cost. Below 50 order eats income, below 22 a town may rise. Villages, markets, workshops and caravans bring the rest.'),
+    S('A growing realm', 'The divan can govern only so many provinces. Beyond that order falls and works are late. A higher rank widens its reach; a shah may put distant provinces under beylerbeys, who build by themselves, keep a share and steal a little.'),
+    S('Court and estates', 'Give every army a general and every rich province a governor. The five estates are won with buildings, laws and appointments as well as gold, and one\'s joy is often another\'s grievance.'),
+    S('Culture', 'A library, a school and a great house of prayer draw poets, scholars and masters. Protect them: their works remain for ever. Once a year you may call a gathering; those who enjoyed it are easier to talk to.'),
+    S('Diplomacy and secrets', 'A green mark means they would agree; the hint shows why. Under <b>Secret work</b> settle a man in a foreign land, let his web grow, and darker things become possible. Others do the same to us: set someone on watch.'),
+    S('Borrowed arts', 'The strongest arts are foreign. Trade, alliance or vassalage with one who knows them gives you a teacher; without one the work crawls.'),
+    S('History', 'The great events of 1748–1829 arrive in their time. How they end for you is not written. The Chronicle lists the deeds your house may be remembered for.'),
+  ].join('')}</div><p class="dim">Horse model: “Bay Horse” by vinish.dev (vinish.dev/free-3d-models), CC BY 4.0, adapted.</p>`, [['Close', null]], { wide: 1 }); };
