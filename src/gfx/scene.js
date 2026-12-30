@@ -23,16 +23,21 @@ function gfxSeason(s) { // 0 spring 1 summer 2 autumn 3 winter
   if (!GFX.on) return; const u = TR.uni; u.uSnow.value = s === 3 ? 1 : 0; if (s === 0 && G) townFloor(u.tTown.value); u.uDry.value = s === 2 ? .55 : s === 1 ? .2 : 0;
   const sky = [0xa9c4dc, 0xb4cde0, 0xc9c4b4, 0xc6d0da][s]; GFX.scene.background.setHex(sky); GFX.scene.fog.color.setHex(sky);
   GFX.sun.intensity = [5.3, 5.6, 5.1, 3.9][s]; GFX.sun.color.setHex([0xffe8c4, 0xffecc8, 0xffd9a4, 0xf4f0f4][s]); GFX.hemi.intensity = [1.15, 1.1, 1.1, 1.6][s]; GFX.hemi.color.setHex([0xcfe2ff, 0xd4e4ff, 0xd8dcec, 0xdfe8ff][s]);
-  if (POST.on) { const u = POST.mOut.uniforms; u.uHaze.value.set(...[[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s]); u.uTone.value.set(...[[1.05, 1, .93], [1.07, 1, .9], [1.09, .99, .88], [1, 1, 1.02]][s]); POST.cloud = [.5, .3, .55, .6][s]; }
+  if (POST.on) { const u = POST.mOut.uniforms; u.uHaze.value.set(...[[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s]); u.uTone.value.set(...[[1.05, 1, .93], [1.07, 1, .9], [1.06, .99, .92], [1, 1, 1.02]][s]); POST.cloud = [.5, .3, .55, .6][s]; }
   TR.waterU.uTint.value.set(...(s === 3 ? [.8, .88, .95] : s === 2 ? [.95, .95, .92] : [1, 1, 1])); if (PR.riverU) { PR.riverU.uTint.value.copy(TR.waterU.uTint.value); PR.riverU.uIce.value = s === 3 ? 1 : 0; } if (typeof propsSeason === 'function') propsSeason(s);
-  { const hz = [[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s], tn = [[1.05, 1, .93], [1.07, 1, .9], [1.09, .99, .88], [1, 1, 1.02]][s], w = TR.waterU.uTint.value; GFX.base = { si: GFX.sun.intensity, sc: GFX.sun.color.clone(), hi: GFX.hemi.intensity, hc: GFX.hemi.color.clone(), sky: GFX.scene.background.clone(), haze: hz, tone: tn, wt: [w.x, w.y, w.z] }; } // what the season gives; the hour of the day is laid over it (day.js)
+  { const hz = [[.62, .7, .8], [.72, .72, .7], [.74, .66, .56], [.76, .8, .86]][s], tn = [[1.05, 1, .93], [1.07, 1, .9], [1.06, .99, .92], [1, 1, 1.02]][s], w = TR.waterU.uTint.value; GFX.base = { si: GFX.sun.intensity, sc: GFX.sun.color.clone(), hi: GFX.hemi.intensity, hc: GFX.hemi.color.clone(), sky: GFX.scene.background.clone(), haze: hz, tone: tn, wt: [w.x, w.y, w.z] }; } // what the season gives; the hour of the day is laid over it (day.js)
 }
 // ground height averaged over a wide ring: the camera rides this, so it glides over ridges instead of jumping
 function hSmooth(x, y, r) { let t = Math.max(gAt(x, y), 0) * 2; for (let i = 0; i < 8; i++) { const a = i * .7854; t += gAt(clamp(x + Math.cos(a) * r, 0, MAP.W - 1), clamp(y + Math.sin(a) * r, 0, MAP.H - 1)) + gAt(clamp(x + Math.cos(a + .39) * r * .5, 0, MAP.W - 1), clamp(y + Math.sin(a + .39) * r * .5, 0, MAP.H - 1)); } return t / 18; }
+// 0 at the usual heights, 1 when the camera has come right up to a man
+const nearK = d => { const t = clamp((30 - d) / 20, 0, 1); return t * t * (3 - 2 * t); };
+// how high the eye must be to clear the houses and walls it would otherwise pass through: rises gradually as one comes near
+function camClear(x, y) { let top = -9; const c = OCC.cs || 8, R = 3.2; for (let j = Math.floor((y - 7) / c); j <= Math.floor((y + 7) / c); j++) for (let i = Math.floor((x - 7) / c); i <= Math.floor((x + 7) / c); i++) { const a = OCC.map && OCC.map.get(j * 4096 + i); if (!a) continue; for (const o of a) { if (!(o.k & (OK_.bld | OK_.wall))) continue; const gap = Math.hypot(o.x - x, o.y - y) - o.r; if (gap > R) continue; const h = o.k & OK_.wall ? 4.6 : typeof o.tag === 'string' && o.tag[0] === 't' ? Math.min(9, 2.6 + o.r * 2.2) : 4, t = clamp((R - gap) / R, 0, 1); top = Math.max(top, gAt(o.x, o.y) + h * t * (2 - t)); } } return top; }
 function camUpdate() {
-  const cam = GFX.cam, d = V.dist, p = clamp(.74 + (d - 60) / 1500 * .44, .7, 1.2), ty = hSmooth(V.tx, V.tz, 30 + d * .25); V.pitch = p; V.ty = ty;
+  const cam = GFX.cam, d = V.dist, nr = nearK(d), p = clamp(.74 + (d - 60) / 1500 * .44, .7, 1.2) * (1 - nr) + .36 * nr, ty = hSmooth(V.tx, V.tz, 30 + d * .25) * (1 - nr) + (nr ? (hSmooth(V.tx, V.tz, 2) + 2.7) * nr : 0); V.pitch = p; V.ty = ty; // coming close it bends down from above to the height of a rider's breast
   const ex = V.tx + Math.sin(V.yaw) * Math.cos(p) * d, ez = V.tz + Math.cos(V.yaw) * Math.cos(p) * d; let ey = ty + Math.sin(p) * d;
-  const gh = hSmooth(clamp(ex, 0, MAP.W - 1), clamp(ez, 0, MAP.H - 1), 14) + 6; if (ey < gh) ey += (gh - ey) * .9;
+  const cxx = clamp(ex, 0, MAP.W - 1), czz = clamp(ez, 0, MAP.H - 1), gh = (hSmooth(cxx, czz, 14) + 6) * (1 - nr) + (nr ? (Math.max(hSmooth(cxx, czz, 3), gAt(cxx, czz)) + 1.6) * nr : 0); if (ey < gh) ey += (gh - ey) * .9; if (nr) ey = Math.max(ey, camClear(ex, ez) * nr + ey * (1 - nr));
+  const np = clamp(d * .05, .4, 1.5); if (Math.abs(np - cam.near) > .01) { cam.near = np; cam.updateProjectionMatrix(); }
   cam.position.set(ex, ey, ez); cam.lookAt(V.tx, ty, V.tz); cam.updateMatrixWorld();
   const f = GFX.scene.fog; f.near = d * 1.25 + 120; f.far = d * 4.4 + 900;
   const sun = GFX.sun, sx = V.tx - Math.sin(V.yaw) * d * .16, sz = V.tz - Math.cos(V.yaw) * d * .16; sun.position.set(sx + SUN_DIR.x * 1200, ty + SUN_DIR.y * 1200, sz + SUN_DIR.z * 1200); sun.target.position.set(sx, ty, sz); sun.target.updateMatrixWorld();
@@ -66,7 +71,7 @@ function shadowLOD() {
 function houseLOD() { const lv = V.dist > 470 ? 1 : V.dist > (GFX.hl === 3 ? 205 : 220) ? 3 : 0; if (lv === GFX.hl) return; GFX.hl = lv; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) im.geometry = im.userData.g[lv]; } if (CT.fins) CT.fins.visible = lv === 0; }
 function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) { im.userData.sh.visible = !far; } } }
 function gfxRender(now) {
-  if (!GFX.on) return; dayUpdate(now); camUpdate(); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
-  landOrder(); farLOD(); houseLOD(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
+  if (!GFX.on) return; dayUpdate(now); camUpdate(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
+  landOrder(); farLOD(); houseLOD(); housesCull(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
   postRender(now);
 }

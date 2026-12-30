@@ -449,7 +449,7 @@ function refreshCities() {
     let fg = CT.flag[p];
     if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
     const cap = s.o !== 'ind' && F(s.o).cap === p, ph = CT.H[p] + (cap ? 3.6 : 2.3), sc = cap ? .78 : .55;
-    const po = CT.pole[p] || [0, 0, 0], pt = ph + 3.9 * sc * .5; fg.position.set(P.x + po[0], hc, P.y + po[2]); CT.poles.setMatrixAt(p, _cm.makeScale(.7, pt - po[1], .7).setPosition(P.x + po[0], hc + po[1], P.y + po[2])); CT.fins.setMatrixAt(p, _cm.makeScale(.62, .62, .62).setPosition(P.x + po[0], hc + pt, P.y + po[2])); CT.fins.instanceMatrix.needsUpdate = true; CT.poles.instanceMatrix.needsUpdate = true; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc);
+    const po = CT.pole[p] || [0, 0, 0], pt = ph + 3.9 * sc * .5; fg.position.set(P.x + po[0], hc, P.y + po[2]); CT.poles.setMatrixAt(p, _cm.makeScale(.7, pt - po[1], .7).setPosition(P.x + po[0], hc + po[1], P.y + po[2])); CT.fins.setMatrixAt(p, _cm.makeScale(.62, .62, .62).setPosition(P.x + po[0], hc + pt, P.y + po[2])); if (FOG.pm) delete FOG.pm[p]; fogPole(p); CT.fins.instanceMatrix.needsUpdate = true; CT.poles.instanceMatrix.needsUpdate = true; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc);
     if (fg.userData.o !== s.o) { fg.userData.o = s.o; fg.userData.fl.material = flagMatOf(s.o); }
     // siege camp
     let camp = CT.camp[p];
@@ -468,7 +468,7 @@ function townPlain(p) { const m = CT.mesh[p], u = m && m.userData; if (!u || !u.
 // once a frame: the nearest town in view still without its small parts gets them, one at a time and not in every frame; those left far behind lose them
 function townsLOD() {
   if (V.dist > 130) return; const R = 30 + V.dist * 1.5; let best = -1, bd = 1e9;
-  for (let p = 0; p < W.P.length; p++) { const m = CT.mesh[p]; if (!m) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz), has = !!m.userData.g[0]; if (!has && d < R && d < bd) { bd = d; best = p; } else if (has && d > R + 90) townPlain(p); }
+  for (let p = 0; p < W.P.length; p++) { const m = CT.mesh[p]; if (!m || !provSeen(p)) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz), has = !!m.userData.g[0]; if (!has && d < R && d < bd) { bd = d; best = p; } else if (has && d > R + 90) townPlain(p); }
   if (best >= 0) { if ((CT.tick = (CT.tick | 0) + 1) % 3 === 0) townDetail(best); reqDraw(); }
 }
 const _cm = new THREE.Matrix4();

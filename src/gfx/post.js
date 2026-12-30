@@ -27,8 +27,9 @@ float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1., 0.)), f.x), mix(h2(i + vec2(0., 1.)), h2(i + vec2(1., 1.)), f.x), f.y); }
 float fbm(vec2 p) { return n2(p) * .5 + n2(p * 2.03 + 7.1) * .27 + n2(p * 4.1 + 3.3) * .15 + n2(p * 8.3 + 1.7) * .08; }
 vec3 aces(vec3 v) { v *= uExp / .6; const mat3 A = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777); const mat3 B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602); v = A * v; v = (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .4329510) + .238081); return clamp(B * v, 0., 1.); }
+${FOG_GLSL}
 void main() {
-  vec3 c = texture2D(tS, vUv).rgb; float z = uDepth > .5 ? texture2D(tZ, vUv).x : 1.;
+  vec3 fwp = vec3(0.); float ffar = -1.; vec3 c = texture2D(tS, vUv).rgb; float z = uDepth > .5 ? texture2D(tZ, vUv).x : 1.;
   { // edge smoothing: where brightness steps sharply, blend along the edge
     float lM = lum(c), lNW = lum(texture2D(tS, vUv + uPx * vec2(-.5, -.5)).rgb), lNE = lum(texture2D(tS, vUv + uPx * vec2(.5, -.5)).rgb), lSW = lum(texture2D(tS, vUv + uPx * vec2(-.5, .5)).rgb), lSE = lum(texture2D(tS, vUv + uPx * vec2(.5, .5)).rgb);
     float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
@@ -38,13 +39,13 @@ void main() {
     }
   }
   if (z < .99999) {
-    vec4 w = uInv * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec3 wp = w.xyz / w.w; float far = distance(wp, uCam);
+    vec4 w = uInv * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec3 wp = w.xyz / w.w; float far = distance(wp, uCam); fwp = wp; ffar = far;
     vec2 cp = (wp.xz + uSun.xz * (max(wp.y, 0.) / uSun.y)) * .0042 + uT * vec2(.011, .0045);
     float cl = smoothstep(.5, .72, fbm(cp)) * uCloud * smoothstep(60., 260., far);
     c *= mix(vec3(1.), vec3(.6, .66, .78), cl);
     float low = exp(-max(wp.y, 0.) * .055), hz = (1. - exp(-far * .00022)) * low * uHz; c = mix(c, uHaze, clamp(hz, 0., .4));
   }
-  c += texture2D(tB, vUv).rgb * uGlow;
+  c += texture2D(tB, vUv).rgb * uGlow; if (ffar > 0.) c = fogOver(c, fwp, ffar);
   c = aces(c);
   float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.2);
   c *= mix(vec3(.93, .97, 1.06), uTone, smoothstep(.08, .7, l));
@@ -52,7 +53,7 @@ void main() {
   vec2 q = vUv - .5; c *= 1. - dot(q, q) * .3;
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
   gl_FragColor = vec4(c + (h2(vUv * 913. + uT) - .5) / 255., 1.);
-}`, { tS: { value: null }, tB: { value: null }, tZ: { value: null }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() }, uHaze: { value: new THREE.Vector3(.62, .7, .8) }, uTone: { value: new THREE.Vector3(1.05, 1, .93) }, uT: { value: 0 }, uCloud: { value: .5 }, uHz: { value: 1 }, uExp: { value: 1.22 }, uGlow: { value: .55 }, uDepth: { value: 1 }, uPx: { value: new THREE.Vector2() } });
+}`, { tS: { value: null }, tB: { value: null }, tZ: { value: null }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() }, uHaze: { value: new THREE.Vector3(.62, .7, .8) }, uTone: { value: new THREE.Vector3(1.05, 1, .93) }, uFogT: { value: null }, uFogS: { value: new THREE.Vector2(1, 1) }, uFogOn: { value: 0 }, uT: { value: 0 }, uCloud: { value: .5 }, uHz: { value: 1 }, uExp: { value: 1.22 }, uGlow: { value: .55 }, uDepth: { value: 1 }, uPx: { value: new THREE.Vector2() } });
   POST.on = true; r.info.autoReset = false;
 }
 function postResize(w, h) {
@@ -70,6 +71,6 @@ function postRender(now) {
   POST.mBright.uniforms.tS.value = POST.rt.texture; POST.mBright.uniforms.uPx.value.set(1 / POST.w, 1 / POST.h); pass(POST.mBright, POST.a);
   const bu = POST.mBlur.uniforms;
   for (let i = 0; i < 2; i++) { bu.tS.value = POST.a.texture; bu.uDir.value.set((1 + i) / POST.bw, 0); pass(POST.mBlur, POST.b); bu.tS.value = POST.b.texture; bu.uDir.value.set(0, (1 + i) / POST.bh); pass(POST.mBlur, POST.a); }
-  const u = POST.mOut.uniforms, cam = GFX.cam; u.tS.value = POST.rt.texture; u.tB.value = POST.a.texture; u.tZ.value = POST.rt.depthTexture; u.uPx.value.set(1 / POST.w, 1 / POST.h); u.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); u.uCam.value.copy(cam.position); u.uT.value = GFX.anim ? now / 1000 : 0; u.uCloud.value = POST.cloud; u.uHz.value = POST.haze; u.uExp.value = r.toneMappingExposure;
+  const u = POST.mOut.uniforms, cam = GFX.cam; u.tS.value = POST.rt.texture; u.tB.value = POST.a.texture; u.tZ.value = POST.rt.depthTexture; u.uPx.value.set(1 / POST.w, 1 / POST.h); u.uInv.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); u.uCam.value.copy(cam.position); u.uT.value = GFX.anim ? now / 1000 : 0; u.uCloud.value = POST.cloud; u.uFogOn.value = FOG.want ? 1 : 0; if (FOG.tex) { u.uFogT.value = FOG.tex; u.uFogS.value.set(1 / (FOG.w * FOG.S), 1 / (FOG.h * FOG.S)); } u.uHz.value = POST.haze; u.uExp.value = r.toneMappingExposure;
   pass(POST.mOut, null); r.info.render.triangles = tri; r.info.render.calls = calls + 6;
 }

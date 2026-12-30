@@ -34,7 +34,7 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   await click(a0.sx, a0.sy); await sleep(200);
   await mouse('mouseMoved', gx, gy); await sleep(400); log('path preview', await ev(`!!V.path`));
   await click(gx, gy, 'right'); await sleep(260);
-  const mv = await ev(`(()=>{const a=Object.values(G.armies).find(a=>a.f===G.player),U=AR.g[a.id].userData;return 'anim '+!!anims[a.id]+' mv '+U.mv.toFixed(2)+' ranks '+U.ranks.filter(m=>m.visible).length+' dust '+DUST.sp.filter(s=>s.visible).length;})()`); log('during march', mv); log('march animates', /anim true/.test(mv)); await shot('04_march_a'); await sleep(400); await shot('04_march_b');
+  const mv = await ev(`(()=>{const a=Object.values(G.armies).find(a=>a.f===G.player),U=AR.g[a.id].userData;return 'anim '+!!anims[a.id]+' mv '+U.mv.toFixed(2)+' figures '+U.trio.length+' dust '+DUST.sp.filter(s=>s.visible).length;})()`); log('during march', mv); log('march animates', /anim true/.test(mv)); await shot('04_march_a'); await sleep(400); await shot('04_march_b');
   await sleep(3500); let a3 = await army(); log('right click marched', (Math.hypot(a3.x - a0.x, a3.y - a0.y)).toFixed(1) + ' units, mp ' + Math.round(a0.mp) + '→' + Math.round(a3.mp)); await shot('05_arrived');
   // --- camera: wheel zoom, drag pan, keyboard
   const d0 = await ev('V.dist'); await mouse('mouseWheel', 700, 400, { deltaX: 0, deltaY: -400 }); await sleep(700); const d1 = await ev('V.dist'); log('wheel zoom', Math.round(d0) + '→' + Math.round(d1));

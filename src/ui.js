@@ -74,6 +74,7 @@ function recolor() {
   for (let cy = 0, c = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, c++) {
     const id = g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)], j = c * 4; let col;
     if (id === SEA || id === BSEA || id === LAKE) col = [44, 84, 112]; else if (id === WASTE) col = [140, 128, 100]; else { const q = fc[ow[id].o], b = W.P[id]; col = [q[0] * .82 + 22, q[1] * .82 + 22, q[2] * .82 + 22]; }
+    if (!placeSeen(cx2 * CS + 3, cy * CS + 3)) col = id === SEA || id === BSEA || id === LAKE ? [128, 142, 154] : [168, 162, 148]; // the unknown lands
     d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
   }
   miniCv.getContext('2d').putImageData(miniImg, 0, 0);
@@ -83,7 +84,7 @@ function recolor() {
   refreshCities();
 }
 function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; gfxResize(w, h, dpr); ov.width = w * dpr; ov.height = h * dpr; reqDraw(); }
-function clampView() { V.tx = clamp(V.tx, -30, MAP.W + 30); V.tz = clamp(V.tz, -30, MAP.H + 30); V.dist = clamp(V.dist, 26, 1900); }
+function clampView() { V.tx = clamp(V.tx, -30, MAP.W + 30); V.tz = clamp(V.tz, -30, MAP.H + 30); V.dist = clamp(V.dist, 9, 1900); }
 function centerAt(x, y) { V.tx = x; V.tz = y; clampView(); reqDraw(); }
 function center(p) { centerAt(W.P[p].x, W.P[p].y); }
 // ---------- animation ----------
@@ -101,7 +102,7 @@ function animPos(an, now) {
 }
 // ---------- drawing ----------
 function draw() {
-  dirty = false; if (!G || !GFX.on || (!started && !MN.scr)) return; if (mapDirty) { recolor(); mapDirty = false; }
+  dirty = false; if (!G || !GFX.on || (!started && !MN.scr)) return; fogUpdate(performance.now()); /* before anything is painted, or the first picture would show the whole map */ if (mapDirty) { recolor(); mapDirty = false; }
   const ar = V.army && G.armies[V.army], own = ar && ar.f === G.player, can = own && ar.mp >= 6 && !anims[ar.id] && !besiegedInside(ar);
   const key = (can ? ar.id + '|' + ar.mp + '|' + ar.x + '|' + ar.y + '|' + G.turn + '|' + Object.keys(G.war).length : '') + '#' + V.sel + '#' + V.hov;
   if (V.reachKey !== key) { V.reachKey = key; paintReach(can ? reach(ar) : null, V.sel); if (V.hov >= 0 && V.hov !== V.sel && !can) { const d = TR.reachData, cp = MV.cprov; for (let c = 0; c < cp.length; c++) if (cp[c] === V.hov) d[c * 4 + 1] = 255; TR.reach.needsUpdate = true; } }
@@ -123,6 +124,7 @@ function drawOverlay() {
   // realm names when looking from afar
   const laid = []; if (MN.scr === 'pick') V.labels.sort((a, b) => (b.f === pickF) - (a.f === pickF) || b.s - a.s);
   if (V.dist > 380) for (const L of V.labels) {
+    if (!placeSeen(L.x, L.y)) continue;
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
     const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', '').toUpperCase(), fs = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.25, 11, 44);
     cx.font = `600 ${fs}px Georgia`; { const w2 = cx.measureText(nm).width / 2, b = [q[0] - w2, q[1] - fs * .55, q[0] + w2, q[1] + fs * .55]; if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; laid.push(b); } cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
@@ -141,9 +143,10 @@ function drawOverlay() {
   // towns
   V.hitC = []; V.plC = []; V.plV = []; const all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
-    const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
+    if (!provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
+    if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
     if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
     if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const big = cap && V.dist < 500;
@@ -152,12 +155,13 @@ function drawOverlay() {
   }
   // villages
   V.hitV = [];
-  if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
-    if (V.dist < 150 || i === V.vill) V.plV.push([plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }), i]); } }
+  if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if (!provShown(v.p)) continue; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
+    if (V.dist < 150 && V.dist > 15 || i === V.vill) V.plV.push([plaque((st.d ? '🔥 ' : '') + (v.real ? v.name : RES[v.res][0]), q[0], q[1] + rad + 9, { size: 10, col: FACTIONS[G.prov[v.p].o][1], bg: st.d ? 'rgba(96,30,16,.86)' : 'rgba(30,24,18,.72)', line: i === V.vill ? '#ffe27a' : null, lw: i === V.vill ? 2 : 1 }), i]); } }
   // armies: strength badge by the banner
   V.hitA = []; const k = AR.k || 1;
   for (const id in AR.pos) {
     const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
+    if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the badges of far armies */
     const ppu = pxPerUnit(x, gy, y); V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * ppu), id]);
     const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 24.6 : 23) * k, y); if (!b) continue; const own = a.f === me, r = own ? 11 : 9.5;
     cx.globalAlpha = own && a.mp < 6 ? .7 : 1; cx.fillStyle = FACTIONS[a.f][1]; cx.beginPath(); cx.arc(b[0], b[1], r, 0, 7); cx.fill(); cx.lineWidth = id === V.army ? 3 : 1.6; cx.strokeStyle = id === V.army ? '#ffe866' : own ? '#fff' : 'rgba(20,14,8,.9)'; cx.stroke();
@@ -168,7 +172,7 @@ function drawOverlay() {
 function drawMini() {
   const m = $('mini'); if (!m) return; const x = m.getContext('2d'), w = m.width, h = m.height; x.imageSmoothingEnabled = true; x.drawImage(miniCv, 0, 0, w, h);
   const sx = w / MAP.W, sy = h / MAP.H, me = G.player;
-  for (const id in G.armies) { const a = G.armies[id]; if (a.f === me) { x.fillStyle = '#fff'; x.fillRect(a.x * sx - 1.5, a.y * sy - 1.5, 3, 3); } else if (me && atWar(a.f, me)) { x.fillStyle = '#ff3020'; x.fillRect(a.x * sx - 1, a.y * sy - 1, 2, 2); } }
+  for (const id in G.armies) { const a = G.armies[id]; if (a.f !== me && !placeSeen(a.x, a.y)) continue; if (a.f === me) { x.fillStyle = '#fff'; x.fillRect(a.x * sx - 1.5, a.y * sy - 1.5, 3, 3); } else if (me && atWar(a.f, me)) { x.fillStyle = '#ff3020'; x.fillRect(a.x * sx - 1, a.y * sy - 1, 2, 2); } }
   const c = [[0, 0], [GFX.w, 0], [GFX.w, GFX.h], [0, GFX.h]].map(p => pickPlane(p[0], p[1], 0)); if (c.every(Boolean)) { x.strokeStyle = '#fff'; x.lineWidth = 1.2; x.beginPath(); c.forEach((p, i) => i ? x.lineTo(p[0] * sx, p[1] * sy) : x.moveTo(p[0] * sx, p[1] * sy)); x.closePath(); x.stroke(); }
   else { x.strokeStyle = '#fff'; x.strokeRect(V.tx * sx - 8, V.tz * sy - 6, 16, 12); }
 }
@@ -205,6 +209,7 @@ function initInput() {
     const hv = a || hc >= 0 ? -1 : villHit(sx, sy);
     if (!a && p < 0) { tip.style.display = 'none'; return; }
     tip.style.display = 'block'; tip.style.left = e.clientX + 16 + 'px'; tip.style.top = e.clientY + 16 + 'px';
+    if (!a && !provSeen(p)) { tip.innerHTML = '<span class="dim">These lands are unknown to us.</span>'; return; }
     if (a) { const g = a.gen && G.chars[a.gen]; tip.innerHTML = `<b>Army of ${esc(fname(a.f))}</b><br>${a.units.length} units · ${a.units.reduce((t, u) => t + u.men, 0)} men${g ? '<br>' + esc(g.n) + ' (Command ' + cst(g, 'cmd') + ')' : ''}${a.f === me ? '<br>Movement left: ' + r0(a.mp) + (ar && ar.f === me && ar.id !== a.id ? '<br><span class="good">Right-click: the selected army marches here and joins (up to ' + ARMY_MAX + ' units)</span>' : '') : atWar(a.f, me) ? '<br><span class="bad">Enemy</span>' : ''}`; return; }
     if (hv >= 0) { const v = W.vill[hv], st = G.vill[hv]; tip.innerHTML = `<b>${esc(v.name)}</b> · ${fl(G.prov[v.p].o)}<br>${v.real ? VILL_NAME[v.res][0].toUpperCase() + VILL_NAME[v.res].slice(1) : RES[v.res][0]} · level ${st.l}${st.d ? ' · <span class="bad">burnt</span>' : ' · +' + villOut(hv).toFixed(1) + ' gold'}`; return; }
     const s = G.prov[p];
@@ -229,10 +234,11 @@ function initInput() {
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (ha) { V.army = ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (V.army) { V.army = null; V.reachKey = null; refresh(); return; } // with an army in hand a plain click on the land only lets it go; the next click opens the land
+    if (!provSeen(p)) { V.sel = null; V.vill = null; refresh(); toast('These lands are unknown to us.'); return; }
     landClick(p, hv);
   });
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  const zoom = (e, nd) => { const [sx, sy] = sxy(e), g0 = pickGround(sx, sy); V.dist = clamp(nd, 26, 1900); camUpdate(); if (g0) { const g1 = pickPlane(sx, sy, gAt(g0[0], g0[1])); if (g1) { V.tx += g0[0] - g1[0]; V.tz += g0[1] - g1[1]; clampView(); } } reqDraw(); };
+  const zoom = (e, nd) => { const [sx, sy] = sxy(e), g0 = pickGround(sx, sy); V.dist = clamp(nd, 9, 1900); camUpdate(); if (g0) { const g1 = pickPlane(sx, sy, gAt(g0[0], g0[1])); if (g1) { V.tx += g0[0] - g1[0]; V.tz += g0[1] - g1[1]; clampView(); } } reqDraw(); };
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e, V.dist * Math.exp(e.deltaY * (e.ctrlKey ? .012 : .0022))); }, { passive: false });
   let gz = 1; cv.addEventListener('gesturestart', e => { e.preventDefault(); gz = V.dist; }); cv.addEventListener('gesturechange', e => { e.preventDefault(); zoom(e, gz / e.scale); });
   window.addEventListener('resize', resize);
@@ -261,7 +267,7 @@ function initInput() {
     else if (c === 'Enter' || c === 'NumpadEnter') A.endTurn();
     else if (c === 'ArrowLeft') pan(-st, 0); else if (c === 'ArrowRight') pan(st, 0); else if (c === 'ArrowUp') pan(0, st); else if (c === 'ArrowDown') pan(0, -st);
     else if (c === 'Comma' || c === 'BracketLeft') { V.yaw -= .2; reqDraw(); } else if (c === 'Period' || c === 'BracketRight') { V.yaw += .2; reqDraw(); } else if (c === 'KeyN') { V.yaw = 0; reqDraw(); }
-    else if (c === 'Equal' || c === 'NumpadAdd') { V.dist = Math.max(26, V.dist / 1.25); reqDraw(); } else if (c === 'Minus' || c === 'NumpadSubtract') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
+    else if (c === 'Equal' || c === 'NumpadAdd') { V.dist = Math.max(9, V.dist / 1.25); reqDraw(); } else if (c === 'Minus' || c === 'NumpadSubtract') { V.dist = Math.min(1900, V.dist * 1.25); reqDraw(); }
     else if (c === 'Space') { const as = armiesOf(G.player).filter(a => a.mp >= 6 && !a.join), i = as.findIndex(a => a.id === V.army), a = as[(i + 1) % as.length]; if (a) A.selArmy(a.id); e.preventDefault(); }
     else if (c === 'Slash' || c === 'KeyH') { A.help(); e.preventDefault(); }
   });
@@ -523,7 +529,7 @@ const newsRank = x => /We have lost|captured and put to death|has declared war o
 // ---------- actions ----------
 A.selArmy = id => { const a = G.armies[id]; if (!a) return; closeModal(); V.army = id; V.sel = null; V.vill = null; V.alist = false; V.reachKey = null; centerAt(a.x, a.y); refresh(); };
 A.selVill = i => { V.vill = i; V.army = null; V.sel = W.vill[i].p; centerAt(W.vill[i].x, W.vill[i].y); refresh(); };
-A.selProv = p => { closeModal(); V.vill = null; V.sel = p; V.army = null; center(p); refresh(); };
+A.selProv = p => { closeModal(); if (!provSeen(p)) { V.vill = V.sel = V.army = null; center(p); refresh(); toast('These lands are unknown to us.'); return; } V.vill = null; V.sel = p; V.army = null; center(p); refresh(); };
 A.demolish = (p, b) => { const P = W.P[p], s = G.prov[p]; modal(`<h2>Pull down the ${bName(b, s.b[b], P.rel)}?</h2><p>The whole building in ${P.name} is demolished, at every level, and its slot becomes free. ${demolishRefund(p, b)} gold is recovered from the materials.</p><p class="dim">${esc(BUILD[b].d)}</p>`, [['Demolish', () => { demolish(p, b); mapDirty = true; }], ['Keep it', null]]); };
 A.setGen = (id, c) => { if (c) setGeneral(G.chars[c], G.armies[id]); refresh(); };
 A.stance = (id, v) => { G.armies[id].st = +v; };
@@ -606,7 +612,7 @@ A.imp = inp => { const f = inp.files[0]; if (!f) return; const r = new FileReade
 A.help = () => { const k = (...a) => a.map(x => `<kbd>${x}</kbd>`).join(' '), S = (t, ...p) => `<section><h3>${t}</h3>${p.map(x => `<p>${x}</p>`).join('')}</section>`;
   modal(`<h2>How to play</h2><div class="hlp">${[
     S('Your first season', 'Open <b>Knowledge</b> and give the scribes something to study. Open <b>Realm</b>, choose a province, press <b>Find the best</b> for a governor (a court without a free man must first hire one) and give the town something to build. Then end the season.'),
-    S('The land', `Drag to move, scroll or pinch to come closer, drag with the right button to turn, ${k('N')} faces north. Click anywhere: our province opens its page, a foreign land its diplomacy, the sea closes everything.`, `Ways of colouring the map: ${k('Q')} land, ${k('W')} realms, ${k('E')} relations, ${k('R')} faith, ${k('T')} peoples, ${k('Y')} order, ${k('U')} income.`),
+    S('The land', `Drag to move, scroll or pinch to come closer, drag with the right button to turn, ${k('N')} faces north. Click anywhere: our province opens its page, a foreign land its diplomacy, the sea closes everything.`, `Ways of colouring the map: ${k('Q')} land, ${k('W')} realms, ${k('E')} relations, ${k('R')} faith, ${k('T')} peoples, ${k('Y')} order, ${k('U')} income.`, 'We see our own lands, those of allies, vassals and neighbours, and the country round our armies. Over the rest lies a haze.'),
     S('Government', `${k('F1')} Realm, ${k('F2')} Court, ${k('F3')} Diplomacy, ${k('F4')} Knowledge, ${k('F5')} Chronicle; the digits ${k('1')} to ${k('5')} do the same. ${k('Enter')} ends the season, ${k('Space')} finds the next army, ${k('Esc')} closes.`, 'Almost every number explains itself: rest the pointer on it.'),
     S('Armies', 'Click an army and its window opens. Right-click the land to march, a town to enter or besiege, an enemy to attack, one of ours to join. The lit ground is this season\'s reach.', 'Under <b>Recruit</b> the clerks find men in all our towns within two seasons\' march, and the recruits come by themselves. Only our own people will serve.'),
     S('War', 'Numbers, arms, ground, walls and above all the general decide a battle. Open towns fall with their defenders; walls must be besieged or stormed. An army on enemy land burns its villages.'),
@@ -617,4 +623,4 @@ A.help = () => { const k = (...a) => a.map(x => `<kbd>${x}</kbd>`).join(' '), S 
     S('Diplomacy and secrets', 'A green mark means they would agree; the hint shows why. Under <b>Secret work</b> settle a man in a foreign land, let his web grow, and darker things become possible. Others do the same to us: set someone on watch.'),
     S('Borrowed arts', 'The strongest arts are foreign. Trade, alliance or vassalage with one who knows them gives you a teacher; without one the work crawls.'),
     S('History', 'The great events of 1748–1829 arrive in their time. How they end for you is not written. The Chronicle lists the deeds your house may be remembered for.'),
-  ].join('')}</div>`, [['Close', null]], { wide: 1 }); };
+  ].join('')}</div><p class="dim">Horse model: “Bay Horse” by vinish.dev (vinish.dev/free-3d-models), CC BY 4.0, adapted.</p>`, [['Close', null]], { wide: 1 }); };

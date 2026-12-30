@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 python3 - <<'PY'
 import re
 css=open('src/style.css').read()
-js='\n'.join(open('src/%s.js'%f).read() for f in ['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az','gfx/heights','gfx/occ','gfx/textures','gfx/terrain','gfx/cities','gfx/trees','gfx/props','gfx/armies','gfx/extra','vnames','gfx/rig','gfx/town','gfx/life','gfx/audit','gfx/day','gfx/post','gfx/scene','art','portrait','faces','theme','ui','ui_city','ui_realm','ui_army','ui_court','ui_diplo','ui_tech','ui_chron','ui_menu'])
+js='\n'.join(open('src/%s.js'%f).read() for f in ['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az','gfx/heights','gfx/occ','gfx/textures','gfx/terrain','gfx/cities','gfx/trees','gfx/props','gfx/host','gfx/armies','gfx/extra','vnames','gfx/rig','gfx/town','gfx/life','gfx/audit','gfx/day','gfx/fog','gfx/post','gfx/scene','art','portrait','faces','theme','ui','ui_city','ui_realm','ui_army','ui_court','ui_diplo','ui_tech','ui_chron','ui_menu'])
 js=js.replace("if (typeof module !== 'undefined') module.exports = {};","")
 import os,base64,json
 pics={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/img/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/img')) if f.endswith('.jpg')} if os.path.isdir('src/img') else {}
@@ -13,6 +13,7 @@ flags={f[:-4]:'data:image/'+('png' if f.endswith('.png') else 'jpeg')+';base64,'
 pd='src/img/por'; pman=[m for m in json.load(open(pd+'/manifest.json')) if os.path.exists(pd+'/'+m['id']+'.jpg')] if os.path.exists(pd+'/manifest.json') else []
 por={m['id']:'data:image/jpeg;base64,'+base64.b64encode(open(pd+'/'+m['id']+'.jpg','rb').read()).decode() for m in pman}
 js='const PORM = '+json.dumps(pman)+';\nconst POR = '+json.dumps(por)+';\n'+js
+js='const HOST = '+open('src/model/host.json').read()+';\n'+js
 js='const FLAGPNG = '+json.dumps(flags)+';\n'+js
 js='const PICS = '+json.dumps(pics)+';\nconst TEXS = '+json.dumps(texs)+';\n'+js
 three=open('src/vendor/three.min.js').read()

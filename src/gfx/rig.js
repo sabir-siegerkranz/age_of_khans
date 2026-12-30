@@ -564,20 +564,9 @@ function armyFig(f, role, v, lo) { // lo: the plainer figure used where a whole 
     mb.m(RG.M.plain); for (const s of [-1, 1]) rigWheel(mb, s * 1.6, 1.5, 0, 1.5, .2, 10, [.42, .3, .2]);
     mb.limb([-1.5, 1.5, 0], [1.5, 1.5, 0], .16, .16, RCOL.wood, 6, [0, 1, 0]); mb.limb([0, 1.5, -.3], [0, .3, -4.6], .3, .2, RCOL.wood, 6); mb.m(RG.M.metal); { // the barrel: a knob, the breech, reinforcing rings, a swelling at the mouth and the dark bore; trunnions rest on the cheeks of the carriage
       const B = t => [0, 2.02 + .125 * (t + 1.3), t], bz = [.5, .36, .15]; mb.loft([[-1.85, .06], [-1.78, .14], [-1.66, .14], [-1.58, .07], [-1.5, .3], [-1.42, .47], [-1.2, .47], [-1.18, .43], [-.2, .41], [-.18, .46], [-.04, .46], [-.02, .39], [1.1, .36], [1.12, .4], [1.24, .4], [1.26, .34], [2.7, .28], [2.95, .31], [3.12, .38], [3.2, .36]].map(q => ({ c: B(q[0]), ru: q[1] })), bz, { n: 16 }); mb.loft([{ c: B(3.19), ru: .2 }, { c: B(3.225), ru: .19 }], [.03, .025, .02], { n: 12 }); mb.limb([-.62, 2.12, -.1], [.62, 2.12, -.1], .12, .12, bz, 8, [0, 1, 0]); mb.m(RG.M.plain); for (const s of [-1, 1]) mb.loft([{ c: [s * .5, 1.75, .7], ru: .09, rv: .3, u: [1, 0, 0], v: [0, 1, 0] }, { c: [s * .5, 1.75, -.4], ru: .09, rv: .36, u: [1, 0, 0], v: [0, 1, 0] }, { c: [s * .42, 1.3, -2], ru: .09, rv: .26, u: [1, 0, 0], v: [0, 1, 0] }, { c: [s * .2, .45, -4.4], ru: .09, rv: .2, u: [1, 0, 0], v: [0, 1, 0] }], [.42, .3, .2], { n: 8 }); }
-    for (const s of [-1, 1]) { mb.at(s * 3.2, 0, -1.2 + s * .8, 0, .92); mb.fph = s * 1.1; figSet(seed + s * 3 + 9); rigMan(mb, Object.assign(dressOf(cul, col, 0, v + (s > 0 ? 1 : 0)), { pose: 'walk', kit: { horn: 0 } })); } mb.at(0, 0, 0); mb.fph = 0;
   }
   RG.q = 1; const g = mb.geo(); g.userData.tris = mb.p.length / 9; return AR.geo[key] = g;
 }
-// where everybody stands: leader in front, the standard at his side, ranks behind
-// how many figures stand for an army: a handful seen from afar, a whole formation seen from near (lv 0..3)
-function armyLayout(a, lv) { lv = lv || 0;
-  let inf = 0, cav = 0, art = 0; for (const u of a.units) { const c = UNITS[u.t].c; if (c === 'cav') cav++; else if (c === 'art') art++; else inf++; }
-  const n = a.units.length, mounted = cav * 2 > n, light = GFX.q === 0, cap = light ? .5 : 1;
-  const ni = Math.min((light ? [6, 12, 24, 40] : [12, 30, 72, 140])[lv], Math.round(Math.max(inf ? 2 : 0, inf * [.8, 2.2, 5, 9][lv]) * cap)), nc = Math.min((light ? [3, 6, 10, 16] : [6, 14, 30, 48])[lv], Math.round(Math.max(cav ? 1 : 0, cav * [.6, 1.5, 3, 5][lv]) * cap)), ng = art ? Math.min(art, [1, 1, 2, 4][lv]) : 0;
-  const cols = lv === 0 ? 4 : clamp(Math.ceil(Math.sqrt(ni * 2.2)), 4, 18), wing = lv === 0 ? 1 : lv === 1 ? 2 : 3, half = ni ? (Math.min(cols, ni) - 1) / 2 * 3.3 + 2 : 0, hw = half + (nc ? 4.5 + (wing - 1) * 3.8 + 2 : 2), rows = Math.ceil(ni / cols);
-  return { lead: a.gen ? 'lead_gen' : mounted ? 'lead_cav' : 'lead_inf', bear: mounted ? 'bear_cav' : 'bear', ni, nc, ng, cols, wing, half, hw, rows, lv, key: (a.gen ? 'g' : mounted ? 'c' : 'i') + ni + '.' + nc + '.' + ng + '.' + lv };
-}
-
 // ===================== WOMEN, CAMELS, SMALL BEASTS, AND THE PEOPLE OF THE ROADS =====================
 // o: { col, scarf, carry: jug | tray | child | none, chador, girl }
 function rigWoman(mb, o) {
