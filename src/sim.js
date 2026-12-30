@@ -172,9 +172,15 @@ function newGame(player, diff, seed) {
   scriptChars(); govInit(); if (player) { reigns(); yearBook(); }
   return G;
 }
+// sons and grandsons of the house that rules in 1748: at the player's court they are seen from the cradle, not only from the year history first needs them
+const BLOOD = { kal: [1744], ime: [1735], min: [1735], qaj: [1742], tal: [1747], gan: [1748], geo: [1746], gaz: [1744], ava: [1761], kar: [1763] };
 function scriptChars() {
   for (const s of CHAR_SCRIPT) {
-    if (s[0] !== G.year) continue; const f = s[1], fs = G.fac[f]; if (!fs.alive) continue;
+    const f = s[1], fs = G.fac[f]; if (!fs.alive || (G.kids && G.kids[s[2]])) continue;
+    if (f === G.player && s[0] > G.year && s[8] === 'heir' && (BLOOD[f] || []).includes(s[3]) && G.year === Math.max(1748, s[3])) {
+      (G.kids = G.kids || {})[s[2]] = 1; const c = mkChar(f, { n: s[2], born: s[3], cmd: s[4], adm: s[5], cun: s[6], tr: s[7], fam: true }); if (!fs.heir) fs.heir = c.id; if (G.turn > 0) plog(`A son is born to our house: ${c.n}.`, 'good'); continue;
+    }
+    if (s[0] !== G.year) continue;
     const c = mkChar(f, { n: s[2], born: s[3], cmd: s[4], adm: s[5], cun: s[6], tr: s[7], fam: s[8] === 'heir' });
     if (s[8] === 'heir') fs.heir = c.id; else c.loy = 90;
     if (f === G.player && G.turn > 0) plog(`${c.n} joins your court${s[8] === 'heir' ? ' as heir' : ''}.`, 'good');
