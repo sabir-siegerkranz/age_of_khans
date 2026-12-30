@@ -31,7 +31,7 @@ function counsel() {
   if (sg != null) add('siege', gen, `${nm(sg)} is shut in, my ${L}. Hunger opens gates that guns cannot.`);
   if (n < 0 && fs.gold < -n * 4) add('bare', tr, `We spend more than we gather, my ${L}. Within the year the chest will be bare.`);
   if (tax) add('tax', tr, `${nm(low)} can bear no more this year, my ${L}. Ease the tax, or send soldiers.`); else if (low != null) add('low', wise, `${nm(low)} mutters in the evenings, my ${L}. A good governor would hear it sooner.`);
-  if (dis) add('dis', wise === dis ? tr : wise, `Watch ${esc(dis.n)}, my ${L}. He has stopped asking for favours.`);
+  const teller = dis && [wise, tr, ...any].find(c => c && c !== dis); if (teller) add('dis', teller, `Watch ${esc(dis.n)}, my ${L}. He has stopped asking for favours.`);
   if (!heirOf()) add('heir', wise, `Men ask who will sit here after you, my ${L}. I have no answer for them.`);
   if (sour) add('sour', tr, { ulema: `The men of God preach with one eye on this house, my ${L}.`, bazaar: `The bazaar counts its losses aloud, my ${L}. It wants us to hear.`, crafts: `The guilds work slowly, my ${L}, and they do it on purpose.`, nobles: `The nobles ride past our gate and do not dismount, my ${L}.`, others: `They pray otherwise, my ${L}, but they pay as others do. Let them live.` }[sour]);
   if (!fs.res) add('res', wise, `The scribes sit idle and the lamp still burns, my ${L}. Give them something to learn.`);
