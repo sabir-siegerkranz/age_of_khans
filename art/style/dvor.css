@@ -17,3 +17,4 @@
 .two .man .n.l1{font-size:16px}.two .man .n.l2{font-size:14.500px}
 /* строка поста есть всегда, имя держит две строки: имена, числа и чётки соседей стоят вровень */
 .b_ .tag.no{visibility:hidden}.two .man:not(.seat) .n{min-height:36px}.two .t{gap:3px}.two .seat .t{gap:5px}
+.two .man:not(.seat) .n{line-height:18px;height:36px;min-height:0}
