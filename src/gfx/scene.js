@@ -73,7 +73,7 @@ function shadowLOD() {
 function houseLOD() { const lv = V.dist > 220 ? 1 : 0; if (lv === GFX.hl) return; GFX.hl = lv; if (CT.fins) CT.fins.visible = lv === 0; }
 function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; }
 function gfxRender(now) {
-  if (!GFX.on) return; dayUpdate(now); camUpdate(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
+  if (!GFX.on) return; dayUpdate(now); camUpdate(); LIT.copy(GFX.sun.position).sub(GFX.sun.target.position).normalize(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
   landOrder(); farLOD(); houseLOD(); housesCull(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
   postRender(now);
 }

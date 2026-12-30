@@ -179,11 +179,12 @@ function treesUpdate(now) {
   U.uFocus.value.set(V.tx, V.tz); U.uR.value = Math.max(0, Math.min(want, F.R - Math.hypot(V.tx - F.x, V.tz - F.z) - 1)); treesCull(U.uR.value);
 }
 // of the pool only what this view needs is handed over: first the trees before the camera, after them those that only throw a shadow into it (the shadow pass takes both, see shadowPass)
-const _tv = new THREE.Frustum(), _tm = new THREE.Matrix4(), _ts = new THREE.Sphere(), _tc = new THREE.Vector3();
+const _tv = new THREE.Frustum(), _tm = new THREE.Matrix4(), _ts = new THREE.Sphere(), _tc = new THREE.Vector3(), LIT = new THREE.Vector3(0, 1, 0);
+// LIT is where the light of this very frame comes from (set in gfxRender): the painting of a town puts the sun elsewhere than the hour of the day does
 // can a thing within r of c throw its shadow into the view? It is drawn out along the light as far as the level of the sea, where every shadow has ended, and tried against every side of the view
-function shadowIn(fr, c, r) { const L = Math.max(0, c.y + r + 4) / Math.max(.2, SUN_DIR.y); for (const p of fr.planes) { const d = p.distanceToPoint(c); if (d < -r && d - p.normal.dot(SUN_DIR) * L < -r) return false; } return true; }
+function shadowIn(fr, c, r) { const L = Math.max(0, c.y + r + 4) / Math.max(.2, LIT.y); for (const p of fr.planes) { const d = p.distanceToPoint(c); if (d < -r && d - p.normal.dot(LIT) * L < -r) return false; } return true; }
 function treesCull(uR) {
-  const cam = GFX.cam, key = cam.matrixWorld.elements.join() + cam.projectionMatrix.elements.join() + uR + SUN_DIR.x.toFixed(2) + SUN_DIR.y.toFixed(2); if (key === PR.treeKey) return; PR.treeKey = key; _tv.setFromProjectionMatrix(_tm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const R2 = (uR + .5) * (uR + .5), F = PR.treeU.uFocus.value;
+  const cam = GFX.cam, key = cam.matrixWorld.elements.join() + cam.projectionMatrix.elements.join() + uR + LIT.x.toFixed(2) + LIT.y.toFixed(2) + LIT.z.toFixed(2); if (key === PR.treeKey) return; PR.treeKey = key; _tv.setFromProjectionMatrix(_tm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const R2 = (uR + .5) * (uR + .5), F = PR.treeU.uFocus.value;
   for (const { im, m, c } of PR.treePool) { const u = im.userData, A = im.instanceMatrix, B = im.instanceColor, n = m.length / 16, late = []; let j = 0, sum = 0;
     const put = i => { for (let q = 0; q < 16; q++) A.array[j * 16 + q] = m[i * 16 + q]; for (let q = 0; q < 3; q++) B.array[j * 3 + q] = c[i * 3 + q]; j++; sum = (sum * 31 + i + 1) % 1e12; };
     for (let i = 0; i < n && j < TREE_CAP; i++) { const o = i * 16, x = m[o + 12], z = m[o + 14], dx = x - F.x, dz = z - F.y; if (dx * dx + dz * dz > R2) continue; const k = m[o + 5]; _tc.set(x, m[o + 13] + 3.2 * k, z); _ts.set(_tc, 4.6 * Math.max(k, Math.hypot(m[o], m[o + 2]))); if (_tv.intersectsSphere(_ts)) put(i); else if (shadowIn(_tv, _tc, _ts.radius)) late.push(i); }
