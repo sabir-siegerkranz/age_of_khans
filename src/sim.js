@@ -662,11 +662,16 @@ function hasSource(f, t) {
   return false;
 }
 // endless studies: when the borrowed arts are exhausted there is still something to refine
-const ADV = { a_arms: { n: 'Art of War', br: 'mil', d: 'Drill, discipline and the lessons of our own campaigns. +3% to our soldiers in every battle, each time it is completed.' }, a_trade: { n: 'Commerce', br: 'eco', d: 'Better weights, safer roads, wider credit. +4% trade income each time.' }, a_land: { n: 'Husbandry', br: 'eco', d: 'Canals cleared, registers kept, fallow land sown. +3% tax and room for 8% more people in every town, each time.' }, a_adm: { n: 'Administration', br: 'sta', d: 'More scribes, better registers, trusted naibs. +2 administrative reach each time: less corruption.' } };
+const ADV = { a_arms: { n: 'Art of War', br: 'mil', d: 'Drill, discipline and the lessons of our own campaigns. +3% to our soldiers in every battle, each time it is completed.' }, a_trade: { n: 'Commerce', br: 'eco', d: 'Better weights, safer roads, wider credit. +4% income from bazaars each time.' }, a_land: { n: 'Husbandry', br: 'eco', d: 'Canals cleared, registers kept, fallow land sown. +3% tax and room for up to 5% more people in every town, each time.' }, a_adm: { n: 'Administration', br: 'sta', d: 'More scribes, better registers, trusted naibs. +2 administrative reach each time.' } };
 function advLvl(f, k) { const fs = G.fac[f]; return fs && fs.adv ? fs.adv[k] || 0 : 0; }
 function advCost(f, k) { return Math.round(300 * Math.pow(1.3, advLvl(f, k))); }
 function techSpeed(f, t) { if (ADV[t]) return 1; const tier = TECH[t].tier; if (tier === 1 || GREAT[f]) return 1; return hasSource(f, t) ? 1 : tier === 2 ? .6 : .25; }
 function reqOk(f, t) { const r = TECH[t].req; if (!r) return true; for (const x of r) if (!hasTech(f, x)) return false; return true; }
+const TROOP_ARTS = ['zamb', 'hartil', 'nizam', 'merc']; // arts that give troops and nothing besides
+function techIdle(f, t) { // why the art t brings the realm f nothing at all, or '': its people do not fight in that way. The rule does not forbid the study
+  if (!TROOP_ARTS.includes(t)) return ''; const mine = u => t === 'merc' ? UNITS[u].merc : UNITS[u].t === t; if (ROSTER[FACTIONS[f][3]].some(mine)) return '';
+  if (t === 'merc') return 'No hired swords serve our house, so there is no one to hire more cheaply.'; return `Our people do not fight this way: we can never raise ${UNITS[Object.keys(UNITS).find(mine)].n}.`;
+}
 function availTech(f) { const r = []; for (const t in TECH) if (!hasTech(f, t) && reqOk(f, t)) r.push(t); return r; }
 function checkTech(f, t) {
   const fs = F(f);
