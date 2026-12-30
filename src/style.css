@@ -244,3 +244,4 @@ button.danger{color:#f3a28c;border-color:#7a4634}button.danger:hover:not(:disabl
 
 .ests:has(>.est:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}.ests:has(>.est:nth-child(4):last-child) select{max-width:100%}
 #tip:has(.why){max-width:340px}#tip:has(.ctip){max-width:360px}#tip .ctip .why{margin:2px 0 0}#tip .why{width:100%}#tip .why td.n{padding:0 0 0 12px;text-align:right;white-space:nowrap;vertical-align:top}#tip .why .grp td{color:#f4e3b5;border-top:1px solid #3a2f25;padding-top:3px}#tip .why .grp~tr:not(.grp):not(.tot) td:first-child{padding-left:9px}
+#log .thr{color:#ff9d80;border-left:3px solid #e8452c;padding-left:7px}#log .thr.aid{color:#f0cf8a;border-color:#e0a63c}#log .thr b{color:#fff0d8}#log .lhead.alarm{color:#ff9d80}
