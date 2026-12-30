@@ -265,6 +265,23 @@ function estateFaults(x){
   for(const k in d)if(!said[k]&&!(EST_WORDS[x.k]||[]).includes(k))bad.push(`silent: ${k} ${d[k][0]} to ${d[k][1]}`);return bad;
 }
 function people(){const o=JSON.parse(vm.runInContext('JSON.stringify(('+peopleProbe+')())',ctx));let bad=0;for(const x of o.out)for(const b of manFaults(x)){bad++;console.log('THE CHARACTER IS WRONG',x.id,'|',x.t,'|',b);}for(const x of o.say)for(const b of estateFaults(x)){bad++;console.log('THE ESTATE IS WRONG',x.k,x.v===undefined?'':'at favour '+x.v,'|',b);}console.log('characters checked',o.out.length,'estates checked',o.say.filter(x=>x.e).length,'times, faults',bad);return bad;}
+// the forecast before a battle and the account after it: node test.js battles [games]. Attacks of every kind are taken from living games; each is foretold and then really fought
+function battlesProbe(games,fights,every,last){
+  let x=7;const R=()=>{x=(Math.imul(x,1103515245)+12345)&0x7fffffff;return x/0x80000000;},one=l=>l[Math.floor(R()*l.length)],T=Array.from({length:10},()=>[0,0,0]),out={n:0,T,bad:[],causes:{},odd:0,first:0};
+  for(let sd=1;sd<=games;sd++){newGame(null,1,sd);for(let i=0;i<last;i++){endTurn();if(i%every)continue;const A=Object.values(G.armies).filter(a=>a.f!=='ind'&&a.units.length);
+    for(let k=0;k<3;k++){const a=one(A);if(!a)continue;let p,foe=null;if(k<2){const nb=neighborsOf(a.f);if(!nb.length)continue;const ps=provsOf(one(nb));if(!ps.length)continue;p=one(ps);if(G.prov[p].o===a.f)continue;}else{foe=one(A);if(foe.f===a.f)continue;p=foe.p;}
+      // most armies met by chance are no match for each other: thin out the stronger side, so that doubtful battles are tried as well
+      {const r=foe?aStr(a)/Math.max(1,aStr(foe)):aStr(a)/Math.max(1,defStr(p,a.f)),want=.75+R()*.55,cut=(us,q)=>{for(const u of us)u.men=Math.max(1,Math.round(u.men*q));};if(k!==1){if(r>want)cut(a.units,want/r);else{const q=r/want;if(foe)cut(foe.units,q);else{for(const b of armiesAt(p))if(b!==a)cut(b.units,q);G.prov[p].gdm=1-(1-G.prov[p].gdm)*q;}}}}
+      const base=JSON.stringify(G),o=k<2&&G.prov[p].b.fort?{assault:true}:{};const sides=()=>{const m=G.armies[a.id],s=G.prov[p];if(foe){return[mkSide(m.f,[m]),mkSide(foe.f,[G.armies[foe.id]])];}if(!atWar(m.f,s.o))G.war[K(m.f,s.o)]=G.turn;return[mkSide(m.f,[m]),mkSide(s.o,armiesAt(p).filter(b=>b!==m&&(b.f===s.o||friendly(b.f,s.o))&&atWar(b.f,m.f)&&b.f!=='ind'),garrison(p))];};
+      let[X,Y]=sides();const seen=JSON.stringify(G),odds=battleOdds(X,Y,p,o),why=battleWhy(X,Y,p,o);if(JSON.stringify(G)!==seen)out.bad.push('the forecast changes the game');
+      // the account: laying a cause aside in the real rules must move the balance as much as is said, and the first cause named must be the heaviest of the winner's side
+      const cell=T[Math.min(9,Math.floor(odds*10))];cell[2]+=odds*fights;for(let q=0;q<fights;q++){G=JSON.parse(base);G.seed=(q*7919+i*31+k*7+sd)|0;[X,Y]=sides();const rep=battle(X,Y,p,o),w=rep.win==='A';cell[1]++;if(w)cell[0]++;out.n++;if(!q){const s=w?1:-1,told=battleTold(Object.assign(rep,{why}));const top=why.slice(1).filter(c=>c[1]*s>0).sort((c,d)=>Math.abs(d[1])-Math.abs(c[1]))[0];if(top)out.causes[top[0]]=(out.causes[top[0]]||0)+1;if(why[0][1]*s<=0)out.odd++;out.first++;if((told.for[0]||[''])[0]!==(top||[''])[0])out.bad.push('the account names '+told.for[0]+', the heaviest is '+top);if(!told.text||/undefined|NaN/.test(told.text))out.bad.push('bad words: '+told.text);}}
+      G=JSON.parse(base);}}}
+  return out;
+}
+function battles(games,fights,every,last){const o=JSON.parse(vm.runInContext('JSON.stringify(('+battlesProbe+')('+[games,fights,every||6,last||300]+'))',ctx)),seen={};let bad=0;for(const b of o.bad){if(seen[b])continue;seen[b]=1;bad++;console.log('THE BATTLE IS TOLD WRONG',b);}
+  console.log('foretold, came true, battles');for(const[i,[w,n,p]]of o.T.entries()){if(!n)continue;const a=p/n,b=w/n,off=Math.abs(a-b),lim=.03+3*Math.sqrt(Math.max(.01,b*(1-b))/n*4);console.log((i*10+'–'+(i*10+10)+'%').padEnd(9),(a*100).toFixed(0)+'%',(b*100).toFixed(0)+'%',n);if(off>lim){bad++;console.log('THE FORECAST IS WRONG: foretold',a.toFixed(2),'came true',b.toFixed(2));}}
+  console.log('battles',o.n,'accounts',o.first,'against the balance',o.odd,'first causes',JSON.stringify(o.causes),'faults',bad);return bad;}
 // every realm of the menu played to 1830: node test.js reigns [realm …]. Each is played twice: as it falls out, by the simple bot, and kept alive by a full treasury and by giving its capital back, so that the last years are seen as well.
 // Every window is opened by the code of the interface and answered, each time with another answer; saving and loading must not change the next season
 function reignsLoad(){windowsLoad();ctx.DVORSEAT=JSON.parse(fs.readFileSync(__dirname+'/src/img/dvor/seats.json','utf8'));ctx.DVORPIC=Object.fromEntries(Object.keys(ctx.DVORSEAT).map(k=>[k,['','','']]));for(const f of['chron','tech','dvor'])vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});vm.runInContext('A.selProv=()=>{};A.map=()=>{};var courtPic=()=>"";realmMap=()=>"";'+/const PPL_NAME = .*/.exec(fs.readFileSync(__dirname+'/src/ui/map.js','utf8'))[0],ctx);}
@@ -389,6 +406,7 @@ else if(mode==='names')names();
 else if(mode==='words')process.exitCode=words()?1:0;
 else if(mode==='reigns'){process.exitCode=reigns(process.argv.slice(3))?1:0;}
 else if(mode==='threats'){process.exitCode=threatened(process.argv.length>3?process.argv.slice(3):['kar','shr','geo','qub','shk','gan','eri','tab','urm','bak'],200)?1:0;}
+else if(mode==='battles'){process.exitCode=battles(+process.argv[3]||6,+process.argv[4]||4)?1:0;}
 else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
