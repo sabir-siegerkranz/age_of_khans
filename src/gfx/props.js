@@ -151,7 +151,7 @@ function buildRivers(scene) {
   if (!nv) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aTb', new THREE.Float32BufferAttribute(tb, 1)); g.setIndex(idx);
   const u = PR.riverU = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uSunDir: { value: SUN_DIR.clone() }, uTint: { value: new THREE.Vector3(1, 1, 1) } }]);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, fog: true, side: THREE.DoubleSide, transparent: true, depthWrite: false,
-    vertexShader: 'attribute float aTb; varying float vTb; varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vTb = aTb; vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+    vertexShader: 'attribute float aTb; varying float vTb; varying vec2 vUv; varying vec3 vWp;\n#include <fog_pars_vertex>\nvoid main(){ vTb = aTb; vUv = uv; vWp = (modelMatrix * vec4(position, 1.0)).xyz; vec4 mvPosition = viewMatrix * vec4(vWp, 1.0); vec4 nr = mvPosition; nr.xyz *= 1.0 - min(0.05, 0.55 / length(nr.xyz)); vec4 q = projectionMatrix * nr; gl_Position = projectionMatrix * mvPosition; gl_Position.z = q.z / q.w * gl_Position.w; // drawn as if half a unit nearer: the coarse squares of the land must not bite pieces out of the bank\n#include <fog_vertex>\n}',
     fragmentShader: `uniform float uTime; uniform vec3 uSunDir, uTint; varying float vTb; varying vec2 vUv; varying vec3 vWp; // vTb: how broken the water is, where the bed falls and round the piers of a bridge
 #include <common>
 #include <fog_pars_fragment>
@@ -172,7 +172,10 @@ void main() {
   float wh = wav(vec2(vUv.x * 4.2, vUv.y * 1.1 - t * 2.6)), foam = smoothstep(0.78 - 0.42 * vTb, 0.95 - 0.3 * vTb, wh) * (0.12 + vTb);
   float lace = smoothstep(0.52, 0.6, e + (wav(vec2(vUv.y * 1.7 - t * 0.3, vUv.x * 2.0)) - 0.5) * 0.1) * (1.0 - smoothstep(0.62, 0.74, e)) * smoothstep(0.45, 0.7, wav(vec2(vUv.y * 2.3 - t * 0.5, 3.0)));
   col = mix(col, vec3(0.86, 0.92, 0.94) * (0.25 + 0.75 * uTint), clamp(foam * 0.8 + lace * 0.1, 0.0, 0.85));
-  gl_FragColor = vec4(col, mix(0.93, 0.5, smoothstep(0.45, 0.95, e)) + foam * 0.2);
+  // the bank is drawn here and not left to where the land happens to cut the water: it wanders in and out, the water thins to nothing over gravel, and a hand's breadth of wet earth lies beyond it
+  float px = fwidth(e), bk = 0.6 + (rn(vWp.xz * 0.55) - 0.5) * 0.2 + (rn(vWp.xz * 1.9) - 0.5) * 0.1 + (rn(vWp.xz * 6.0) - 0.5) * 0.035, wa = 1.0 - smoothstep(bk - 0.1 - px, bk + px, e), wet = 1.0 - smoothstep(bk, bk + 0.17, e);
+  float al = clamp((mix(0.93, 0.62, smoothstep(bk - 0.3, bk - 0.05, e)) + foam * 0.2) * wa, 0.0, 1.0), rim = smoothstep(bk - 0.075 - px, bk - 0.045, e) * (1.0 - smoothstep(bk - 0.03, bk + px, e)) * smoothstep(0.4, 0.62, rn(vec2(vUv.y * 2.1 - t * 0.4, 5.0))); col = mix(col, vec3(0.8, 0.86, 0.87) * (0.25 + 0.75 * uTint), rim * 0.45);
+  float ea = wet * 0.5 * (1.0 - al); gl_FragColor = vec4((col * al + vec3(0.09, 0.065, 0.035) * uTint * ea) / max(al + ea, 0.001), al + ea);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
