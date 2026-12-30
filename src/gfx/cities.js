@@ -394,8 +394,8 @@ function cityGeometry(p) {
         const px = QL * .36, PL = 5.5 + (b.port || 0) * 1.5; pier(mb, px, 1.1, PL, 1.25); berths.push([px - 1.7, 1.6 + PL * .55], [px + 1.7, 2.0 + PL * .5]); if (b.port >= 2) { pier(mb, -QL * .08, 1.1, PL, 1.25); berths.push([-QL * .08 - 1.7, 1.8 + PL * .55]); }
         if (b.port) { mb.box(-QL * .22, .5, -1.9, 4.2, 1.6, 1.8, K_.mud2, shade(K_.mud2, .85)); mb.gable(-QL * .22, 2.1, -1.9, 4.5, 2.1, .7, K_.tile, K_.mud2); for (let i = -1; i <= 1; i++) archIn(mb, -QL * .22 + i * 1.25, .5, -1.0, [0, 1], .7, 1.25, K_.mud2, i === 0); }
         mb.at(0, 0, 0); }
-      let put = 0; for (const q of berths) if (put < nb && sea(q[0], q[1], 1.3)) { const w = loc(q[0], q[1]); boat(mb, w[0], y, w[1], ang + (put % 2 ? 3.1416 : 0) + (r() - .5) * .12, { c: CB[(p + put) % 4], tan: put % 2 }); put++; }
-      for (let t = 0; t < 30 && put < nb; t++) { const u = (r() - .5) * QL * 1.6, v = 6 + r() * 9; if (!sea(u, v, 2.6) || (ok && Math.abs(u - QL * .36) < 3.2 && v < 11)) continue; const w = loc(u, v); boat(mb, w[0], y, w[1], r() * 6.28, { c: CB[(p + put) % 4], sail: 1, tan: put % 2 }); put++; break; } }
+      OCC.things = (OCC.things || []).filter(t => t.town !== p); const afloat = w => OCC.things.push({ k: 'afloat', x: wx(w[0]), y: wz(w[1]), town: p }); let put = 0; for (const q of berths) if (put < nb && sea(q[0], q[1], 1.3)) { const w = loc(q[0], q[1]); boat(mb, w[0], y, w[1], ang + (put % 2 ? 3.1416 : 0) + (r() - .5) * .12, { c: CB[(p + put) % 4], tan: put % 2 }); afloat(w); put++; }
+      for (let t = 0; t < 30 && put < nb; t++) { const u = (r() - .5) * QL * 1.6, v = 6 + r() * 9; if (!sea(u, v, 2.6) || (ok && Math.abs(u - QL * .36) < 3.2 && v < 11)) continue; const w = loc(u, v); boat(mb, w[0], y, w[1], r() * 6.28, { c: CB[(p + put) % 4], sail: 1, tan: put % 2 }); afloat(w); put++; break; } }
   }
   // the land's trade made visible, outside the walls and on the ground as it lies there, be it lower than the town
   const low = (x, z) => (hAt(wx(x), wz(z)) - hc) / OS - .2;
