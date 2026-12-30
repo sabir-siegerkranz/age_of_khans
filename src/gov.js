@@ -117,7 +117,12 @@ function beyById(id) { if (G.bey) for (const b of G.bey) if (b.id === id) return
 function inBey(p) { const s = G.prov[p]; if (!s.bey) return null; const b = beyById(s.bey); return b && b.f === s.o ? b : null; }
 function beysOf(f) { return (G.bey || []).filter(b => b.f === f); }
 const BEY_LOAD = .4; // a mahal under a beylerbey weighs this much on the divan, a province ruled directly weighs 1
-function adminLoad(f) { let n = 0; for (let p = 0; p < G.prov.length; p++) if (G.prov[p].o === f) n += inBey(p) ? BEY_LOAD : 1; return n; }
+// The load of a realm is asked for once for every province it has, and each time all the land is counted. While a long count runs, it is remembered:
+// only inside countOnce, and countAgain() must be called there as soon as land changes hands.
+let loads = null;
+function countOnce(job) { if (loads) return job(); loads = {}; try { return job(); } finally { loads = null; } }
+function countAgain() { if (loads) loads = {}; }
+function adminLoad(f) { if (loads && loads[f] !== undefined) return loads[f]; let n = 0; for (let p = 0; p < G.prov.length; p++) if (G.prov[p].o === f) n += inBey(p) ? BEY_LOAD : 1; if (loads) loads[f] = n; return n; }
 function overload(f) { if (GREAT[f] || f === 'ind') return 0; return Math.max(0, adminLoad(f) - adminCap(f)); }
 function connected(ps) { if (!ps.length) return false; const set = new Set(ps), seen = new Set([ps[0]]), q = [ps[0]]; while (q.length) { const c = q.pop(); for (const n of W.P[c].adj) if (set.has(n) && !seen.has(n)) { seen.add(n); q.push(n); } } return seen.size === ps.length; }
 function beyCheck(f, ps) { // null if these provinces may be joined under one beylerbey
