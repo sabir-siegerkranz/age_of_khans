@@ -96,7 +96,7 @@ function settingsHtml() {
 }
 const setAgain = () => { if (started) A.menu(); else A.settings(); };
 A.uiSize = v => { try { localStorage.setItem('kh_ui', v); } catch (e) { } fitUI(); if (started) refresh(); setAgain(); };
-A.settings = () => sheet('set', 'Khanates', settingsHtml(), [['Close', null]]);
+A.settings = () => sheet('set', 'Settings', settingsHtml(), [['Close', null]]);
 A.qual = i => { try { localStorage.setItem('kh_q', i); } catch (e) { } if (started) save('auto'); location.reload(); };
 A.living = () => { GFX.anim = !GFX.anim; try { localStorage.setItem('kh_anim', GFX.anim ? '1' : '0'); } catch (e) { } gfxAnim(); setAgain(); if (!started) menuLoop(); };
 function enter(fresh) {
