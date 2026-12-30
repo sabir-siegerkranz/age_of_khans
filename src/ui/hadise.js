@@ -13,7 +13,7 @@ function evWin(o, btns) {
   modal(`<div class="dbd"><b></b><b></b><b></b><b></b><u></u><u></u><u></u><u></u></div>${pic}<div class="evt"><h2>${o.t}<small>${o.sub || dateStr()}</small></h2><div class="scroll evb">${o.x}${o.note ? `<p class="nt">${o.note}</p>` : ''}${o.more || ''}</div>${ans ? `<div class="eva">${ans}</div>` : ''}</div>`, btns, { wide: 2, kind: o.kind, force: o.force, style: o.style, cls: `dvor evn ${a.length ? 'ask' : 'nw'} ${o.cls || ''}` });
 }
 // a question before a deed: the same sheet, the deed itself in red on the right, the way back beside it. Enter does nothing here
-const askWin = (o, btns) => evWin(Object.assign({}, o, { cls: 'qn ' + (o.cls || '') }), btns);
+const askWin = (o, btns) => { if (document.activeElement) document.activeElement.blur(); evWin(Object.assign({}, o, { cls: 'qn ' + (o.cls || '') }), btns); };
 const oddsBar = (my, need) => { const r = my / Math.max(1, need), w = clamp(my / Math.max(1, my + need) * 100, 3, 97); return `<div class="odd"><div><b>Ours ${r0(my)}</b><strong class="${r > 1.35 ? 'good' : r > .95 ? '' : 'bad'}">the odds look ${oddsWord(r)}</strong><b>Theirs, roughly ${r0(need)}</b></div><p><i style="width:${w}%"></i></p></div>`; };
 const goldNo = n => F(G.player).gold < n ? `Not enough gold: we have ${r0(F(G.player).gold)}` : '';
 // the keys 1 to 9 choose an answer, Enter turns the page of tidings
