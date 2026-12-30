@@ -17,11 +17,14 @@ if [ "$1" != quick ]; then echo "== T4 a low flight across the map: no freeze on
 # the simulation and the two inspector tours do not depend on one another nor on the clock: they run side by side, each tour in a Chrome of its own
 sim() { node test.js ai 5 > $T/kh-ai.log 2>&1; node test.js flav > $T/kh-flav.log 2>&1; }
 levels() { node tools/eval.js "(()=>{const a=auditLevels(9);return ['LEVELS '+(a.length?'FAULTS ':'CLEAN ')+a.length].concat(a.slice(0,12).map(x=>x.t+' '+x.s+' '+x.v))})()" > $T/kh-levels.log 2>&1; }
+# the browser may take the graphics card away and give it back: the map must come back as it was
+lost() { node tools/lost.js "$T/kh-lost" > $T/kh-lost.log 2>&1; }
 tour() { node tools/inspect.js --noshots --seed $1 --out "$T/kh-inspect-$1" > $T/kh-inspect-$1.log 2>&1; }
 if [ "$1" = quick ]; then
   sim & levels & node tools/eval.js "auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes()).length" | grep -q "^0$" || { echo "STILL WORLD HAS FAULTS"; fail=1; }; wait
 else echo "== T5 simulation, T1 T7 T8 T9 inspector (towns, villages, roads; seeds 1 and 2), side by side =="; free=$(memory_pressure 2>/dev/null | sed -n 's/.*free percentage: \([0-9]*\)%.*/\1/p')
-  if [ "${free:-50}" -lt 30 ]; then echo "  (only $free% of memory is free: one after another, so as not to choke the machine)"; sim; levels; tour 1; tour 2; else sim & levels & tour 1 & tour 2 & wait; fi
+  if [ "${free:-50}" -lt 30 ]; then echo "  (only $free% of memory is free: one after another, so as not to choke the machine)"; sim; levels; lost; tour 1; tour 2; else sim & levels & lost & tour 1 & tour 2 & wait; fi
+  grep -q "LOST AND FOUND OK" $T/kh-lost.log || { echo "  (the map after the loss of the graphics card: once more, alone)"; lost; grep -q "LOST AND FOUND OK" $T/kh-lost.log || { echo "THE MAP DOES NOT COME BACK AFTER THE LOSS OF THE GRAPHICS CARD"; cat $T/kh-lost.log; fail=1; }; }
   for seed in 1 2; do grep -q "INSPECT FAILED" $T/kh-inspect-$seed.log && { echo "  (the tool itself failed for seed $seed, not the game: once more)"; tour $seed; }; tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; tail -20 $T/kh-inspect-$seed.log | cut -c1-240; fail=1; }; done
 fi
 echo "== T9 every building at every level =="; grep -q "LEVELS CLEAN" $T/kh-levels.log || { echo "BUILDINGS OF SOME LEVEL HAVE FAULTS"; cat $T/kh-levels.log; fail=1; }
