@@ -79,7 +79,7 @@ function deedsProbe(){ // every deed of the chronicle: can it be done at all, is
 }
 function deeds(){const o=JSON.parse(vm.runInContext('JSON.stringify(('+deedsProbe+')())',ctx));for(const x of o.bad.concat(o.odd))console.log('THE DEED IS WRONG',x);console.log('deeds checked',o.n,'faults',o.bad.length+o.odd.length);return o.bad.length+o.odd.length;}
 // the windows of the interface: node test.js windows. The real code of src/ui opens each window that asks for a decision, every button is pressed from the same state, and the words are held against what has changed
-const UI_FILES=['core','diplo','events','realm','court'];
+const UI_FILES=['core','diplo','hadise','events','realm','court'];
 function windowsLoad(){
   const el=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k==='style'||k==='classList'?el():k==='querySelectorAll'?()=>[]:k in t?t[k]:el(),set:()=>true,apply:()=>el()});
   Object.assign(ctx,{document:el(),localStorage:{getItem:()=>null,setItem(){}},performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},innerWidth:1200,innerHeight:800,addEventListener(){}});ctx.window=ctx;
@@ -127,6 +127,38 @@ function windowsFaults(x){
   return bad;
 }
 function windows(){windowsLoad();const out=JSON.parse(vm.runInContext('JSON.stringify(('+windowsProbe+')())',ctx)),seen={};let bad=0,n=0;for(const x of out){if(x.miss){bad++;console.log('A WINDOW DID NOT OPEN',x.id);continue;}n++;for(const f of windowsFaults(x)){const k=x.label+f;if(seen[k])continue;seen[k]=1;bad++;console.log('THE WINDOW IS WRONG',x.id,'|',x.label,'|',f);}}console.log('window answers checked',n,'faults',bad);return bad;}
+// every realm of the menu played to 1830: node test.js reigns [realm …]. Each is played twice: as it falls out, by the simple bot, and kept alive by a full treasury and by giving its capital back, so that the last years are seen as well.
+// Every window is opened by the code of the interface and answered, each time with another answer; saving and loading must not change the next season
+function reignsLoad(){windowsLoad();ctx.DVORSEAT=JSON.parse(fs.readFileSync(__dirname+'/src/img/dvor/seats.json','utf8'));ctx.DVORPIC=Object.fromEntries(Object.keys(ctx.DVORSEAT).map(k=>[k,['','','']]));for(const f of['chron','tech','dvor'])vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});vm.runInContext('A.selProv=()=>{};A.map=()=>{};var courtPic=()=>"";realmMap=()=>"";'+/const PPL_NAME = .*/.exec(fs.readFileSync(__dirname+'/src/ui/map.js','utf8'))[0],ctx);}
+function reignProbe(f,kept){
+  newGame(f,1,17);G.pend=G.pend||[];const E={},err=(w,m)=>{const k=w+': '+m;E[k]=(E[k]||0)+1;},strip=h=>h.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();let nw=0,turn=0,peak=0;const D={},dec=()=>D[Math.floor(G.year/10)*10]||(D[Math.floor(G.year/10)*10]={s:0,war:0,wars:0,ev:0,evc:0,fl:0,oth:0,bat:0,quest:0,quiet:0});let foes={};const home=pid(FACTIONS[f][4]),kinds={};
+  let picks=0;const check=(w)=>{if(!WIN)return;const t=strip(WIN.h),b=WIN.b.map(x=>String(x[0])).join(' | ');if(t.length<8)err(w,'an empty window');const q=/undefined|NaN|\[object|null\b/.exec(t+' '+b);if(q)err(w,'"'+(t+' '+b).slice(Math.max(0,q.index-40),q.index+30)+'"');};
+  const press=(w,k)=>{const fl=[...WIN.h.matchAll(/<button class="opt flopt" ([^>]*)>/g)].filter(m=>!/disabled|A\.mb\(/.test(m[1])).map(m=>/onclick="([^"]*)"/.exec(m[1])[1]),n=WIN.b.length+fl.length;if(!n){err(w,'no answer can be given');return;}if(n>1){picks++;}const i=k%n,b=WIN;WIN=null;if(i<fl.length)eval(fl[i]);else{const g=b.b[i-fl.length][1];if(g)g();}if(WIN)check(w+', the answer');};
+  const nan=()=>{for(const s of G.prov)if(!isFinite(s.pop)||!isFinite(s.order))return 'a province';for(const o in G.fac){const x=G.fac[o];if(!isFinite(x.gold)||!isFinite(x.pres)||!isFinite(x.know))return o;}for(const k in G.rel)if(!isFinite(G.rel[k]))return 'relations '+k;return '';};
+  while(turn<330&&!G.flags.ended){
+    try{if(kept){const s=G.prov[home];if(s.o!==f){for(const a of armiesAt(home))if(a.f!==f)retreat(a);s.siege=null;if(!alive(f)){F(f).alive=true;}transfer(home,f);goHome(f);G.over=null;}F(f).gold=Math.max(F(f).gold,1500);if(!ruler(f)||!ruler(f).alive){const c=mkChar(f,{fam:1});c.role='ruler';F(f).ruler=c.id;}}bot();}catch(e){err('the bot',e.message);}
+    if(turn%64===40){const s=JSON.stringify(G);endTurn();const a=JSON.stringify(G);G=JSON.parse(s);migrate(G);endTurn();if(JSON.stringify(G)!==a)err('a loaded game','goes on differently');}else try{endTurn();}catch(e){err('the season',e.message+' '+(e.stack||'').split('\n')[1]);break;}
+    turn++;peak=Math.max(peak,nProv(f));const dd=dec(),en=enemiesOf(f).filter(e=>e!=='ind');let busy=0;dd.s++;if(en.length)dd.war++;for(const e of en)if(!foes[e])dd.wars++;foes=Object.fromEntries(en.map(e=>[e,1]));const bad=nan();if(bad)err('a number',bad);
+    let k=0;while((G.reports.length||G.pend.length)&&k++<60){const rep=G.reports.length,p=rep?G.reports.shift():G.pend.shift(),w=rep?'a battle':'window '+p.k+(p.id&&p.k!=='beysucc'&&p.k!=='beydemand'?' '+p.id:'');if(p.k==='end')continue;const st=kept?JSON.stringify(G):null;for(let t=0;t<3;t++){WIN=null;try{if(rep)showReport(p);else showPend(p);if(WIN){nw++;kinds[p.k||'battle']=1;check(w);const c0=picks;press(w,turn+k+t);if(!t){busy=1;if(rep)dd.bat++;else if(p.k==='ev'||p.k==='news'){dd.ev++;if(picks>c0)dd.evc++;}else if(p.k==='fl')dd.fl++;else if(p.k==='quest')dd.quest++;else if(picks>c0)dd.oth++;}}}catch(e){err(w,e.message+' '+(e.stack||'').split('\n')[1].trim().slice(0,90));}if(kept&&G.over&&G.over!=='lost'){G=JSON.parse(st);continue;}break;}if(G.over)break;}if(!busy&&!en.length)dd.quiet++;
+    if(turn%16===8&&alive(f)&&!G.over){const nb=neighborsOf(f)[0];for(const[w,g]of[['Chronicle',()=>A.chron()],['Knowledge',()=>A.tech()],['Diplomacy',()=>nb&&A.diplo(nb,null,'open')],['Secret work',()=>nb&&A.diplo(nb,null,'secret')],['Court',()=>A.court('men')],['Estates',()=>A.court('est')],['Patronage',()=>A.court('pat')]]){WIN=null;try{g();check(w);}catch(e){err(w,e.message+' '+(e.stack||'').split('\n')[1].trim().slice(0,90));}}for(const x of whyFaults())err('reasons',JSON.stringify(x).slice(0,80));}
+    if(G.over&&!(kept&&G.over==='lost'))break;
+  }
+  if(G.over||G.flags.ended){WIN=null;try{showOver(!G.over);check('the last window');if(!WIN)err('the last window','did not open');}catch(e){err('the last window',e.message);}}
+  return{f,name:fname(f),kept,year:G.year,over:G.over||(G.flags.ended?'1830':'stopped'),n:alive(f)?nProv(f):0,peak,nw,kinds:Object.keys(kinds).length,q:Object.values(F(f).q).filter(x=>x==='done').length,err:E,D};
+}
+function reigns(list){reignsLoad();const no=vm.runInContext('NONPLAY',ctx),fs1=list.length?list:Object.keys(T.FACTIONS).filter(f=>!no[f]);let bad=0;for(const f of fs1)for(const kept of[0,1]){const x=JSON.parse(vm.runInContext('JSON.stringify(('+reignProbe+')('+JSON.stringify(f)+','+kept+'))',ctx)),n=Object.keys(x.err).length;bad+=n;console.log('REIGN',f,kept?'kept':'bot',x.year,x.over,'provinces',x.n,'peak',x.peak,'windows',x.nw,'kinds',x.kinds,'deeds',x.q,'faults',n);for(const k in x.err)console.log('  FAULT',f,k,'×'+x.err[k]);console.log('  YEARS',f,kept?'kept':'bot',JSON.stringify(x.D));}console.log('reigns played',fs1.length*2,'faults',bad);return bad;}
+// the warning before the blow: node test.js threats [realm …]. Before every season the towns that threats() names are written down, after it the towns that fell; asking must change nothing, and it may see no more than the fog shows
+function threatsProbe(list,n){
+  const oc=capture,tot={seasons:0,fell:0,told:0,surprise:0,named:0,first:0,firstFell:0,faults:[]};let L=[];capture=function(p,by){if(G.prov[p].o===G.player&&by!=='ind')L.push([p,by]);return oc.apply(null,arguments);};
+  try{for(const f of list){newGame(f,1,21);for(let i=0;i<n&&!G.over&&alive(f);i++){bot();const s=JSON.stringify(G),T=threats(f),see=seenBy(f);if(JSON.stringify(G)!==s)tot.faults.push(f+' '+G.year+': asking has changed the game');if(typeof fogSeen==='function'&&fogSeen().join()!==see.join())tot.faults.push(f+' '+G.year+': the fog and seenBy differ');
+    for(const t of T)if(!t.armies.length||t.armies.some(id=>!see[G.armies[id].p])||!atWar(t.f,f)||G.prov[t.p].o!==f||!isFinite(t.str)||!isFinite(t.need))tot.faults.push(f+' '+G.year+': a wrong warning '+JSON.stringify(t));
+    const en=enemiesOf(f);L=[];endTurn();G.pend=[];G.reports=[];tot.seasons++;const fell=new Map(L);for(const[p,by]of fell){tot.fell++;if(T.some(t=>t.p===p))tot.told++;else if(!en.includes(by))tot.surprise++;}
+    const seen={};for(const t of T){if(!seen[t.p]){seen[t.p]=1;tot.named++;}}for(const p of new Set(T.filter(t=>t.first).map(t=>t.p))){tot.first++;if(fell.has(p))tot.firstFell++;}}}}finally{capture=oc;}
+  return tot;
+}
+function threatened(list,n){const m=/function fogSeen\(\)[\s\S]*?return s; }/.exec(fs.readFileSync(__dirname+'/src/gfx/fog.js','utf8'));vm.runInContext('var provAt=(x,y)=>{const a=Object.values(G.armies).find(a=>a.x===x&&a.y===y);return a?a.p:-1;};var '+m[0].replace('function fogSeen','fogSeen=function')+';',ctx);
+  const t=JSON.parse(vm.runInContext('JSON.stringify(('+threatsProbe+')('+JSON.stringify(list)+','+n+'))',ctx));for(const x of t.faults.slice(0,10))console.log('THE WARNING IS WRONG',x);let bad=t.faults.length;if(t.fell>=10&&t.told/(t.fell-t.surprise)<.7){bad++;console.log('THE WARNING IS WRONG: too many towns fall unforeseen');}
+  console.log('warnings: seasons',t.seasons,'towns fell',t.fell,'foretold',t.told,'by a war declared that season',t.surprise,'| named',t.named,'| named first',t.first,'of them fell',t.firstFell,'| faults',bad);return bad;}
 function lookAll(){ // everything the interface may ask of a foreign land and its ruler; nothing here may change the game
   for(let p=0;p<G.prov.length;p++){incomeParts(p);orderWhy(p);growthWhy(p);orderTarget(p);popCap(p);govOf(p);if(G.prov[p].o!=='ind')growthInfo(p);}
   for(const f in G.fac)if(alive(f)&&f!=='ind'){income(f);fStr(f);for(const k in EST){estVal(f,k);estWhy(k,f);}for(const c of charsOf(f))loyWhy(c);presWhy(f);knowWhy(f);upkeepWhy(f);if(G.player&&f!==G.player)relWhy(f);estConsent(f);cultLvl(f);cultTarget(f);cultOrder(f);rankNeeds(f);overload(f);compactBonus(f);taxForecast(f,F(f).tax);if(G.player&&f!==G.player){attitude(f,G.player);attitude(G.player,f);}}
@@ -214,10 +246,12 @@ if(mode==='check'){
 }else if(mode==='look')process.exitCode=looks(+process.argv[3]||5,process.argv[4]||null,+process.argv[5]||328)?1:0; // a game in which every land is looked at each season is the same game: node test.js look 5 [realm] [seasons]
 else if(mode==='names')names();
 else if(mode==='words')process.exitCode=words()?1:0;
+else if(mode==='reigns'){process.exitCode=reigns(process.argv.slice(3))?1:0;}
+else if(mode==='threats'){process.exitCode=threatened(process.argv.length>3?process.argv.slice(3):['kar','shr','geo','qub','shk','gan','eri','tab','urm','bak'],200)?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
 else if(mode==='flav'){
-  const nb=names()+words()+deeds()+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
+  const nb=names()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
   let n=0,bad=0;
   for(const f in T.FACTIONS){ if(f==='ind'||f==='azd'||f==='rus'||f==='ott')continue; T.newGame(f,1,11); if(!T.alive(f))continue; why(f+' at the start');for(let i=0;i<4;i++)T.endTurn();why(f+' after a year');
     for(const e of T.FLAVOR){ const F0=T.FACTIONS[f]; if(e.own){ if(T.W.byName[e.own]===undefined){console.log('NO PROVINCE',e.own);continue;} T.G.prov[T.W.byName[e.own]].o=f; } else if(e.f&&!e.f.includes(f))continue; if(e.cul&&!e.cul.includes(F0[3]))continue; if(e.rel&&!e.rel.includes(F0[2]))continue;
@@ -225,7 +259,7 @@ else if(mode==='flav'){
       for(let i=0;i<e.o.length;i++){ try{ if(e.if&&!e.if())continue; const x=typeof e.x==='function'?e.x():e.x; if(!x||/undefined|NaN/.test(x))throw new Error('bad text '+x); T.flavorChoose(e.id,i,e._n); for(const o in T.G.relW||{})if(T.G.relW[o][e.t])throw new Error('a choice moves relations and does not say why: '+o); n++; }catch(err){ bad++; console.log('FLAV ERR',f,e.id,i,err.message); } }  T.G.year=y0; T.G.season=s0; }
     T.G.year=1749; T.G.season=0; T.endTurn(); }
   console.log('reasons checked',whyN,'times, faults',whyBad);
-  console.log('flavor options run',n,'errors',bad+whyBad+nb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
+  const wb=windows();console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
 }else{
   const player=mode==='ai'?null:mode; const seed=+(process.argv[3]||7);
   T.newGame(player,1,seed); t0=Date.now();
