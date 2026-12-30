@@ -226,3 +226,5 @@ table.wkt td:first-child,table.wkt th:first-child{width:22px}table.wkt tr.dim td
 .fhead.scene.pic{min-height:172px;background-size:100% 100%,62% auto;background-position:0 0,100% 72%;flex-direction:column;align-items:flex-start;justify-content:center;gap:16px}.fhead.scene.pic .ftitle{flex:none}#dhead.pic{min-height:150px;flex-direction:row;align-items:center}#dhead.pic .dflagb{align-self:flex-end}
 .fhead.scene.pic{min-height:158px;background-position:0 0,100% 34%;padding-top:8px;padding-bottom:8px;gap:11px}#dhead.pic{justify-content:flex-start;gap:20px}#dhead.pic .dflagb{align-self:center;width:66px;height:44px}
 .man.big .ring{width:126px;height:126px}.man.big{padding:4px 6px}.house{gap:6px}
+.fhead.scene.pic.s-persian,.fhead.scene.pic.s-georgian,.fhead.scene.pic.s-russian{background-position:0 0,100% 6%}.fhead.scene.pic.s-ottoman{background-position:0 0,100% 22%}.fhead.scene.pic.low{min-height:112px;gap:5px;padding:6px 14px}.fhead.scene.pic.low .ftabs button{padding:3px 18px}
+.evscene.throne{height:260px;background-position:50% 40%}

@@ -213,7 +213,13 @@ def lower(M, d):
                 v.append((a * f * math.cos(an), cy + ys + b * f * math.sin(an), z))
         f_ = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(prof) - 1) for i in range(n)]
         o, _ = mesh(name, np.array(v), f_); q = o.modifiers.new('s', 'SUBSURF'); q.levels = q.render_levels = 1; o.data.materials.append(mat_); return o
-    if kind == 'stand':
+    if kind == 'stand' and d.get('legs'):   # European coat to the knee, breeches, stockings and boots
+        H = 2.9 + 2.6; prof = [(2.9 - H * t, rx * (1 + .35 * t ** .8), ry * (1 + .5 * t ** .8), -.1 * t) for t in np.linspace(0, 1, 7)]
+        br = clothmat(M, 'breeches', lin(d.get('breeches', 'd8d0b8')), .8, 8, .2, .03, .3); boot = M.mat('boot', (.012, .011, .01), .35); hx_ = rx * .48
+        for s_ in (-1, 1):
+            tube(M, [(s_ * hx_, y0, -1.5), (s_ * hx_, y0 - .05, -4.4)], .62, br, radii=[1.1, .8], rigid=None); tube(M, [(s_ * hx_, y0 - .05, -4.3), (s_ * hx_, y0 - .05, floor + .35)], .5, boot, radii=[1.05, .85], rigid=None)
+            tube(M, [(s_ * hx_, y0 + .3, floor + .22), (s_ * hx_ * 1.15, y0 - 1.3, floor + .2)], .4, boot, radii=[1, .8], rigid=None)
+    elif kind == 'stand':
         H = 2.9 - floor; prof = [(2.9 - H * t, rx * (1 + .55 * t ** .8), ry * (1 + .75 * t ** .8), -.15 * t) for t in np.linspace(0, 1, 9)]
     else:
         zf = .3; prof = [(2.9, rx, ry, 0), (2.35, rx * 1.03, ry * 1.08, -.08), (1.95, rx * 1.15, ry * 1.3, -.3), (1.6, rx * 1.6, ry * 1.75, -.7), (1.2, rx * 2.0, ry * 2.1, -.95), (.75, rx * 2.15, ry * 2.2, -1.0), (zf + .1, rx * 2.15, ry * 2.2, -1.0), (zf, rx * 2.0, ry * 2.05, -1.0)]

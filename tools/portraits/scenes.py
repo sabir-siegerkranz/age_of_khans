@@ -297,7 +297,7 @@ def palace(S):
     sh = S.imat(shebeke(), .3, emit=1.1); S.wall(-21, -3, 8.9, 2.2, 17, sh, (3, 2.4)); fr = S.wood(lin('4a2e18'))
     for x in (-21.4, -12, -2.6): S.box((x, 8.7, 9.6), (.8, .5, 15.6), fr)
     S.box((-12, 8.7, 17.3), (19.6, .5, .8), fr); S.box((-12, 8.7, 1.9), (19.6, .6, .8), fr)
-    paint = S.imat(dress.brocade('c8b890', '7a2028', '2a4a34'), .85, tint=(.42, .38, .33))
+    paint = S.imat(dress.brocade('c8b890', '7a2028', '2a4a34'), .85, tint=(.3, .27, .23))
     for x in (2.5, 9.5, 16.5, 23.5): S.arch(x, 8.85, 4.5, 5.2, 9.5, paint); S.arch(x, 8.9, 4.2, 5.9, 10.2, S.mat('gilt', lin('8a6a2a'), .5, Metallic=.6))
     S.wall(-3, 40, 8.88, 15.8, 18.2, S.imat(dress.brocade('1e3a5a', 'c9a24a', 'e8d8a0'), .8, tint=(.6, .6, .6)), (9, .5)); S.wall(-3, 40, 8.88, 0, 3.6, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .8, tint=(.55, .55, .55)), (10, .8))
     S.floor(-6, 22, -9, 7, .03, S.imat(carpet('1e2e4e', '7a1c20', 'c8a050', '2a1a14'), .9, bump=.15)); S.box((gx, 4.6, .45), (11, 6, .9), S.imat(carpet('7a1c20', 'c8a050', '1e2e4e', '2a1a14', 'kilim'), .9), .1)
@@ -326,11 +326,11 @@ def persian(S):
 def highland(S):
     """Avar, Gazikumukh, Kaitag: a bare stone hall, the khan with his murids sitting round him."""
     gx = S.vw * .13; st = S.stone(lin('6a6258'), .22); S.floor(-40, 40, -30, 12, 0, S.stone(lin('5a544c'), .18)); S.wall(-40, 40, 9, 0, 30, st)
-    S.wall(-13.5, -9.5, 8.95, 7, 13.5, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(.6, .72, 1, 1), Emission_Strength=1.2)); S.box((-11.5, 8.6, 6.7), (5, 1.2, .5), st)   # one deep window
+    S.wall(-13.5, -9.5, 8.95, 7, 13.5, S.imat(landscape('6a7a9a', 'c8c0b8', '4a4a44', '7a8088'), 1, emit=.7), (.3, .6)); S.box((-11.5, 8.6, 6.7), (5, 1.2, .5), st)   # one deep window
     wood = S.wood(lin('4a3220'))
     for x in (-20, -3.5, 13, 29): S.cyl((x, 7.6, 9), .55, 18, wood)
     S.box((0, 7.6, 17.6), (80, .9, .9), wood)
-    S.box((-21, 6, 1.6), (5, 3, 3.2), st); S.box((-21, 5.2, 1.2), (3, 1.6, 1.6), S.mat('fire', (0, 0, 0), 1, Emission_Color=(1, .3, .06, 1), Emission_Strength=3.5))   # hearth
+    S.box((-21, 6, 2.2), (5.6, 3, 4.4), st); S.box((-21, 4.6, 1.3), (3.2, .6, 2.2), S.mat('soot', (.01, .008, .006), 1)); S.box((-21, 4.4, .5), (2.4, .5, .7), S.mat('fire', (0, 0, 0), 1, Emission_Color=(1, .28, .05, 1), Emission_Strength=5.))   # hearth
     S.floor(gx - 9, gx + 9, -8, 7, .03, S.imat(carpet('5a1a1e', '1e2a3a', 'b89a5a', '1c1512', 'geo'), .95, bump=.2)); weapons(S, gx + 7.5, 9, 11.5); weapons(S, gx - 7.5, 9, 11.5, 1.4)
     S.box((gx, 3.4, .5), (7, 3.4, 1.), wood, .08); S.cushion((gx, 3.4, 1.15), (2.6, 1.4, .35), '5a1a1e')
     group(S, gx, 'r_ava', ('p_dg_06', 'p_dg_09', 'p_dg_01', 'p_dg_13'), 3.2, 1.2)
@@ -383,7 +383,7 @@ def georgian(S):
     """Kartli-Kakheti, Imereti, Mingrelia, Abkhazia: throne hall, princes, clergy, cross and vine."""
     gx = S.vw * .13; st = S.stone(lin('8a8070'), .2); S.floor(-50, 50, -30, 14, 0, S.stone(lin('7a7060'), .12)); S.wall(-50, 50, 11, 0, 36, S.plaster(lin('5a5042'), .18)); gilt = S.mat('gilt', lin('c8973a'), .3, Metallic=.95)
     for x in (-27, -15, -3):   # arcade on the left with one window of daylight
-        S.cyl((x - 6, 9.6, 8), .9, 16, st); S.arch(x, 10.9, 0, 9.6, 19, S.mat('recess', lin('4a4238'), .9) if x != -15 else S.mat('sky', (.9, .9, 1), 1, Emission_Color=(1, .85, .65, 1), Emission_Strength=1.1))
+        S.cyl((x - 6, 9.6, 8), .9, 16, st); S.arch(x, 10.9, 0, 9.6, 19, S.mat('recess', lin('4a4238'), .9) if x != -15 else S.imat(landscape('8a94a4', 'e8c8a0', '4a5a3a', '7a8a8a'), 1, emit=.8))
     S.cyl((3, 9.6, 8), .9, 16, st); vine = S.imat(dress.brocade('b8a888', '2a4a34', '7a1c24'), .85, tint=(.55, .52, .48)); S.wall(-50, 50, 10.9, 20, 23, vine, (16, .5)); S.wall(4, 50, 10.9, 0, 4.2, S.imat(dress.brocade('5c0a16', 'cd963c', 'f0d796'), .85), (9, .7))
     S.box((gx, 8.5, 17.4), (.55, .3, 4.6), gilt); S.box((gx, 8.5, 18.2), (2.6, .3, .55), gilt)   # the cross over the throne
     wood = S.wood(lin('4a2a1a')); S.box((gx, 6.2, .5), (11, 7, 1.), S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14', 'kilim'), .9), .1)
@@ -397,7 +397,7 @@ def georgian(S):
 def russian(S):
     """Russia: not the Empress's court but the study of a governor-general: map, papers, officers."""
     gx = S.vw * .13; S.floor(-50, 50, -30, 14, 0, S.wood(lin('6a4a2a'))); S.wall(-50, 50, 11, 0, 36, S.plaster(lin('2a362c'), .1)); wood = S.wood(lin('4a2a1a')); S.wall(-50, 50, 10.9, 0, 5, wood, (1, 1)); S.box((0, 10.7, 5.1), (100, .4, .4), wood)
-    S.wall(-22, -9, 10.9, 4.5, 21, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(.7, .8, 1, 1), Emission_Strength=1.2))   # tall window
+    S.wall(-22, -9, 10.9, 4.5, 21, S.imat(landscape('8a9ab0', 'd8d4cc', '5a6a5a', '8a9098'), 1, emit=.8))   # tall window
     for x in (-22.3, -15.5, -8.7): S.box((x, 10.6, 12.7), (.5, .4, 17), S.mat('frame', lin('d8d0c0'), .6))
     for z in (4.5, 10, 15.5, 21): S.box((-15.5, 10.6, z), (14, .4, .45), S.mat('frame', lin('d8d0c0'), .6))
     cur = S.imat(stripes('5a1a1e', '4a1418', '6a2228', 9), .9, bump=.6); S.quad([(-26, 10.3, 0), (-22, 10.3, 0), (-22.5, 10.3, 24), (-27, 10.3, 24)], cur); S.quad([(-9, 10.3, 0), (-5.5, 10.3, 0), (-5, 10.3, 24), (-8.5, 10.3, 24)], cur)
@@ -408,7 +408,7 @@ def russian(S):
     paper = S.mat('paper', (.88, .84, .74), .9)
     for dx, dy, r in ((-2.6, -1.6, 12), (.4, -1.2, -8), (2.8, -2., 25), (-.6, -2.6, 40)): S.box((gx + dx, dy - .4, 5.36), (1.7, 1.2, .03), paper, rot=r)
     brass = S.mat('brass', lin('b88a3a'), .35, Metallic=.9); S.cyl((gx + 4.2, -.6, 6), .12, 1.3, brass); S.cyl((gx + 4.2, -.6, 7.2), .1, 1.2, S.mat('wax', (.9, .88, .8), .6)); S.point((gx + 4.2, -.9, 8.2), 500, (1, .7, .35), .2); S.ball((gx - 4.2, -.4, 6.3), .9, S.mat('globe', lin('5a7a8a'), .4)); S.cyl((gx - 4.2, -.4, 5.6), .5, .4, brass)
-    S.man('r_rus', gx, 2.2, 0, 'chair', 1., scale=1.1); S.man('p_ru_08', gx - 8.4, 2.2, 30, 'stand', turn=.4); S.man('p_ru_01', gx + 8.4, 2.6, -28, 'stand', turn=.4); S.man('p_ru_03', gx + 11.8, -1.2, -44, 'stand', turn=.4); S.man('p_ru_02', gx - 11.6, -2., 46, 'stand', turn=.4)
+    eu = dict(dress=dict(legs=True, belt=0)); S.man('r_rus', gx, 2.2, 0, 'chair', 1., scale=1.1, over=dict(dress=dict(belt=0))); S.man('p_ru_08', gx - 8.4, 2.2, 30, 'stand', turn=.4, over=eu); S.man('p_ru_01', gx + 8.4, 2.6, -28, 'stand', turn=.4, over=eu); S.man('p_ru_03', gx + 11.8, -1.2, -44, 'stand', turn=.4, over=dict(dress=dict(legs=True, belt=0, coat='24364a'))); S.man('p_ru_02', gx - 11.6, -2., 46, 'stand', turn=.4, over=eu)
     S.key(gx, 110000, (.92, .93, 1), (-18, 3, 13), 9, fill=.05, aim=(0, 0, 8))
 
 
@@ -416,8 +416,8 @@ def ottoman(S):
     """The reception room of the pasha at Erzurum: tiles, a low divan under the windows."""
     gx = S.vw * .13; S.floor(-40, 40, -30, 12, 0, S.wood(lin('7a5a3a'))); tile = S.imat(dress.brocade('1e4a8a', 'e8e4d8', '2a9a9a'), .35, tint=(.5, .5, .52)); S.wall(-40, 40, 9, 0, 11, tile, (14, 2)); S.wall(-40, 40, 9, 11, 30, S.plaster(lin('6a6456'), .1))
     lat = S.imat(shebeke(), .3, emit=1.4, tint=(1, .95, .8))
-    for x in (-21, -13, -5): S.arch(x, 8.95, 5.5, 5.4, 11, S.wood(lin('4a2e18'))); S.arch(x, 8.9, 6, 4.4, 9.8, S.mat('sky', (.9, .9, 1), 1, Emission_Color=(1, .85, .65, 1), Emission_Strength=1.1) if x != -13 else lat)
-    S.wall(-40, 40, 8.9, 11, 12.2, S.imat(dress.brocade('e8e4d8', '1e4a8a', '8a2a1e'), .5), (16, .3))
+    for x in (-21, -13, -5): S.arch(x, 8.95, 5.5, 5.4, 11, S.wood(lin('4a2e18'))); S.arch(x, 8.9, 6, 4.4, 9.8, S.imat(landscape('8a94a4', 'e8c8a0', '5a5a48', '8a8490'), 1, emit=.8) if x != -13 else lat)
+    S.wall(-40, 40, 8.9, 17.6, 18.8, S.imat(dress.brocade('e8e4d8', '1e4a8a', '8a2a1e'), .5, tint=(.6, .6, .6)), (16, .3))
     S.box((6, 6.4, .9), (70, 5, 1.8), S.imat(stripes('7a1c24', 'c8a050', '1e3a5a', 22), .9), .15)   # the divan runs along the wall
     for x in np.arange(-26, 36, 4.4): S.cushion((x, 8.1, 3.1), (1.9, .6, 1.3), ['7a1c24', '1e3a5a', '2a5a3a', 'b08a3a'][int(x * 7) % 4])
     S.floor(-8, 24, -10, 3.6, .03, S.imat(carpet('7a1c20', '1e2e4e', 'c8a050', '2a1a14'), .9, bump=.15)); brass = S.mat('brass', lin('b88a3a'), .3, Metallic=.95)

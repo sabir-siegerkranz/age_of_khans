@@ -5,7 +5,7 @@ const EST = {
   ulema: { n: 'The Ulema', d: 'Men of religion. Content, they keep the towns quiet and the schools full; angered, they preach against the court.', likes: ['faith', 'school'] },
   bazaar: { n: 'The Merchants', d: 'Traders and caravan-bashis. Content, they swell trade and fit out more caravans, safer and richer.', likes: ['market', 'port'] },
   crafts: { n: 'The Craftsmen', d: 'Guilds of weavers, dyers, smiths and potters. Content, the villages that make goods bring more; angered, they bring less.', likes: ['works', 'market'] },
-  nobles: { n: 'Beys and Aghas', d: 'The tribal nobility that rides to war. Content, their horsemen come cheaper and the army costs less; angered, they are slow to come and may rise.', likes: ['stable', 'barracks'] },
+  nobles: { n: 'Beys and Aghas', d: 'The nobility that rides to war. Content, their horsemen come cheaper and the army costs less; angered, they are slow to come and may rise.', likes: ['stable', 'barracks'] },
   others: { n: 'People of Other Faiths', d: 'Those who do not pray as the ruler does. Content, they pay more and bear his rule lightly; angered, they look to his neighbours.', likes: [] },
 };
 const EST_NAMES = { // what each people calls them
