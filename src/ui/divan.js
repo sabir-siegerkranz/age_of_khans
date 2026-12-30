@@ -2,10 +2,10 @@
 // ===================== THE DIVAN: the hall where the people of the realm sit; each of them opens what he answers for =====================
 // where they sit on the picture of 160 by 90: [middle, top, height, width]
 const SEATS = { khan: [80, 37.2, 19.1, 18.2], ledger: [101, 69, 17, 17], bazaar: [24.6, 49.3, 24, 22.8], ulema: [135.4, 49.6, 24, 22.8], poet: [152, 53, 29.7, 28.2], bek: [7.6, 53, 29.7, 28.2], general: [43.3, 47.4, 20.8, 19.8], heir: [118.3, 46.8, 20.5, 19.5], petition: [61.3, 34, 39.6, 16.6] };
-const moodOf = v => v < 20 ? 'Seething' : v < 35 ? 'Discontented' : v < 50 ? 'Patient' : v < 70 ? 'Content' : 'Devoted', moodCls = v => v < 35 ? 'bad' : v >= 50 ? 'good' : '';
+const moodOf = v => v < 20 ? 'Seething' : v < 35 ? 'Discontented' : v < 50 ? 'Patient' : v < 70 ? 'Content' : 'Devoted', moodCls = v => v < 40 ? 'bad' : 'good';
 const DTABS = [['divan', 'The divan'], ['fin', 'Treasury'], ['prov', 'Provinces'], ['est', 'Estates'], ['off', 'Offices']];
 A.dtab = k => k === 'est' ? A.court('est') : A.realm(k, k === 'prov' ? '' : null);
-const treasurer = () => charsOf(G.player).filter(c => c.role !== 'ruler' && age(c) >= 16).sort((a, b) => cst(b, 'adm') - cst(a, 'adm'))[0]; // the best steward keeps the book
+const treasurer = () => charsOf(G.player).filter(c => c.role !== 'ruler' && c.id !== F(G.player).heir && age(c) >= 16).sort((a, b) => cst(b, 'adm') - cst(a, 'adm'))[0] || [heirOf()].filter(c => c && age(c) >= 16)[0]; // the best steward keeps the book; the heir has a seat of his own and takes the pen only when there is no one else
 const topGeneral = () => armiesOf(G.player).filter(a => a.gen && G.chars[a.gen]).sort((a, b) => aStr(b) - aStr(a)).map(a => G.chars[a.gen])[0];
 const heirOf = () => { const h = G.chars[F(G.player).heir]; return h && h.alive ? h : null; };
 function emptyOffices() { // [what stands empty, its deed]
