@@ -245,12 +245,12 @@ function mkSide(f, armies, extra) {
   if (extra) units.push(...extra);
   return { f, armies, units, gen, men0: units.reduce((s, u) => s + u.men, 0), st: armies[0] ? armies[0].st : 0 };
 }
-// The rules of one battle, apart from what comes of it: the battle itself, the forecast before it and the account after it all count by them. `no` names the causes laid aside, to see how much each one weighed
+// The rules of one battle, apart from what comes of it: the battle itself, the forecast before it and the account after it all count by them. `no` names the causes laid aside, to see how much each one weighed. On paper a unit may stand for u.k units exactly like it
 function fightRules(A, D, p, o, no) {
   no = no || {}; const s = G.prov[p], ter = W.P[p].ter, winter = G.season === 3, tal = (g, k) => no.talent ? 0 : ctr(g, k), led = S => S.gen ? cst(S.gen, 'cmd') : 2, cmdOf = S => no.command ? (led(A) + led(D)) / 2 : led(S), st = S => no.stance ? 0 : S.st;
-  let sgp = 0; for (const u of A.units) sgp += (UNITS[u.t].sg || 0) * u.men / 100;
+  let sgp = 0; for (const u of A.units) sgp += (UNITS[u.t].sg || 0) * menIn(u) / 100;
   const wall = o.assault && !no.walls ? wallMul(p, sgp + (A.gen ? tal(A.gen, 'siege') * 2 : 0)) : 1;
-  let even = null; if (no.arms) { even = { c: '', m: 0, f: 0, ch: 0, d: 0, mo: 0 }; let n = 0; for (const S of [A, D]) for (const u of S.units) { const T = UNITS[u.t]; n += u.men; for (const k of ['m', 'f', 'ch', 'd', 'mo']) even[k] += T[k] * u.men; } for (const k of ['m', 'f', 'ch', 'd', 'mo']) even[k] /= n || 1; }
+  let even = null; if (no.arms) { even = { c: '', m: 0, f: 0, ch: 0, d: 0, mo: 0 }; let n = 0; for (const S of [A, D]) for (const u of S.units) { const T = UNITS[u.t]; n += menIn(u); for (const k of ['m', 'f', 'ch', 'd', 'mo']) even[k] += T[k] * menIn(u); } for (const k of ['m', 'f', 'ch', 'd', 'mo']) even[k] /= n || 1; }
   const of = u => even || UNITS[u.t];
   const sideMul = (S, att) => {
     const g = S.gen; let m = 1 + cmdOf(S) * .05;
@@ -265,7 +265,7 @@ function fightRules(A, D, p, o, no) {
   const dmgOf = (S, att, r, roll) => {
     const g = S.gen; let tot = 0; const fl = hasTech(S.f, 'flint') && !no.arts ? 1.1 : 1, dr = hasTech(S.f, 'drill') && !no.arts ? 1.15 : 1;
     for (const u of S.units) {
-      if (u.men <= 0) continue; const c0 = UNITS[u.t].c, T = of(u), n = u.men / 100, xm = 1 + .05 * (no.seasoned ? 0 : u.xp || 0);
+      if (u.men <= 0) continue; const c0 = UNITS[u.t].c, T = of(u), n = menIn(u) / 100, xm = 1 + .05 * (no.seasoned ? 0 : u.xp || 0);
       let fire = T.f * n * xm, mel = (T.m + (r === 0 ? T.ch : 0)) * n * xm;
       if (c0 === 'cav') { let c = (no.horse ? 1 : terCav * (o.assault ? (att ? .35 : .6) : 1)) * (1 + (g ? tal(g, 'cav') : 0)); fire *= c; mel *= c; }
       else if (c0 === 'art') { fire *= (ter === 'm' && !no.arms ? .75 : 1) * (1 + (g ? tal(g, 'art') : 0)) * (o.assault && !att && !no.arms ? 1.2 : 1); mel *= no.arms ? 1 : .3; }
@@ -274,17 +274,17 @@ function fightRules(A, D, p, o, no) {
     }
     return tot * (att ? mA : mD) * roll * (r === 0 && g ? 1 + tal(g, 'night') : 1);
   };
-  const avgDef = S => { let d = 0, m = 0; for (const u of S.units) { d += of(u).d * u.men; m += u.men; } return m ? d / m : 1; };
+  const avgDef = S => { let d = 0, m = 0; for (const u of S.units) { d += of(u).d * menIn(u); m += menIn(u); } return m ? d / m : 1; };
   const mor = (S, E, def) => {
-    let m = 0, n = 0; for (const u of S.units) { m += of(u).mo * u.men; n += u.men; } m = n ? m / n : 3;
+    let m = 0, n = 0; for (const u of S.units) { m += of(u).mo * menIn(u); n += menIn(u); } m = n ? m / n : 3;
     if (S.gen) m += tal(S.gen, 'mor'); if (E.gen) m -= tal(E.gen, 'dread'); if (hasTech(S.f, 'drill') && !no.arts) m += 1;
     return .1 + m * .04 + cmdOf(S) * .01 + (def && s.o === S.f && !no.home ? .03 : 0) + (def && o.assault && !no.walls ? .15 : 0) + (st(S) === 2 ? .04 : 0);
   };
   const lossD = da => da * 3.2 / (avgDef(D) * wall * terDef * (st(D) === 2 ? 1.12 : st(D) === 1 ? .92 : 1)), lossA = dd => dd * 3.2 / (avgDef(A) * (st(A) === 2 ? 1.1 : st(A) === 1 ? .92 : 1));
   return { wall, dmgOf, lossD, lossA, tA: mor(A, D, false), tD: mor(D, A, true) };
 }
-const menOf = S => S.units.reduce((t, u) => t + Math.max(0, u.men), 0);
-function hitSide(S, cas) { const w = u => u.men * (UNITS[u.t].c === 'art' ? .4 : UNITS[u.t].c === 'inf' ? 1.2 : 1), tm = S.units.reduce((t, u) => t + w(u), 0); if (tm <= 0) return; for (const u of S.units) u.men = Math.max(0, Math.round(u.men - cas * w(u) / tm)); }
+const menIn = u => u.k ? u.men * u.k : u.men, menOf = S => S.units.reduce((t, u) => t + Math.max(0, menIn(u)), 0);
+function hitSide(S, cas) { const w = u => u.men * (UNITS[u.t].c === 'art' ? .4 : UNITS[u.t].c === 'inf' ? 1.2 : 1), tm = S.units.reduce((t, u) => t + w(u) * (u.k || 1), 0); if (tm <= 0) return; for (const u of S.units) u.men = Math.max(0, Math.round(u.men - cas * w(u) / tm)); }
 function clash(R, A, D, roll) { // the fighting itself, until one side breaks; roll gives the luck of each blow
   const a0 = menOf(A), d0 = menOf(D); let win = null, rounds = 0;
   for (let r = 0; r < 8 && !win; r++) {
@@ -335,9 +335,11 @@ function battleWhy(A, D, p, o) { // what weighs in this battle: [['paper', who w
   return [out[0]].concat(out.slice(1).filter(x => Math.abs(x[1]) > .02).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])));
 }
 function battleOdds(A, D, p, o, n, luck) { // the share of such battles the attacker wins, fought n times on paper: nothing in the game changes, its dice included
-  n = n || 200; if (!D.units.length || !menOf(D)) return 1; if (!A.units.length || !menOf(A)) return 0; let x = 12345, w = 0; const roll = luck || (() => { x = Math.imul(x, 1103515245) + 12345 & 0x7fffffff; return (x >>> 8) / 0x800000; });
-  const copy = S => Object.assign({}, S, { units: S.units.map(u => ({ t: u.t, men: u.men, xp: u.xp })) }), R0 = [copy(A), copy(D)], men = R0.map(S => S.units.map(u => u.men)), R = fightRules(R0[0], R0[1], p, o || {});
-  for (let i = 0; i < n; i++) { R0.forEach((S, k) => S.units.forEach((u, m) => { u.men = men[k][m]; })); if (clash(R, R0[0], R0[1], roll).win === 'A') w++; } return w / n;
+  if (!D.units.length || !menOf(D)) return 1; if (!A.units.length || !menOf(A)) return 0; let x = 12345, w = 0; const roll = luck || (() => { x = Math.imul(x, 1103515245) + 12345 & 0x7fffffff; return (x >>> 8) / 0x800000; });
+  const copy = S => { const l = {}; for (const u of S.units) { const k = u.t + ' ' + u.men + ' ' + (u.xp || 0); if (l[k]) l[k].k++; else l[k] = { t: u.t, men: u.men, xp: u.xp, k: 1 }; } return Object.assign({}, S, { units: Object.values(l) }); }, // like units fight as one, so that a window opens at once
+    R0 = [copy(A), copy(D)], men = R0.map(S => S.units.map(u => u.men)), R = fightRules(R0[0], R0[1], p, o || {});
+  n = n || (men[0].length + men[1].length > 80 ? 100 : 200); // the greatest armies are worth fewer fights, and forty alike settle the matter
+  for (let i = 0; i < n; i++) { if (i === 40 && (w === 0 || w === 40)) return w / 40; R0.forEach((S, k) => S.units.forEach((u, m) => { u.men = men[k][m]; })); if (clash(R, R0[0], R0[1], roll).win === 'A') w++; } return w / n;
 }
 function battleTold(R) { // the account in words, for the player's side: { luck, for: [[cause, words]], against: [[cause, words]], text }, the heaviest cause first; `for` is what spoke for the winner
   const mine = R.D.f === G.player ? R.D : R.A, his = mine === R.A ? R.D : R.A, us = mine === R.A ? 1 : -1, ter = W.P[R.p].ter, gn = S => S.gen ? S.cmd : 'no general', side = (v, a, b) => v * us > 0 ? a : b;
