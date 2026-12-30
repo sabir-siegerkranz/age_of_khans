@@ -173,11 +173,17 @@ function auditFields() {
   const A = [0, 0, 0, 0, 0]; for (const m of PR.fields || []) { const g = m.geometry, P = g.attributes.position, X = g.attributes.aX, I = g.index, n = I ? I.count : P.count; for (let t = 0; t < n; t += 3) { const a = I ? I.getX(t) : t, b = I ? I.getX(t + 1) : t + 1, c = I ? I.getX(t + 2) : t + 2; A[Math.min(4, Math.round(X.getZ(a)))] += Math.abs((P.getX(b) - P.getX(a)) * (P.getZ(c) - P.getZ(a)) - (P.getX(c) - P.getX(a)) * (P.getZ(b) - P.getZ(a))) / 2; } }
   const all = A[0] + A[1] + A[2] + A[3], v = all ? A[2] / all : 0; return v > .334 ? [{ t: 'too-much-ploughland', x: 0, y: 0, s: 'share of the fields', v: +v.toFixed(2) }] : [];
 }
+// the three of an army are told apart: no two coats near in colour, no two faces alike
+function auditTrio3() {
+  const out = [], rgb = c => { const h = c.getHex(); return [h >> 16, h >> 8 & 255, h & 255]; };
+  for (const f in FACTIONS) { if (f === 'ind') continue; for (let v = 0; v < 4; v++) { const D = ['lead', 'bear', 'man'].map(r => hostDress(f, r, v)); for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) { const a = rgb(D[i].coat), b = rgb(D[j].coat), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < 32 && FACTIONS[f][3] !== 'ru' && !(figSarbaz(f) && j === 2)) out.push({ t: 'coats-alike', x: 0, y: 0, s: f + ' ' + v + ' ' + i + j, v: +d.toFixed() }); const e = faceFar(D[i].face, D[j].face); if (e < .8) out.push({ t: 'faces-alike', x: 0, y: 0, s: f + ' ' + v + ' ' + i + j, v: +e.toFixed(2) }); } } }
+  return out;
+}
 // every kind of tree stands in three heights: young, grown and old, none of them rare
 function auditWoods() { const A = PR.treeAll || [], n = {}, out = []; for (let o = 0; o < A.length; o += 8) { const k = TREE_KINDS[A[o + 7] >> 3], r = A[o + 4] / A[o + 3], N = n[k] || (n[k] = [0, 0, 0]); N[r < .92 ? 0 : r < 1.1 ? 1 : 2]++; } for (const k in n) { const t = n[k][0] + n[k][1] + n[k][2]; if (t > 200) n[k].forEach((v, i) => { if (v < t * .1) out.push({ t: 'trees-of-one-height', x: 0, y: 0, s: k + ' ' + ['young', 'grown', 'old'][i], v: +(v / t).toFixed(2) }); }); } return out; }
 // sizes that must agree: a man against his horse, a sheep against a man (world sizes at each kind's own scale)
 function auditRigs() {
-  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditMarch(), ...auditWoods(), ...auditFields()); const B = RG.T, H = {};
+  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
   const top = (g, k) => { const p = g.attributes.position, b = g.attributes.aB; let m = -1e9; for (let i = 0; i < p.count; i++) if (Math.round(b.getX(i)) === k && p.getY(i) > m) m = p.getY(i); return m; };
   for (const k in LF.geo) { const K = lifeK(k), g = K.geo; if (!g.attributes.aB) continue; for (const v of auditRigGeo(k, g, K.rig ? K.bs : 0)) out.push(v); if (!K.rig || /flock/.test(k)) continue; const hip = top(g, B.thigh), leg = top(g, B.hleg), mounted = (g.userData.an || []).some(a => a.k === 'hip'); if (hip > 0 && leg < 0) H[k] = [/boy|girl|child/.test(k) ? 'child' : 'man', hip * K.bs]; else if (leg > 0 && !mounted && !/cart/.test(k)) H[k] = [/camel/.test(k) ? 'camel' : /donkey/.test(k) ? 'donkey' : /mule/.test(k) ? 'mule' : /sheep|goat/.test(k) ? 'sheep' : /dog/.test(k) ? 'dog' : /ox/.test(k) ? 'ox' : 'horse', leg * K.bs]; }
   const men = Object.values(H).filter(v => v[0] === 'man').map(v => v[1]).sort((a, b) => a - b), sh = men[men.length >> 1] || 1; // a man's hip height: the yardstick (a beast is measured to the top of its legs)
