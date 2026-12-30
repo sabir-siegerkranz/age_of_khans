@@ -349,7 +349,7 @@ const QUESTS = {
   ],
   abk: [
     ['ab1', 'Sukhum-Kale', 'Build a Fortress at Sukhumi.', { b: ['Sukhumi', 'fort', 2] }, { pres: 15 }],
-    ['ab2', 'Between Porte and Tsar', 'Trade with both the Ottomans and Russia.', { tradeWith: 'ott', rel: ['rus', 20] }, { gold: 300 }],
+    ['ab2', 'Between Porte and Tsar', 'Trade with the Ottomans and reach relations of 20 with Russia.', { tradeWith: 'ott', rel: ['rus', 20] }, { gold: 300 }],
     ['ab3', 'From Gagra to the Inguri', 'Hold Zugdidi.', { own: ['Zugdidi'] }, { pres: 60 }],
   ],
   sha: [

@@ -367,7 +367,8 @@ function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G
 
 // ===================== QUESTS =====================
 function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }
-function sub(me, f) { return !alive(f) ? (F(f).cap >= 0 && G.prov[pid(FACTIONS[f][4])].o === me) || true : F(f).over === me; }
+const WHOLE = { znd: 1, qaj: 1 }; // the houses that fight for all Iran: their capital alone does not break them
+function sub(me, f) { return !alive(f) || F(f).over === me || !WHOLE[f] && owns(me, FACTIONS[f][4]); } // a khanate is broken when it is gone, sworn to us or without its capital
 function qCheck(f, c) {
   const fs = F(f);
   for (const k in c) {
