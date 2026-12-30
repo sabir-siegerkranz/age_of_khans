@@ -403,6 +403,13 @@ function sally(p) {
   if (rep.win === 'A') { for (const b of bes) if (G.armies[b.id]) retreat(b); s.siege = null; }
   return rep;
 }
+function homeOf(f) { // the town a realm calls its own; the Qajars make Tehran theirs in 1786
+  const fs = F(f), t = FACTIONS[f][4]; if (fs.home != null) return fs.home; if (f === 'qaj' && G.year >= 1786 && fs.cap === pid('Tehran')) return fs.cap; return t ? pid(t) : -1;
+}
+function goHome(f) { // a court that had to flee returns as soon as its own town is ours again
+  const fs = F(f), h = homeOf(f); if (!fs.alive || h < 0 || fs.cap === h || G.prov[h].o !== f || G.prov[h].siege) return;
+  const b = inBey(h); if (b) beyRemove(b.id, h); fs.cap = h; if (f === G.player) plog(`Our court returns to ${W.P[h].name}.`, 'good');
+}
 function capture(p, by, how) {
   const s = G.prov[p], old = s.o, P = W.P[p];
   for (const a of armiesAt(p)) if (a.f === old && old !== 'ind') destroyArmy(a, 'captured');
@@ -411,7 +418,7 @@ function capture(p, by, how) {
   s.prevO = old; s.o = by; s.capT = G.turn; s.siege = null; s.conq = 12; s.order = Math.min(s.order, 35); s.pop = Math.max(1, s.pop * .94); s.gov = null; s.q = null; s.gdm = .6;
   if (how === 'stormed') for (const b in s.b) if (rnd() < .2 && b !== 'fort') { s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; }
   const loot = Math.round(s.pop * 3 * (g && ctr(g, 'loot') ? 2 : 1));
-  if (by !== 'ind') { const fb = F(by); if (fb.cap < 0 || G.prov[fb.cap].o !== by) fb.cap = p; fb.gold += loot; fb.pres += 2; fb.st.taken++; if (G.flags.zubov && by === 'rus') (G.flags.zubovCap = G.flags.zubovCap || []).push(p); }
+  if (by !== 'ind') { const fb = F(by); if (fb.cap < 0 || G.prov[fb.cap].o !== by) fb.cap = p; goHome(by); fb.gold += loot; fb.pres += 2; fb.st.taken++; if (G.flags.zubov && by === 'rus') (G.flags.zubovCap = G.flags.zubovCap || []).push(p); }
   if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10, 'Towns taken by the sword'); }
   log(`${fname(by)} has taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
   if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
@@ -482,7 +489,7 @@ function makePeace(a, b, truce) {
   if (G.sq[k]) { // status quo ante: conquests made during this war are handed back (the player keeps his own)
     delete G.sq[k];
     for (let p = 0; p < G.prov.length; p++) { const s = G.prov[p]; if (s.capT >= w0 && ((s.o === a && s.prevO === b) || (s.o === b && s.prevO === a)) && s.o !== G.player) { const back = s.prevO; for (const ar of armiesAt(p)) if (ar.f === s.o) { if (F(ar.f).cap >= 0 && F(ar.f).cap !== p) place(ar, F(ar.f).cap); } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = s.o; s.o = back; s.siege = null; s.conq = 0; s.capT = -1; } }
-    for (const x of [a, b]) { const fx = F(x); if (fx.cap < 0 || G.prov[fx.cap].o !== x) { const ps = provsOf(x); if (ps.length) { const home = FACTIONS[x][4] ? pid(FACTIONS[x][4]) : -1; fx.cap = home >= 0 && G.prov[home].o === x ? home : ps.sort((u, v) => G.prov[v].pop - G.prov[u].pop)[0]; } } else { const home = FACTIONS[x][4] ? pid(FACTIONS[x][4]) : -1; if (home >= 0 && G.prov[home].o === x) fx.cap = home; } }
+    for (const x of [a, b]) { const fx = F(x); if (fx.cap < 0 || G.prov[fx.cap].o !== x) { const ps = provsOf(x); if (ps.length) { const home = homeOf(x); fx.cap = home >= 0 && G.prov[home].o === x ? home : ps.sort((u, v) => G.prov[v].pop - G.prov[u].pop)[0]; } } else goHome(x); }
   }
   delete G.ws[a + '>' + b]; delete G.ws[b + '>' + a];
   for (let p = 0; p < G.prov.length; p++) { const s = G.prov[p]; if (s.siege && ((s.siege.f === a && s.o === b) || (s.siege.f === b && s.o === a))) s.siege = null; }
@@ -619,7 +626,8 @@ function unitUpkeep(f) {
   for (const a of armiesOf(f)) { const g = a.gen && G.chars[a.gen], m = g && ctr(g, 'logis') ? .85 : 1; for (const u of a.units) up += UNITS[u.t].up * m * (.5 + .5 * u.men / 100); }
   return up * g10 * (1 + natV(f, 'upkeep') + estUpkeep(f));
 }
-function income(f) {
+function income(f) { return countOnce(() => incomeNow(f)); }
+function incomeNow(f) {
   const fs = F(f), np = partners(f), rows = {}; let tax = 0, res = 0, trade = 0, lost = 0;
   for (const p of provsOf(f)) { const i = provIncome(p, np), t = i.tax + i.res + i.trade, b = inBey(p); tax += i.tax; res += i.res; trade += i.trade; const l = b ? t * provCor(p) : 0; lost += l; const k = b ? b.id : '_', R = rows[k] || (rows[k] = { got: 0, lost: 0, kept: 0, sent: 0, n: 0 }); R.got += t; R.lost += l; R.n++; }
   const mint = fs.cap >= 0 && G.prov[fs.cap].b.mint && G.prov[fs.cap].o === f ? .12 : 0;

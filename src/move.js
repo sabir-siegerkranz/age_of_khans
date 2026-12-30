@@ -65,7 +65,7 @@ function astar(sc, tc, ok, maxExp) {
   }
   if (st[tc] !== stamp) return null; const path = []; for (let c = tc; c !== -1; c = from[c]) path.push(c); path.reverse(); return path;
 }
-function okMask(f) { const ok = new Uint8Array(W.P.length); for (let p = 0; p < ok.length; p++) ok[p] = canEnter(f, p) ? 1 : 0; return ok; }
+function okMask(f) { const ok = new Uint8Array(W.P.length), by = {}; for (let p = 0; p < ok.length; p++) { const o = G.prov[p].o; if (by[o] === undefined) by[o] = canEnter(f, p) ? 1 : 0; ok[p] = by[o]; } return ok; } // the leave to enter depends only on whose land it is
 // every cell the army can still reach this season
 function reach(a) {
   const cw = MV.cw, ch = MV.ch, cp = MV.cprov, cc = MV.ccost, g = MV.g, st = MV.st, stamp = ++MV.stamp, ok = okMask(a.f), sc = cellAt(a.x, a.y), out = [], mp = a.mp;
