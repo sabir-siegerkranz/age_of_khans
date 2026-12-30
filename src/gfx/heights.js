@@ -186,7 +186,15 @@ class MB {
 // several builders' worth of triangles, shared out over square pieces of the map: a piece off screen is then never drawn
 function cutMeshes(scene, mbs, mat, size, cast, tag) {
   const cells = new Map(); for (const mb of mbs) { const P = mb.p, N = mb.n, C = mb.c; for (let i = 0; i < P.length; i += 9) { const k = (((P[i] + P[i + 3] + P[i + 6]) / 3 / size) | 0) + (((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / size) | 0) * 1000; let c = cells.get(k); if (!c) cells.set(k, c = new MB()); for (let q = 0; q < 9; q++) { c.p.push(P[i + q]); c.n.push(N[i + q]); c.c.push(C[i + q]); } if (mb.x) { c.x = c.x || []; for (let q = 0; q < 9; q++) c.x.push(mb.x[i + q]); } } }
-  const out = []; for (const c of cells.values()) { const cg = c.geo(); if (c.x) cg.setAttribute('aX', new THREE.Float32BufferAttribute(c.x, 3)); const m = new THREE.Mesh(cg, mat); m.castShadow = !!cast; m.receiveShadow = true; m.matrixAutoUpdate = false; if (tag) m.userData[tag] = 1; scene.add(m); out.push(m); } return out;
+  const out = []; for (const c of cells.values()) { const cg = c.geo(); if (c.x) cg.setAttribute('aX', new THREE.Float32BufferAttribute(c.x, 3)); const m = new THREE.Mesh(geoWeld(cg), mat); m.castShadow = !!cast; m.receiveShadow = true; m.matrixAutoUpdate = false; if (tag) m.userData[tag] = 1; scene.add(m); out.push(m); } return out;
+}
+// a four-sided face comes as two triangles that repeat two of its corners: the repeats are dropped and the corners numbered instead. The picture is the same, the memory a quarter less
+function geoWeld(g) {
+  if (g.index) return g; const at = Object.keys(g.attributes).map(k => { const a = g.attributes[k], il = a.isInterleavedBufferAttribute; return { k, a, src: il ? a.data.array : a.array, st: il ? a.data.stride : a.itemSize }; }), n = g.attributes.position.count, keep = new Uint32Array(n), idx = n > 65535 ? new Uint32Array(n) : new Uint16Array(n); let m = 0;
+  const eq = (i, j) => { for (const q of at) { const s = q.src, st = q.st; for (let c = 0; c < st; c++) if (s[i * st + c] !== s[j * st + c]) return false; } return true; };
+  for (let i = 0; i < n; i += 3) { if (i + 5 < n && eq(i, i + 3) && eq(i + 2, i + 4)) { keep[m] = i; keep[m + 1] = i + 1; keep[m + 2] = i + 2; keep[m + 3] = i + 5; idx[i] = m; idx[i + 1] = m + 1; idx[i + 2] = m + 2; idx[i + 3] = m; idx[i + 4] = m + 2; idx[i + 5] = m + 3; m += 4; i += 3; } else { for (let c = 0; c < 3; c++) { keep[m] = i + c; idx[i + c] = m++; } } }
+  for (const q of at) { const o = new q.src.constructor(m * q.st); for (let i = 0; i < m; i++) for (let c = 0; c < q.st; c++) o[i * q.st + c] = q.src[keep[i] * q.st + c]; if (q.a.isInterleavedBufferAttribute) { const b = new THREE.InterleavedBuffer(o, q.st); if (q.a.data.isFloat16BufferAttribute) b.isFloat16BufferAttribute = true; g.setAttribute(q.k, new q.a.constructor(b, q.a.itemSize, q.a.offset, q.a.normalized)); } else g.setAttribute(q.k, new THREE.BufferAttribute(o, q.a.itemSize, q.a.normalized)); }
+  g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
 }
 // the same shape for a far view: only the faces big enough to be seen from there
 function geoFar(g, minArea) {
