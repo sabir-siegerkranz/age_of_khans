@@ -10,7 +10,7 @@ pg = lambda k: '<div class=p>' + ''.join(f'<div class=r><span>{a}</span><i></i><
 open(H + 'tx_hesab.html', 'w').write(page(1400, 1030, pg(0) + pg(3), '.p{position:absolute;top:70px;bottom:70px;width:560px;border:4px solid #8c2420;padding:14px 34px}.p:nth-of-type(1){right:70px}.p:nth-of-type(2){left:70px}.r{display:flex;align-items:center;height:104px;border-bottom:2px solid #b89a62;font-size:38px;line-height:104px}.r i{flex:1}.r b{font:600 44px "Geeza Pro";color:#7a1c14}'))
 mk = ['خان حضرتلرينه', 'چكرتكه كلدى تارلالرده كوك قالمادى', 'آنبارلرى آچ كه اوشاقلر آج قالماسين', 'كند اهلى']
 open(H + 'tx_mektub.html', 'w').write(page(1200, 860, ''.join(f'<p>{x}</p>' for x in mk) + '<div class=s></div>', 'p{margin:0 60px;font-size:54px;line-height:3.1;-webkit-text-stroke:1.4px #1c120a}p:first-of-type{text-align:center;padding-top:30px}p:last-of-type{text-align:left}.s{position:absolute;right:90px;bottom:60px;width:120px;height:120px;border-radius:50%;background:radial-gradient(#7c1c14 40%,#8f1d16 60%,#8f1d1600 70%)}'))
-ot = ['ياغ', 'نعنع', 'زعفران', 'كشنيز', 'زنجفيل', 'بابونه']
+ot = ['ياغ', 'نعنع', 'زعفران', 'كشنيز', 'زنجبيل', 'بابونه']
 bk = lambda k: '<div class=p><h3>باب</h3>' + ''.join(f'<p>{a} درهم {b}</p>' for a, b in zip(ot[k:] + ot[:k], '٣٥٢٧٤٦')) + '</div>'
 open(H + 'tx_hekim.html', 'w').write(page(1400, 1030, bk(0) + bk(3), '.p{position:absolute;top:60px;bottom:60px;width:560px;border:5px solid #1f5f74;outline:3px solid #b8862f;padding:6px 40px}.p:nth-of-type(1){right:70px}.p:nth-of-type(2){left:70px}h3{margin:0;text-align:center;color:#8c2420;font-size:50px;line-height:130px}p{margin:0;font-size:42px;line-height:122px;-webkit-text-stroke:1px #1c120a}'))
 # гороскоп: квадрат двенадцати домов, планеты словами

@@ -64,13 +64,13 @@ def ear(p, a, tilt, L=.55, s=1., bare=0, m=None):
 _loc = {}
 def locust(x, y, z, rot, s=1.):   # саранча: собирается один раз, дальше копии
     if not _loc:
-        b = mat('loc', (176, 142, 58), .5, 0, .4, 26, .4); b2 = mat('loc2', (128, 92, 40), .5, 0, .3, 26, .4); e = mat('loce', (40, 16, 10), .15, 0, 0, 1, 0); wg = mat('locw', (176, 150, 96), .45, 0, .4, 60, .3); P = []; add = lambda o: (P.append(o), o)[1]
+        b = mat('loc', (150, 118, 52), .6, 0, .8, 120, .55); b2 = mat('loc2', (116, 82, 40), .6, 0, .8, 120, .55); e = mat('loce', (40, 16, 10), .15, 0, 0, 1, 0); wg = mat('locw', (150, 118, 66), .5, 0, .6, 110, .55); P = []; add = lambda o: (P.append(o), o)[1]
         def el(c, r, m, rx=0): bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=1, location=c); o = bpy.context.object; o.scale = r; o.rotation_euler = (0, rx, 0); o.data.materials.append(m); bpy.ops.object.shade_smooth(); return add(o)
         el((.066, 0, .034), (.017, .0165, .022), b, .25); el((.040, 0, .036), (.028, .0215, .024), b2, .1); el((-.012, 0, .029), (.062, .0185, .0180), b, .07); [el((.066, k * .0105, .041), (.0062, .004, .0075), e) for k in (1, -1)]; [add(curve([(.070, k * .004, .046), (.088, k * .012, .062), (.108, k * .022, .066)], .0009, b2)) for k in (1, -1)]
         for i in range(6): add(ring(-.052 + i * .013, 0, .0285, .0182 - .0016 * abs(i - 4), .0018, b2, (0, math.pi / 2 + .07, 0)))
         for k in (1, -1):
             n = 14; v = []
-            for i in range(n + 1): t = i / n; xw = .042 - t * .135; w = .018 * math.sin(math.pi * (t * .86 + .1)) ** .6; v += [(xw, k * .003, .049 - .012 * t), (xw, k * (.004 + w), .044 - .017 * t - w * .5)]
+            for i in range(n + 1): t = i / n; xw = .040 - t * .150; w = .013 * math.sin(math.pi * (t * .80 + .16)) ** .5; v += [(xw, k * .0005, .056 - .018 * t), (xw, k * (.002 + w), .049 - .020 * t - w * 1.1)]
             add(ob('w', v, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)], wg, None, True))
             add(curve([(.008, k * .014, .030), (-.020, k * .026, .044), (-.048, k * .029, .062)], .0068, b, taper=lambda t: 1.3 - .85 * t)); add(curve([(-.048, k * .029, .062), (-.060, k * .032, .030), (-.074, k * .036, .003)], .0030, b2)); add(curve([(-.074, k * .036, .003), (-.092, k * .038, .002)], .0018, b2))
             for u, w_ in ((.050, .030), (.030, .034)): add(curve([(u, k * .012, .026), (u + .006, k * .024, .024), (u + .006, k * w_, .002)], .0027, b2))
