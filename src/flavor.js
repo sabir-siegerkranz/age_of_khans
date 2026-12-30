@@ -442,4 +442,4 @@ function flavorTick() { // at most one such scene every few seasons; a realm's o
   const ok = FLAVOR.filter(flavorOk); if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
 }
-function flavorChoose(id, i, n) { const e = FLAVOR.find(x => x.id === id); if (!e) return; e._n = n; const o = e.o[i]; o[2].call(e); plog(`<b>${e.t}.</b> ${o[0]}.`, 'hist'); UI.hook('map'); }
+function flavorChoose(id, i, n) { const e = FLAVOR.find(x => x.id === id); if (!e) return; e._n = n; const o = e.o[i]; relDeed = e.t; o[2].call(e); relDeed = null; plog(`<b>${e.t}.</b> ${o[0]}.`, 'hist'); UI.hook('map'); }
