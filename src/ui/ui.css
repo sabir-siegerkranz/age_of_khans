@@ -130,3 +130,19 @@
 .k-sort{position:absolute;left:0;right:0;top:60.6rem;gap:1.3rem;font-size:1.8rem}
 .k-led>b{white-space:nowrap}.k-post>span{flex:none}.k-post>i{min-width:2rem}.k-led.k-post>button{white-space:normal;text-align:right;line-height:1.2}
 .k-letters i{font-size:max(1.4rem,var(--min))}
+/* the book of the treasury and the lands */
+.k-many{font-size:2.1rem;line-height:1.32}.k-beads:focus-visible{outline:.2rem solid var(--brass);outline-offset:.4rem}#beads{touch-action:none}
+.k-fore{margin-top:1.6rem;font-size:2.2rem;line-height:1.3;display:grid;grid-template-columns:1fr 1fr;gap:.2rem 2rem}.k-fore span{display:flex;justify-content:space-between}.k-fore.one{display:block}
+.k-sum .bad{color:var(--bad-p)}.k-book th button{color:inherit}.k-book th .on{color:var(--act)}.k-book tr.hit{cursor:pointer}.k-book tr.hit:hover td:first-child,.k-book tr.on td:first-child{color:var(--act)}.k-book td sup{font:600 1.6rem/1 var(--text);margin-left:.3rem;vertical-align:.5rem}.k-book td .bad,.k-book td.bad{color:var(--bad-p)}
+.k-filt{font-size:1.95rem;gap:1.5rem;margin-bottom:.8rem}.k-filt button:disabled{opacity:.45}
+.k-lands{table-layout:fixed;font-size:2.2rem;line-height:1.2}.k-lands th:nth-child(1){width:16.5rem}.k-lands th:nth-child(2),.k-lands th:nth-child(3){width:7rem}.k-lands th:nth-child(4){width:6.4rem}.k-lands th{font-size:1.9rem;padding-left:.4rem}.k-lands td{padding:.45rem 0 .45rem .6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.k-lands td:first-child{font-size:2.4rem;line-height:1.15}.k-lands .in td:first-child{padding-left:2rem}
+.k-mark{width:1.5rem;height:1.5rem;border:.15rem solid var(--ink2);margin-right:.9rem;vertical-align:-.1rem}.k-mark.on{background:var(--wax);border-color:var(--wax)}.k-mark:hover{border-color:var(--act)}.k-fold{width:1.5rem;margin-right:.9rem;text-align:center;color:var(--act)}
+.k-lfoot{position:absolute;left:0;right:0;bottom:auto;top:51.2rem;font-size:1.95rem}.k-lfoot .k-word{gap:1.3rem;margin-top:.7rem}
+.k-wrap{flex-wrap:wrap;gap:.5rem 1.7rem;font-size:2.1rem;line-height:1.3}
+.k-stat{display:flex;justify-content:space-between;font-size:2.1rem;white-space:nowrap}.k-stat b{font-size:2.5rem;font-weight:600}.k-stat .bad{color:var(--bad-p)}.k-stat sup{font-size:1.6rem}
+.k-page{height:43.5rem;margin-top:1.4rem;margin-right:-1.6rem;padding-right:1.6rem}.k-page.tall{height:54rem}.k-page p{line-height:1.3;margin-bottom:.8rem}.k-page h3{margin:1.6rem 0 .6rem}.k-page h3:first-child{margin-top:0}.k-page .k-acts{margin-top:1rem;font-size:2.3rem;gap:.8rem 2.4rem}
+.k-gov{display:flex;gap:1.8rem}.k-gov .k-min{width:9.5rem;display:block;flex:none}.k-gov .none{height:12rem;border:.15rem dashed #6b472566;background:none;box-shadow:none}.k-gov .none:after{display:none}.k-gov .t{font-size:3rem;line-height:1.1}.k-gov small{display:block;font-size:2.1rem;line-height:1.25;margin-top:.3rem}
+.k-led.off>span{color:var(--ink2)}.k-led.two>b,.k-led.two>.dim{white-space:nowrap}.k-raze{color:var(--ink2);font-size:1.9rem}.k-page .k-led{font-size:2.2rem}.k-page .k-led>span{line-height:1.25;padding:.35rem 0}
+.k-lvl{display:inline-flex;gap:.35rem;margin-left:.6rem;vertical-align:.2rem}.k-lvl u{width:.9rem;height:.9rem;border-radius:50%;border:.12rem solid var(--ink2);text-decoration:none}.k-lvl .f{background:var(--act);border-color:var(--act)}
+.k-road{display:grid;grid-template-columns:1fr auto 7rem;gap:0 1.8rem;align-items:center;padding:.9rem 0;border-bottom:.1rem solid #6b472538;font-size:2.2rem;line-height:1.25}.k-road .t{font-size:2.8rem;display:block;line-height:1.1}.k-road small{display:block;font-size:1.9rem}.k-road>div:nth-child(2){text-align:right;max-width:17rem}.k-road .act{justify-self:end}
+.k-year{margin-bottom:1.2rem}.k-year svg{width:100%;height:11.6rem;display:block}.k-year path{fill:none;stroke:var(--act);stroke-width:2.5;vector-effect:non-scaling-stroke}.k-year .z{stroke:#6b472566;stroke-width:1}.k-year rect{fill:transparent}.k-year rect:hover{fill:#6b472522}

@@ -1,5 +1,5 @@
 'use strict';
-// ===================== GOVERNMENT OF THE REALM: what the buttons of the book do (the book itself: book.js), and a province told beside the map =====================
+// ===================== GOVERNMENT OF THE REALM: what the buttons of the book do (the book itself: ledger.js and lands.js), and a province told beside the map =====================
 const RV = { tab: 'divan', sort: 'pop', dir: -1, filt: '', sel: null, bey: null, marks: {}, open: {}, wb: 'farm', vb: 500, leaf: null };
 const sgn = (v, d) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d == null ? 0 : d);
 const incOf = p => { const i = provIncome(p); return i.tax + i.res + i.trade; };
@@ -18,7 +18,7 @@ function yearCharts() {
   const w = 372, h = 92, px = 6, py = 12, x = i => px + i * (w - px * 2) / (H.length - 1), S = [['Treasury', 1, v => r0(v) + ' gold'], ['Income a season', 2, v => sgn(v) + ' gold'], ['Provinces', 3, v => String(v)]], ty = [H[0][0], H[H.length - 1][0]];
   return `<h3>The years ${ty[0]}–${ty[1]}</h3><div class="yrs">${S.map(([n, k, fm]) => { const v = H.map(r => r[k]), lo = Math.min(0, ...v), hi = Math.max(1, ...v), y = q => h - py - (q - lo) / (hi - lo) * (h - py * 2), last = v[v.length - 1], step = (w - px * 2) / (H.length - 1); return `<figure><figcaption><span>${n}</span><b>${fm(last)}</b></figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${n}, ${ty[0]} to ${ty[1]}, now ${fm(last)}"><path class="base" d="M${px} ${y(0)}H${w - px}"/><path class="ln" d="M${v.map((q, i) => x(i).toFixed(1) + ' ' + y(q).toFixed(1)).join('L')}"/><circle cx="${x(v.length - 1)}" cy="${y(last)}" r="4"/>${H.map((r, i) => `<rect x="${(x(i) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${h}" data-tip="${esc(`<b>${r[0]}</b><br>Treasury ${r[1]} gold<br>Income ${sgn(r[2])} a season<br>${r[3]} provinces`)}"/>`).join('')}</svg></figure>`; }).join('')}</div>`;
 }
-A.taxSet = t => { F(G.player).tax = t; const e = document.querySelector('.ksl input'); if (e) e.value = t; if ($('ledger')) $('ledger').innerHTML = ledger(); taxShow(t); mapDirty = true; refresh(); };
+A.taxSet = t => { F(G.player).tax = t; if ($('ledger')) $('ledger').innerHTML = ledger(); taxShow(t); mapDirty = true; refresh(); };
 
 // ---------- provinces ----------
 const FILT = [['', 'All'], ['idle', 'Nothing building'], ['nogov', 'No governor'], ['low', 'Low order'], ['burnt', 'Burnt villages']];
@@ -28,7 +28,7 @@ const freeSlots = p => { const s = G.prov[p], n = {}; if (s.q) n[s.q.b] = 1; for
 const SORTF = { name: p => W.P[p].name, pop: p => G.prov[p].pop, order: p => G.prov[p].order, inc: incOf, gov: p => { const g = govOf(p); return g ? cst(g, 'adm') : -1; }, q: p => G.prov[p].q ? G.prov[p].q.t : 0, slots: freeSlots, vill: upVills };
 function trouble(p) { if (G.prov[p].order >= 50) return ''; let w = null; for (const x of orderParts(p)) if (x[1] < 0 && (!w || x[1] < w[1])) w = x; if (!w) return ''; const l = w[0]; return /taxes/.test(l) ? 'taxes' : /people under/.test(l) ? 'other faith' : /Burnt/.test(l) ? 'burnt villages' : /Newly/.test(l) ? 'new conquest' : /Overext/.test(l) ? 'overextension' : /siege/.test(l) ? 'siege' : /ulema/.test(l) ? 'the ulema' : 'unrest'; }
 const arrow = d => d > .8 ? '<i class="ar up">▲</i>' : d < -.8 ? '<i class="ar dn">▼</i>' : '';
-A.rsel = p => { RV.sel = p; RV.bey = null; A.realm(); }; A.bsel = id => { RV.bey = id; RV.sel = null; A.realm(); };
+A.rsel = p => { RV.sel = p; RV.bey = null; RV.men = false; A.realm(); }; A.bsel = id => { RV.bey = id; RV.sel = null; RV.men = false; A.realm('prov'); };
 A.rsort = k => { if (RV.sort === k) RV.dir = -RV.dir; else { RV.sort = k; RV.dir = k === 'name' ? 1 : -1; } RV.leaf = 0; A.realm(); };
 A.mark = (p, on) => { if (on) RV.marks[p] = 1; else delete RV.marks[p]; bulkSum(); };
 A.markAll = on => { RV.marks = {}; if (on) for (const p of provsOf(G.player)) if ((FILTF[RV.filt] || FILTF[''])(p)) RV.marks[p] = 1; A.realm(); };
