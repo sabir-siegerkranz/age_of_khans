@@ -356,10 +356,25 @@ function sideHtml(S, won) {
   const gc = S.gen && Object.values(G.chars).find(c => c.n === S.gen); return `<div class="side ${won ? 'won' : 'lost'}">${gc ? `<img class="sgen ${S.died ? 'dead' : ''}" src="${portrait(gc)}" alt="">` : ''}<h3>${fl(S.f)}</h3><div>${S.gen ? `${esc(S.gen)} <span class="dim">(Command ${S.cmd})</span>${S.died ? ' <b class="bad">— slain</b>' : ''}` : '<span class="dim">no general</span>'}</div>
   <div class="big">${S.m0} → ${S.m0 - S.lost} men</div><table>${Object.values(agg).map(a => `<tr><td>${a.n}× ${UNITS[a.t].n}${a.gar ? ' <span class="dim">(garrison)</span>' : ''}</td><td>${a.b}</td><td>→ ${a.a}</td></tr>`).join('')}</table></div>`;
 }
+// why the day went as it did, read back from the report by the weights of the battle itself: each cause with its pull, + for the attacker
+function whyWon(R) {
+  const me = G.player, us = R.A.f === me ? 1 : -1, ter = W.P[R.p].ter, L = Math.log, C = [], cmd = S => S.gen ? S.cmd : 2, tot = S => Math.max(1, S.b.reduce((t, u) => t + u.men, 0)), share = (S, k) => S.b.reduce((t, u) => t + (UNITS[u.t].c === k ? u.men : 0), 0) / tot(S), arms = S => S.b.reduce((t, u) => t + (UNITS[u.t].f + UNITS[u.t].m + UNITS[u.t].d) * u.men, 0) / tot(S);
+  const gn = S => S.gen ? S.cmd : 'no general', own = x => x > 0 === us > 0; // is this cause on our side?
+  const add = (v, ours, theirs) => { if (Math.abs(v) > .07) C.push([v, own(v) ? ours : theirs]); }, n = L(R.A.m0 / Math.max(1, R.D.m0)), a = R.A.f === me ? R.A : R.D, b = a === R.A ? R.D : R.A;
+  add(n, `we were more, ${a.m0} against ${b.m0}`, `they were more, ${b.m0} against ${a.m0}`);
+  if (R.assault && R.wall > 1.05) add(-L(R.wall), `our walls broke the force of the assault (blows on us ${R.wall.toFixed(1)} times weaker)`, `the walls broke the force of our assault (blows on them ${R.wall.toFixed(1)} times weaker)`);
+  add(L((1 + cmd(R.A) * .05) / (1 + cmd(R.D) * .05)), `our command was better (${gn(a)} against ${gn(b)})`, `their command was better (${gn(b)} against ${gn(a)})`);
+  const td = { m: 1.25, h: 1.12, f: 1.1 }[ter]; if (td) add(-L(td), 'we held the high or wooded ground', 'they held the high or wooded ground');
+  const ct = { m: .6, h: .85, f: .7, s: 1.2, p: 1.05, d: 1 }[ter], cf = (S, att) => L(1 - share(S, 'cav') * (1 - ct * (R.assault ? (att ? .35 : .6) : 1))), ca = cf(R.A, 1), cd = cf(R.D, 0), bad = R.assault ? 'horsemen are of little use at a wall' : ct < 1 ? 'horsemen are of little use on such ground' : 'the open ground suited horsemen';
+  add(ca - cd, ct > 1 && !R.assault ? `${bad}, and they were a larger part of our force` : `${bad}, and they were a larger part of the enemy`, ct > 1 && !R.assault ? `${bad}, and they were a larger part of the enemy` : `${bad}, and they were a larger part of our force`);
+  add(L(arms(R.A) / arms(R.D)), 'our men were better armed', 'their men were better armed');
+  C.sort((x, y) => Math.abs(y[0]) - Math.abs(x[0])); const w = R.win === 'A' ? 1 : -1, f = C.filter(c => c[0] * w > 0).slice(0, 3), g = C.filter(c => c[0] * w < 0).slice(0, 2), cap = t => t[0].toUpperCase() + t.slice(1);
+  return `<p class="whyw"><b>What decided it.</b> ${f.length ? cap(f.map(c => c[1]).join('; ')) + '.' : 'Courage and luck: on paper it should have gone the other way.'}${g.length ? ` Against that, ${g.map(c => c[1]).join('; ')}.` : ''}</p>`;
+}
 function showReport(R) {
   const me = G.player, iw = (R.win === 'A' ? R.A.f : R.D.f) === me;
   modal(`${R.assault ? `<div class="evscene" id="brp"></div>` : artImg('war', R.p)}<h2 class="${iw ? 'good' : 'bad'}">${iw ? 'Victory' : 'Defeat'}: ${R.assault ? 'the assault on' : 'the battle of'} ${W.P[R.p].name}</h2><p class="dim">${R.date} · ${TER_NAME[W.P[R.p].ter]}${R.assault ? ' · walls ×' + R.wall.toFixed(2) : ''} · ${R.rounds} clashes</p>
-  <div class="sides">${sideHtml(R.A, R.win === 'A')}${sideHtml(R.D, R.win === 'D')}</div>`, [['Continue', null]], { wide: 1 });
+  <div class="sides">${sideHtml(R.A, R.win === 'A')}${sideHtml(R.D, R.win === 'D')}</div>${whyWon(R)}`, [['Continue', null]], { wide: 1 });
   if (R.assault) setTimeout(() => { const e = $('brp'), x = e && (CP.cache[facetKey(R.p)] || paintCity(R.p)); if (x) { e.style.backgroundImage = `url(${x})`; e.classList.add('in'); } }, 40);
 }
 function showPend(p) {
@@ -414,6 +429,7 @@ function renderTop() {
   <div class="tarm ${V.alist ? 'on' : ''}" onclick="A.alist()" data-tip="${esc('<b>Our armies</b><br>Click for the list. Space selects the next army that can still march.')}">${IC.banner}<b>${as.filter(a => !a.join).length}</b><span class="dim">${as.filter(a => a.mp >= 6 && !a.join).length} can march</span></div>
   <button class="tsys" onclick="A.menu()" data-tip="Save, load, graphics">Menu</button><button class="tsys q" onclick="A.help()" data-tip="How to play (H)">?</button>
   ${V.alist ? `<div id="alist">${as.length ? as.map(a => { const g = a.gen && G.chars[a.gen], men = a.units.reduce((t, u) => t + u.men, 0); return `<div class="arow ${a.id === V.army ? 'on' : ''} ${a.mp >= 6 ? '' : 'spent'}" onclick="A.selArmy('${a.id}')"><b>${a.units.length}</b><span>${a.city != null ? 'in ' : 'near '}${W.P[a.p].name}<br><span class="dim">${a.join ? 'recruits on their way' : g ? esc(g.n) : 'no general'} · ${men} men${a.dest ? ' · marching' : ''}</span></span><i style="width:${clamp(a.mp / Math.max(1, armyMP(a)) * 100, 0, 100)}%"></i></div>`; }).join('') : '<div class="dim" style="padding:8px">We have no army in the field.</div>'}</div>` : ''}`;
+  const nv = document.querySelector('#top .tnav'); $('top').className = ''; if (nv && (nv.scrollWidth > nv.clientWidth + 1 || $('top').scrollWidth > innerWidth + 1)) $('top').className = 'tight'; // many wars take room: the hints of keys give way first
 }
 A.alist = () => { V.alist = !V.alist; renderTop(); };
 function idleCanBuild(p) { for (const b in BUILD) if (!canBuild(p, b)) return true; return false; }

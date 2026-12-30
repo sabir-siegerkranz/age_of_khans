@@ -240,3 +240,5 @@ table.wkt td:first-child,table.wkt th:first-child{width:22px}table.wkt tr.dim td
 .wide .evscene:not(.throne){background-position:50% 26%}
 .ffin .yrs{gap:12px}.ffin .yrs svg{height:74px}.ffin .yrs figcaption{font-size:13px}.ffin .yrs figcaption b{font-size:14px}
 @media (max-height:800px){.man.big .ring{width:104px;height:104px;padding:5px}.man.big .mn{font-size:15.5px}.man.big{padding:2px 4px}.house{gap:2px}}
+.whyw{margin:10px 0 0;padding:8px 12px;background:#f9f1dd;border-left:3px solid var(--g1);line-height:1.45}
+#top.tight .tnav kbd{display:none}#top.tight .who{max-width:170px}#top.tight .tarm span{display:none}
