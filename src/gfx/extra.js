@@ -241,7 +241,7 @@ function houseExtras(mb, st, x, y, z, w, d, h, qa, qb) { // courtyards, wind-cat
 }
 // ---------- beyond the roads: the emptiest places of the map, each given what belongs to its own country. Laid down by hand: [x, y, kind, turn]
 const WILDS = [[848, 980, 'elat', .3], [900, 1020, 'agil', .4], [960, 924, 'burc', .2], [988, 904, 'ovdan', -.2], [1016, 960, 'karvansara', -.2], [1006, 1040, 'balixci', .5], [1000, 876, 'yanar', 0], [696, 816, 'kohne', .2], [660, 1018, 'bulaq', .1], [776, 1068, 'qoc', -.3]];
-const WILD_FOLK = { karvansara: ['camelbare', 'driver'], qoc: ['elder', 'mullah'], bulaq: ['wjug', 'wjug2', 'donkey'], elat: ['wrider', 'shepherd', 'dog', 'boy'], agil: ['shepherd', 'dog'], ovdan: ['wjug', 'chador', 'water'], yanar: ['dervish', 'merchant'], balixci: ['porter', 'peasant', 'boy'], kohne: ['dervish', 'peasant2'], burc: ['shepherd', 'dog'] };
+const WILD_FOLK = { karvansara: ['camel7', 'driver2'], qoc: ['elder', 'mullah'], bulaq: ['wjug', 'wjug2', 'donkey'], elat: ['wrider', 'shepherd', 'dog', 'boy'], agil: ['shepherd', 'dog'], ovdan: ['wjug', 'chador', 'water'], yanar: ['dervish', 'merchant'], balixci: ['porter', 'peasant', 'boy'], kohne: ['dervish', 'peasant2'], burc: ['shepherd', 'dog'] };
 function wildPlace(mb, w, put) { // one such place; its pieces stand each on its own ground
   const [X, Y, kind, ang] = w, sd = Math.round(X * 7 + Y * 13), ca = Math.cos(ang), sa = Math.sin(ang), wp = (dx, dz) => [X + (dx * ca + dz * sa) * OS, Y + (-dx * sa + dz * ca) * OS];
   const at = (dx, dz, a) => { const q = wp(dx, dz); mb.at(q[0], hAt(q[0], q[1]), q[1], (a || 0) + ang, OS); }, tree = (t, dx, dz, s) => { const q = wp(dx, dz); put(t, q[0], q[1], s, 1); };
