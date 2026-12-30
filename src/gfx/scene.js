@@ -62,9 +62,11 @@ function shadowLOD() {
   GFX.scene.traverse(o => { if (!o.isMesh) return; const u = o.userData; if (u.cs === undefined) u.cs = o.castShadow; if (u.cs) o.castShadow = lv === 0 || !!u.land || (lv === 1 && !u.tree && o.material !== GFX.fmat); });
 }
 // from high above, towns and villages are drawn with only their larger faces
-function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) { im.geometry = im.userData.g[far]; im.userData.sh.visible = !far; } } }
+// a village house is a few points wide from halfway up: there it sheds its door handles and window bars (three steps: whole, middling, large faces only)
+function houseLOD() { const lv = V.dist > 470 ? 1 : V.dist > (GFX.hl === 3 ? 205 : 220) ? 3 : 0; if (lv === GFX.hl) return; GFX.hl = lv; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) im.geometry = im.userData.g[lv]; } if (CT.fins) CT.fins.visible = lv === 0; }
+function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; for (const k in PR.inst) { const im = PR.inst[k]; if (im.userData.g) { im.userData.sh.visible = !far; } } }
 function gfxRender(now) {
   if (!GFX.on) return; dayUpdate(now); camUpdate(); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
-  landOrder(); farLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
+  landOrder(); farLOD(); houseLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
   postRender(now);
 }
