@@ -1,0 +1,7 @@
+ws/
+style/out/_*
+style/out/*.png
+style/out/*.ttf
+style/out/mini.svg
+style/out/divan.svg
+__pycache__/
