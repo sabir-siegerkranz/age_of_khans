@@ -10,12 +10,13 @@ const FV = {
   trait(c, t) { if (c && !c.tr.includes(t)) c.tr.push(t); }, untrait(c, t) { if (c) c.tr = c.tr.filter(x => x !== t); },
   man(n, cmd, adm, cun, tr) { const c = mkChar(G.player, { n, cmd, adm, cun, tr: tr || [] }); c.loy = 75; return c; },
   rel(f, n, why) { if (alive(f) && f !== G.player) addRel(G.player, f, n, why); }, relAll(n, pred) { for (const f in G.fac) if (alive(f) && f !== 'ind' && f !== G.player && (!pred || pred(f))) addRel(G.player, f, n); },
+  relNear(n) { for (const f of neighborsOf(G.player)) if (alive(f)) addRel(G.player, f, n); },
   mod(k, v, seasons, n) { addMod(G.player, k, v, seasons, n); }, est(k, v) { estBump(k, v); },
   has(b) { const s = FV.cap(); return s ? s.b[b] || 0 : 0; }, tech: t => hasTech(G.player, t), faith: () => FACTIONS[G.player][2], cul: () => FACTIONS[G.player][3],
   coast: () => provsOf(G.player).some(p => W.P[p].coast), res: k => provsOf(G.player).some(p => W.P[p].res === k),
   heir: () => { const h = F(G.player).heir; return h && G.chars[h] && G.chars[h].alive ? G.chars[h] : null; },
   iran: () => alive('qaj') || alive('znd') || alive('afs'), // is there anyone to call the Shah
-  nb: () => { const s = {}; for (const p of provsOf(G.player)) for (const q of W.P[p].adj) { const o = G.prov[q].o; if (o !== G.player && o !== 'ind' && alive(o) && !atWar(o, G.player)) s[o] = 1; } const l = Object.keys(s); return l.length ? pick(l) : null; },
+  nbs: () => { const s = {}; for (const p of provsOf(G.player)) for (const q of W.P[p].adj) { const o = G.prov[q].o; if (o !== G.player && o !== 'ind' && alive(o) && !atWar(o, G.player)) s[o] = 1; } return Object.keys(s); }, nb: () => { const l = FV.nbs(); return l.length ? pick(l) : null; },
 };
 const MUS = ['sh', 'su'], AZ = ['az'], CAUC = ['dg', 'nc'];
 const FLAVOR = [
@@ -72,7 +73,7 @@ const FLAVOR = [
       ['Robes of honour for the beys', '−70 gold. Courtiers\' loyalty +10.', () => { FV.gold(-70); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 10); }, 70],
       ['Receive the gifts and give none', '+60 gold. −4 order in the capital.', () => { FV.gold(60); FV.capOrd(-4); }]] },
   { id: 'wedding', rep: 140, if: () => { const h = FV.heir(); return h && age(h) >= 16; }, img: 'feast', t: 'A Wedding in the House', x: () => `It is time ${FV.heir().n} was married. Forty days and forty nights of toy would be remembered for a generation — and paid for by this one.`,
-    o: [['Forty days of feasting', '−300 gold. +15 prestige; +8 order everywhere for 2 years; +8 relations with every realm.', () => { FV.gold(-300); FV.pres(15); FV.mod('order', 8, 8, 'The great wedding'); FV.relAll(8); }, 300],
+    o: [['Forty days of feasting', '−300 gold. +15 prestige; +8 order everywhere for 2 years; +8 relations with every neighbour.', () => { FV.gold(-300); FV.pres(15); FV.mod('order', 8, 8, 'The great wedding'); FV.relNear(8); }, 300],
       ['A decent wedding', '−90 gold. +5 prestige.', () => { FV.gold(-90); FV.pres(5); }, 90],
       ['Marry him to a rich merchant\'s daughter', '+200 gold. −6 prestige.', () => { FV.gold(200); FV.pres(-6); }]] },
   { id: 'hunt', rep: 80, if: () => !!FV.nb(), img: 'hunt', t: 'The Great Hunt', x: function () { this._n = FV.nb(); return `The djeyran are running on the plain and the falcons are in feather. Custom says a ruler invites his neighbour to the şikar — ${fname(this._n)} would surely come.`; },
@@ -199,7 +200,7 @@ const FLAVOR = [
       ['Let each aul choose', '+3 prestige.', () => FV.pres(3)]] },
   { id: 'dag_feud', cul: CAUC, rep: 100, img: 'mountain', t: 'Blood between the Clans', x: 'A boy has been killed over a boundary stone, and two tuxums are oiling their rifles. The elders propose a maslaat: blood-price, an oath on the Quran, and a feast of reconciliation — at your expense.',
     o: [['Pay the blood-price yourself', '−100 gold. +8 order everywhere for 3 years; +6 prestige.', () => { FV.gold(-100); FV.mod('order', 8, 12, 'Peace between the clans'); FV.pres(6); }, 100],
-      ['Send both clans to raid the lowlands', '+120 gold in plunder. −10 relations with every realm.', () => { FV.gold(120); FV.relAll(-10); }],
+      ['Send both clans to raid the lowlands', '+120 gold in plunder. −10 relations with every neighbour.', () => { FV.gold(120); FV.relNear(-10); }],
       ['Let them settle it', '−8 order everywhere for 2 years.', () => FV.mod('order', -8, 8, 'Blood feud')]] },
   { id: 'kubachi', f: ['kai', 'gaz', 'ava', 'sha'], rep: 150, img: 'war', t: 'The Armourers of Kubaçi', x: 'The masters of Kubaçi — whose blades and niello-work are worn by shahs — offer to arm your nökərs, or to make one sabre fit to send to a sultan.',
     o: [['Arm the nökərs', '−180 gold. A captain of renown joins you (Command 7).', () => { FV.gold(-180); FV.man(pick(['Hacı', 'Surxay', 'Əhməd', 'Nutsal']) + ' ' + pick(['bəy', 'xan']), 7, 2, 3, ['raider']); }, 180],
@@ -374,7 +375,7 @@ const FLAVOR = [
       ['Take its stones for the town wall', '+120 gold. −6 prestige.', () => { FV.gold(120); FV.pres(-6); }]] },
   { id: 'fatali_union', f: ['qub'], if: () => /Fətəli/.test(ruler('qub').n) && ['shr', 'shk', 'kar'].some(alive) && G.year >= 1766 && G.year <= 1788 && nProv(G.player) >= 8, img: 'treaty', t: 'A Council of Khans', x: () => evAnd([['Quba', 'Quba'], ['Derbent', 'Dərbənd'], ['Baku', 'Bakı'], ['Salyan', 'Salyan']].filter(x => owner(x[0]) === 'qub' || F(owner(x[0])) && F(owner(x[0])).over === 'qub').map(x => x[1]).concat([nProv('qub') + ' provinces in all'])) + ' — one hand holds them now. Your divan urges you to call ' + evAnd(['shr', 'shk', 'kar'].filter(alive).map(landName)) + ' to a council and speak, for the first time, of one country from Dərbənd to Ərdəbil.',
     o: [['Call the council', '−150 gold. +15 relations with every khanate; +15 prestige. The great powers take note: −10 relations with Russia and the powers of Iran.', () => { FV.gold(-150); FV.relAll(15, x => FACTIONS[x][3] === 'az'); FV.pres(15); FV.rel('rus', -10); FV.rel('qaj', -10); FV.rel('znd', -10); }, 150],
-      ['Bind them one by one with marriages', '−100 gold. +25 relations with two neighbours.', () => { FV.gold(-100); const a = FV.nb(), b = FV.nb(); if (a) FV.rel(a, 25); if (b) FV.rel(b, 25); }, 100],
+      ['Bind them one by one with marriages', '−100 gold. +25 relations with two neighbours, or with one if only one is at peace with us.', () => { FV.gold(-100); const l = FV.nbs(); for (let i = 0; i < 2 && l.length; i++) FV.rel(l.splice(Math.floor(rnd() * l.length), 1)[0], 25); }, 100],
       ['A sword unites faster than a council', 'A famous captain joins you (Command 8). −8 relations with every khanate.', () => { FV.man(pick(['Mirzə bəy Bayat', 'Əmir Həmzə', 'Məhəmməd Səid']), 8, 3, 4, ['raider']); FV.relAll(-8, x => FACTIONS[x][3] === 'az'); }]] },
   { id: 'madder', own: 'Derbent', rep: 150, img: 'land', t: 'The Red Root', x: 'Boyaqotu — madder — grows better around Dərbənd than anywhere on the Caspian, and the Russian cloth mills cannot get enough of its red. A Dərbənd bəy wants to plant the khan\'s own gardens with it.',
     o: [['Plant madder on the khan\'s land', '−120 gold. +6% tax and +8% trade for 10 years.', () => { FV.gold(-120); FV.mod('tax', .06, 40, 'Madder gardens'); FV.mod('trade', .08, 40, 'Madder for the Russian mills'); }, 120],
