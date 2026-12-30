@@ -119,3 +119,10 @@ Sheets: `courts-styles-1/2.jpg`, `courts-realms-1/2.jpg`.
 - Rooms are simple: flat walls with ornament, few props. Carpets, hangings and tiles are generated ornament, not copies of real pieces.
 - Realms of one style share the room; they differ by ruler, men, arrangement, hanging and, for the campaigns, one detail.
 - The painterly pass softens the picture; at 1100 px some edges (hat rims, hands) are slightly smeared.
+
+## Last corrections (after the coordinator's review of the unchecked tail)
+
+- Wig: the smooth "plaster cap" is now only an underlay; 36 000 short strands are combed back over it from the forehead, the side curls carry strands wound round them, the queue has a black bow. In the court scenes the wig keeps its strands although the figures are otherwise thinned. Re-rendered: `r_rus`, `p_ru_01`, `p_ru_02`, `p_ru_03`, `p_ru_09` (sheet `fix-ru.jpg`).
+- Erekle II: the gold coils that stood off the hat are replaced by four flat gold bands lying on a dark cap.
+- Yurt: the roof poles end above and behind the heads (`court_steppe`, `court_nog`, `court_kal`).
+- Russian study: the governor sits behind the desk on a chair with a visible back, the desk top cuts him at the waist, papers lie in front of him; the wall map was hidden behind its own frame board and is now in front of it, with coast, rivers and towns.

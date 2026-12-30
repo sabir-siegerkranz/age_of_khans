@@ -432,7 +432,7 @@ def russian(S):
     for x in (-22.3, -15.5, -8.7): S.box((x, 10.6, 12.7), (.5, .4, 17), S.mat('frame', lin('d8d0c0'), .6))
     for z in (4.5, 10, 15.5, 21): S.box((-15.5, 10.6, z), (14, .4, .45), S.mat('frame', lin('d8d0c0'), .6))
     cur = S.imat(stripes('5a1a1e', '4a1418', '6a2228', 9), .9, bump=.6); S.quad([(-26, 10.3, 0), (-22, 10.3, 0), (-22.5, 10.3, 24), (-27, 10.3, 24)], cur); S.quad([(-9, 10.3, 0), (-5.5, 10.3, 0), (-5, 10.3, 24), (-8.5, 10.3, 24)], cur)
-    S.wall(gx - 2, gx + 14, 10.45, 8, 19, S.imat(wallmap(), .8, emit=.3)); S.box((gx + 6, 10.75, 13.5), (16.8, .3, 11.8), wood); S.point((gx + 6, 6, 15), 2500, (1, .9, .75), 2)
+    S.wall(gx - 2, gx + 14, 10.45, 8, 19, S.imat(wallmap(), .8, emit=.08, tint=(.8, .76, .68))); S.box((gx + 6, 10.75, 13.5), (16.8, .3, 11.8), wood); S.point((gx + 6, 6, 15), 700, (1, .9, .75), 2)
     S.box((-1, 9.6, 9), (4.5, 2, 18), wood, .1)   # bookcase
     for z in (3, 6.5, 10, 13.5): S.box((-1, 8.5, z), (3.8, .3, 2.6), S.imat(stripes('5a2a1e', '2a3a2a', 'b89a5a', 11), .7))
     cloth = S.mat('baize', lin('1e4a34'), .9); S.box((gx, -1.2, 2.6), (11, 4.6, 5.2), wood, .1); S.box((gx, -1.2, 5.25), (11.3, 4.9, .15), cloth)   # the desk
@@ -440,7 +440,8 @@ def russian(S):
     for dx, dy, r in ((-2.6, -1.6, 12), (.4, -1.2, -8), (2.8, -2., 25), (-.6, -2.6, 40)): S.box((gx + dx, dy - .4, 5.36), (1.7, 1.2, .03), paper, rot=r)
     brass = S.mat('brass', lin('b88a3a'), .35, Metallic=.9); S.cyl((gx + 4.2, -.6, 6), .12, 1.3, brass); S.cyl((gx + 4.2, -.6, 7.2), .1, 1.2, S.mat('wax', (.9, .88, .8), .6)); S.point((gx + 4.2, -.9, 8.2), 500, (1, .7, .35), .2); S.ball((gx - 4.2, -.4, 6.3), .9, S.mat('globe', lin('5a7a8a'), .4)); S.cyl((gx - 4.2, -.4, 5.6), .5, .4, brass)
     eu = dict(dress=dict(legs=True, belt=0)); own = dict(wig=False, head='mid', hcurl=.03)
-    group(S, gx, 'r_rus', ('p_ru_08', 'p_ru_01', 'p_ru_02', 'p_ru_03'), 2.2, 1., 1.1, 'chair', 'stand', rover=dict(dress=dict(belt=0)),
+    S.box((gx, 5., 5.6), (5.4, .6, 11.2), wood, .12); S.box((gx, 4.85, 9.2), (4.4, .5, 3.4), S.mat('seat', lin('5a1a1e'), .7), .2)   # the chair back behind his shoulders
+    group(S, gx, 'r_rus', ('p_ru_08', 'p_ru_01', 'p_ru_02', 'p_ru_03'), 3.4, -2.6, 1.2, 'chair', 'stand', rover=dict(dress=dict(belt=0)),
           over={'*': eu, 'p_ru_01': dict(dress=dict(legs=True, belt=0), hair=dict(own, hc='5a4030')), 'p_ru_03': dict(dress=dict(legs=True, belt=0, coat='24364a'), hat=dict(k='tricorne', c='141210', z=.52, lace='c9a24a'), hair=dict(own, hc='2a2018'))})
     S.key(gx, 110000, (.92, .93, 1), (-18, 3, 13), 9, fill=.05, aim=(0, 0, 8))
 

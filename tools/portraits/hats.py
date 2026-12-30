@@ -71,6 +71,7 @@ def wig(M, c):
     """Powdered 18th-century wig. The combed hair itself is grown by khan.do_hair over this close underlay (so no scalp shows
     through); here: the underlay, two rolled curls over each ear and a queue with a black ribbon."""
     m = clothmat(M, 'wig', [q * .9 for q in c], .95, 60, .8, .02, .5); cy = M.hcy; ez = M.ez; x0 = M.hrx + .05
+    lod0 = M.lod; M.lod = max(lod0, .85)   # the wig keeps its strands even on the small figures of the court scenes
     o, hp = lathe(M, 'wigcap', [(-.02, -.3), (.02, -.05), (.03, .25), (-.01, .55), (-.2, .8), (-.5, .93), (-.79, .97)], ez + .3, math.radians(-25), dr=.0); _subs(o); o.data.materials.append(m)
     # combed hair lying on the underlay, drawn back from the forehead
     prof = [(-.015, -.3), (.02, -.05), (.03, .25), (-.01, .55), (-.2, .8), (-.5, .93), (-.76, .97)]; n = 36000; rng = M.rng; a = rng.uniform(0, 2 * math.pi, n); t = rng.uniform(0, 1, n) ** .8 * (len(prof) - 1)
@@ -84,6 +85,7 @@ def wig(M, c):
             tube(M, [(s * (x0 - .03 * abs(t - .5)), cy + y0 + (y1 - y0) * t, z - .03 * t) for t in np.linspace(0, 1, 9)], r, m, radii=lump, res=6)
             k_ = 1600; u = rng.uniform(.04, .96, k_); ph = rng.uniform(0, 2 * math.pi, k_); cx_ = s * (x0 - .03 * abs(u - .5)); C_ = np.stack([cx_, cy + y0 + (y1 - y0) * u, z - .03 * u], 1)
             Rr = C_ + r * 1.02 * np.stack([np.cos(ph), 0 * ph, np.sin(ph)], 1); M.hairs('curl', Rr, np.stack([-np.sin(ph), 0 * ph, np.cos(ph)], 1) + .25 * np.stack([np.cos(ph), 0 * ph, np.sin(ph)], 1), rng.uniform(.07, .13, k_), 6, .003, wm, jit=.06, tip=.4, rigid=True)
+    M.lod = lod0
     yb = cy + M.hry + .02; tube(M, [(0, yb, ez - .15), (0, yb + .1, ez - .6), (0, yb + .08, ez - 1.2), (0, yb + .04, ez - 1.6)], .09, m, radii=[1, 1, .8, .5])
     rb = M.mat('ribbon', (.008, .008, .01), .5); ball(M, (0, yb + .1, ez - .5), .12, rb, (1.8, .6, .6)); ball(M, (.16, yb + .08, ez - .72), .07, rb, (.6, .5, 1.8)); ball(M, (-.16, yb + .08, ez - .72), .07, rb, (.6, .5, 1.8))
 
@@ -131,7 +133,7 @@ def make(M, h):
         rib = (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None
         o, hp = lathe(M, 'cap', cap, hz, tilt, mod=rib, sq=h.get('sq', 0)); _subs(o); o.data.materials.append(clothmat(M, 'capm', lin(h.get('top', '6d1f1f')), .75, 9, .25, .03, .4))
         for zb in h.get('bands', ()):   # flat gold bands lying on the cap
-            rb_ = float(np.interp(zb * Hs, [p[1] for p in cap], [p[0] for p in cap])); tube(M, [hp(i / 64 * 2 * math.pi, rb_ - .034, zb * Hs) for i in range(64)], .045, M.mat('bandg', lin(h.get('bandc', 'c9a24a')), .4, Metallic=.85), True)
+            rb_ = float(np.interp(zb * Hs, [p[1] for p in cap], [p[0] for p in cap])); tube(M, [hp(i / 64 * 2 * math.pi, rb_ + .012, zb * Hs) for i in range(64)], .03, M.mat('bandg', lin(h.get('bandc', 'c9a24a')), .4, Metallic=.85), True)
         if k == 'skull' and h.get('band'):
             P = [hp(i / 60 * 2 * math.pi, .012, .1) for i in range(60)]; tube(M, P, .035, M.mat('bandm', lin(h['band']), .5, Metallic=.6), True)
         if k != 'skull' or h.get('t'):
