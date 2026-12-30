@@ -19,7 +19,7 @@ function pump() {
 }
 function sideHtml(S, won) {
   const agg = {}; S.b.forEach((u, i) => { const k = u.t + (u.gar ? '*' : ''); const a = agg[k] || (agg[k] = { t: u.t, gar: u.gar, n: 0, b: 0, a: 0 }); a.n++; a.b += u.men; a.a += S.a[i]; });
-  return `<div class="k-side ${won ? 'won' : ''}"><div class="t">${esc(fname(S.f))}</div><div class="dim">${S.gen ? `${esc(S.gen)}, command ${S.cmd}${S.died ? ', <span class="bad">slain</span>' : ''}` : 'no general'}</div><div class="k-row k-big"><span>${bigNum(S.m0)} men</span><b class="bad">−${bigNum(S.lost)}</b></div>${Object.values(agg).map(a => `<div class="k-row"><span>${a.n} ${UNITS[a.t].n}${a.gar ? ', the garrison' : ''}</span><b>${a.b}, now ${a.a}</b></div>`).join('')}</div>`;
+  return `<div class="k-side ${won ? 'won' : ''}"><div class="t">${esc(fname(S.f))}</div><div class="dim">${S.gen ? `${esc(S.gen)}, command ${S.cmd}${S.died ? ', <span class="bad">slain</span>' : ''}` : 'no general'}</div><div class="k-row k-big"><span>${bigNum(S.m0)} men</span><b class="bad">−${bigNum(S.lost)}</b></div>${Object.values(agg).map(a => `<div class="k-row"><span>${a.n} ${UNITS[a.t].n}${a.gar ? ', the garrison' : ''}</span><b style="white-space:nowrap">${a.a} of ${a.b}</b></div>`).join('')}</div>`;
 }
 // why the day went as it did: the battle writes down what each cause weighed, battleTold puts it into words
 function whyWon(R) { return R.why ? `<p class="k-whyw"><b>What decided it.</b> ${esc(battleTold(R).text)}</p>` : ''; }
