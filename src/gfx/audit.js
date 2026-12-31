@@ -138,7 +138,7 @@ function auditRigGeo(name, g, bs) {
 }
 // the figures as they came out of the build: every row of numbers as long as its points, bones and steps ask for, every corner of a face a point that is there, no number that is none
 // what of the host a kind of the living land is drawn with
-const hostParts = q => q.t === 'man' ? ['man'] : q.t === 'rider' ? ['man', 'horse'] : q.t === 'camel' ? ['camel', ...(q.pack >= 0 ? ['pack' + q.pack] : []), ...(q.boy ? ['man'] : [])] : ['unknown kind ' + q.t];
+const hostParts = q => q.t === 'man' ? ['man'] : q.t === 'woman' ? ['zhen'] : q.t === 'wrider' ? ['zhen', 'horse'] : q.t === 'rider' ? ['man', 'horse'] : q.t === 'camel' ? ['camel', ...(q.pack >= 0 ? ['pack' + q.pack] : []), ...(q.boy ? ['man'] : [])] : ['unknown kind ' + q.t];
 function auditHost(H) {
   AUD.host = new Set(); const out = [], add = (t, s, v) => out.push({ t, x: 0, y: 0, s, v });
   for (const kind in H) { const D = H[kind]; if (!D || !D.pos) continue; AUD.host.add(kind); [D, ...(D.lod || [])].forEach((L, li) => { const nm = kind + ' fineness ' + li, idx = hostNums(L.idx, Uint16Array), si = hostNums(L.si, Uint8Array), pos = hostNums(L.pos, Float32Array), nv = L.nv || si.length / 4; let top = 0; for (const i of idx) if (i > top) top = i;
@@ -165,9 +165,19 @@ function auditCaravan() {
 // a staff or a crook in the hand stands upright with its foot on the ground in every pose it is drawn in, it does not lie across the body
 function auditHeld() {
   const out = [], D = HOST.man, F = hostNums(D.anim, Float32Array), P = hostNums(D.pos, Float32Array), S = hostNums(D.si, Uint8Array), W = hostNums(D.sw, Uint8Array), Q = hostNums(D.part, Uint8Array), first = D.names.indexOf('polas');
+  for (const [k, H] of Object.entries(LF.geo).flatMap(([k, K]) => K.men ? K.men.map(p => [k, p.K.host]) : [[k, K.host]])) { if (!H || H.t !== 'man' && H.t !== 'woman') continue; const no = [H.go, H.stand].filter(c => c && D.clips.indexOf(c) < 0), n = H.d ? Math.floor(H.d.dye / 10) : 0; if (no.length) out.push({ t: 'movement-missing', x: 0, y: 0, s: k + ' ' + no.join(), v: no.length }); if (n && !D.names[first + n]) out.push({ t: 'thing-missing', x: 0, y: 0, s: k, v: n }); if (H.t === 'woman' && !HOST.zhen) out.push({ t: 'no-women-in-the-model', x: 0, y: 0, s: k, v: 0 }); }
   for (const k in LF.geo) { const H = LF.geo[k].host, n = H && H.t === 'man' ? Math.floor(H.d.dye / 10) : 0; if (n !== 1 && n !== 2) continue;
     for (const clip of H.thing ? [H.stand] : [H.stand, H.go]) for (let f = 0; f < D.nf; f += 6) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < Q.length; i++) { if (Q[i] !== first + n) continue; for (let a = 0; a < 3; a++) { let v = 0; for (let j = 0; j < 4; j++) { const w = W[i * 4 + j] / 255; if (!w) continue; const o = ((D.clips.indexOf(clip) * D.nf + f) * D.nb + S[i * 4 + j]) * 12 + a * 4; v += w * (F[o] * P[i * 3] + F[o + 1] * P[i * 3 + 1] + F[o + 2] * P[i * 3 + 2] + F[o + 3]); } lo[a] = Math.min(lo[a], v); hi[a] = Math.max(hi[a], v); } }
       if (lo[1] < -.3 || lo[1] > .6 || Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) > 6) { out.push({ t: 'staff-lies-across', x: 0, y: 0, s: k + ' ' + clip + ' ' + f, v: +Math.hypot(hi[0] - lo[0], hi[2] - lo[2]).toFixed(1) }); break; } } }
+  return out;
+}
+// who sits on the edge of boards has his legs before them, not through them, and his seat upon them, not above
+function auditSitters() {
+  const out = [], D = HOST.man, F = hostNums(D.anim, Float32Array), P = hostNums(D.pos, Float32Array), S = hostNums(D.si, Uint8Array), W = hostNums(D.sw, Uint8Array), Q = hostNums(D.part, Uint8Array);
+  for (const key in LF.geo) for (const p of LF.geo[key].men || []) { const B = p.board, row = D.clips.indexOf(p.K.host.stand); if (!B || row < 0) continue; const k = CVN.K / lifeK(key).bs * (p.k || 1); let bad = 0, at = '', low = 99;
+    for (let f = 0; f < D.nf; f += 4) for (let i = 0; i < Q.length; i++) { if (!/^(leg|boot|lape)/.test(D.names[Q[i]])) continue; const v = [0, 0, 0]; for (let j = 0; j < 4; j++) { const w = W[i * 4 + j] / 255, o = ((row * D.nf + f) * D.nb + S[i * 4 + j]) * 12; if (w) for (let a = 0; a < 3; a++) v[a] += w * (F[o + a * 4] * P[i * 3] + F[o + a * 4 + 1] * P[i * 3 + 1] + F[o + a * 4 + 2] * P[i * 3 + 2] + F[o + a * 4 + 3]); }
+      const x = v[0] * k + p.x, y = v[1] * k + p.y, z = v[2] * k + p.z; if (z < B[5] - .1 && z > B[4]) low = Math.min(low, y); if (D.names[Q[i]] === 'lape') continue; if (x > B[0] && x < B[1] && y > B[2] && y < B[3] - .05 && z > B[4] && z < B[5]) { bad++; at = [x, y, z].map(q => q.toFixed(1)).join(); } }
+    if (bad) out.push({ t: 'legs-through-the-boards', x: 0, y: 0, s: key + ' ' + at, v: bad }); if (low > B[3] + .3) out.push({ t: 'sitter-above-the-boards', x: 0, y: 0, s: key, v: +(low - B[3]).toFixed(2) }); }
   return out;
 }
 // the keeper of a stall stands behind his boards: no part of him is in the counter, the goods, the hanging cloths or the awning, and neighbours are not twins
@@ -221,7 +231,7 @@ function auditTrio3() {
 function auditWoods() { const A = PR.treeAll || [], n = {}, out = []; for (let o = 0; o < A.length; o += 8) { const k = TREE_KINDS[A[o + 7] >> 3], r = A[o + 4] / A[o + 3], N = n[k] || (n[k] = [0, 0, 0]); N[r < .92 ? 0 : r < 1.1 ? 1 : 2]++; } for (const k in n) { const t = n[k][0] + n[k][1] + n[k][2]; if (t > 200) n[k].forEach((v, i) => { if (v < t * .1) out.push({ t: 'trees-of-one-height', x: 0, y: 0, s: k + ' ' + ['young', 'grown', 'old'][i], v: +(v / t).toFixed(2) }); }); } return out; }
 // sizes that must agree: a man against his horse, a sheep against a man (world sizes at each kind's own scale)
 function auditRigs() {
-  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditHeld(), ...auditKeepers(), ...auditCoats(), ...auditRuts(), ...auditShade(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
+  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditHeld(), ...auditKeepers(), ...auditSitters(), ...auditCoats(), ...auditRuts(), ...auditShade(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
   const top = (g, k) => { const p = g.attributes.position, b = g.attributes.aB; let m = -1e9; for (let i = 0; i < p.count; i++) if (Math.round(b.getX(i)) === k && p.getY(i) > m) m = p.getY(i); return m; };
   for (const k in LF.geo) { const K = lifeK(k), g = K.geo; if (!g.attributes.aB) continue; for (const v of auditRigGeo(k, g, K.rig ? K.bs : 0)) out.push(v); if (!K.rig || /flock/.test(k)) continue; const hip = top(g, B.thigh), leg = top(g, B.hleg), mounted = (g.userData.an || []).some(a => a.k === 'hip'); if (hip > 0 && leg < 0) H[k] = [/boy|girl|child/.test(k) ? 'child' : 'man', hip * K.bs]; else if (leg > 0 && !mounted && !/cart/.test(k)) H[k] = [/camel/.test(k) ? 'camel' : /donkey/.test(k) ? 'donkey' : /mule/.test(k) ? 'mule' : /sheep|goat/.test(k) ? 'sheep' : /dog/.test(k) ? 'dog' : /ox/.test(k) ? 'ox' : 'horse', leg * K.bs]; }
   const men = Object.values(H).filter(v => v[0] === 'man').map(v => v[1]).sort((a, b) => a - b), sh = men[men.length >> 1] || 1; // a man's hip height: the yardstick (a beast is measured to the top of its legs)
