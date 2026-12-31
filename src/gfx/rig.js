@@ -672,7 +672,7 @@ function rigLife(g) {
   woman('wjug', { pat: 'buta', col: D[0], scarf: K_.white, carry: 'jug' }); woman('wjug2', { col: D[1], scarf: [.8, .25, .25], carry: 'jug' }); woman('wtray', { pat: 'stripe', col: D[3], scarf: [.9, .8, .5], carry: 'tray' }); woman('wchild', { pat: 'buta', col: D[4], scarf: K_.white, carry: 'child' });
   woman('wplain', { col: D[5], scarf: [.3, .45, .6] }); woman('chador', { col: D[0], scarf: [.9, .89, .85], chador: 1 }); woman('chador2', { col: D[0], scarf: [.16, .16, .2], chador: 1 }); woman('girl', { pat: 'stripe', col: D[2], scarf: [.8, .3, .3] }, { sc: .27, gait: 4 });
   rider('rider', { col: R[1], hat: 'papaq', cloak: [.25, .2, .18] }, H[0]);
-  rider('bey', { pat: 'buta', col: [.55, .14, .18], hat: 'kulah', hawk: 1, cloak: [.2, .3, .5], col2: K_.red, trim: RCOL.brass }, H[3], { tack: 2 }); rider('nomad', { col: [.4, .32, .5], cul: 'st', hat: 'st', arm: 'lance', coat: 2 }, H[2]); rider('wrider', { col: D[0], woman: 1, scarf: [.9, .85, .6], carry: 'child', col2: K_.cloth1 }, H[2]);
+  rider('bey', { pat: 'buta', col: [.55, .14, .18], hat: 'kulah', hawk: 1, cloak: [.2, .3, .5], col2: K_.red, trim: RCOL.brass }, H[3], { tack: 2 }); rider('nomad', { col: [.4, .32, .5], cul: 'st', hat: 'st', arm: 'lance', coat: 2 }, H[2]);
   caravanKinds(g);
   // the arba: two great wheels; the pair of oxen, their yoke and pole and the carter are figures of the host (caravan.js: STREET_MEN)
   def('cart', mb => { const M = RG.M, wd = [.45, .33, .22]; mb.m(M.plain);
