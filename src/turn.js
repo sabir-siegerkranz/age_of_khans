@@ -310,7 +310,7 @@ function yearly() {
         if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.` }); delete G.armies[ar.id]; c.alive = false; }
       }
     }
-    if (r && !GREAT[f] && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + r.n.split(' ').slice(0, 2).join(' ') }); if (f === G.player) plog(`A son is born to ${r.n}: ${k.n.split(',')[0]}.`, 'good'); }
+    if (r && !GREAT[f] && !/^Agha Mohammad/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + r.n.split(' ').slice(0, 2).join(' ') }); if (f === G.player) plog(`A son is born to ${r.n}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
     if (!heirFit(f, G.chars[fs.heir])) fs.heir = nextHeir(f);
   }
   yearBook(); if (G.player && alive(G.player) && rnd() < .45) randomEvent();
