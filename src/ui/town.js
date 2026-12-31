@@ -25,7 +25,7 @@ function provHtml(p) {
   if (own) h += `<div class="k-row" style="margin-top:.8rem"><button class="act" onclick="A.town('men')" data-tip="${s.rec} of ${recMax(p)} units can be raised here now">Recruit</button><button class="act" onclick="RV.sel=${p};RV.bey=null;A.realm('prov','')">In the book</button></div>`;
   return h + '</div>' + townSlip(p);
 }
-const gainOf = B => { const t = B.d.replace(/^(Capital|Coastal) only\. /, '').split(/;|\.(?= |$)/)[0].split(', ').slice(0, 2).join(', ').replace(/( \/ \+[\d.]+)+/, ''); return t[0].toLowerCase() + t.slice(1); }; // the first words of what is said about the building
+const gainOf = B => { const t = B.d.replace(/^(Capital|Coastal) only\. /, '').split(/;| and a |\.(?= |$)/)[0].split(', ').slice(0, 2).join(', ').replace(/( \/ \+[\d.]+)+/, ''); return t[0].toLowerCase() + t.slice(1); }; // the first words of what is said about the building
 function townSlip(p) {
   const k = TW.open, me = G.player, s = G.prov[p], P = W.P[p], own = s.o === me; if (k !== 'build') TW.ord = null; if (!k) return ''; const box = (t, h) => `<div class="k-slip k-town2"><div class="t">${t}</div>${h}</div>`;
   if (['pop', 'order', 'income', 'supply'].includes(k)) return `<div class="k-slip k-town2 k-reason">${reasonSlip(liveTip(k + ':' + p))}</div>`;
