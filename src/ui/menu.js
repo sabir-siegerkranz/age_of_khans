@@ -72,15 +72,15 @@ const NAT_TXT = { tax: v => pct(v) + ' taxes', res: v => pct(v) + ' from village
 const pct = v => (v > 0 ? '+' : '−') + Math.round(Math.abs(v) * 100) + '%', num = v => (v > 0 ? '+' : '−') + Math.abs(v);
 function natHtml(f) { return `<div class="nat">${(NATION[f] || []).map(x => `<div class="${x[3] ? 'minus' : 'plus'}" data-tip="${esc(x[1])}"><b>${esc(x[0])}</b><span>${Object.keys(x[2]).map(k => NAT_TXT[k](x[2][k])).join(', ')}</span></div>`).join('')}</div>`; }
 function pickHtml() {
-  const f = pickF, C = CAMPAIGNS.find(c => c.f === f), R = RULERS[f], ps = housesLands(f), qn = questsFor(f), ach = getAch(), done = qn.filter(q => ach.includes(f + ':' + q[0])).length, vars = themeVars(courtStyle(f)), col = PLAYABLE().sort((a, b) => shortName(a).localeCompare(shortName(b)));
+  const f = pickF, C = CAMPAIGNS.find(c => c.f === f), R = RULERS[f], ps = housesLands(f), qn = questsFor(f), ach = getAch(), done = qn.filter(q => ach.includes(f + ':' + q[0])).length, vars = themeVars(courtStyle(f)), col = PLAYABLE().sort((a, b) => shortName(a).localeCompare(shortName(b), 'az'));
   const row = (x, a, b) => `<button class="rrow ${x === f ? 'on' : ''}" onclick="A.pick('${x}')"><img src="${flagURL(x)}" alt=""><span><b>${esc(a)}</b><i>${esc(b)}</i></span></button>`, trs = R[5] || [];
   return `<div class="pk" style='${Object.keys(vars).map(k => k + ':' + vars[k]).join(';')}'><aside class="pkl"><div class="pkh"><button onclick="showMenu('main')">‹ Menu</button><div class="pkt"><button class="${MN.tab === 'camp' ? 'on' : ''}" onclick="A.pickTab('camp')">Campaigns</button><button class="${MN.tab === 'all' ? 'on' : ''}" onclick="A.pickTab('all')">All ${col.length} realms</button></div></div>
   <div class="plistm">${MN.tab === 'camp' ? CAMPAIGNS.map(c => row(c.f, c.title, shortName(c.f) + ' · ' + c.diff)).join('') : col.map(x => row(x, shortName(x), RULERS[x][0])).join('')}</div></aside>
   <div class="pkname"><img src="${flagURL(f)}" alt=""><h1>${esc(FACTIONS[f][0])}</h1></div>
-  <aside class="pkr"><div class="pkruler"><img src="${portrait({ id: 'menu_' + f, n: R[0], f, role: 'ruler', tr: trs, _age: 1748 - R[1] })}" alt=""><div><h2>${esc(R[0])}</h2><p>${FACTIONS[f][5]}, ${1748 - R[1]} years old</p><div class="pkst">${[['Command', R[2]], ['Stewardship', R[3]], ['Cunning', R[4]]].map(x => `<span>${x[0]}<b>${x[1]}</b></span>`).join('')}</div></div></div>
+  <aside class="pkr"><div class="pkruler"><img src="${portrait({ id: 'menu_' + f, n: R[0], f, role: 'ruler', tr: trs, _age: 1748 - R[1] })}" alt=""><div><h2 ${azText(R[0]).split(' ').some(w => w.length > 13) ? 'style="font-size:15.5px"' : ''}>${esc(R[0])}</h2><p>${FACTIONS[f][5]}, ${1748 - R[1]} years old</p><div class="pkst">${[['Command', R[2]], ['Stewardship', R[3]], ['Cunning', R[4]]].map(x => `<span>${x[0]}<b>${x[1]}</b></span>`).join('')}</div></div></div>
   <div class="pktr">${trs.map(t => `<span class="tag" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + TRAITS[t].d)}">${TRAITS[t].n}</span>`).join('')}</div>
   <div class="pktxt">${C ? `<h3>${esc(C.title)}</h3><p>${esc(C.txt)}</p>` : `<p>${esc(azText(STORY[f] || ''))}</p>`}${typeof natHtml === 'function' ? natHtml(f) : ''}<p class="dim">${ps.length} provinces around ${W.P[pid(FACTIONS[f][4])].name}, ${r0(ps.reduce((t, P) => t + P.pop0, 0))} thousand people. ${REL_NAME[FACTIONS[f][2]]} faith. ${done ? `${done} of ${qn.length} deeds done in earlier games.` : `${qn.length} deeds to be done.`}</p></div>
-  <div class="pksc">${(() => { const u = typeof PICS !== 'undefined' && (PICS['court_' + f] || PICS['court_' + courtStyle(f)]); return u ? `<img src="${u}" alt="">` : ''; })()}</div>
+  <div class="pksc">${(() => { const u = typeof PICS !== 'undefined' && (PICS['court_' + f] || PICS['court_' + courtStyle(f)]); return u ? `<img src="${u}" ${hallOf(f).own ? 'style="object-position:50% 95%"' : ''} alt="">` : ''; })()}</div>
   <div class="pkgo"><div class="pkd">${DIFF.map((d, i) => `<button class="${pickD === i ? 'on' : ''}" onclick="A.diff(${i})" data-tip="${esc('<b>' + d[0] + '</b><br>' + d[1])}">${d[0]}</button>`).join('')}</div><button class="begin" onclick="A.goNew()">Begin, spring 1748</button></div></aside></div>`;
 }
 A.pickTab = t => { MN.tab = t; showMenu('pick'); };
@@ -94,7 +94,7 @@ A.settings = () => modal(`<h2>Settings</h2>${settingsHtml()}`, [['Close', null]]
 A.qual = i => { try { localStorage.setItem('kh_q', i); } catch (e) { } if (started) save('auto'); location.reload(); };
 A.living = () => { GFX.anim = !GFX.anim; try { localStorage.setItem('kh_anim', GFX.anim ? '1' : '0'); } catch (e) { } gfxAnim(); if (started) A.menu(); else { A.settings(); menuLoop(); } };
 function enter(fresh) {
-  MN.scr = null; MN.world = null; $('menu').style.display = 'none'; $('game').classList.remove('inmenu'); $('game').style.display = 'block'; started = true; V.sel = null; V.army = null; V.vill = null; V.hov = -1; V.mode = 'pol'; V.polSig = null; V.reachKey = null; mapDirty = true; resize();
+  MN.scr = null; MN.world = null; $('armyw').style.display = $('panel').style.display = ''; $('menu').style.display = 'none'; $('game').classList.remove('inmenu'); $('game').style.display = 'block'; started = true; V.sel = null; V.army = null; V.vill = null; V.hov = -1; V.mode = 'pol'; V.polSig = null; V.reachKey = null; mapDirty = true; resize();
   V.dist = 105; V.yaw = 0; gfxSeason(G.season); const me = G.player; center(F(me).cap >= 0 ? F(me).cap : provsOf(me)[0] ?? Math.max(0, homeOf(me))); refresh();
   if (fresh) { const C = CAMPAIGNS.find(c => c.f === me); modal(`${artImg('throne', 3)}<h2>${C ? esc(C.title) : esc(fname(me))}</h2><p class="dim">Spring 1748</p><p>${C ? esc(C.txt) : esc(azText(STORY[me] || ''))}</p><p>Choose something to study under <b>Knowledge</b>, give your towns something to build under <b>Realm</b>, and open the <b>Chronicle</b> to see the deeds your house may be remembered for.</p>`, [['Begin', null], ['How to play', () => A.help()]], { cls: 'firman', wide: 1 }); }
   else pump();
@@ -116,7 +116,7 @@ window.addEventListener('load', () => { // the title is already there (index.tpl
 const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy a green mark means they would agree.', 'A library, a school and a great house of prayer draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
 function curtainFill(f, sub) {
   const c = $('curtain'); if (!c) return; const pic = f && PICS['court_' + f] || f && PICS['court_' + courtStyle(f)];
-  if (pic) c.querySelector('.cpic').style.backgroundImage = `url(${pic})`;
+  if (pic) { c.querySelector('.cpic').style.backgroundImage = `url(${pic})`; c.classList.toggle('chall', !!hallOf(f).own); }
   if (f) c.querySelector('.cwho').innerHTML = `<img src="${flagURL(f)}" alt=""><h1>${esc(started && G && G.player === f ? fname(f) : FACTIONS[f][0])}</h1>`;
   if (sub) c.querySelector('p').textContent = sub;
 }

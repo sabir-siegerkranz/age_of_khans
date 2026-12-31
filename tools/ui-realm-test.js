@@ -1,5 +1,4 @@
 // The government window by real clicks: node tools/ui-realm-test.js [outdir]
-process.env.KH_PORT = process.env.KH_PORT || '9446'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-9446');
 const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-realm');
 // every tip of every province, read as it is printed: the rows must add up to the figure below them, and that to the figure on the screen; gives [tips read, faults]
 const TIPS_ADD_UP = `(() => {
@@ -14,11 +13,11 @@ const TIPS_ADD_UP = `(() => {
   const { ev, click, sleep, cdp, mouse } = B; let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + n + (x != null ? ' — ' + x : '')); };
   await B.load(); await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await B.start('kar');
   let clicks = 0; const at = async sel => ev(`(()=>{const e=${sel};if(!e)return null;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return e.disabled||!(t===e||e.contains(t))?null:[x,y];})()`);
-  const hit = async sel => { const p = await at(sel); if (!p) return false; clicks++; await click(p[0], p[1]); await sleep(120); return true; }; const btn = (root, t) => `[...document.querySelectorAll('${root} button')].find(b=>b.textContent.trim().startsWith('${t}')&&!b.disabled)`;
+  const hit = async sel => { const p = await at(sel); if (!p) return false; clicks++; await click(p[0], p[1]); await sleep(120); return true; }; const btn = (root, t) => `[...document.querySelectorAll('${root} button')].find(b=>(b.textContent.trim()||b.getAttribute('aria-label')||'').startsWith('${t}')&&!b.disabled)`;
   await ev(`F(G.player).gold=3000;mkChar(G.player,{adm:8,tr:[]});mkChar(G.player,{adm:5,tr:[]});refresh();0`);
   const sums = await ev(TIPS_ADD_UP); ok('the reasons in ' + sums[0] + ' tips add up to their figures', sums[0] > 800 && !sums[1].length, sums[1].slice(0, 3).join('; '));
   // governor + building + village in one province
-  const a = await hit(btn('.tnav', 'Realm')), b = await hit(btn('.k-tabs', 'Provinces')), c = await hit(btn('.k-page', 'Send the best')), w1 = await hit(btn('.k-sort', 'Buildings')), d = await hit(btn('.k-page', 'Build')), w2 = await hit(btn('.k-sort', 'Villages')), e = await hit(btn('.k-page', 'Improve'));
+  const a = await hit(btn('.k-rail', 'Realm')), b = await hit(btn('.k-tabs', 'Provinces')), c = await hit(btn('.k-page', 'Send the best')), w1 = await hit(btn('.k-sort', 'Buildings')), d = await hit(btn('.k-page', 'Build')), w2 = await hit(btn('.k-sort', 'Villages')), e = await hit(btn('.k-page', 'Improve'));
   const st = await ev(`(()=>{const s=G.prov[F(G.player).cap];return [!!s.gov,!!s.q,W.P[F(G.player).cap].vill.some(i=>G.vill[i].l>1),realmOpen()];})()`);
   ok(`governor, building and village in ${clicks} clicks, the window still open`, a && b && c && w1 && d && w2 && e && st.every(Boolean) && clicks <= 7, [a, b, c, d, e].join() + ' ' + st.join());
   await hit(btn('.k-sort', 'Buildings')); ok('a second building goes into the queue', await hit(btn('.k-page', 'Queue')) && await ev(`queued(F(G.player).cap).length`) === 1); ok('recruits are raised from the page', await hit(btn('.k-sort', 'Recruits')) && await hit(btn('.k-page', 'Raise')) && await ev(`armiesOf(G.player).some(a=>a.join)||G.prov[F(G.player).cap].rec<recMax(F(G.player).cap)`)); await hit(btn('.k-sort', 'The town'));
@@ -32,7 +31,7 @@ const TIPS_ADD_UP = `(() => {
   for (let i = 1; i < 4; i++) await hit(`document.querySelectorAll('.k-lands .k-mark')[${i}]`); const g0 = await ev(`F(G.player).gold`), pr = await ev(`bulkBuild(marked()).reduce((t,x)=>t+x[1],0)`), shown = await ev(`document.querySelector('.k-page').textContent.includes(bigNum(${pr}))`);
   ok('one order builds in all marked towns at the price shown', shown && await hit(btn('.k-page', 'Build in')) && Math.abs(g0 - pr - await ev(`F(G.player).gold`)) < .01);
   // the same board pulls down and mends; the list turns over leaf by leaf
-  await ev(`RV.marks={};for(const p of provsOf(G.player).slice(0,3)){G.prov[p].b.farm=1;G.prov[p].q=null;RV.marks[p]=1;}RV.wb='farm';G.vill[W.P[F(G.player).cap].vill[0]].d=5;A.realm();0`); ok('the board pulls a building down in every marked town', await hit(btn('.k-page', 'Pull down')) && await hit(btn('#mbtn', 'Demolish')) && await ev(`marked().every(p=>!G.prov[p].b.farm)&&realmOpen()`));
+  await ev(`RV.marks={};for(const p of provsOf(G.player).slice(0,3)){G.prov[p].b.farm=1;G.prov[p].q=null;RV.marks[p]=1;}RV.wb='farm';G.vill[W.P[F(G.player).cap].vill[0]].d=5;A.realm();0`); ok('the board pulls a building down in every marked town', await hit(btn('.k-page', 'Pull down')) && await hit(btn('.k-sacts', 'Demolish')) && await ev(`marked().every(p=>!G.prov[p].b.farm)&&realmOpen()`));
   ok('burnt villages are rebuilt without marks', (await ev(`RV.marks={};A.realm();0`), await hit(btn('.k-lfoot', 'Rebuild'))) && await ev(`burntIn(provsOf(G.player)).length`) === 0);
   // taxes
   await hit(btn('.k-tabs', 'Treasury')); await sleep(100); const r = await ev(`(()=>{const r=document.getElementById('beads').getBoundingClientRect();return [r.left,r.top+r.height/2,r.width];})()`), X = t => r[0] + r[2] * t;
@@ -44,7 +43,7 @@ const TIPS_ADD_UP = `(() => {
   const ms = await ev(`(()=>{const f=G.player;for(let i=0;i<G.prov.length&&nProv(f)<100;i++)if(G.prov[i].o!==f)G.prov[i].o=f;F(f).rank=2;F(f).gold=5000;const c=F(f).cap,ps=provsOf(f).filter(p=>p!==c),s=[ps[0]];for(const x of s)for(const q of W.P[x].adj)if(s.length<4&&ps.includes(q)&&!s.includes(q))s.push(q);const b=createBey(f,s);setBey(b,mkChar(f,{adm:7}),'app');b.fund=300;A.realm('prov','');const t=performance.now();A.realm('prov');const m=performance.now()-t;RV.bey=b.id;A.realm();return Math.round(m);})()`);
   ok('leaves are turned and the chosen land is on the open one', await ev(`!!document.querySelector('.k-lands tr.on')&&document.querySelectorAll('.k-lands tr.hit').length===LEAF`) && await hit(btn('.k-book .l h2', 'Next')) && await ev(`RV.leaf>0`));
   ok('a hundred provinces are drawn in ' + ms + ' ms', ms < 400); await sleep(150); await B.shot(path.join(OUT, 'bey.jpg'), { jpg: 1 }); await hit(btn('.k-tabs', 'Treasury')); await hit(btn('.k-sort', 'What they send')); ok('finances show what each land sends', await ev(`document.querySelectorAll('.k-book .r table tr').length`) === 3); await B.shot(path.join(OUT, 'fin.jpg'), { jpg: 1 });
-  await ev(`G.pend=[{k:'beysucc',id:G.bey[0].id,old:'Old man'}];G.bey[0].lastGov=G.bey[0].gov;closeModal();pump();0`); await sleep(150); ok('the succession of a beylerbey offers a choice', await ev(`document.querySelectorAll('#mbtn button').length`) >= 3); await B.shot(path.join(OUT, 'succ.jpg'), { jpg: 1 });
+  await ev(`G.pend=[{k:'beysucc',id:G.bey[0].id,old:'Old man'}];G.bey[0].lastGov=G.bey[0].gov;closeModal();pump();0`); await sleep(150); ok('the succession of a beylerbey offers a choice', await ev(`document.querySelectorAll('.k-event .opt').length`) >= 3); await B.shot(path.join(OUT, 'succ.jpg'), { jpg: 1 });
   ok('no page errors', !B.errs.length, B.errs.slice(0, 2).join(' | ')); console.log(bad ? 'REALM TEST: ' + bad + ' FAILED' : 'REALM TEST CLEAN'); process.exitCode = bad ? 1 : 0;
   } finally { await B.close(); }
 })().catch(e => { console.log(String(e).slice(0, 400)); process.exit(1); });

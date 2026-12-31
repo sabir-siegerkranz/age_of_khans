@@ -256,9 +256,9 @@ void main() {
 function roadMaterial() {
   const U = PR.fieldU = PR.fieldU || { uSeas: { value: 0 } }, m = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain, tNoise: { value: NOISE.t } });
+    Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain, tNoise: { value: NOISE.t }, tTown: TR.uni.tTown, uSize: TR.uni.uSize });
     sh.vertexShader = 'varying vec3 vSnP; attribute vec3 aX; varying vec3 vFx; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vRw = position.xz; vSnP = position;');
-    sh.fragmentShader = SNOW_GLSL + 'uniform sampler2D tNoise; uniform float uSeas; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n ' + NOISE.glsl2('fN') + sh.fragmentShader.replace('#include <color_fragment>', `
+    sh.fragmentShader = SNOW_GLSL + 'uniform sampler2D tNoise; uniform float uSeas; uniform sampler2D tTown; uniform vec2 uSize; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n ' + NOISE.glsl2('fN') + sh.fragmentShader.replace('#include <color_fragment>', `
   { float n1 = fN(vRw * .9), n2 = fN(vRw * 3.1 + 7.), n3 = fN(vRw * 11.), fw = fwidth(vFx.x), fine = clamp(1.4 - fw * 5., 0., 1.);
     float u = vFx.x + (fN(vec2(vFx.y * .35, vFx.z * 9.)) - .5) * .22, a = abs(u), far = smoothstep(42., 85., length(vViewPosition)), worn = smoothstep(1.04, mix(.5, .3, far), a + (n1 - .5) * .34 + (n2 - .5) * .2 * (.4 + .6 * fine)), two = mix(smoothstep(.3, .13, abs(a - .4 - (n1 - .5) * .1)), .82 * smoothstep(.95, .1, a), far); // two beaten strips, paler than the grass, and a darker crown between them; from afar they run together into one soft path
     vec3 c = mix(vec3(.36, .26, .135), vec3(.64, .5, .29), two) * (.84 + .2 * n1 + .14 * n2);
@@ -268,7 +268,7 @@ function roadMaterial() {
     for (int k = 0; k < 2; k++) { float sc = k == 0 ? 3.1 : 6.7; vec2 q = vRw * sc + float(k) * 17.3, id = floor(q), o = vec2(fH(id + 3.1), fH(id + 9.7)) * .5 + .25, d = q - id - o; float an = fH(id + 5.5) * 3.14; d = vec2(d.x * cos(an) + d.y * sin(an), (d.y * cos(an) - d.x * sin(an)) * 1.35); float r = .08 + .13 * fH(id + 1.7), l = length(d), aa = fwidth(q.x) + .02, keep = step(.62, fH(id + 23.)) * smoothstep(.3, .75, a) * fine;
       c = mix(c, c * .62, keep * smoothstep(r + .09, r, l)); c = mix(c, vec3(.4, .33, .24) * (.75 + .4 * fH(id + 2.2)) * (1.12 - .45 * l / r), keep * smoothstep(r + aa, r - aa, l)); } // pebbles thrown to the side, each with the dark of the earth it sits in
     if (uSeas > 2.5) c = mix(c * .8, mix(vec3(.62, .65, .71) * (.92 + .12 * n1), vec3(.27, .22, .165) * (.8 + .3 * n1 + .2 * n2), clamp(.08 + (.44 + .24 * n2) * two + .22 * rut, 0., .86)), snowAt(vSnP)); // trodden through to the wet earth: on snow the two strips are the dark ones
-    diffuseColor.rgb = c; diffuseColor.a = worn * mix(.72, .97, two); }`);
+    diffuseColor.rgb = c; diffuseColor.a = worn * mix(.72, .97, two) * (1. - smoothstep(.2, .8, texture2D(tTown, vRw / uSize).b + (n1 - .5) * .3)); }`); // no ruts on the paving of a town
   };
   return m;
 }
