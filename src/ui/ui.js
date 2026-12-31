@@ -48,12 +48,12 @@ function sheet(kind, title, html, acts, o) { modal(`<div class="k"><div class="k
 function pageMarks() {
   const u = parseFloat(getComputedStyle(document.documentElement).fontSize);
   for (const e of document.querySelectorAll('#mbody .k-book .scroll')) {
-    if (e.scrollHeight <= e.clientHeight + 3) continue;
+    if (e.scrollHeight <= e.clientHeight + 3 || e.closest('.k-chron') && CH.tab !== 'h') continue; // the deeds and the powers are dealt out over pages of their own
     const at = e.scrollTop, h = e.offsetHeight - 2.8 * u, m = document.createElement('button'), root = e.offsetParent; e.style.height = h / u + 'rem'; e.style.flex = 'none'; e.scrollTop = at;
-    m.className = 'k-more'; m.innerHTML = 'More <svg class="ic" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l7 8 7-8"/></svg>'; m.style.left = e.offsetLeft / u + 'rem'; m.style.top = (e.offsetTop + h) / u + .2 + 'rem'; m.onclick = () => e.scrollBy({ top: e.clientHeight * .85, behavior: 'smooth' }); root.appendChild(m);
+    m.className = 'k-more'; m.innerHTML = 'More <svg class="ic" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l7 8 7-8"/></svg>'; m.style.left = e.offsetLeft / u + 'rem'; m.style.top = (e.offsetTop + h) / u + .2 + 'rem'; root.appendChild(m); let next = 0; m.onclick = () => e.scrollTo({ top: next, behavior: 'smooth' });
     const y0 = e.getBoundingClientRect().top - e.scrollTop, rows = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), g = document.createRange(), put = r => { if (r.height > 1) rows.push([r.top - y0, r.bottom - y0]); };
     while (w.nextNode()) if (w.currentNode.textContent.trim()) { g.selectNodeContents(w.currentNode); for (const r of g.getClientRects()) put(r); } for (const i of e.querySelectorAll('img')) put(i.getBoundingClientRect());
-    const foot = () => { const a = e.scrollTop, H = e.clientHeight, z = a + H; let b = z, x; while ((x = rows.find(r => r[0] < b - 1 && r[1] > b + 1))) b = x[0]; if (b < a + H * .55) b = z; e.style.setProperty('--cut', (z - b) / u + 'rem'); m.classList.toggle('end', z >= e.scrollHeight - 3); };
+    const foot = () => { const a = e.scrollTop, H = e.clientHeight, z = a + H; let b = z, x; while ((x = rows.find(r => r[0] < b - 1 && r[1] > b + 1))) b = x[0]; if (b < a + H * .55) b = z; next = b - .4 * u; e.style.setProperty('--cut', (z - b) / u + 'rem'); m.classList.toggle('end', z >= e.scrollHeight - 3); };
     e.addEventListener('scroll', foot, { passive: true }); foot();
   }
 }

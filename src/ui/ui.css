@@ -188,7 +188,7 @@
 .k-book .k-more{position:absolute;display:flex;align-items:center;gap:.6rem;height:2.6rem;font-size:2rem;font-weight:600;color:var(--act)}.k-book .k-more .ic{width:1.5rem;height:1.5rem}.k-book .k-more.end{visibility:hidden}
 /* what cannot be done now, on paper: slanted and without the line under it, never merely pale */
 :is(.k-book,.k-slip) button:disabled{opacity:1;color:var(--ink2);font-style:italic;font-weight:500}:is(.k-book,.k-slip) button:disabled b{font-weight:500}
-.k-in{display:inline-block;vertical-align:-.16em;margin-right:.25em}.k-in .ic{width:1.15em;height:1.15em;stroke-width:1.9}
+.k-in{display:inline-block;vertical-align:-.16em;margin-right:.25em}.k-book :is(.k-in,.k-more) svg.ic{color:inherit;stroke:currentColor}.k-in .ic{width:1.15em;height:1.15em;stroke-width:1.9}
 .k-chron .k-deed{font-size:2.1rem}.k-chron .k-deed p{font-size:inherit}
 .k-who.hush:not(:hover) span{opacity:0}
 .k-book .k-short td,.k-book .k-short th{white-space:nowrap}.k-book .k-short td:first-child{max-width:20rem;overflow:hidden;text-overflow:ellipsis}
