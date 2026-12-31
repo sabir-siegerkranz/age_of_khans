@@ -28,6 +28,8 @@ function initInput() {
       }
     } else if (V.path) { V.path = null; lastCell = -1; reqDraw(); }
     const hv = a || hc >= 0 ? -1 : villHit(sx, sy);
+    if (V.hush) { if (Math.hypot(e.clientX - V.hush[0], e.clientY - V.hush[1]) < 40) return; V.hush = null; } // an order was given here: the map stays clear until he points elsewhere
+    if (a && anims[a.id]) { tip.style.display = 'none'; return; } // it would stay behind when the army has gone
     if (!a && p < 0) { tip.style.display = 'none'; return; }
     tip.style.display = 'block'; tip.style.left = e.clientX + 16 + 'px'; tip.style.top = e.clientY + 16 + 'px';
     if (!a && !provSeen(p)) { tip.innerHTML = '<span class="dim">These lands are unknown to us.</span>'; return; }
@@ -47,7 +49,7 @@ function initInput() {
     if (right) { // orders are given with the right button only (two-finger tap on a trackpad)
       if (!own) return;
       const to = ha ? ha.id !== ar.id && { army: ha.id } : hv >= 0 ? { x: W.vill[hv].x, y: W.vill[hv].y, vill: hv } : hc >= 0 ? hc !== ar.city && { city: hc } : p >= 0 && wp && { x: wp[0], y: wp[1] }; // onto one of ours: join; onto an enemy: attack
-      if (to) { V.way = way && way.seasons; order(ar, to); if (GOAL && !V.path) { V.path = way; reqDraw(); } } return;
+      if (to) { $('tip').style.display = 'none'; V.hush = [e.clientX, e.clientY]; V.way = way && way.seasons; order(ar, to); if (GOAL && !V.path) { V.path = way; reqDraw(); } } return;
     }
     if (GOAL) { osOff(); return; }
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
