@@ -94,7 +94,7 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       g = mix(g, cb, cw * 0.88); }
   }
   g = mix(g, vec3(0.02, 0.045, 0.06), smoothstep(-0.4, -7.5, vWp.y));
-  float line = mix(52.0, 1.5, uSnow) + (gr2 - 0.5) * 16.0 + (gr3 - 0.5) * 12.0;
+  float line = mix(52.0, -3.0, uSnow) /* in winter bare earth shows only here and there in the lowlands (a tenth of the land), not under the mountains */ + (gr2 - 0.5) * 16.0 + (gr3 - 0.5) * 12.0;
   float sn = smoothstep(line, line + 8.0, vWp.y) * (1.0 - smoothstep(0.32, 0.55, slope) * 0.8) * step(0.5, vWp.y);
   g = mix(g, vec3(dot(g, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 1.0, 0.86), uSnow * 0.6 * step(0.5, vWp.y));
   g = mix(g, vec3(0.6, 0.63, 0.69) * (0.86 + 0.28 * gr1) * (0.94 + 0.12 * gr3), sn * 0.96);
