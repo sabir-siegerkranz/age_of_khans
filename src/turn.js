@@ -229,7 +229,7 @@ function endTurn() {
     }
     if (s.o === 'ind') { s.order = 60; continue; }
     const fs = F(s.o);
-    const late = s.q && !s.siege ? overload(s.o) : 0; if (s.q && !s.siege && !(late > 0 && rnd() < Math.min(.5, late * .04)) && --s.q.t <= 0) { s.b[s.q.b] = (s.b[s.q.b] || 0) + 1; fs.pres += 1; if (s.o === G.player) plog(`${builtName(s.q.b, s.b[s.q.b], p)} completed in ${P.name}.`, 'good'); s.q = null; }
+    const late = s.q && !s.siege ? overload(s.o) : 0; if (s.q && !s.siege && !(late > 0 && rnd() < Math.min(.5, late * .04)) && --s.q.t <= 0) { s.b[s.q.b] = (s.b[s.q.b] || 0) + 1; fs.pres += 1; if (s.o === G.player) { const w = builtName(s.q.b, s.b[s.q.b], p); plog(`${w} completed in ${P.name}.`, 'good'); G.notes[G.notes.length - 1].built = [w, P.name]; } s.q = null; }
     if (!s.q && s.qq) queueNext(p);
     const cap = popCap(p);
     if (s.order > 35 && !s.siege && s.pop < cap && s.o !== 'ind') s.pop += s.pop * growthParts(p).rate; else if (s.order > 35 && !s.siege && s.pop < cap) s.pop += s.pop * .004;
@@ -244,7 +244,7 @@ function endTurn() {
     const s = G.prov[a.p], P = W.P[a.p], g = a.gen && G.chars[a.gen], hostile = s.o !== 'ind' && atWar(a.f, s.o);
     let n = 0; for (const i2 in G.armies) { const b = G.armies[i2]; if (b.f === a.f && b.p === a.p) n += b.units.length; }
     const sup = supplyOf(a.p, a.f);
-    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; if (a.f === G.player) noteAt(`${armyCalled(a)} goes hungry near ${P.name}: the land feeds ${sup} units, ${n} are camped there.`, 'bad', a.id); } else a.attr = 0;
+    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; const h = a.hun && a.hun.p === a.p ? a.hun : null; const on = h && G.turn - h.l === 1; if (h) h.l = G.turn; if (a.f === G.player && !(h && G.turn - h.t < 4)) { a.hun = { p: a.p, t: G.turn, l: G.turn }; noteAt(`${armyCalled(a)} ${on ? 'is still hungry' : 'goes hungry'} near ${P.name}: the land feeds ${sup} units, ${n} are camped there.`, 'bad', a.id); } } /* told when it begins, then once a year while the army stays */ else a.attr = 0;
     if (hostile) { // an enemy army on the land burns the nearest village each season
       let bi = -1, bd = a.city != null ? 1e9 : 400; for (const vi of P.vill) { if (G.vill[vi].d) continue; const v = W.vill[vi], d = (v.x - a.x) * (v.x - a.x) + (v.y - a.y) * (v.y - a.y); if (d < bd) { bd = d; bi = vi; } }
       if (bi >= 0) { const loot = sackVillage(bi, a.f); if (g && ctr(g, 'loot')) F(a.f).gold += loot; } s.rd = G.turn;
@@ -268,7 +268,13 @@ function endTurn() {
   if (G.player && alive(G.player)) { estTick(); checkQuests(); flavorTick(); }
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
   for (const p of G.pend) if (p.oath) p.x = oathText(p.oath); // the season may have brought a peace since
-  estSettle();
+  estSettle(); gatherNotes();
+}
+// Works finished and towns lost in one season are told in one line each; the chronicle keeps every one of them
+function gatherNotes() {
+  const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c }; G.notes = G.notes.filter(x => !x[k]); };
+  one('built', l => `Completed this season: ${andList(l.map(x => `${x[0]} in ${x[1]}`))}.`);
+  one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!`; });
 }
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;
@@ -315,9 +321,10 @@ function yearly() {
   }
   yearBook(); if (G.player && alive(G.player) && rnd() < .45) randomEvent();
 }
+const HARVEST = { sea: 'The nets came up full at $, and there was grain left over to sell to the ships. The people are content.', hill: 'On the terraces above $ the barley was cut before the first snow, and every loft is full. The people are content.', steppe: 'The rains came in time to the steppe of $: the hay is stacked, the herds are fat and the people content.', garden: 'In the gardens of $ the boughs had to be propped under the fruit. The granaries are full and the people content.' };
 function randomEvent() {
   const me = G.player, fs = F(me), ps = provsOf(me), p = pick(ps), s = G.prov[p], P = W.P[p], r = rnd();
-  if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `The granaries are full and the people content. +${g} gold.`); }
+  if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `${HARVEST[P.coast ? 'sea' : /[mh]/.test(P.ter) ? 'hill' : /[sd]/.test(P.ter) ? 'steppe' : 'garden'].replace('$', P.name)} +${g} gold.`); }
   else if (r < .38) { const k = fs.tech.medic ? .92 : .84; s.pop = Math.max(1, s.pop * k); s.order -= 8; news('Plague', `Sickness has come to ${P.name} with the caravans. Many have died.`); }
   else if (r < .52) { let m = 0; for (const q of ps) m += G.prov[q].b.market || 0; const g = 30 + m * 18; fs.gold += g; news('A Rich Caravan', `Merchants from Hind and Rum paid heavy dues in our bazaars. +${g} gold.`); }
   else if (r < .62) { const bs = Object.keys(s.b).filter(b => b !== 'court'); if (bs.length) { const b = pick(bs); s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; s.pop *= .95; { const was = builtName(b, (s.b[b] || 0) + 1, p); news('Earthquake', `The earth shook at ${P.name}. The ${was} ${/s$/.test(was) ? 'lie' : 'lies'} in ruins.`); }; } }

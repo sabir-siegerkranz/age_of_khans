@@ -496,7 +496,7 @@ function capture(p, by, how) {
   if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10, 'Towns taken by the sword'); }
   log(`${fname(by)} has taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
   if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
-  if (old === G.player && by !== 'ind') plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad'); // a rising has its own word: "Rebels have seized"
+  if (old === G.player && by !== 'ind') { plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad'); G.notes[G.notes.length - 1].lost = [P.name, by]; } // a rising has its own word: "Rebels have seized"
   if (old !== 'ind' && G.fac[old].alive) {
     const fo = G.fac[old], ps = provsOf(old);
     if (!ps.length) destroyFaction(old, by);
@@ -504,8 +504,13 @@ function capture(p, by, how) {
   }
   UI.hook('map');
 }
+function concerns(f) { // is this realm anything to us: a neighbour, a partner in trade, an enemy, a party to any treaty. The fall of the others is only written down in the chronicle
+  const me = G.player; if (!me || GREAT[f]) return true; const k = K(me, f), on = G.turn, d = m => G[m] && ((G[m][kDir(me, f)] || 0) > on || (G[m][kDir(f, me)] || 0) > on);
+  if (atWar(me, f) || allied(me, f) || trading(me, f) || (G.truce[k] || 0) > on || (G.pass && G.pass[k] > on) || F(me).over === f || F(f).over === me || embargoed(me, f) || d('guar') || d('host') || owes(me, f) || owes(f, me)) return true;
+  return G.prov.some((s, p) => (s.o === f || s.prevO === f) && (s.o === me || W.P[p].adj.some(q => G.prov[q].o === me)));
+}
 function destroyFaction(f, by, how) {
-  const fs = G.fac[f]; if (!fs.alive) return; fs.alive = false;
+  const fs = G.fac[f]; if (!fs.alive) return; const told = by === G.player || concerns(f); fs.alive = false;
   for (const a of armiesOf(f)) delete G.armies[a.id];
   for (const c of charsOf(f)) { c.alive = false; c.army = null; c.gov = null; }
   for (const k of Object.keys(G.war)) if (k.split('|').includes(f)) { delete G.war[k]; delete G.swar[k]; }
@@ -513,7 +518,7 @@ function destroyFaction(f, by, how) {
   for (const v of vassalsOf(f)) oathOver(v, 'dead', by && by !== 'ind' ? by : null); fs.over = null;
   for (const s of G.prov) if (s.siege && s.siege.f === f) s.siege = null;
   const m = `${fname(f)} ${many(f) ? 'are' : 'is'} no more${by && by !== 'ind' ? ` — ${how || 'destroyed'} by ` + fname(by) : ''}.`;
-  log(m, null, 'hist'); if (f !== G.player) G.notes.push({ m, c: 'hist' });
+  log(m, null, 'hist'); if (f !== G.player && told) G.notes.push({ m, c: 'hist' });
   if (f === G.player) G.over = 'lost';
 }
 function annex(v, by, quiet) {
