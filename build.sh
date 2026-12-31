@@ -22,7 +22,8 @@ por={m['id']:'data:image/jpeg;base64,'+base64.b64encode(open(pd+'/'+m['id']+'.jp
 js='const PORM = '+json.dumps(pman)+';\nconst POR = '+json.dumps(por)+';\n'+js
 import sys; sys.dont_write_bytecode=True; sys.path.insert(0,'tools/model'); from pack import packed; js='const HOST = hostOpen('+packed(open('src/model/host.json').read())+');\n'+js
 js='const FLAGPNG = '+json.dumps(flags)+';\n'+js
-js='const PICS = '+json.dumps(pics)+';\nconst TEXS = '+json.dumps(texs)+';\n'+js
+halls={f[:-5]:json.load(open('src/img/'+f)) for f in sorted(os.listdir('src/img')) if f.startswith('court_') and f.endswith('.json')} if os.path.isdir('src/img') else {}
+js='const HALLS = '+json.dumps(halls)+';\nconst PICS = '+json.dumps(pics)+';\nconst TEXS = '+json.dumps(texs)+';\n'+js
 three=open('src/vendor/three.min.js').read()
 t=open('src/index.tpl.html').read().replace('/*CSS*/',css).replace('/*THREE*/',three.replace('</script>','<\\/script>')).replace('/*JS*/',js.replace('</script>','<\\/script>'))
 import subprocess,sys,glob
