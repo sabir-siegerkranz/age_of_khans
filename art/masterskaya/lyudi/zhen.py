@@ -36,9 +36,9 @@ def konec():   # один конец перекинут под подбород�
     for k in range(9):v=k/8*2-1;A.append(c+b*(v*w)[:,None]+o*(.10+.07*np.cos(v*7+t*3)-.12*v*v)[:,None])
     A=np.array(A).transpose(1,0,2);V=A.reshape(-1,3);return V,grid(A),bw(len(V),chest=np.ones(len(V))),0
 def araxcin():   # шапочка под платком: видна надо лбом
-    v=[(8.30,.985,1.16,1.0),(8.42,1.0,1.18,1.0),(8.70,.94,1.04,.94),(8.95,.78,.76,.78),(9.12,.44,.44,.44),(9.17,.03,.03,.03)];f=np.linspace(0,2*np.pi,33);A=np.array([np.stack([rx*np.sin(f),-.48-np.where(np.cos(f)>0,rf,rb)*np.cos(f),np.full(33,z)],1) for z,rx,rf,rb in v]);V=A.reshape(-1,3);return V,grid(A),bw(len(V),head=np.ones(len(V))),0
+    v=[(8.30,.985,1.16,1.0),(8.42,1.0,1.18,1.0),(8.66,.93,1.02,.92),(8.86,.74,.74,.72),(9.00,.40,.40,.40),(9.04,.03,.03,.03)];f=np.linspace(0,2*np.pi,33);A=np.array([np.stack([rx*np.sin(f),-.48-np.where(np.cos(f)>0,rf,rb)*np.cos(f),np.full(33,z)],1) for z,rx,rf,rb in v]);V=A.reshape(-1,3);return V,grid(A),bw(len(V),head=np.ones(len(V))),0
 def chadra():   # чадра: одна ткань от темени до земли, края сведены спереди и держатся изнутри
-    H=hood(.92,1.04,n=60);m,n=H.shape[:2];u=np.linspace(0,1,n);c,s=np.cos(f),np.sin(f);T=[(6.55,1.36,1.27,1.18),(6.1,2.15,1.52,1.42),(5.5,2.72,1.85,1.62),(4.4,2.92,2.30,1.72),(3.0,2.90,2.52,1.75),(1.0,2.84,2.40,1.95),(-2,2.98,2.45,2.20),(-5,3.18,2.62,2.42),(-7.65,3.40,2.85,2.65)];S=[]
+    H=hood(.92,1.04,n=60);m,n=H.shape[:2];u=np.linspace(0,1,n);T=[(6.55,1.36,1.27,1.18),(6.1,2.15,1.52,1.42),(5.5,2.72,1.85,1.62),(4.4,2.92,2.30,1.72),(3.0,2.90,2.52,1.75),(1.0,2.84,2.40,1.95),(-2,2.98,2.45,2.20),(-5,3.18,2.62,2.42),(-7.65,3.40,2.85,2.65)];S=[]
     T=np.array(T[::-1])
     for z in np.linspace(6.55,-7.65,26)[1:]:
         rx,rf,rb=[np.interp(z,T[:,0],T[:,k]) for k in(1,2,3)];t=ss(6.2,-6,z);f=np.radians(3)*(1-u)-np.radians(9)*t*(1-u)+(2*np.pi+np.radians(9)*ss(6.5,5.6,z))*u;c,s=np.cos(f),np.sin(f);k_=np.exp(-((z-4.3)/1.1)**2);ff=lambda a:1-2*np.abs(np.sin(a))**.7;fo=(.05+.24*t)*(ff(f*5.5+.6*t+1)*.55+ff(f*3.5+2+.8*t)*.6)+(.05+.05*k_)*np.sin(f*17+t*2);rf=rf-.42*k_;rx=rx-.10*k_;S.append(np.stack([(rx+fo)*s,-.32-np.where(c>0,rf,rb)*c-fo*c,np.full(n,z)],1)+np.stack([0*f,-.16*ss(.90,.96,u),0*f],1))
@@ -61,9 +61,9 @@ def lif():   # верх архалыга: кафтан мужчины выше �
     return V,inv.reshape(-1,3).tolist(),MAN['W'][u],0,MAN['U'][u]
 # ---------- сидя: ткань поверх ног, система таза
 def lap_cross():   # по-турецки: пола лежит на бёдрах до середины, между ними провисает, сзади на полу; колени в стороны и сапоги видны
-    n,m=61,13;f=np.linspace(0,2*np.pi,n);a=np.degrees(np.minimum(f,2*np.pi-f));c,s=np.cos(f),np.sin(f);out=np.interp(a,[0,20,44,70,95,120,180],[2.95,3.35,4.15,3.55,2.75,2.45,2.2]);rid=np.exp(-((a-46)/25)**2);A=[]
+    n,m=61,13;f=np.linspace(0,2*np.pi,n);a=np.degrees(np.minimum(f,2*np.pi-f));c,s=np.cos(f),np.sin(f);out=np.interp(a,[0,20,44,70,95,120,180],[2.8,3.2,4.05,3.5,2.75,2.45,2.2]);rid=np.exp(-((a-46)/25)**2);A=[]
     for k in range(m):
-        t=k/(m-1);r=1.70+(out-1.70)*t;mid=np.interp(t,[0,.3,1],[1.80,1.35,.35]);top=np.interp(t,[0,.25,.85,1],[1.80,1.92,1.90,1.62]);bac=1.80-2.75*t**1.1;low=np.where(a<46,mid,np.where(a>95,bac,mid+(bac-mid)*np.clip((a-46)/49,0,1)));z=top*rid+low*(1-rid);fo=(.07*np.sin(f*15+1)+.05*np.sin(f*8+t*3))*t;A.append(np.stack([r*s*(1+fo*.2),-.38-r*c*(1+fo*.2),z+fo*.6],1))
+        t=k/(m-1);r=1.70+(out-1.70)*t;mid=np.interp(t,[0,.3,1],[1.80,1.35,.35]);top=np.interp(t,[0,.25,.85,1],[1.80,1.72,1.48,1.02]);bac=1.80-2.75*t**1.1;low=np.where(a<46,mid,np.where(a>95,bac,mid+(bac-mid)*np.clip((a-46)/49,0,1)));z=top*rid+low*(1-rid);fo=(.07*np.sin(f*15+1)+.05*np.sin(f*8+t*3))*t;A.append(np.stack([r*s*(1+fo*.2),-.38-r*c*(1+fo*.2),z+fo*.6],1))
     A=np.array(A);V=A.reshape(-1,3);return V,grid(A),bw(len(V),root=np.ones(len(V))),0
 def lap_edge(low=-2.3):   # на краю: пола лежит на бёдрах и свисает с колен
     n,m=29,18;U=np.linspace(-1,1,n);t=np.linspace(0,1,m);y,z=sm([(0,-1.70,1.95),(.14,-2.5,2.25),(.42,-4.3,2.32),(.55,-5.25,1.75),(.68,-5.50,.45),(1,-5.35,low)],t);A=[]
@@ -180,7 +180,7 @@ def figure(n,t=0):p,h,th,f=KTO[n];M=pose(t,p);return f(lift(M))+[o for g in th f
 if __name__=='__main__':
     W,H,SM=map(int,sys.argv[1:4]);N=sys.argv[4].split(',') if len(sys.argv)>4 else list(KTO);reset();st=12.5;row=5 if len(N)>6 else len(N)
     for i,n in enumerate(N):
-        O,h=figure(n,.25 if n!='kuznec' else .30);r=i//row;group(O,(i%row-(row-1)/2)*st+r*2,-r*22,.42 if i%2 else .12,0,h)
-        if n=='kray':b=pm('skamya','#6e5236',.8,0,4,.3,.4);x=(i%row-(row-1)/2)*st+r*2;bpy.ops.mesh.primitive_cube_add(size=1,location=(x+.7,-r*22+1.3,4.0),rotation=(0,0,.42));q=bpy.context.object;q.scale=(8,3.4,7.9);q.data.materials.append(b)
+        O,h=figure(n,.25 if n!='kuznec' else .30);r=i//row;group(O,(i%row-(row-1)/2)*st+r*6.6-3.3,-r*19,.42 if i%2 else .12,0,h)
+        if n=='kray':b=pm('skamya','#6e5236',.8,0,4,.3,.4);x=(i%row-(row-1)/2)*st+r*6.6-3.3;bpy.ops.mesh.primitive_cube_add(size=1,location=(x+.7,-r*19+1.3,4.0),rotation=(0,0,.42));q=bpy.context.object;q.scale=(8,3.4,7.9);q.data.materials.append(b)
     g=pm('ground','#7d6743',1,0,.12,.18,.7,.6);bpy.ops.mesh.primitive_plane_add(size=1600);link(bpy.context.object,g);sun((.80,.62,-.60),6.2,(1,.70,.42));area((40,-170,80),(0,0,10),150000,80,(.55,.68,1));sky((.17,.16,.17),1)
-    w=row*st+4;d=w*1.9;shoot(HERE+'zhen.png',W,H,SM,(0,-d-8,20+d*.24),(0,-9 if len(N)>row else 0,7.5),36*1.9*.92,.35)
+    w=row*st+9;d=w*1.9;shoot(HERE+'zhen.png',W,H,SM,(0,-d-8,20+d*.30),(0,-9 if len(N)>row else 0,7.5),36*1.9*.92,.35)
