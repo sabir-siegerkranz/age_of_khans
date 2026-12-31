@@ -34,10 +34,10 @@ function initInput() {
     tip.style.display = 'block'; tip.style.left = e.clientX + 16 + 'px'; tip.style.top = e.clientY + 16 + 'px';
     if (!a && !provSeen(p)) { tip.innerHTML = '<span class="dim">These lands are unknown to us.</span>'; return; }
     if (a) { const men = a.units.reduce((t, u) => t + u.men, 0), know = a.f === me || knowsOf(me, a.f), g = know && a.gen && G.chars[a.gen]; // of a stranger's army no more is told than its cloth tells
-      tip.innerHTML = `<b>Army of ${esc(fname(a.f))}</b><br>${know ? `${bigNum(men)} men in ${a.units.length} unit${a.units.length > 1 ? 's' : ''}` : `about ${bigNum(Math.max(50, Math.round(men / 50) * 50))} men`}${g ? '<br>' + esc(g.n) + ', command ' + cst(g, 'cmd') : ''}${a.f === me ? '<br>Movement left: ' + r0(a.mp) + (ar && ar.f === me && ar.id !== a.id ? '<br><span class="good">Right-click: the selected army marches here and joins (up to ' + ARMY_MAX + ' units)</span>' : '') : atWar(a.f, me) ? '<br><span class="bad">Enemy</span>' : ''}`; return; }
-    if (hv >= 0) { const v = W.vill[hv], st = G.vill[hv]; tip.innerHTML = `<b>${esc(v.name)}</b><br>${fl(G.prov[v.p].o)}<br>${v.real ? VILL_NAME[v.res][0].toUpperCase() + VILL_NAME[v.res].slice(1) : RES[v.res][0]}, level ${st.l}${st.d ? ', <span class="bad">burnt</span>' : ', +' + villOut(hv).toFixed(1) + ' gold'}`; return; }
+      tip.innerHTML = `<b>Army of ${esc(fname(a.f))}</b><br>${know ? `${bigNum(men)} men in ${a.units.length} unit${a.units.length > 1 ? 's' : ''}` : `about ${bigNum(Math.max(50, Math.round(men / 50) * 50))} men`}${g ? '<br>' + esc(g.n) + ', command ' + cst(g, 'cmd') : ''}${a.f === me ? '<br>Movement left: ' + r0(a.mp) + (ar && ar.f === me && ar.id !== a.id ? '<br><span class="good">Right-click: the selected army marches here and joins (up to ' + ARMY_MAX + ' units)</span>' : '') : atWar(a.f, me) ? '<br><span class="bad">Enemy</span>' + (ar && ar.f === me && a.p != null ? marchWord(ar, a.p, -1) : '') : ''}`; return; }
+    if (hv >= 0) { const v = W.vill[hv], st = G.vill[hv]; tip.innerHTML = `<b>${esc(v.name)}</b><br>${fl(G.prov[v.p].o)}<br>${v.real ? VILL_NAME[v.res][0].toUpperCase() + VILL_NAME[v.res].slice(1) : RES[v.res][0]}, level ${st.l}${st.d ? ', <span class="bad">burnt</span>' : ', +' + villOut(hv).toFixed(1) + ' gold'}${ar && ar.f === me ? marchWord(ar, v.p, -1) : ''}`; return; }
     const s = G.prov[p];
-    tip.innerHTML = `<b>${hc >= 0 ? W.P[p].name : 'District of ' + W.P[p].name}</b><br>${fl(s.o)}<br>${TER_NAME[W.P[p].ter]}, ${RES[W.P[p].res][0]}<br>${bigNum(r0(s.pop) * 1000)} people${s.b.fort ? ', ' + BUILD.fort.n[s.b.fort - 1] : ''}${razedShare(p) ? '<br><span class="bad">Villages burnt</span>' : ''}${s.siege ? '<br><span class="bad">Besieged by ' + esc(fname(s.siege.f)) + '</span>' : ''}${V.path && V.path.seasons > 1 ? '<br><span class="dim">' + V.path.seasons + ' seasons\' march</span>' : ''}${ar && ar.f === me ? '' : '<br><span class="dim">Click: ' + (s.o === me ? 'manage this province' : s.o === 'ind' ? 'look at this district' : 'diplomacy with ' + esc(fname(s.o))) + '</span>'}`;
+    tip.innerHTML = `<b>${hc >= 0 ? W.P[p].name : 'District of ' + W.P[p].name}</b><br>${fl(s.o)}<br>${TER_NAME[W.P[p].ter]}, ${RES[W.P[p].res][0]}<br>${bigNum(r0(s.pop) * 1000)} people${s.b.fort ? ', ' + BUILD.fort.n[s.b.fort - 1] : ''}${razedShare(p) ? '<br><span class="bad">Villages burnt</span>' : ''}${s.siege ? '<br><span class="bad">Besieged by ' + esc(fname(s.siege.f)) + '</span>' : ''}${ar && ar.f === me ? marchWord(ar, p, hc) : '<br><span class="dim">Click: ' + (s.o === me ? 'manage this province' : s.o === 'ind' ? 'look at this district' : 'diplomacy with ' + esc(fname(s.o))) + '</span>'}`;
   });
   cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; lastCell = -1; if (V.hov !== -1 || V.path && !GOAL) { V.hov = -1; if (!GOAL) V.path = null; reqDraw(); } }); // a road is drawn only while he points at it, or while the slip of its goal is open
   cv.addEventListener('pointerup', e => {
@@ -54,7 +54,7 @@ function initInput() {
     if (GOAL) { osOff(); return; }
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (ha) { V.army = ha.id; V.sel = null; V.vill = null; refresh(); return; }
-    if (V.army) { V.army = null; V.reachKey = null; refresh(); return; } // with an army in hand a plain click on the land only lets it go; the next click opens the land
+    if (V.army) { if (own && G.flags.first && !G.flags.marchSaid) { G.flags.marchSaid = 1; toast('The army is let go. A right click would send it here.'); } V.army = null; V.reachKey = null; refresh(); return; } // with an army in hand a plain click on the land only lets it go; the next click opens the land
     if (!provSeen(p)) { V.sel = null; V.vill = null; refresh(); toast('These lands are unknown to us.'); return; }
     landClick(p, hv);
   });
@@ -103,6 +103,13 @@ function landClick(p, hv) {
   const o = G.prov[p].o; V.vill = hv >= 0 ? hv : null;
   if (o === me || o === 'ind') { V.sel = p; refresh(); if (hv >= 0) setTimeout(() => { const e = document.querySelector('#panel .vrow.on'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); return; }
   V.sel = p; refresh(); A.diplo(o, p);
+}
+// what a right click here would do with the army in hand
+function marchWord(ar, p, hc) {
+  const say = (t, c) => `<br><span class="${c}">${t}</span>`; if (hc >= 0 && ar.city === hc) return '';
+  if (!canEnter(G.player, p)) return say('At peace with us: our army may not march in.', 'dim');
+  if (ar.mp < 6) return say('Right-click: march here when the season turns', 'good'); if (!V.path) return '';
+  const n = V.path.seasons; return say(`Right-click: ${V.path.hostile ? 'attack' : 'march here'}, ${n} season${n > 1 ? 's' : ''}`, 'good');
 }
 A.selProv = p => { closeModal(); if (!provSeen(p)) { V.vill = V.sel = V.army = null; center(p); refresh(); toast('These lands are unknown to us.'); return; } V.vill = null; V.sel = p; V.army = null; center(p); refresh(); };
 A.desel = () => { osOff(); V.army = null; V.sel = null; V.vill = null; V.path = null; V.reachKey = null; refresh(); };

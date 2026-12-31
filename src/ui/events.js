@@ -11,7 +11,7 @@ function pump() {
   const small = G.reports.filter(isSmall); if (small.length > 1) { G.reports = G.reports.filter(r => !isSmall(r)); showLosses(small); return; } // towns held only by their watch: one window for all
   if (G.reports.length) { showReport(G.reports.shift()); return; }
   if (G.pend.length) { showPend(takePend()); return; }
-  if (G.over) showOver();
+  if (G.over) showOver(); else letterSoon();
 }
 function sideHtml(S, won) {
   const agg = {}; S.b.forEach((u, i) => { const k = u.t + (u.gar ? '*' : ''); const a = agg[k] || (agg[k] = { t: u.t, gar: u.gar, n: 0, b: 0, a: 0 }); a.n++; a.b += u.men; a.a += S.a[i]; });

@@ -28,6 +28,20 @@ A.letter = (k, el) => { // the slip lies under its envelope, on whatever screen 
   d.innerHTML = x ? `<div class="t">${x[2][0].toUpperCase() + x[2].slice(1)}</div><div class="k-lt">${x[4]}</div><button class="act" onclick="slipOff();${esc(x[5][1])}">${x[5][0]}</button>` : `<div class="t">More letters</div>${L.slice(5).map(q => `<button class="go" onclick="slipOff();${esc(q[5][1])}">${q[2][0].toUpperCase() + q[2].slice(1)}</button>`).join('')}`;
   root.appendChild(d);
 };
+// in the first year of a new game a letter opens by itself, one at a time and only over the bare map: first the news of the season, then the first matter in order; the next one waits until this one is dealt with
+const NEWS = ['loss', 'good', 'note', 'road'], lettersOwn = () => { try { return localStorage.getItem('kh_letters') !== '0'; } catch (e) { return true; } };
+let selfT = 0; const letterSoon = ms => { clearTimeout(selfT); if (started && G && G.flags.first && G.turn < 4 && lettersOwn()) selfT = setTimeout(letterSelf, ms || 350); };
+function letterSelf() {
+  if (!started || !G || G.over) return; if (turning > performance.now() || Object.keys(anims).length) { letterSoon(500); return; }
+  if (G.pend.length || G.reports.length || $('modal').style.display === 'flex' || $('curtain') || V.army || V.sel != null || V.vill != null || V.alist || GOAL || document.querySelector('.k-letter')) return; // refresh and pump call again
+  const o = G.flags.own || (G.flags.own = { seen: {} }), L = letterList(), news = G.turn && o.news !== G.turn && L.find(x => NEWS.includes(x[0])); let x = news;
+  if (news) o.news = G.turn;
+  else {
+    const last = L.find(q => q[0] === o.k); if (o.t === G.turn && ((V.read || {})[o.k] || last && last[3] >= o.n)) return; // still to be done, or put away by his hand
+    x = L.find(q => !NEWS.includes(q[0]) && !o.seen[q[0]]); if (!x) return; o.seen[x[0]] = 1; o.k = x[0]; o.n = x[3]; o.t = G.turn;
+  }
+  const el = document.querySelector(`#top [data-letter="${x[0]}"]`); if (el) A.letter(x[0], el);
+}
 A.putAway = k => { const x = letterList().find(q => q[0] === k); if (!x) return; (V.read || (V.read = {}))[k] = G.turn + ':' + x[3]; slipOff(); $('tip').style.display = 'none'; for (const e of document.querySelectorAll('.k-letters')) e.innerHTML = letters(); };
 window.addEventListener('resize', slipOff); window.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.k-letter,.k-letters')) slipOff(); }, true);
 // ---------- the list of armies ----------

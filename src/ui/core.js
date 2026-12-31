@@ -32,7 +32,7 @@ function modal(html, btns, o) {
 function closeModal() { $('modal').style.display = 'none'; $('tip').className = 'kt'; modal.kind = null; }
 A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };
 // ---------- redrawing ----------
-function refresh() { if (!G || !started) return; renderTop(); renderHud(); renderPanel(); reqDraw(); }
+function refresh() { if (!G || !started) return; renderTop(); renderHud(); renderPanel(); reqDraw(); letterSoon(); }
 function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toDataURL()); }
 // ---------- tips ----------
 let tipFrom = () => { };

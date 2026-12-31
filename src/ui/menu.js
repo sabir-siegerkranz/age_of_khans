@@ -92,17 +92,19 @@ const UISIZE = [[.9, 'Small'], [1, 'Usual'], [1.15, 'Large'], [1.3, 'Largest']];
 function settingsHtml() {
   const line = (n, l) => `<div class="k-row"><span>${n}</span><span class="k-word">${l}</span></div>`;
   return `<h3 class="t">Settings</h3>${line('Picture', words(QUAL.map((q, i) => [i, q.n, ['No shadows, thinner woods, lower resolution: coolest and longest on battery', 'Shadows and full woods at moderate resolution', 'Sharp shadows at full resolution'][i]]), GFX.q, i => `A.qual(${i})`))}<p class="dim">Changing it reloads the page${started ? '; the game is saved first' : ''}.</p>
-  ${line('Interface size', words(UISIZE, userScale(), v => `A.uiSize(${v})`))}${line('Living land', words([[true, 'on', 'Caravans, riders, shepherds, eagles and boats move about and banners stir. It uses more battery.'], [false, 'off']], !!GFX.anim, v => v === !!GFX.anim ? '0' : 'A.living()'))}`;
+  ${line('Interface size', words(UISIZE, userScale(), v => `A.uiSize(${v})`))}${line('Living land', words([[true, 'on', 'Caravans, riders, shepherds, eagles and boats move about and banners stir. It uses more battery.'], [false, 'off']], !!GFX.anim, v => v === !!GFX.anim ? '0' : 'A.living()'))}${line('Letters open by themselves in the first year', words([[true, 'on'], [false, 'off']], lettersOwn(), v => `A.lettersOwn(${v})`))}`;
 }
 const setAgain = () => { if (started) A.menu(); else A.settings(); };
 A.uiSize = v => { try { localStorage.setItem('kh_ui', v); } catch (e) { } fitUI(); if (started) refresh(); setAgain(); };
 A.settings = () => sheet('set', 'Settings', settingsHtml(), [['Close', null]]);
 A.qual = i => { try { localStorage.setItem('kh_q', i); } catch (e) { } if (started) save('auto'); location.reload(); };
+A.lettersOwn = v => { try { localStorage.setItem('kh_letters', v ? '1' : '0'); } catch (e) { } if (!v) slipOff(); setAgain(); };
 A.living = () => { GFX.anim = !GFX.anim; try { localStorage.setItem('kh_anim', GFX.anim ? '1' : '0'); } catch (e) { } gfxAnim(); setAgain(); if (!started) menuLoop(); };
+const bookWord = (sign, name, go) => `<button onclick="closeModal();A.${go}()"><span class="k-in">${kic(sign)}</span>${name}</button>`; // the word with its sign from the right edge of the map; it opens the book
 function enter(fresh) {
   MN.scr = null; MN.world = null; $('armyw').style.display = $('panel').style.display = ''; $('menu').style.display = 'none'; $('game').classList.remove('inmenu'); $('game').style.display = 'block'; started = true; V.sel = null; V.army = null; V.vill = null; V.hov = -1; V.mode = 'pol'; V.polSig = null; V.reachKey = null; mapDirty = true; resize();
   V.dist = 105; V.yaw = 0; gfxSeason(G.season); const me = G.player; center(F(me).cap >= 0 ? F(me).cap : provsOf(me)[0] ?? Math.max(0, homeOf(me))); refresh();
-  if (fresh) { const C = CAMPAIGNS.find(c => c.f === me); tale({ pic: 'throne', hall: 1, place: `${esc(fname(me))}, spring 1748`, title: C ? esc(C.title) : esc(fname(me)), text: [C ? esc(C.txt) : esc(azText(STORY[me] || '')), 'Choose something to study under <b>Knowledge</b>, give your towns something to build under <b>Realm</b>, and open the <b>Chronicle</b> to see the deeds your house may be remembered for.'], opts: [['Let us begin', '', null], ['Tell me first how a realm is ruled', '', () => A.help()]] }, { force: 0 }); }
+  if (fresh) { G.flags.first = 1; const C = CAMPAIGNS.find(c => c.f === me); tale({ pic: 'throne', hall: 1, place: `${esc(fname(me))}, spring 1748`, title: C ? esc(C.title) : esc(fname(me)), text: [C ? esc(C.txt) : esc(azText(STORY[me] || '')), `Choose what to study under ${bookWord('scroll', 'Knowledge', 'tech')}. Click a town to build in it. The deeds your house may be remembered for stand in the ${bookWord('book', 'Chronicle', 'chron')}.`], opts: [['Let us begin', '', null], ['Tell me first how a realm is ruled', '', () => A.help()]] }, { force: 0 }); }
   else pump();
 }
 let flagsT = 0;
