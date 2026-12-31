@@ -35,7 +35,7 @@ Not painted yet; until then the carpet:
 | kind | id | title | picture |
 |---|---|---|---|
 | ev | azad | Azad Khan the Afghan | carpet |
-| ev | chalabi | The Kings March on Şəki / Georgia Marches on Şəki | carpet |
+| ev | chalabi | The Kings March on Şəki / We March on Şəki / Georgia Marches on Şəki | carpet |
 | ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | carpet |
 | ev | khresili | The Ottomans Invade Imereti | carpet |
 | ev | fathali | Fətəli xan Əfşar Invades / Urmiya Invades Qarabağ | carpet |

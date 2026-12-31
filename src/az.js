@@ -37,9 +37,13 @@ const azText = s => typeof s === 'string' ? s.replace(AZ_RX, (m, a, b) => a + AZ
   BUILD.farm.n = ['Irrigation Ditches', 'Kəhriz Network', 'Great Canal']; BUILD.market.n = ['Bazar', 'Karvansara', 'Great Bazar']; BUILD.court.n = ['Divanxana', "Khan's Palace", 'Grand Court']; BUILD.school.n = ['Məktəb', 'Mədrəsə', 'Great Mədrəsə'];
   SCHOOL_NAMES.sh = SCHOOL_NAMES.su = ['Məktəb', 'Mədrəsə', 'Great Mədrəsə'];
   for (const k of ['d']) { for (const t in TECH) TECH[t][k] = azText(TECH[t][k]); for (const u in BUILD) BUILD[u][k] = azText(BUILD[u][k]); }
-  for (const e of EVENTS) { for (const k of ['t', 'x']) { const v = e[k]; if (typeof v === 'function') e[k] = b => azText(v(b)); else if (v) e[k] = azText(v); } if (e.ch) for (const o of e.ch.opts) { o[0] = azText(o[0]); o[1] = azText(o[1]); } }
+  for (const e of EVENTS) { for (const k of ['t', 'x']) { const v = e[k]; if (typeof v === 'function') e[k] = b => azText(v(b)); else if (v) e[k] = azText(v); } if (e.ch) for (const o of e.ch.opts) { const v = o[1]; o[0] = azText(o[0]); if (typeof v === 'function') Object.defineProperty(o, 1, { get: () => azText(v()), enumerable: true }); else o[1] = azText(v); } }
   for (const q of QUESTS_ALL) { q[1] = azText(q[1]); q[2] = azText(q[2]); } for (const f in QUESTS) for (const q of QUESTS[f]) { q[1] = azText(q[1]); q[2] = azText(q[2]); }
   for (const f in NATION) for (const x of NATION[f]) { x[0] = azText(x[0]); x[1] = azText(x[1]); }
   for (const c of CAMPAIGNS) { c.title = azText(c.title); c.txt = azText(c.txt); }
+  for (const e of FLAVOR) { inOurWords(e, 't'); inOurWords(e, 'x'); for (const o of e.o) { inOurWords(o, 0); inOurWords(o, 1); } }
+  for (const e of CEV) { inOurWords(e, 2); inOurWords(e, 3); for (const o of e[4]) { inOurWords(o, 0); inOurWords(o, 1); } }
+  for (const k in MAJ_OCC) inOurWords(MAJ_OCC[k], 1);
+  { const n = BUILD.court.n, king = ['Royal Court', "King's Palace", 'Grand Court']; Object.defineProperty(BUILD.court, 'n', { get: () => G && G.player && FACTIONS[G.player][3] === 'ge' ? king : n, enumerable: true }); }
 })();
 if (typeof module !== 'undefined') module.exports = {};
