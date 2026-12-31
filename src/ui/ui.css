@@ -56,7 +56,7 @@
 .k-rail button{padding:.6rem;color:#d9bd8b;position:relative} .k-rail button:hover,.k-rail .on{color:#fff3d6} .k-rail .on:after{content:'';position:absolute;right:-.5rem;top:20%;height:60%;width:.25rem;background:var(--brass)}
 /* minimap */
 .k-mini{left:1.6rem;bottom:1.6rem;width:11.6rem;height:11.6rem;filter:drop-shadow(0 .5rem .8rem #000a)}
-.k-mini canvas,.k-mini img{width:100%;height:100%;display:block;object-fit:cover;filter:sepia(.75)}
+.k-mini canvas,.k-mini img{width:100%;height:100%;display:block;object-fit:cover;filter:sepia(.2)}
 .k-modes{left:1.6rem;bottom:13.6rem;display:flex;gap:1.2rem;font-size:1.8rem;opacity:0;transition:opacity .15s} .k-mini:hover+.k-modes,.k-modes:hover,.k-modes.show{opacity:1}
 /* cloth: whose army */
 .k-cloth{transform:translate(-50%,-100%);min-width:5.8rem;padding:.7rem .9rem 1rem;text-align:center;color:#fdeccb;font-weight:600;font-size:1.8rem;line-height:1;white-space:nowrap;background:url(img/weave.png),var(--c);border-top:.4rem solid var(--rod);filter:drop-shadow(0 .4rem .5rem #000a);cursor:pointer}
