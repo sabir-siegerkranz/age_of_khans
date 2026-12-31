@@ -9,6 +9,7 @@
   - `battle` (делается): gavdushan, aslanduz, ganja, zandfall, окно battle.
   - `pohod`, карта и компас (делается): chalabi, fathali, fataliderbent, partition, rtw1, rtw2, rtw3, rpw1, rpw2, zubov, qajshusha, agha, umma, opw, War!, окно call.
   - `toy` (делается): bakumarriage, fl wedding, avar_match. `matem` (делается): karimdies, shusha97, An Empty Seat, окно beysucc.
+  - `zelzele`, землетрясение (делается): tabrizquake, tab_walls, Earthquake. `ziyaret`, паломничество (делается): hajj, ard_shrine.
   - `atesh` (делается): ateshgah. `ov` (делается): hunt. `kitab` (делается): bakikhanov, dunbuli, mastura, besiki, vidadi_geo, dag_alim, pupil, New Knowledge.
 
 ## Прочитано
