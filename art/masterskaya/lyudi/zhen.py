@@ -65,6 +65,11 @@ def lap_cross():   # по-турецки: пола лежит на бёдрах 
     for k in range(m):
         t=k/(m-1);r=1.70+(out-1.70)*t;mid=np.interp(t,[0,.3,1],[1.80,1.35,.35]);top=np.interp(t,[0,.25,.85,1],[1.80,1.72,1.48,1.02]);bac=1.80-2.75*t**1.1;low=np.where(a<46,mid,np.where(a>95,bac,mid+(bac-mid)*np.clip((a-46)/49,0,1)));z=top*rid+low*(1-rid);fo=(.07*np.sin(f*15+1)+.05*np.sin(f*8+t*3))*t;A.append(np.stack([r*s*(1+fo*.2),-.38-r*c*(1+fo*.2),z+fo*.6],1))
     A=np.array(A);V=A.reshape(-1,3);return V,grid(A),bw(len(V),root=np.ones(len(V))),0
+def lap_zh():   # женщина на ковре: юбка целиком накрывает ноги и лежит вокруг кругом
+    n,m=61,15;f=np.linspace(0,2*np.pi,n);a=np.degrees(np.minimum(f,2*np.pi-f));c,s=np.cos(f),np.sin(f);out=np.interp(a,[0,25,58,85,115,180],[5.0,5.4,5.75,4.7,3.4,2.9]);fr=np.clip((125-a)/45,0,1);kn=np.exp(-((a-50)/24)**2);A=[]
+    for k in range(m):
+        t=k/(m-1);r=1.55+(out-1.55)*t**.85;z=np.interp(t,[0,.12,.35,.62,.80,.92,1],[2.10,1.72,1.45,1.25,.80,-.35,-1.10])*fr+(2.10-3.2*t**.8)*(1-fr)+kn*np.exp(-((t-.60)/.2)**2)*.45-(1-kn)*fr*.45*np.exp(-((t-.55)/.25)**2);fo=(.20*np.sin(f*15+1+t)+.13*np.sin(f*9+t*3))*t;A.append(np.stack([r*s*(1+fo*.16),-.36-r*c*(1+fo*.16),z+fo*.55*(1-t**6)],1))
+    A=np.array(A);V=A.reshape(-1,3);return V,grid(A),bw(len(V),root=np.ones(len(V))),0
 def lap_edge(low=-2.3):   # на краю: пола лежит на бёдрах и свисает с колен
     n,m=29,18;U=np.linspace(-1,1,n);t=np.linspace(0,1,m);y,z=sm([(0,-1.70,1.95),(.14,-2.5,2.25),(.42,-4.3,2.32),(.55,-5.25,1.75),(.68,-5.50,.45),(1,-5.35,low)],t);A=[]
     ty,tz=np.gradient(y),np.gradient(z);l=np.hypot(ty,tz);ny,nz=tz/l,-ty/l
@@ -84,6 +89,7 @@ POSE.update({
  'udar': dict(L=(-.35,-2.6,-2.6),R=(.25,-2.35,-.75),mv=dict(R=(.35,.95,2.15)),turn=4,bend=16,nod=9), # кузнец бьёт молотом
  'moty': dict(L=(-.55,-2.75,-2.1),R=(-.95,-2.15,-.9),mv=dict(L=(0,-.15,.85),R=(0,.1,1.05)),turn=5,bend=26,nod=8),
  'sit':  dict(L=(.55,-2.35,-3.35),R=(-.35,-2.7,-2.15),mv=dict(R=(.1,.2,.45)),turn=14,nod=4,seat='cross',pole=(1.,.5,-.6)),
+ 'weave':dict(L=(-.25,-3.1,-.75),R=(-.25,-3.0,-1.35),mv=dict(L=(.1,-.1,.35),R=(-.1,.1,-.55)),turn=5,nod=9,seat='cross',pole=(1.,.4,-.8)),   # ткёт: руки у основы, одна бьёт гребнем
  'edge': dict(L=(.0,-2.75,-3.05),R=(-.1,-2.85,-3.0),mv={},turn=-10,nod=3,seat='edge',pole=(1.,.6,-.6)),
 })
 def pose(t,name):
@@ -148,7 +154,7 @@ def lico():   # рисунок мужчины, на лице закрашена 
 def zh_mat():   # лицо, кисти, обувь
     if 'zhkozha' in D.materials:return D.materials['zhkozha']
     return tmat('zhkozha',SR(lico()),'man')
-def woman(M,face=2,dress='#6e2f2a',coat_='#2f4a52',shawl='#c7b189',edge='#8c3a2a',kind='plat',young=0,big=1.):
+def woman(M,face=2,sid=0,dress='#6e2f2a',coat_='#2f4a52',shawl='#c7b189',edge='#8c3a2a',kind='plat',young=0,big=1.):
     keep=['head','bootL','bootR']+(['handL','handR','undL','undR'] if kind=='plat' else []);mm=dict(MAN);P=MAN['P'].copy();hd=part==pn.index('head');z=P[:,2]
     if young:k=ss(6.7,7.3,z[hd])[:,None]*.10;P[hd]+=(P[hd]-[0,-.35,7.2])*k
     j=np.exp(-(((z[hd]-7.35)/.35)**2))*(P[hd,1]<-.4);P[hd,1]+=j*.12;P[hd,0]*=1-j*.10   # подбородок мягче
@@ -158,7 +164,7 @@ def woman(M,face=2,dress='#6e2f2a',coat_='#2f4a52',shawl='#c7b189',edge='#8c3a2a
     if kind=='chadra':
         q=chadra();O.append(piece(M,q,sh,'chadra'));n=44;return O
     q=lif();O.append(mesh_obj('lif',skin(M,q[2],q[0]),np.array(q[1]),q[4],[base],np.zeros(len(q[1]),int)));dr=cloth_mat(dress,edge)
-    q=yubka();O.append(piece(M,q,dr,'yubka'));N=len(q[0]);O.append(band(M,q[0],q[2],np.arange(N-60,N),eg,.42,60))
+    q=lap_zh() if sid else yubka();O.append(piece(M,q,dr,'yubka'));N=len(q[0]);w_=61 if sid else 60;O.append(band(M,q[0],q[2],np.arange(N-w_,N),eg,.42,w_))
     q=baska();O.append(piece(M,q,pm('zb'+coat_,coat_,.88,0,8,.22,.35,.05,.5),'baska'));N=len(q[0]);O.append(band(M,q[0],q[2],np.arange(N-48,N),pm('zg','#a8803a',.6,.3,9,.2,.3),.22,48))
     q=poyas();O.append(piece(M,q,pm('serebro','#8f8a80',.35,.9,14,.3,.4,.05),'poyas'))
     q=kelagayi(big);O.append(piece(M,q,sh,'plat'));N=len(q[0]);O.append(band(M,q[0],q[2],np.arange(N-44,N),eg,.34,44));q=konec();O.append(piece(M,q,sh,'konec'));q=araxcin();O.append(piece(M,q,pm('ar#8c2f2a','#8c2f2a',.7,.1,30,.4,.4,.04),'araxcin'));return O
@@ -169,6 +175,7 @@ KTO={   # имя: (поза, рост, вещи, как одеть)
  'plat_kuvshin':('jug',.92,[jug_],lambda M:woman(M,4,dress='#3f5a4a',coat_='#7a4a24',shawl='#a34a34',edge='#d0b070')),
  'chadra':('belt',.92,[],lambda M:woman(M,2,kind='chadra',shawl='#2c3547')),
  'devochka':('belt',.66,[],lambda M:woman(M,4,dress='#8a5a24',coat_='#6e2f3a',shawl='#b9a36e',edge='#3f5a5e',young=1,big=1.06)),
+ 'tkachiha':('weave',.93,[],lambda M:woman(M,4,sid=1,dress='#7a3f2a',coat_='#3a4a5e',shawl='#cfc0a0',edge='#7a2c22')),
  'chay':('sit',.98,[tea_],lambda M:sitter(M,'cross',face=1,coatc='#4a4034',acc='#8a6a3a',hatc='#2a2019',hatk=.9,arms=0,gaz=0,hair=2,sash='#7d2a2a',legs=0)),
  'kray':('edge',.98,[],lambda M:sitter(M,'edge',face=4,coatc='#50564a',acc='#8a7a55',hatc='#4a3826',hatk=.8,arms=0,gaz=0,hair=4,sash='#5b4a30')),
  'motyga':('moty',.98,[hoe_],lambda M:[man(M,3,coatc='#7a6a52',acc='#8a7a55',hatc='#5b5247',hatk=.7,arms=0,gaz=0,hair=2,sash='#5b4a30',skirt=.62,legs=4)]),
@@ -178,7 +185,7 @@ KTO={   # имя: (поза, рост, вещи, как одеть)
 }
 def figure(n,t=0):p,h,th,f=KTO[n];M=pose(t,p);return f(lift(M))+[o for g in th for o in g(M)],h
 if __name__=='__main__':
-    W,H,SM=map(int,sys.argv[1:4]);N=sys.argv[4].split(',') if len(sys.argv)>4 else list(KTO);reset();st=12.5;row=5 if len(N)>6 else len(N)
+    W,H,SM=map(int,sys.argv[1:4]);N=sys.argv[4].split(',') if len(sys.argv)>4 else list(KTO);reset();st=12.5;row=6 if len(N)>6 else len(N)
     for i,n in enumerate(N):
         O,h=figure(n,.25 if n!='kuznec' else .30);r=i//row;group(O,(i%row-(row-1)/2)*st+r*6.6-3.3,-r*19,.42 if i%2 else .12,0,h)
         if n=='kray':b=pm('skamya','#6e5236',.8,0,4,.3,.4);x=(i%row-(row-1)/2)*st+r*6.6-3.3;bpy.ops.mesh.primitive_cube_add(size=1,location=(x+.7,-r*19+1.3,4.0),rotation=(0,0,.42));q=bpy.context.object;q.scale=(8,3.4,7.9);q.data.materials.append(b)

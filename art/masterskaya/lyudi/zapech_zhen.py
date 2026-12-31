@@ -1,7 +1,7 @@
 """Запечь ART-33: python zapech_zhen.py откуда.json куда.json   (откуда — host.json с ролями ART-31, после zapech.py)
 man получает: вещи v_chay v_motyga v_meshok v_koromyslo v_molot (номера 6…10 после v_otrez), lapc и lape — полы сидящего (по-турецки, на краю), движения.
 zhen — отдельная модель женщины на тех же костях и движениях, цвет в вершинах: мужчинам она ничего не стоит.
-  части zhen: telo (лицо, кисти, обувь; свой цвет), arx (архалыг, красится iD), yubka (iF), plat и chadra (iC), kant (кайма), podnos, kuvshin."""
+  части zhen: telo (лицо, кисти, обувь; свой цвет), arx (архалыг, красится iD), yubka и yubsid — стоя и на ковре (iF), plat и chadra (iC), kant (кайма), podnos, kuvshin."""
 from zhen import *
 IN,TO=[os.path.abspath(p) for p in sys.argv[1:3]];J=json.load(open(IN));m=J['man'];enc=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 if 'zhen' in J:sys.exit('уже запечено')
@@ -14,7 +14,7 @@ def walk(t,name):   # шаг ног прежний, руки держат нош
         base=M[ix['clav'+L]];s0=base[:3,:3]@T0('uarm'+L)+base[:3,3];arm(rot,L,s0+np.array(q[L])*[s,1,1],np.array(q.get('pole',(.8,1,-.4)))*[s,1,1],base)
     M=S.fk(rot);M[:,2,3]+=ground(M);M[ix['gun']]=np.eye(4);return M
 row=lambda M:np.array([(C@k@C.T)[:3].ravel() for k in lift(M)]);an=DEC(m['anim'],np.float32).reshape(-1,m['nf'],m['nb'],12)
-CL=[('sit',pose),('edge',pose),('moty',pose),('udar',pose),('tray',pose),('jug',pose),('mesh',pose),('koro',pose)]+[('h_'+n,lambda t,k,n=n:walk(t,n)) for n in('tray','jug','mesh','koro','belt')]
+CL=[('sit',pose),('weave',pose),('edge',pose),('moty',pose),('udar',pose),('tray',pose),('jug',pose),('mesh',pose),('koro',pose)]+[('h_'+n,lambda t,k,n=n:walk(t,n)) for n in('tray','jug','mesh','koro','belt')]
 ANG={'udar':lambda t:.25+(.5-abs(t-.62)/.62 if t<.62 else .5-(t-.62)/.38)*1.}   # молот: вверх долго, вниз быстро
 m['anim']=enc(np.concatenate([an]+[np.array([row(f(ANG[n](i/m['nf']) if n in ANG else i/m['nf'],n)) for i in range(m['nf'])])[None] for n,f in CL]).astype(np.float32));m['clips']+=[n for n,_ in CL]
 def tri_of(o):
@@ -56,7 +56,7 @@ def addman(L,lv):
     print('man слой',lv,'прибавка граней',sum(map(len,o['idx'])))
 addman(m,0);[addman(L,i+1) for i,L in enumerate(m['lod'])]
 # ---- женщина
-ZN=['telo','arx','yubka','plat','chadra','kant','podnos','kuvshin'];ta=MAN['ta'];hh,ww=ta.shape[:2]
+ZN=['telo','arx','yubka','yubsid','plat','chadra','kant','podnos','kuvshin'];ta=MAN['ta'];hh,ww=ta.shape[:2]
 def body():   # лицо, кисти, обувь: цвет с рисунка в вершины; лицо светлее, без тени бороды
     P=MAN['P'].copy();hd=part==pn.index('head');z=P[:,2];j=np.exp(-(((z[hd]-7.35)/.35)**2))*(P[hd,1]<-.4);P[hd,1]+=j*.12;P[hd,0]*=1-j*.10
     for s_,L in((1,'L'),(-1,'R')):q=np.isin(part,[pn.index('hand'+L),pn.index('und'+L)]);P[q,0]-=.30*s_
@@ -66,7 +66,8 @@ def strip(q,n,w,out=.06):   # кайма полосой вдоль нижнег�
 wh=lambda n:np.full((n,3),255);gr=lambda c,n:np.tile(hx(c),(n,1))
 parts=[];b=body();parts.append(('telo',b[0],b[1],b[2],b[3],[2600,560,150]))
 q=lif();parts.append(('arx',q[0],np.array(q[1]),q[2],wh(len(q[0])),[2600,420,110]));q=baska();parts.append(('arx',q[0],tris(q[1]),q[2],wh(len(q[0])),[600,160,40]));k=strip(q,48,.22);parts.append(('kant',)+k+(gr('#a8803a',len(k[0])),[200,60,0]))
-q=yubka();parts.append(('yubka',q[0],tris(q[1]),q[2],wh(len(q[0])),[1500,360,90]));k=strip(q,60,.42);parts.append(('kant',)+k+(gr('#7a2c22',len(k[0])),[200,90,0]))
+q=yubka();parts.append(('yubka',q[0],tris(q[1]),q[2],wh(len(q[0])),[1500,360,90]));k=strip(q,60,.42);parts.append(('yubka',)+k+(gr('#b08a5a',len(k[0])),[200,90,0]))
+q=lap_zh();parts.append(('yubsid',q[0],tris(q[1]),q[2],wh(len(q[0])),[1500,380,100]));k=strip(q,61,.42);parts.append(('yubsid',)+k+(gr('#b08a5a',len(k[0])),[200,90,0]))
 q=kelagayi();parts.append(('plat',q[0],tris(q[1]),q[2],wh(len(q[0])),[1800,420,110]));k=strip(q,44,.34);parts.append(('plat',)+k+(gr('#8c5040',len(k[0])),[160,60,0]))
 q=konec();parts.append(('plat',q[0],tris(q[1]),q[2],wh(len(q[0])),[400,120,30]));q=araxcin();parts.append(('kant',q[0],tris(q[1]),q[2],gr('#8c2f2a',len(q[0])),[320,110,24]));q=poyas();parts.append(('kant',q[0],tris(q[1]),q[2],gr('#8f8a80',len(q[0])),[300,90,20]))
 q=chadra();parts.append(('chadra',q[0],tris(q[1]),q[2],wh(len(q[0])),[2600,520,140]))
@@ -83,6 +84,7 @@ Zh=layer(0);Zh.update(names=ZN,lod=[layer(1),layer(2)]);J['zhen']=Zh
 J['roli'].update({
  'zh_plat':dict(kind='zhen',vid=0,tall=.93,clip='belt',go='h_belt',arx='#2f4a52',yubka='#6e2f2a',plat='#c7b189'),'zh_podnos':dict(kind='zhen',vid=0,veshch=1,tall=.93,clip='tray',go='h_tray',arx='#2f4a52',yubka='#6e2f2a',plat='#c7b189'),
  'zh_kuvshin':dict(kind='zhen',vid=0,veshch=2,tall=.92,clip='jug',go='h_jug',arx='#7a4a24',yubka='#3f5a4a',plat='#a34a34'),'zh_chadra':dict(kind='zhen',vid=1,tall=.92,clip='belt',go='h_belt',plat='#2c3547'),
+ 'tkachiha':dict(kind='zhen',vid=0,tall=.93,clip='weave',arx='#3a4a5e',yubka='#7a3f2a',plat='#cfc0a0'),
  'devochka':dict(kind='zhen',vid=0,tall=.66,clip='belt',go='h_belt',arx='#6e2f3a',yubka='#8a5a24',plat='#b9a36e'),
  # одежда та же, что в KTO
  'chay':dict(clip='sit',item=6,face=1,tall=.98,coatc='#4a4034',acc='#8a6a3a',hatc='#2a2019',hatk=.9,arms=0,gaz=0,hair=2,sash='#7d2a2a',legs=0),
