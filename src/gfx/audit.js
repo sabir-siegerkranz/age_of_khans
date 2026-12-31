@@ -52,6 +52,8 @@ function auditPlace() {
   for (const a of OCC.map.values()) for (const o of a) { if (seen.has(o) || !NM[o.k]) continue; seen.add(o); const n = NM[o.k], r = o.r; if (hAt(o.x, o.y) < .1 || (o.k !== OK_.wall && riverD(o.x, o.y) < r * .4)) add(n + '-in-water', o.x, o.y, o.tag, Math.min(hAt(o.x, o.y), riverD(o.x, o.y))); if (o.k !== OK_.wall && roadD(o.x, o.y) < r * .3 && !/^t/.test(o.tag)) add(n + '-on-road', o.x, o.y, o.tag, roadD(o.x, o.y));
     if (o.k === OK_.bld && !/^t/.test(o.tag)) { let lo = 1e9, hi = -1e9; for (let k = 0; k < 12; k++) { const h = hAt(o.x + Math.cos(k * .5236) * r, o.y + Math.sin(k * .5236) * r); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > r * 1.4) add('house-on-the-brink', o.x, o.y, o.tag, (hi - lo) / r); } } // a fall of seven parts in ten from side to side
   for (const a of (OCC.tg || new Map()).values()) for (let i = 0; i < a.length; i += 3) { const x = a[i], y = a[i + 1]; if (hAt(x, y) < .1 || riverD(x, y) < .1) add('tree-in-water', x, y, '', hAt(x, y)); if (roadD(x, y) < .8) add('tree-on-road', x, y, '', roadD(x, y)); }
+  // every face of the ploughland, its corners and the middles of its sides: none on a road, none in water
+  for (const m of PR.fields || []) { const P = m.geometry.attributes.position, I = m.geometry.index, n = I ? I.count : P.count, at = i => I ? I.getX(i) : i; let last = -99; for (let t = 0; t < n; t += 3) for (let k = 0; k < 3 && t - last > 54; k++) { const a = at(t + k), b = at(t + (k + 1) % 3); for (const u of [0, .5]) { const x = P.getX(a) + (P.getX(b) - P.getX(a)) * u, y = P.getZ(a) + (P.getZ(b) - P.getZ(a)) * u, road = roadD(x, y) < .1; if (road || hAt(x, y) < .3 || riverD(x, y) < .1) { add(road ? 'ploughland-on-road' : 'ploughland-in-water', x, y, '', road ? roadD(x, y) : hAt(x, y)); last = t; break; } } } }
   { const A = PR.treeAll || []; for (let o = 0; o < A.length; o += 8) for (const T of W.P) if (Math.abs(A[o] - T.x) < 24 && Math.abs(A[o + 2] - T.y) < 24 && Math.hypot(A[o] - T.x, A[o + 2] - T.y) < wallReach(T.id, A[o], A[o + 2]) + .5) { add('tree-within-walls', A[o], A[o + 2], T.name, 1); break; } }
   return out;
 }
@@ -160,9 +162,28 @@ function auditCaravan() {
   { const L = caravanList(2, { lost: 1, guard: 1 }); if (L.length !== 3 || L.some(q => !/^(driver|camelbare)$/.test(q[0]))) add('robbed-caravan-wrong', L.map(q => q[0]).join(), L.length); }
   for (const L of [C, ...C.lod, ...[0, 1, 2, 3].map(k => HOST['pack' + k])]) delete L.P, delete L.S, delete L.W; return out;
 }
+// an army on the march turns no faster than half a circle in a second, whatever the bend and wherever it faced, and comes where it was sent
+function auditMarch() {
+  const out = [], sharp = [[[0, 0], [20, 0], [20, 20], [0, 20]], [[0, 0], [30, 0], [2, 3]], [[0, 0], [0, 6], [6, 6], [6, 0], [12, 0]]];
+  sharp.forEach((pts, k) => { for (const th of [0, 1.6, 3.1, -1.6]) { const m = marchPlan(marchCurve(pts, null, null, null, null), th, 24), p = m.p; let t = 0; for (let i = 1; i < m.n; i++) t = Math.max(t, Math.abs(angTo(p[i * 3 - 1], p[i * 3 + 2])) * 60); const o = m.n * 3 - 3, e = pts[pts.length - 1], off = Math.hypot(p[o] - e[0], p[o + 1] - e[1]); if (t > 3.15) out.push({ t: 'army-spins', x: 0, y: 0, s: 'bend ' + k, v: +(t * 57.3).toFixed() }); if (off > .5) out.push({ t: 'army-never-comes', x: 0, y: 0, s: 'bend ' + k, v: +off.toFixed(1) }); } });
+  return out;
+}
+// the fields of the land are green and straw: bare ploughland is never more than a third of them
+function auditFields() {
+  const A = [0, 0, 0, 0, 0]; for (const m of PR.fields || []) { const g = m.geometry, P = g.attributes.position, X = g.attributes.aX, I = g.index, n = I ? I.count : P.count; for (let t = 0; t < n; t += 3) { const a = I ? I.getX(t) : t, b = I ? I.getX(t + 1) : t + 1, c = I ? I.getX(t + 2) : t + 2; A[Math.min(4, Math.round(X.getZ(a)))] += Math.abs((P.getX(b) - P.getX(a)) * (P.getZ(c) - P.getZ(a)) - (P.getX(c) - P.getX(a)) * (P.getZ(b) - P.getZ(a))) / 2; } }
+  const all = A[0] + A[1] + A[2] + A[3], v = all ? A[2] / all : 0; return v > .334 ? [{ t: 'too-much-ploughland', x: 0, y: 0, s: 'share of the fields', v: +v.toFixed(2) }] : [];
+}
+// the three of an army are told apart: no two coats near in colour, no two faces alike
+function auditTrio3() {
+  const out = [], rgb = c => { const h = c.getHex(); return [h >> 16, h >> 8 & 255, h & 255]; };
+  for (const f in FACTIONS) { if (f === 'ind') continue; for (let v = 0; v < 4; v++) { const D = ['lead', 'bear', 'man'].map(r => hostDress(f, r, v)); for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) { const a = rgb(D[i].coat), b = rgb(D[j].coat), d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d < 32 && FACTIONS[f][3] !== 'ru' && !(figSarbaz(f) && j === 2)) out.push({ t: 'coats-alike', x: 0, y: 0, s: f + ' ' + v + ' ' + i + j, v: +d.toFixed() }); const e = faceFar(D[i].face, D[j].face); if (e < .8) out.push({ t: 'faces-alike', x: 0, y: 0, s: f + ' ' + v + ' ' + i + j, v: +e.toFixed(2) }); } } }
+  return out;
+}
+// every kind of tree stands in three heights: young, grown and old, none of them rare
+function auditWoods() { const A = PR.treeAll || [], n = {}, out = []; for (let o = 0; o < A.length; o += 8) { const k = TREE_KINDS[A[o + 7] >> 3], r = A[o + 4] / A[o + 3], N = n[k] || (n[k] = [0, 0, 0]); N[r < .92 ? 0 : r < 1.1 ? 1 : 2]++; } for (const k in n) { const t = n[k][0] + n[k][1] + n[k][2]; if (t > 200) n[k].forEach((v, i) => { if (v < t * .1) out.push({ t: 'trees-of-one-height', x: 0, y: 0, s: k + ' ' + ['young', 'grown', 'old'][i], v: +(v / t).toFixed(2) }); }); } return out; }
 // sizes that must agree: a man against his horse, a sheep against a man (world sizes at each kind's own scale)
 function auditRigs() {
-  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan()); const B = RG.T, H = {};
+  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
   const top = (g, k) => { const p = g.attributes.position, b = g.attributes.aB; let m = -1e9; for (let i = 0; i < p.count; i++) if (Math.round(b.getX(i)) === k && p.getY(i) > m) m = p.getY(i); return m; };
   for (const k in LF.geo) { const K = lifeK(k), g = K.geo; if (!g.attributes.aB) continue; for (const v of auditRigGeo(k, g, K.rig ? K.bs : 0)) out.push(v); if (!K.rig || /flock/.test(k)) continue; const hip = top(g, B.thigh), leg = top(g, B.hleg), mounted = (g.userData.an || []).some(a => a.k === 'hip'); if (hip > 0 && leg < 0) H[k] = [/boy|girl|child/.test(k) ? 'child' : 'man', hip * K.bs]; else if (leg > 0 && !mounted && !/cart/.test(k)) H[k] = [/camel/.test(k) ? 'camel' : /donkey/.test(k) ? 'donkey' : /mule/.test(k) ? 'mule' : /sheep|goat/.test(k) ? 'sheep' : /dog/.test(k) ? 'dog' : /ox/.test(k) ? 'ox' : 'horse', leg * K.bs]; }
   const men = Object.values(H).filter(v => v[0] === 'man').map(v => v[1]).sort((a, b) => a - b), sh = men[men.length >> 1] || 1; // a man's hip height: the yardstick (a beast is measured to the top of its legs)

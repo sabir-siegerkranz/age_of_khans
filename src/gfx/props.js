@@ -165,16 +165,18 @@ function buildRibbons(scene, rr) {
   const plot = (x, z, w, l, a, crop, own) => {
       if (x < 3 || z < 3 || x > MAP.W - 3 || z > MAP.H - 3) return 0; const h0 = hAt(x, z); if (h0 < .7 || h0 > 26) return 0;
       const ca = Math.cos(a), sa = Math.sin(a), cor = [[-w, -l], [w, -l], [w, l], [-w, l]].map(q => { const px = x + q[0] * ca - q[1] * sa, pz = z + q[0] * sa + q[1] * ca; return [px, hAt(px, pz) + .1, pz]; });
-      if (Math.max(...cor.map(q => q[1])) - Math.min(...cor.map(q => q[1])) > .9) return 0; const fr = Math.hypot(w, l); if (W.P.some(T => Math.abs(T.x - x) < 24 && Math.abs(T.y - z) < 24 && Math.hypot(T.x - x, T.y - z) < townReach(T) + .6 + fr)) return 0; if (cor.some(q => q[1] < .8 || riverD(q[0], q[2]) < .3 || roadD(q[0], q[2]) < .25) || riverD(x, z) < fr * .6 || roadD(x, z) < fr * .5 || occHit(x, z, fr * .8, OK_.bld | OK_.yard | OK_.wall | OK_.field)) return 0; const pv = W.grid[(z | 0) * MAP.W + (x | 0)]; if (pv < W.P.length && (Math.hypot(x - W.P[pv].x, z - W.P[pv].y) < townReach(W.P[pv]) + fr || onMarket(W.P[pv], x, z))) return 0; own.push([x, z, fr * .8]);
-      const mb = fb[qi(x, z)], tone = .82 + rr() * .36, G3 = 3, gp = [];
+      if (Math.max(...cor.map(q => q[1])) - Math.min(...cor.map(q => q[1])) > .9) return 0; const fr = Math.hypot(w, l); if (W.P.some(T => Math.abs(T.x - x) < 24 && Math.abs(T.y - z) < 24 && Math.hypot(T.x - x, T.y - z) < townReach(T) + .6 + fr)) return 0; if (cor.some(q => q[1] < .8 || riverD(q[0], q[2]) < .3 || roadD(q[0], q[2]) < .25) || riverD(x, z) < fr * .6 || roadD(x, z) < fr * .5 || occHit(x, z, fr * .8, OK_.bld | OK_.yard | OK_.wall | OK_.field)) return 0; const pv = W.grid[(z | 0) * MAP.W + (x | 0)]; if (pv < W.P.length && (Math.hypot(x - W.P[pv].x, z - W.P[pv].y) < townReach(W.P[pv]) + fr || onMarket(W.P[pv], x, z))) return 0;
+      const mb = fb[qi(x, z)], tone = crop > 3.5 ? 1 : .82 + rr() * .36, G3 = 3, gp = [];
       for (let j = 0; j <= G3; j++) for (let i = 0; i <= G3; i++) { const u = (i / G3 * 2 - 1) * w, v = (j / G3 * 2 - 1) * l, px = x + u * ca - v * sa, pz = z + u * sa + v * ca; gp.push([px, hAt(px, pz) + .07, pz, u, v]); }
+      for (let j = 0; j <= 8; j++) for (let i = 0; i <= 8; i++) { const u = (i / 4 - 1) * w, v = (j / 4 - 1) * l, px = x + u * ca - v * sa, pz = z + u * sa + v * ca; if (roadD(px, pz) < .3 || riverD(px, pz) < .3) return 0; } own.push([x, z, fr * .8]); // a long strip may miss the road with its corners and its middle and yet lie across it
       for (let j = 0; j < G3; j++) for (let i = 0; i < G3; i++) for (const q of [gp[j * (G3 + 1) + i], gp[(j + 1) * (G3 + 1) + i], gp[j * (G3 + 1) + i + 1], gp[j * (G3 + 1) + i + 1], gp[(j + 1) * (G3 + 1) + i], gp[(j + 1) * (G3 + 1) + i + 1]]) { mb.p.push(q[0], q[1], q[2]); mb.n.push(0, 1, 0); mb.c.push(tone, w, l); mb.x.push(q[3], q[4], crop); }
       return 1;
   };
   // the ploughland of a village lies in holdings: a few strips side by side, end to end, one family's next to another's, with a balk between
   const field = (cx, cz, r0, r1, n) => { let left = n * .5;
-    for (let k = 0; k < n && left > 0; k++) { const an = rr() * 6.283, d = r0 + rr() * (r1 - r0), a = an + (rr() < .5 ? 0 : 1.571) + (rr() - .5) * .5, ca = Math.cos(a), sa = Math.sin(a), rows = 1 + (rr() * 2.4 | 0), cols = 2 + (rr() * 3 | 0), l = 1.05 + rr() * .6, own = [], X = cx + Math.cos(an) * d, Z = cz + Math.sin(an) * d; let u = 0; const ws = []; for (let i = 0; i < cols; i++) { const w = .8 + rr() * .75; ws.push([u + w, w]); u += w * 2 - .12; }
-      for (let j = 0; j < rows; j++) for (const q of ws) { const pu = q[0] - u / 2, pv = (j - (rows - 1) / 2) * (l * 2 - .1) + (rr() - .5) * .16, len = l * (.88 + rr() * .12), cr = (rr() * 4) | 0; if (left > 0 && plot(X + pu * ca - pv * sa, Z + pu * sa + pv * ca, q[1], len, a, cr, own)) left--; }
+    for (let k = 0; k < n && left > 0; k++) { const an = rr() * 6.283, d = r0 + rr() * (r1 - r0), a = an + (rr() < .5 ? 0 : 1.571) + (rr() - .5) * .5, ca = Math.cos(a), sa = Math.sin(a), rows = 1 + (rr() * 2.4 | 0), cols = 2 + (rr() * 3 | 0), l = 1.05 + rr() * .6, own = [], X = cx + Math.cos(an) * d, Z = cz + Math.sin(an) * d; let u = 0; const ws = []; for (let i = 0; i < cols; i++) { const w = .8 + rr() * .75; ws.push([u + w, w]); u += w * 2 + .04; }
+      for (let j = 0; j < rows; j++) for (const q of ws) { const pu = q[0] - u / 2, pv = (j - (rows - 1) / 2) * (l * 2 + .3) + (rr() - .5) * .16, len = l * (.88 + rr() * .12), cr = [0, 1, 3, 0, 1, 3, 2][(rr() * 7) | 0]; if (left > 0 && plot(X + pu * ca - pv * sa, Z + pu * sa + pv * ca, q[1], len, a, cr, own)) left--; }
+      if (own.length > 1) for (let j = 1; j < rows; j++) { const pv = (j - rows / 2) * (l * 2 + .3); plot(X - pv * sa, Z + pv * ca, u / 2 + .1, .15, a, 4, own); } // a balk of dry grass between two rows of strips
       for (const o of own) occAdd(o[0], o[1], o[2], OK_.field, 'f'); }
   };
   const fert = { p: 1, f: .8, h: .6, s: .3, d: .25, m: .2 };
@@ -258,15 +260,15 @@ function roadMaterial() {
     sh.vertexShader = 'varying vec3 vSnP; attribute vec3 aX; varying vec3 vFx; varying vec2 vRw;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vRw = position.xz; vSnP = position;');
     sh.fragmentShader = SNOW_GLSL + 'uniform sampler2D tNoise; uniform float uSeas; varying vec3 vFx; varying vec2 vRw;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n ' + NOISE.glsl2('fN') + sh.fragmentShader.replace('#include <color_fragment>', `
   { float n1 = fN(vRw * .9), n2 = fN(vRw * 3.1 + 7.), n3 = fN(vRw * 11.), fw = fwidth(vFx.x), fine = clamp(1.4 - fw * 5., 0., 1.);
-    float u = vFx.x + (fN(vec2(vFx.y * .35, vFx.z * 9.)) - .5) * .22, a = abs(u), worn = smoothstep(.98, .5, a + (n1 - .5) * .42 + (n2 - .5) * .26 * (.4 + .6 * fine));
-    vec3 c = mix(vec3(.36, .25, .125), vec3(.57, .43, .235), smoothstep(.72, .2, a)) * (.84 + .2 * n1 + .14 * n2);
-    float rut = smoothstep(.1, .03, abs(a - .27 - .02 * sin(vFx.y * .8))); c *= 1. - .3 * rut * fine * (.6 + .5 * n2); c *= 1. + .16 * fine * smoothstep(.07, .02, abs(a - .38)); // the wheel tracks and the earth thrown up beside them
-    vec3 grass = uSeas < .5 ? vec3(.13, .22, .045) : uSeas < 1.5 ? vec3(.24, .22, .07) : vec3(.27, .2, .08); c = mix(c, grass * (.7 + .6 * n3), fine * .75 * smoothstep(.12, .03, a) * smoothstep(.5, .68, n2 * .6 + n1 * .5)); c = mix(c, grass * (.8 + .4 * n3), .55 * smoothstep(.62, .95, a + (n2 - .5) * .3));
+    float u = vFx.x + (fN(vec2(vFx.y * .35, vFx.z * 9.)) - .5) * .22, a = abs(u), far = smoothstep(42., 85., length(vViewPosition)), worn = smoothstep(1.04, mix(.5, .3, far), a + (n1 - .5) * .34 + (n2 - .5) * .2 * (.4 + .6 * fine)), two = mix(smoothstep(.3, .13, abs(a - .4 - (n1 - .5) * .1)), .82 * smoothstep(.95, .1, a), far); // two beaten strips, paler than the grass, and a darker crown between them; from afar they run together into one soft path
+    vec3 c = mix(vec3(.36, .26, .135), vec3(.64, .5, .29), two) * (.84 + .2 * n1 + .14 * n2);
+    float rut = smoothstep(.09, .02, abs(a - .4 - .02 * sin(vFx.y * .8))); rut *= 1. - far; c *= 1. - .16 * rut * fine * (.6 + .5 * n2); c *= 1. + .1 * (1. - far) * fine * smoothstep(.07, .02, abs(a - .52)); // the wheel tracks and the earth thrown up beside them
+    vec3 grass = uSeas < .5 ? vec3(.13, .22, .045) : uSeas < 1.5 ? vec3(.24, .22, .07) : vec3(.27, .2, .08); c = mix(c, grass * (.7 + .6 * n3), (1. - far) * (.35 + .4 * fine * smoothstep(.4, .6, n2 * .6 + n1 * .5)) * smoothstep(.2, .05, a)); c = mix(c, grass * (.8 + .4 * n3), .55 * smoothstep(.62, .95, a + (n2 - .5) * .3));
     float near = clamp(1.3 - fwidth(vRw.x) * 26., 0., 1.); c *= 1. + near * (.26 * (fN(vRw * 17.) - .5) + .2 * (fN(vRw * 39.) - .5)); // grit, seen only from close by
     for (int k = 0; k < 2; k++) { float sc = k == 0 ? 3.1 : 6.7; vec2 q = vRw * sc + float(k) * 17.3, id = floor(q), o = vec2(fH(id + 3.1), fH(id + 9.7)) * .5 + .25, d = q - id - o; float an = fH(id + 5.5) * 3.14; d = vec2(d.x * cos(an) + d.y * sin(an), (d.y * cos(an) - d.x * sin(an)) * 1.35); float r = .08 + .13 * fH(id + 1.7), l = length(d), aa = fwidth(q.x) + .02, keep = step(.62, fH(id + 23.)) * smoothstep(.3, .75, a) * fine;
       c = mix(c, c * .62, keep * smoothstep(r + .09, r, l)); c = mix(c, vec3(.4, .33, .24) * (.75 + .4 * fH(id + 2.2)) * (1.12 - .45 * l / r), keep * smoothstep(r + aa, r - aa, l)); } // pebbles thrown to the side, each with the dark of the earth it sits in
-    if (uSeas > 2.5) c = mix(c * .8, mix(vec3(.62, .65, .71) * (.92 + .12 * n1), c * .75, clamp(.18 + .62 * rut + .25 * smoothstep(.45, .1, a) * n2, 0., 1.)), snowAt(vSnP));
-    diffuseColor.rgb = c; diffuseColor.a = worn * .97; }`);
+    if (uSeas > 2.5) c = mix(c * .8, mix(vec3(.62, .65, .71) * (.92 + .12 * n1), vec3(.27, .22, .165) * (.8 + .3 * n1 + .2 * n2), clamp(.08 + (.44 + .24 * n2) * two + .22 * rut, 0., .86)), snowAt(vSnP)); // trodden through to the wet earth: on snow the two strips are the dark ones
+    diffuseColor.rgb = c; diffuseColor.a = worn * mix(.72, .97, two); }`);
   };
   return m;
 }
@@ -279,16 +281,17 @@ function fieldMaterial() {
     Object.assign(sh.uniforms, U, { tGrain: TR.uni.tGrain, tNoise: { value: NOISE.t } });
     sh.vertexShader = 'varying vec3 vSnP; attribute vec3 aX; varying vec3 vFx; varying vec3 vFc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFx = aX; vFc = color; vSnP = position;');
     sh.fragmentShader = SNOW_GLSL + 'uniform sampler2D tNoise; uniform float uSeas; varying vec3 vFx; varying vec3 vFc;\n float fH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n ' + NOISE.glsl2('fN') + sh.fragmentShader.replace('#include <color_fragment>', `
-  { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float edge = min(edge0, .34 - length(rb)) + (fN(vFx.xy * 1.7 + vFc.gb * 9.) - .62) * .3 + (fN(vFx.xy * 6.) - .5) * .09;
+  { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float way = step(3.5, crop), rag = 1. - .72 * way, deep = min(edge0, .34 - length(rb)), edge = deep + ((fN(vFx.xy * 1.1 + vFc.gb * 9.) - .66) * .4 + (fN(vFx.xy * 2.9 + 4.) - .5) * .16 + (fN(vFx.xy * 7.) - .5) * .08) * rag * (1. - smoothstep(.14, .4, deep)); // ragged at the edge only: the middle of a small plot is never eaten away
     float rw = (vFx.y + (fN(vFx.xy * .8 + vFc.gb * 5.) - .5) * .16) * (crop < 1.5 ? 27. : 19.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
-    vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz), c;
+    vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz) * (crop > 1.5 && crop < 2.5 ? 1.45 : 1.), c; // turned earth dries paler than the soil between the rows
     vec3 grain = uSeas < .5 ? vec3(.17, .29, .09) : uSeas < 1.5 ? vec3(.56, .42, .16) : vec3(.47, .39, .22);
     vec3 green = uSeas < 1.5 ? vec3(.13, .25, .08) : vec3(.27, .28, .1);
-    float cover = crop < .5 ? (uSeas < .5 ? .5 : uSeas < 1.5 ? .97 : .55) : crop < 1.5 ? (uSeas < 1.5 ? .8 : .5) : crop < 2.5 ? .06 : .9;
+    float cover = crop < .5 ? (uSeas < .5 ? .72 : uSeas < 1.5 ? .97 : .55) : crop < 1.5 ? (uSeas < 1.5 ? .8 : .5) : crop < 2.5 ? .06 : .9;
     vec3 plant = crop < .5 ? grain : crop < 1.5 ? green : crop < 2.5 ? green : (uSeas < 1.5 ? vec3(.3, .4, .12) : vec3(.5, .42, .2));
     c = mix(soil * (.75 + .35 * row), plant * (.82 + .3 * nz) * (.86 + .2 * row), clamp(cover * (crop > 2.5 ? 1. : (.45 + .75 * row)), 0., 1.));
     c *= .84 + .32 * fN(vFx.xy * .9 + vFc.gb * 13.); c = mix(c, soil * (.9 + .3 * row), .55 * smoothstep(.6, .78, fN(vFx.xy * 1.3 + vFc.gb * 21.)) * step(crop, 2.5)); // it never comes up evenly
-    c = mix(c, soil * .62, smoothstep(.2, .07, edge));
+    { vec3 weed = uSeas < .5 ? vec3(.15, .235, .06) : uSeas < 1.5 ? vec3(.27, .26, .09) : vec3(.28, .22, .09); c = mix(c, soil * .85, .7 * smoothstep(.16, .11, edge)); c = mix(c, weed * (.8 + .6 * nz), smoothstep(.11, .06, edge)); c *= .8; // the balk: a narrow furrow, then a strip of weeds left unploughed
+      vec3 path = (uSeas < .5 ? vec3(.25, .26, .095) : uSeas < 1.5 ? vec3(.34, .3, .13) : vec3(.33, .27, .13)) * (.7 + .5 * nz); c = mix(c, path, way); } // dry grass, never paler than a road
     if (uSeas > 2.5) { float bare = (1. - row) * .22 * fade + .04; c = mix(c * vec3(.8, .78, .8), mix(vec3(.6, .63, .69) * (.9 + .16 * nz), soil * .8, bare), max(snowAt(vSnP), .1)); }
     diffuseColor.rgb = c * tone; diffuseColor.a = smoothstep(0., .13, edge) * smoothstep(0., .05, edge0) * .96; }`);
   };
