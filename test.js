@@ -634,6 +634,35 @@ function storyNames(){
   return {out,told,silent,bad};
 }
 const T=ctx.T;let t0=Date.now();T.buildWorld();ctx.T.buildMoveGrid();console.log('world ms',Date.now()-t0,'provinces',T.W.P.length,'size',T.MAP.W,T.MAP.H);
+// a realm remembers our no (runs in flav): asked every season, it waits eight seasons or until it likes us better by 15; a yes is forgotten at once, another matter and another realm are not touched
+function nayProbe(){const bad=[],r0=rnd;newGame('gan',1,5);const me=G.player,f=neighborsOf(me).find(x=>!GREAT[x]&&alive(x)&&!atWar(x,me)),k=K(me,f);
+  const ask=()=>{const s=JSON.stringify(G);G.season=0;G.pend=[];for(const o of neighborsOf(f))if(o!==me)G.trade[K(f,o)]=1;delete G.trade[k];if(G.emb)delete G.emb[k];rnd=()=>.01;try{aiDiplo(f,[]);}finally{rnd=r0;}const n=G.pend.filter(p=>p.k==='offer'&&p.from===f).length;G=JSON.parse(s);return n;};
+  G.trade={};G.truce={};G.truce[k]=1e6;G.rel[k]=10;for(const o of neighborsOf(f))if(o!==me&&atWar(f,o))delete G.war[K(f,o)];
+  if(!ask())bad.push('no offer comes at all');const t=G.turn;tradeOffers({k:'offer',from:f});G=JSON.parse(JSON.stringify(G));
+  for(let i=0;i<12;i++){G.turn=t+i;const n=ask(),due=i+1>=8;if(!!n!==due)bad.push('season '+(i+1)+' after a no: '+(n?'asked again':'did not ask'));}
+  G.turn=t+2;G.rel[k]=24;if(ask())bad.push('asked again with relations better by 14');G.rel[k]=25;if(!ask())bad.push('did not ask with relations better by 15');G.rel[k]=10;
+  if(refused(f,'loan'))bad.push('a no to trade is a no to a loan');if(neighborsOf(me).some(o=>o!==f&&refused(o,'trade')))bad.push('another realm took our no');
+  tradeAccept([f]);if(refused(f,'trade'))bad.push('a yes is remembered as a no');asked(f,'loan');if(!refused(f,'loan'))bad.push('a loan is asked for again at once');
+  delete G.nay;if(refused(f,'trade')||!ask())bad.push('an old save');return bad;}
+function nays(){const l=JSON.parse(vm.runInContext('JSON.stringify(('+nayProbe+')())',ctx));for(const x of l)console.log('OUR NO',x);console.log('our no remembered, faults',l.length);return l.length;}
+// what wearies the player: node test.js bores [games] [seasons]. Every window and every line of the season's news is counted by its kind (names and figures left out) and by its very words; the player says "Not now" to every offer of a realm
+function boresProbe(f,seed,n){
+  newGame(f,1,seed);const W1={},W2={},N1={},N2={},R={s:0,win:0,notes:0,soon:0,offers:0,asked:{}},last={},add=(o,k)=>{o[k]=(o[k]||0)+1;},strip=h=>String(h).replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  const kind=t=>{const l=[...new Set(Object.keys(G.fac).filter(x=>x!=='ind').flatMap(x=>[fname(x),FACTIONS[x][0]]).concat(W.P.map(p=>p.name),Object.values(G.chars).map(c=>c.n)))].filter(x=>x&&x.length>2).sort((a,b)=>b.length-a.length);for(const x of l)if(t.includes(x))t=t.split(x).join('…');return t.replace(/[+\-−]?\d[\d.,]*%?/g,'#');};
+  const cut=()=>{const o={};for(const k in W1)o[k]=W1[k];return o;};
+  for(let i=0;i<n&&!G.over&&!G.flags.ended&&alive(f);i++){bot();endTurn();R.s++;let k=0;
+    for(const x of G.notes){const t=strip(x.m);R.notes++;add(N1,kind(t));add(N2,t);}
+    while((G.reports.length||G.pend.length)&&k++<60){const first=takePend(true),p=first||(G.reports.length?Object.assign({rep:G.reports.shift()}):takePend());if(!p||p.k==='end')continue;WIN=null;
+      if(p.k==='offer'||p.k==='asklend'||p.k==='invite'||p.k==='peace'||p.k==='demand')for(const x of p.k==='offer'?[p].concat(G.pend.filter(x=>x.k==='offer')):[p]){const o=x.from||x.f,key=p.k+' '+o,l=last[key];R.offers++;add(R.asked,p.k);if(l&&G.turn-l.t<8&&rel(f,o)<l.r+15)add(R.asked,p.k+' again within 8 seasons');last[key]={t:G.turn,r:rel(f,o)};}
+      if(p.rep)showReport(p.rep);else showPend(p);if(!WIN)continue;R.win++;const t=strip(WIN.h);add(W1,p.rep?'battle':p.k==='news'?'news: '+kind(p.t):p.k==='fl'||p.k==='ev'?p.k+': '+p.t:p.k);if(!p.rep)add(W2,(p.k==='news'?'news: ':p.k+': ')+(p.t?p.t+' — ':'')+(p.x&&typeof p.x==='string'&&p.k!=='cult'?p.x:t.slice(0,160)));
+      const fl=[...WIN.h.matchAll(/<button class="opt flopt" ([^>]*)>/g)].filter(m=>!/disabled|A\.mb\(/.test(m[1])).map(m=>/onclick="([^"]*)"/.exec(m[1])[1]),N=fl.length+WIN.b.length;if(!N)continue;const b=WIN,no=['offer','asklend','invite'].includes(p.k),j=no?N-1:p.k==='peace'?0:(i+k)%N;WIN=null;if(j<fl.length)eval(fl[j]);else{const g=b.b[j-fl.length][1];if(g)g();}}}
+  return{f,W1,W2,N1,N2,R};
+}
+function bores(ng,ns){reignsLoad();const L=['kar','gan','shk','qub','shr','bak','eri','nax','geo','tab'],S={W1:{},W2:{},N1:{},N2:{}},G1={},R={s:0,win:0,notes:0,offers:0,asked:{}};
+  for(let i=0;i<ng;i++){const x=JSON.parse(vm.runInContext('JSON.stringify(('+boresProbe+')('+JSON.stringify(L[i%L.length])+','+(i*13+5)+','+ns+'))',ctx));for(const k of['s','win','notes','offers'])R[k]+=x.R[k];for(const k in x.R.asked)R.asked[k]=(R.asked[k]||0)+x.R.asked[k];for(const t in S)for(const k in x[t]){const v=x[t][k];if(t==='W2'||t==='N2'){if(v>1){S[t][k]=(S[t][k]||0)+v;}}else S[t][k]=(S[t][k]||0)+v;(G1[t+k]=(G1[t+k]||0)+1);}}
+  console.log('games',ng,'seasons',R.s,'windows',R.win,'lines of news',R.notes,'offers',JSON.stringify(R.asked));
+  for(const [t,h] of[['W1','windows by kind'],['W2','windows word for word, more than once in a game'],['N1','lines by kind'],['N2','lines word for word, more than once in a game']]){console.log('== '+h);for(const [k,v] of Object.entries(S[t]).sort((a,b)=>b[1]-a[1]).slice(0,t==='W1'?22:16))console.log(String(v).padStart(6),'in',G1[t+k],'games ',k.slice(0,170));}
+}
 const mode=process.argv[2]||'check';
 const lostIn={};let lostN=0;function unsaved(G){ // what a save cannot carry: one thing held in two places comes back as two, a broken number comes back as nothing
   const seen=new Map(),say=(m,p)=>{const k=m+p.replace(/\d+/g,'#');if(lostIn[k])return;lostIn[k]=1;lostN++;console.log('A SAVE WILL NOT KEEP IT',G.year,p,m);};
@@ -668,6 +697,8 @@ else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='silence'){process.exitCode=silence(process.argv[3]===undefined?2:+process.argv[3])?1:0;}
 else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
 else if(mode==='heirs')process.exitCode=heirs(process.argv[3]===undefined?4:+process.argv[3])?1:0;
+else if(mode==='nay')process.exitCode=nays()?1:0;
+else if(mode==='bores')bores(+process.argv[3]||20,+process.argv[4]||80);
 else if(mode==='said'){saidKept(process.argv[3]===undefined?4:+process.argv[3]);}
 else if(mode==='wars'){process.exitCode=wars(process.argv[3]===undefined?2:+process.argv[3],process.argv.slice(4))?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
@@ -678,7 +709,7 @@ else if(mode==='flav'&&!process.argv[3]){ // the three parts do not depend on on
   Promise.all(['1','2','3'].map(run)).then(l=>{let bad=0,tail='';for(const{k,o,code}of l){const m=/^flavor options run (\d+) errors (\d+) (.*)$/m.exec(o);console.log(o.replace(/^flavor options run .*\n?/m,'').trimEnd());if(!m||code){bad++;console.log('PART '+k+' OF THE EVENTS RUN BROKE OFF, code',code);}if(m){bad+=+m[2];if(k==='2')tail=m;}}console.log('flavor options run',tail?tail[1]:0,'errors',bad,tail?tail[3]:'');});
 }else if(mode==='flav'){ // node test.js flav 1, 2 or 3: one part; all: the three one after another in this process
   const part=k=>process.argv[3]==='all'||process.argv[3]===k;
-  const nb=part('1')?names()+warsByHand()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0):0;
+  const nb=part('1')?names()+nays()+warsByHand()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0):0;
   let n=0,bad=0;
   if(part('2'))for(const f in T.FACTIONS){ if(f==='ind'||f==='azd'||f==='rus'||f==='ott')continue; T.newGame(f,1,11); if(!T.alive(f))continue; why(f+' at the start');for(let i=0;i<4;i++)T.endTurn();why(f+' after a year');
     for(const e of T.FLAVOR){ const F0=T.FACTIONS[f]; if(e.own){ if(T.W.byName[e.own]===undefined){console.log('NO PROVINCE',e.own);continue;} T.G.prov[T.W.byName[e.own]].o=f; } else if(e.f&&!e.f.includes(f))continue; if(e.cul&&!e.cul.includes(F0[3]))continue; if(e.rel&&!e.rel.includes(F0[2]))continue;
