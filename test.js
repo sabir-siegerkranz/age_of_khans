@@ -61,7 +61,8 @@ function eventLines(){
   for(const s of files){
     for(const m of s.matchAll(/k: (?:crisis \? 'crisis' : )?'news', t: (?:'((?:[^'\\]|\\.)*)'|(\w+))/g))if(m[1])news.add(m[1].replace(/: $/,''));else if(m[2]!=='title')lost.push(m[0]);
     for(const m of s.matchAll(/(?<!function )\bnews\((?:'((?:[^'\\]|\\.)*)'|([^,]*))/g))if(m[1])news.add(m[1]);else if(m[2]!=='say(e.t)')lost.push(m[0]);
-    for(const m of s.matchAll(/\.pend\.(?:push|unshift)\((.{0,40})/g)){const k=/^\{ k: (?:crisis \? '(\w+)' : )?'(\w+)'/.exec(m[1]);if(!k)lost.push(m[0]);else for(const x of[k[1],k[2]])if(x&&!['news','ev','fl','cult'].includes(x))kinds.add(x);}
+    for(const m of s.matchAll(/\.pend\.(?:push|unshift)\((.{0,40})/g)){const w=/^\.\.\.(\w+)\)/.exec(m[1]);if(w&&s.includes(w[1]+' = G.pend.filter('))continue; // windows of the queue itself, put back in another place
+      const k=/^\{ k: (?:crisis \? '(\w+)' : )?'(\w+)'/.exec(m[1]);if(!k)lost.push(m[0]);else for(const x of[k[1],k[2]])if(x&&!['news','ev','fl','cult'].includes(x))kinds.add(x);}
   }
   for(const n of news)out.push(['news',n,n]);for(const k of kinds)out.push(['window',k,'']);
   return{out,lost};
