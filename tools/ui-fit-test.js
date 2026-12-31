@@ -12,13 +12,13 @@ const AUDIT = `(()=>{
     const n = w.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || /^(SCRIPT|STYLE|OPTION|SELECT)$/.test(e.tagName) || !vis(e) || e.offsetWidth === 1 && e.offsetHeight === 1) /* the last: words for the ear alone */ continue;
     const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
     if (e.closest('.k-book,.k-slip') && !e.closest('.k-min,.k-seal,.k-loy')) { // on paper: the inks of the approved palette, never thinned by transparency. The palest of them, --ink2, gives 3 to 1
-      const lum = c => c.reduce((t, v, i) => t + [.2126, .7152, .0722][i] * ((v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), 0), paper = [201, 172, 121], v = getComputedStyle(e).color.match(/[0-9.]+/g).map(Number); let o = v[3] == null ? 1 : v[3]; for (let p = e; p; p = p.parentElement) o *= +getComputedStyle(p).opacity;
+      const lum = c => c.reduce((t, v, i) => t + [.2126, .7152, .0722][i] * ((v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), 0), paper = [201, 172, 121], v = getComputedStyle(e).color.match(/[0-9.]+/g).map(Number); let o = v[3] == null ? 1 : v[3]; for (let p = e; p; p = p.parentElement) if (!p.classList.contains('fresh')) o *= +getComputedStyle(p).opacity; /* fresh: a window just opened is still coming up */
       const c = v.slice(0, 3).map((x, i) => x * o + paper[i] * (1 - o)), k = (lum(paper) + .05) / (lum(c) + .05); if (lum(c) < lum(paper) && (k < 3 || o < .95 && k < 4.5)) add('PALE ' + k.toFixed(1), e, t); }
     let b = [0, 0, innerWidth, innerHeight], scroll = false, cut = false;
     for (let p = e; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p), q = p.getBoundingClientRect(), sx = /auto|scroll/.test(s.overflowX), sy = /auto|scroll/.test(s.overflowY);
       if (s.textOverflow === 'ellipsis' && p.scrollWidth > p.clientWidth + 1 || s.webkitLineClamp !== 'none' && p.scrollHeight > p.clientHeight * 1.15) { cut = true; if (!p.closest('[data-tip],[data-tipf],[title]')) add('SHORTENED, NO TIP', e, t); break; }
-      if (sx || sy) { if (sx && r.right > q.right + 1 && !scroll) add('SIDE SCROLL', e, t); scroll = true; b = [Math.max(b[0], q.left), Math.max(b[1], q.top), Math.min(b[2], q.right), Math.min(b[3], q.bottom)]; continue; }
+      if (sx || sy) { if (sx && r.right > q.right + 1 && !scroll) add('SIDE SCROLL', e, t); scroll = true; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), hid = k => (parseFloat(s.getPropertyValue(k)) || 0) * rem; /* a row at the edge of a long page is not drawn at all: pageMarks */ b = [Math.max(b[0], q.left), Math.max(b[1], q.top + hid('--top')), Math.min(b[2], q.right), Math.min(b[3], q.bottom - hid('--cut'))]; continue; }
       if (s.overflowX !== 'visible' && !scroll && (r.right > q.right + 2 || r.left < q.left - 2 || r.bottom > q.bottom + Math.max(3, r.height * .12) || r.top < q.top - Math.max(3, r.height * .12))) { cut = true; add('CUT OFF', e, t); break; }
     }
     if (cut) continue;
