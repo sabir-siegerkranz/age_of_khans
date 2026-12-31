@@ -23,7 +23,7 @@ function postInit() {
   POST.mBlur = mk('uniform sampler2D tS; uniform vec2 uDir; varying vec2 vUv; void main() { vec3 c = texture2D(tS, vUv).rgb * .2270; c += (texture2D(tS, vUv + uDir * 1.3846).rgb + texture2D(tS, vUv - uDir * 1.3846).rgb) * .3162; c += (texture2D(tS, vUv + uDir * 3.2308).rgb + texture2D(tS, vUv - uDir * 3.2308).rgb) * .0703; gl_FragColor = vec4(c, 1.); }', { tS: { value: null }, uDir: { value: new THREE.Vector2() } });
   // the chance numbers under the clouds and the fog, reckoned once into a small table by the card itself: reckoned anew for every point of every frame (forty sines to a point under fog) they were the dearest part of the whole last pass
   { POST.nz = new THREE.WebGLRenderTarget(256, 256, { type: THREE.HalfFloatType, format: THREE.RedFormat, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
-    quad.material = mk('void main() { vec2 p = floor(gl_FragCoord.xy); gl_FragColor = vec4(fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453), 0., 0., 1.); }', {}); r.setRenderTarget(POST.nz); r.render(POST.scene, POST.cam); r.setRenderTarget(null); quad.material.dispose(); }
+    const nm = mk('void main() { vec2 p = floor(gl_FragCoord.xy); gl_FragColor = vec4(fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453), 0., 0., 1.); }', {}); drawnOnce(r, () => { quad.material = nm; r.setRenderTarget(POST.nz); r.render(POST.scene, POST.cam); r.setRenderTarget(null); }); }
   POST.mOut = mk(`uniform sampler2D tS, tB, tZ, tN; uniform mat4 uInv; uniform vec3 uCam, uSun, uHaze, uTone; uniform float uT, uCloud, uHz, uExp, uGlow, uDepth; uniform vec2 uPx; varying vec2 vUv;
 float lum(vec3 c) { c = c / (1. + c); return dot(c, vec3(.299, .587, .114)); }
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -50,10 +50,10 @@ void main() {
   }
   c += texture2D(tB, vUv).rgb * uGlow; if (ffar > 0.) c = fogOver(c, fwp, ffar);
   c = aces(c);
-  float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.2);
+  float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.05);
   c *= mix(vec3(.93, .97, 1.06), uTone, smoothstep(.08, .7, l));
   c = c * c * (3. - 2. * c) * .35 + c * .65;
-  vec2 q = vUv - .5; c *= 1. - dot(q, q) * .3;
+  vec2 q = vUv - .5; c *= 1. - dot(q, q) * .45;
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
   gl_FragColor = vec4(c + (h2(vUv * 913. + uT) - .5) / 255., 1.);
 }`, { tS: { value: null }, tB: { value: null }, tZ: { value: null }, tN: { value: POST.nz.texture }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() }, uHaze: { value: new THREE.Vector3(.62, .7, .8) }, uTone: { value: new THREE.Vector3(1.05, 1, .93) }, uFogT: { value: null }, uFogS: { value: new THREE.Vector2(1, 1) }, uFogOn: { value: 0 }, uT: { value: 0 }, uCloud: { value: .5 }, uHz: { value: 1 }, uExp: { value: 1.22 }, uGlow: { value: .55 }, uDepth: { value: 1 }, uPx: { value: new THREE.Vector2() } });

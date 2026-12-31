@@ -96,13 +96,11 @@ function draw() {
   for (const k in anims) { reqDraw(); break; }
 }
 function plaque(text, x, y, o) {
-  cx.font = (o.bold ? '600 ' : '') + o.size + 'px Georgia'; const tw = cx.measureText(text).width, w = tw + 14 + (o.star ? 12 : 0) + (o.warn ? 17 : 0), h = o.size + 8, x0 = x - w / 2, y0 = y - h / 2;
+  cx.font = (o.bold ? '600 ' : '') + o.size + 'px Georgia'; const tw = cx.measureText(text).width, w = tw + 14 + (o.star ? 12 : 0), h = o.size + 8, x0 = x - w / 2, y0 = y - h / 2;
   cx.fillStyle = o.bg; cx.beginPath(); cx.roundRect(x0, y0, w, h, 3); cx.fill(); cx.strokeStyle = o.line || 'rgba(214,180,110,.55)'; cx.lineWidth = o.lw || 1; cx.stroke();
   cx.fillStyle = o.col; cx.fillRect(x0, y0, 4, h);
   if (o.star) { cx.fillStyle = '#ffd76a'; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.2 : 5; cx.lineTo(x0 + 13 + Math.cos(a) * r, y + Math.sin(a) * r); } cx.fill(); }
-  cx.fillStyle = '#f6ecd4'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(text, x0 + 9 + (o.star ? 12 : 0), y + 1);
-  if (o.warn) { const a = x0 + w - 12; cx.fillStyle = o.warn; cx.beginPath(); cx.arc(a, y, 6.5, 0, 7); cx.fill(); cx.fillStyle = '#fff6dc'; cx.fillRect(a - 1, y - 4, 2, 5); cx.fillRect(a - 1, y + 2.5, 2, 2); } // the sign of danger
-  return [x0, y0, x0 + w, y0 + h];
+  cx.fillStyle = '#f6ecd4'; cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(text, x0 + 9 + (o.star ? 12 : 0), y + 1); return [x0, y0, x0 + w, y0 + h];
 }
 const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
 function drawOverlay() {
@@ -128,17 +126,16 @@ function drawOverlay() {
   // recruits on the road to their army
   for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts, 'rgba(150,215,255,.95)', [3, 7]); }
   // towns
-  V.hitC = []; V.plC = []; V.plV = []; const dg = MN.scr ? [] : dangers(), all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
+  V.hitC = []; V.plC = []; V.plV = []; const all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
     if (!provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
     if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
     if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
-    const thr = s.o === me && dg.find(t => t.p === p);
-    if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
+    if (!(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const big = cap && V.dist < 500;
-    V.plC.push([plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, warn: thr && (thr.saved ? '#e0a63c' : '#e8452c'), col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : thr ? (thr.saved ? '#e0a63c' : '#ff6a4a') : null, lw: p === V.sel || thr ? 2 : 1 }), p]);
+    V.plC.push([plaque((s.siege ? '⚔ ' : '') + P.name, q[0], q[1] + R * .8 + 13, { size: big ? 13.5 : 11.5, bold: cap, star: cap, col: FACTIONS[s.o][1], bg: s.siege ? 'rgba(120,24,16,.92)' : s.o === me ? 'rgba(86,26,22,.9)' : 'rgba(30,24,18,.84)', line: p === V.sel ? '#ffe27a' : null, lw: p === V.sel ? 2 : 1 }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(q[0], q[1] + R * .8 + 27, 3, 0, 7); cx.fill(); }
   }
   // villages

@@ -3,6 +3,24 @@
 const GFX = { on: false, q: 1, anim: true };
 const QUAL = [{ n: 'Light', dpr: 1, shadow: 0, trees: .45 }, { n: 'Balanced', dpr: 1.5, shadow: 2048, trees: .75 }, { n: 'Rich', dpr: 2, shadow: 4096, trees: 1 }];
 const SUN_DIR = new THREE.Vector3(-.62, .5, .44).normalize();
+// Chance numbers for every pattern reckoned in a shader (plaster, brick, ruts, furrows, leaves, waves), written once by the card into a table of 256 by 256 and read from there. The clouds and the fog of the last pass keep their own small table (post.js): the card mixes that one itself, in one cheap reading, and there is nothing in them for its steps to spoil.
+// Each point of the table holds the four corners of one square of the pattern, so that one reading serves where sixteen products and four sines did; a pattern in space takes two, the storey above lying (37, 17) aside.
+// The corners are read whole and mixed here: were the card to mix them itself, it would do so in 256 steps, and the slope of a wave would come out in stairs.
+const NOISE = { t: null, glsl2: name => `float ${name}(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 q = texelFetch(tNoise, ivec2(i) & 255, 0); return mix(mix(q.r, q.g, f.x), mix(q.b, q.a, f.x), f.y); }\n`,
+  glsl3: name => `float ${name}(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); ivec2 o = ivec2(i.xy) + ivec2(37, 17) * int(i.z); vec4 q = mix(texelFetch(tNoise, o & 255, 0), texelFetch(tNoise, (o + ivec2(37, 17)) & 255, 0), f.z); return mix(mix(q.r, q.g, f.x), mix(q.b, q.a, f.x), f.y); }\n` };
+// What the card itself has drawn once and for all is lost when the browser takes the card away (a laptop asleep, a driver started anew): pictures and models are sent to it again by themselves, such a table must be drawn again, and what we changed in the painter itself must be changed again
+function drawnOnce(r, draw) { draw(); r.domElement.addEventListener('webglcontextrestored', () => { draw(); reqDraw(); }); }
+// The cold gleam of the sky along the shaded edge of men, horses and camels (#8fa6d0, a quarter): it parts a figure from the ground behind it. Goes before the light is written out, in any lit material
+const RIM_GLSL = k => `
+#if NUM_DIR_LIGHTS > 0 && NUM_HEMI_LIGHTS > 0
+      { vec3 rn = normalize(normal); float rv = 1.0 - clamp(abs(dot(rn, normalize(vViewPosition))), 0.0, 1.0); float sky = dot(hemisphereLights[0].skyColor, vec3(0.333)) * 0.77; outgoingLight += vec3(0.275, 0.381, 0.631) * (0.25 * min(sky, 1.0) * smoothstep(0.42, 0.95, rv) * smoothstep(0.25, -0.35, dot(rn, directionalLights[0].direction)) * (${k})); }
+#endif
+`;
+function noiseTable(r) {
+  const half = !!r.getContext().getExtension('EXT_color_buffer_float'), T = new THREE.WebGLRenderTarget(256, 256, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  const m = new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'float h(vec2 p) { p = mod(p, 256.); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } void main() { vec2 p = floor(gl_FragCoord.xy); gl_FragColor = vec4(h(p), h(p + vec2(1., 0.)), h(p + vec2(0., 1.)), h(p + 1.)); }', depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(); q.frustumCulled = false; s.add(q);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); drawnOnce(r, () => { r.setRenderTarget(T); r.render(s, cam); r.setRenderTarget(null); }); NOISE.t = T.texture;
+}
 // A shadow's edge is softened over sixteen points of the shadow map, and three.js reads them all for every point of the picture. Nearly everywhere all sixteen say the same:
 // so the four corners and the four in the middle are asked first, and the other eight only where those disagree.
 function softShadow() {
@@ -18,7 +36,8 @@ function gfxInit(canvas) {
   softShadow();
   try { const q = +localStorage.getItem('kh_q'); if (q >= 0 && q <= 2 && localStorage.getItem('kh_q') != null) GFX.q = q; GFX.anim = localStorage.getItem('kh_anim') !== '0'; } catch (e) { }
   const Q = QUAL[GFX.q];
-  const r = GFX.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' }); // the last pass has no need of it, but the soldiers' cards (unitCard) are painted straight on this canvas
+  const r = GFX.r = new THREE.WebGLRenderer({ canvas, antialias: GFX.q < 1, powerPreference: 'default' }); // with the last pass on, edges are smoothed there: four samples to every point of the canvas were only carried about
+  noiseTable(r);
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.22; r.shadowMap.enabled = Q.shadow > 0; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
   const scene = GFX.scene = new THREE.Scene(); scene.background = new THREE.Color(0xa9c4dc); scene.fog = new THREE.Fog(0xa9c4dc, 600, 3000);
   GFX.cam = new THREE.PerspectiveCamera(36, 1.6, 1.5, 9000);
@@ -32,7 +51,7 @@ function gfxInit(canvas) {
 }
 // things that are there only to throw a shadow (GFX.cast, the coarse land) are kept out of the picture itself, where they were drawn in full to no effect; and the near trees outside the view are counted in only while the shadows are drawn. What throws its shadow wholly outside the picture is left out too
 function shadowPass(r) { const fr = GFX.sun.shadow.getFrustum(), vf = new THREE.Frustum(), vm = new THREE.Matrix4(), bs = new THREE.Sphere(); fr.intersectsObject = o => { const b = o.boundingSphere || o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); bs.copy(b).applyMatrix4(o.matrixWorld); return fr.intersectsSphere(bs) && shadowIn(vf, bs.center, bs.radius); };
-  const sm = r.shadowMap, f0 = sm.render; sm.render = function (lights, scene, cam) { if (!lights.length) return f0.call(sm, lights, scene, cam); vf.setFromProjectionMatrix(vm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const M = [GFX.cast, TR.shadeMat]; for (const m of M) if (m) m.visible = true; for (const t of PR.treeHi || []) if (t.userData.nS != null) t.count = t.userData.nS; f0.call(sm, lights, scene, cam); for (const m of M) if (m) m.visible = false; for (const t of PR.treeHi || []) if (t.userData.nV != null) t.count = t.userData.nV; }; }
+  drawnOnce(r, () => { const sm = r.shadowMap, f0 = sm.render; sm.render = function (lights, scene, cam) { if (!lights.length) return f0.call(sm, lights, scene, cam); vf.setFromProjectionMatrix(vm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const M = [GFX.cast, TR.shadeMat]; for (const m of M) if (m) m.visible = true; for (const t of PR.treeHi || []) if (t.userData.nS != null) t.count = t.userData.nS; f0.call(sm, lights, scene, cam); for (const m of M) if (m) m.visible = false; for (const t of PR.treeHi || []) if (t.userData.nV != null) t.count = t.userData.nV; }; }); }
 function gfxAnim() { clearInterval(GFX.timer); if (GFX.anim) GFX.timer = setInterval(() => { if (typeof started !== 'undefined' && started && !document.hidden) reqDraw(); }, 34); }
 function gfxSeason(s) { // 0 spring 1 summer 2 autumn 3 winter
   if (!GFX.on) return; const u = TR.uni; u.uSnow.value = s === 3 ? 1 : 0; if (s === 0 && G) townFloor(u.tTown.value); u.uDry.value = s === 2 ? .55 : s === 1 ? .2 : 0;
@@ -85,7 +104,7 @@ function shadowLOD() {
 function houseLOD() { const lv = V.dist > 220 ? 1 : 0; if (lv === GFX.hl) return; GFX.hl = lv; if (CT.fins) CT.fins.visible = lv === 0; }
 function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; }
 function gfxRender(now) {
-  if (!GFX.on) return; dayUpdate(now); camUpdate(); LIT.copy(GFX.sun.position).sub(GFX.sun.target.position).normalize(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
+  if (!GFX.on) return; dayUpdate(now); camUpdate(); LIT.copy(GFX.sun.position).sub(GFX.sun.target.position).normalize(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); caravanDraw(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
   landOrder(); farLOD(); houseLOD(); housesCull(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
   postRender(now);
 }
