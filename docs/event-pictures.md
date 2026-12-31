@@ -96,7 +96,7 @@ Not painted yet; until then the carpet:
 | fl | qazi | The Qazi and the Merchants | ipek |
 | fl | ashiq | The Contest of the Aşıqs | ashiq |
 | fl | mugham | A Night of Muğam | mugham |
-| fl | calligrapher | The Calligrapher from Tabriz | xettat |
+| fl | calligrapher | The Calligrapher from Təbriz | xettat |
 | fl | chronicle | The Mirzə's Chronicle | xettat |
 | fl | astrologer | The Münəccim's Warning | ulduz |
 | fl | novruz | Novruz Bayramı | novruz |
@@ -125,7 +125,7 @@ Not painted yet; until then the carpet:
 | fl | eri_cath | The Catholicos at Üçkilsə | carpet |
 | fl | tal_rice | The Rice of the Lowlands | carpet |
 | fl | der_walls | The Walls of Dərbənd | carpet |
-| fl | tab_bazaar | The Bazaar of Tabriz | carpet |
+| fl | tab_bazaar | The Bazaar of Təbriz | carpet |
 | fl | ard_shrine | The Shrine of Şeyx Səfi | carpet |
 | fl | urm_nestor | The Christians of the Plain | carpet |
 | fl | geo_press | The Printing House of Tiflis | carpet |
@@ -134,7 +134,7 @@ Not painted yet; until then the carpet:
 | fl | dag_feud | Blood between the Clans | carpet |
 | fl | kubachi | The Armourers of Kubaçi | kubaci |
 | fl | steppe_lama | Winter on the Steppe | carpet |
-| fl | caspian_ship | A Ship from Astrakhan | gemi |
+| fl | caspian_ship | A Ship from Həştərxan | gemi |
 | fl | vidadi_geo | Molla Vəli Vidadi | carpet |
 | fl | vidadi_vaqif | A Letter in Verse | xettat |
 | fl | meliks | The Five Meliks | carpet |
@@ -148,7 +148,7 @@ Not painted yet; until then the carpet:
 | fl | mastura | Mastura of Ardalan | carpet |
 | fl | griboyedov | The Vazir-Muxtar on the Road | carpet |
 | fl | griboyedov_qaj | The Mob at the Russian Embassy | carpet |
-| fl | nizam | The New Order of Abbas Mirzə | carpet |
+| fl | nizam | The New Order of Abbas Mirza | carpet |
 | fl | qajar_paint | The Painters of the Shah | carpet |
 | fl | vakil | The Vakil's City | carpet |
 | fl | erivan_mirrors | The Hall of Mirrors | carpet |

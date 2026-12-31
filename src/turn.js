@@ -357,7 +357,7 @@ function warNews(was, wars) {
   const me = G.player; if (!me || !alive(me)) return ''; const now = enemiesOf(me).filter(e => e !== 'ind' && !was.includes(e)); if (!now.length) return '';
   const al = Object.keys(G.fac).filter(f => f !== 'ind' && alive(f) && (allied(f, me) || vassalOf(f, me)) && now.some(e => !atWar(f, e) && e !== f));
   const m = warText(now.map(e => { const w = wars.find(w => w.a === e || w.b === e) || { a: me, b: e }; return Object.assign(w, { till: G.swar[K(me, e)] > G.turn ? G.swar[K(me, e)] : 0 }); }));
-  plog(m, 'war'); return m + (al.length ? ` ${al.map(fname).join(', ')} may be called to our side: Diplomacy, "Call them against…".` : '');
+  plog(m, 'war'); return m + (al.length ? ` ${andList(al.map(fname))} may be called to our side: Diplomacy, "Call them against…".` : '');
 }
 // The order in which a season is read: first the events of the age and the wars, then the battles (G.reports), then what came of them, and last those who ask something of us.
 const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklend: 1, arrive: 1, cult: 1, invite: 1, beysucc: 1, beydemand: 1, fl: 1 };

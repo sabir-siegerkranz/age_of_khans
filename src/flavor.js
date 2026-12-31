@@ -38,8 +38,8 @@ const FLAVOR = [
     o: [['Light the town', '−70 gold. +5 order in every province for 3 years.', () => { FV.gold(-70); FV.mod('order', 5, 12, 'The lamps of the Mövlud'); }, 70],
       ['Feed the poor only', '−30 gold. +5 order in the capital.', () => { FV.gold(-30); FV.capOrd(5); }, 30],
       ['The treasury is not a kitchen', 'People remember: −2 order in the capital.', () => FV.capOrd(-2)]] },
-  { id: 'hajj', need: ['ott'], rel: MUS, rep: 120, img: 'caravan', t: 'The Caravan to Mecca', x: () => `The mother of ${FV.r() ? FV.r().n : 'the ruler'} wishes to make the hajj before she dies. The road runs through Ottoman lands, and a princely pilgrim is expected to travel with a suitable train.`,
-    o: [['Send her in state', '−250 gold. +14 prestige, +10 relations with the Ottomans.', () => { FV.gold(-250); FV.pres(14); FV.rel('ott', 10); }, 250],
+  { id: 'hajj', need: ['ott'], rel: MUS, rep: 120, if: () => { const r = FV.r(); return r && age(r) <= 50 && G.hajj !== r.id; }, img: 'caravan', t: 'The Caravan to Mecca', x: () => `The mother of ${FV.r() ? FV.r().n : 'the ruler'} wishes to make the hajj before she dies. The road runs through Ottoman lands, and a princely pilgrim is expected to travel with a suitable train.`,
+    o: [['Send her in state', '−250 gold. +14 prestige, +10 relations with the Ottomans.', () => { G.hajj = FV.r().id; FV.gold(-250); FV.pres(14); FV.rel('ott', 10); }, 250],
       ['Send her with the common caravan', '−60 gold. +4 prestige.', () => { FV.gold(-60); FV.pres(4); }, 60],
       ['The roads are not safe', 'She stays, and does not forgive: −3 order in the capital.', () => FV.capOrd(-3)]] },
   { id: 'qazi', rel: MUS, rep: 80, img: 'court', t: 'The Qazi and the Merchants', x: 'Two great merchant houses dispute a caravan\'s worth of silk. The qazi has ruled by şəriət for one; the bazaar\'s custom favours the other. Both appeal to you.',
@@ -89,7 +89,7 @@ const FLAVOR = [
     o: [['Commission it', '−140 gold. +12 prestige; +5% trade for 5 years as orders follow.', () => { FV.gold(-140); FV.pres(12); FV.mod('trade', .05, 20, 'The fame of our carpets'); }, 140],
       ['Sell it to the Russians at Astrakhan instead', '+160 gold. −3 prestige.', () => { FV.gold(160); FV.pres(-3); }],
       ['Decline', 'Nothing happens.', () => { }]] },
-  { id: 'locust', rep: 90, img: 'plague', t: 'Locusts', x: 'A cloud of locusts has come up from the Mughan and settled on the fields. In a week there will be no green thing left. The villages look to the town granaries.',
+  { id: 'locust', rep: 90, img: 'plague', t: 'Locusts', x: 'A cloud of locusts has come up out of the steppe and settled on the fields. In a week there will be no green thing left. The villages look to the town granaries.',
     o: [['Open the granaries', '−150 gold. Order holds; +6 prestige.', () => { FV.gold(-150); FV.pres(6); }, 150],
       ['Remit the year\'s tax in the stricken districts', '−8% tax for 1 year; +4 order everywhere for 2 years.', () => { FV.mod('tax', -.08, 4, 'Tax remitted after the locusts'); FV.mod('order', 4, 8, 'A merciful year'); }],
       ['It is God\'s will', '−10 order everywhere for 1 year; growth halves for 2 years.', () => { FV.mod('order', -10, 4, 'Hunger after the locusts'); FV.mod('growth', -.5, 8, 'Hunger after the locusts'); }]] },
@@ -268,11 +268,11 @@ const FLAVOR = [
     o: [['Send the guard to save the embassy', 'The mob is turned back with blood: −15 order in the capital; Ulema −15. +20 relations with Russia.', () => { FV.capOrd(-15); FV.est('ulema', -15); FV.rel('rus', 20); }],
       ['Do nothing', 'The minister and his staff are killed. −40 relations with Russia. A prince must carry the Shah diamond to Petersburg: −300 gold.', () => { FV.rel('rus', -40); FV.gold(-300); news('Death of the Vazir-Muxtar', 'Griboyedov and all but one of the Russian mission have been torn to pieces in Tehran. His body is carried north to Tiflis.', false); }],
       ['Order the refugees handed back, at once', '−10 relations with Russia; Ulema +8; −5 prestige.', () => { FV.rel('rus', -10); FV.est('ulema', 8); FV.pres(-5); }]] },
-  { id: 'nizam', f: ['qaj'], if: () => G.year >= 1806 && G.year <= 1816, img: 'war', t: 'The New Order of Abbas Mirzə', x: () => (owns('qaj', 'Tabriz') ? 'At Tabriz' : 'In his camp') + ' the crown prince is drilling sarbaz in the European manner. The French general Gardane offers officers and a cannon foundry; the English offer gold and officers of their own, if the French are sent away. The old tribal khans want neither.',
+  { id: 'nizam', f: ['qaj'], if: () => G.year >= 1806 && G.year <= 1816 && charsOf('qaj').some(c => /^Abbas Mirza/.test(c.n)), img: 'war', t: 'The New Order of Abbas Mirza', x: () => (owns('qaj', 'Tabriz') ? 'At Tabriz' : 'In his camp') + ' the crown prince is drilling sarbaz in the European manner. The French general Gardane offers officers and a cannon foundry; the English offer gold and officers of their own, if the French are sent away. The old tribal khans want neither.',
     o: [['The French', '+60 Knowledge toward the arts of war; +10 relations with the Ottomans; −10 with Russia.', () => { FV.know(60); FV.rel('ott', 10); FV.rel('rus', -10); }],
       ['The English', '+400 gold in subsidy; +30 Knowledge.', () => { FV.gold(400); FV.know(30); }],
       ['The sword of the tribes has served us well', 'Courtiers\' loyalty +10; +5 order everywhere for 3 years.', () => { for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 10); FV.mod('order', 5, 12, 'The tribal khans are content'); }]] },
-  { id: 'qajar_paint', f: ['qaj'], if: () => G.year >= 1798, img: 'court', t: 'The Painters of the Shah', x: 'Mirzə Baba and Mehr Əli offer to paint the Shah life-size — the beard to the waist, the armlets of diamonds, the Kiani crown — and to send such portraits to the kings of Europe.',
+  { id: 'qajar_paint', f: ['qaj'], if: () => G.year >= 1798 && !/^Agha Mohammad/.test(ruler('qaj').n), img: 'court', t: 'The Painters of the Shah', x: 'Mirzə Baba and Mehr Əli offer to paint the Shah life-size — the beard to the waist, the armlets of diamonds, the Kiani crown — and to send such portraits to the kings of Europe.',
     o: [['Paint the Shah for every court', '−200 gold. +20 prestige; Culture +8; +6 relations with every realm.', () => { FV.gold(-200); FV.pres(20); FV.est('arts', 14); FV.relAll(6); }, 200],
       ['One portrait for the palace', '−60 gold. +6 prestige; Culture +3.', () => { FV.gold(-60); FV.pres(6); FV.est('arts', 5); }, 60],
       ['Images are forbidden', 'Ulema +8.', () => FV.est('ulema', 8)]] },
@@ -476,4 +476,5 @@ function ours(s) {
   if (cul === 'ge') s = s.replace(/\b(the|a|A) khan\b/g, '$1 king').replace(/your khanate/g, 'your kingdom');
   return me === 'geo' ? s.replace(/ with (Russia and Georgia|Georgia and Russia)/g, ' with Russia') : s;
 }
-function inOurWords(o, k) { let v = o[k]; Object.defineProperty(o, k, { get: () => typeof v === 'function' ? function (...a) { return ours(v.apply(this, a)); } : ours(v), set: x => { v = x; }, enumerable: true, configurable: true }); }
+const mapNames = s => typeof s === 'string' ? s.replace(/Bazaar/g, 'B~zaar') : s, scene = s => { const t = azText(mapNames(s)); return ours(typeof t === 'string' ? t.replace(/B~zaar/g, 'Bazaar') : t); }; // places are called as on the map; the estate keeps its name
+function inOurWords(o, k) { let v = o[k]; Object.defineProperty(o, k, { get: () => typeof v === 'function' ? function (...a) { return scene(v.apply(this, a)); } : scene(v), set: x => { v = x; }, enumerable: true, configurable: true }); }

@@ -110,7 +110,10 @@ function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'
 const minor = c => c.role === 'ruler' && c.f === G.player && age(c) < 16; // the divan rules in a child's name, and rules worse
 function cst(c, k) { let v = c[k] || 0; if (minor(c)) v = Math.floor(v / 2); for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } if (k === 'cmd' && hasTech(c.f, 'staff')) v += 1; return clamp(v, 0, 10); }
 function ctr(c, k) { let v = 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } return v; }
-function rndName(f) { const N = NAMES[FACTIONS[f][3]]; return pick(N[0]) + ' ' + pick(N[1]); }
+function rndName(f) { // no two men of a realm bear one name, or the dead would seem to serve on
+  const N = NAMES[FACTIONS[f][3]], a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
+  for (let i = 0; i < N[0].length; i++) { const n = N[0][(i0 + i) % N[0].length] + ' ' + b; if (!had.has(n)) return n; } return a + ' ' + b;
+}
 function mkChar(f, o) {
   o = o || {}; const id = 'c' + (G.nid++);
   const c = { id, n: o.n || rndName(f), f, born: o.born || G.year - ri(22, 45), cmd: o.cmd != null ? o.cmd : ri(2, 6), adm: o.adm != null ? o.adm : ri(2, 6), cun: o.cun != null ? o.cun : ri(2, 6), tr: (o.tr || []).slice(), role: o.role || 'court', loy: o.fam ? 85 : ri(45, 80), xp: 0, lvl: 1, alive: true, fam: !!o.fam, army: null, gov: null, mis: null };
@@ -129,11 +132,11 @@ function killChar(c, why) {
   if (fs && fs.alive && fs.ruler === c.id) succession(f, c);
   if (fs && fs.heir === c.id) fs.heir = null;
 }
+const heirFit = (f, c) => !!c && c.alive && c.f === f && c.role !== 'ruler' && !c.left && !(c.mis && c.mis.type === 'jail'); // not the dead, nor he who gave up the throne, nor a captive
+function nextHeir(f, not) { const h = charsOf(f).filter(c => c.fam && c.id !== not && heirFit(f, c)).sort((a, b) => a.born - b.born)[0]; return h ? h.id : null; }
 function succession(f, old) {
   if (f === G.player) reigns();
   const fs = G.fac[f]; let cs = charsOf(f).filter(c => age(c) >= 15 && heirFit(f, c)), h = fs.heir && heirFit(f, G.chars[fs.heir]) ? G.chars[fs.heir] : null;
-const heirFit = (f, c) => !!c && c.alive && c.f === f && c.role !== 'ruler' && !c.left && !(c.mis && c.mis.type === 'jail'); // not the dead, nor he who gave up the throne, nor a captive
-function nextHeir(f, not) { const h = charsOf(f).filter(c => c.fam && c.id !== not && heirFit(f, c)).sort((a, b) => a.born - b.born)[0]; return h ? h.id : null; }
   if (!h) { const fam = cs.filter(c => c.fam); h = (fam.length ? fam : cs).sort((a, b) => (b.cmd + b.adm + b.cun) - (a.cmd + a.adm + a.cun))[0]; }
   let crisis = false;
   if (!h) { h = mkChar(f, { fam: 1 }); crisis = true; }
