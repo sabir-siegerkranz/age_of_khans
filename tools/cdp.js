@@ -5,7 +5,20 @@ const ROOT = path.resolve(__dirname, '..'); // Every run has a Chrome of its own
 const freePort = () => new Promise((ok, no) => { const s = require('net').createServer(); s.once('error', no); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
 const CHROME = process.env.KH_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// A run that was killed leaves its Chrome profile behind. Every start clears away such profiles: ours by name, a Chrome profile inside, untouched for two hours, and no living process works with it.
+function sweep(dir, hours) {
+  let ps; try { ps = require('child_process').execFileSync('ps', ['axww', '-o', 'command='], { encoding: 'utf8', maxBuffer: 1 << 26 }); } catch (e) { return []; } // who is alive is not known: touch nothing
+  const gone = [], old = Date.now() - (hours || 2) * 3600e3; let names = []; try { names = fs.readdirSync(dir); } catch (e) { }
+  for (const n of names) if (/^kh-(chrome-(\d+-)?|ui-)(\d+|profile)$/.test(n)) try {
+    const d = path.join(dir, n), at = [d, 'Default', 'Local State'].map((x, i) => i ? path.join(d, x) : x).filter(x => fs.existsSync(x)).map(x => fs.lstatSync(x)), pid = +(/^kh-chrome-(\d+)-/.exec(n) || [])[1];
+    if (!at[0].isDirectory() || at.some(s => s.mtimeMs > old) || d === process.env.KH_PROFILE || new RegExp('--user-data-dir=[^\\n]*' + n + '(?!\\d)').test(ps)) continue;
+    if (pid) { let on = true; try { process.kill(pid, 0); } catch (e) { on = e.code !== 'ESRCH'; } if (on && /^node|\/node/.test(require('child_process').execFileSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8' }))) continue; } // signal 0 only asks; the number may have gone to another program since
+    fs.rmSync(d, { recursive: true, force: true, maxRetries: 3 }); gone.push(n);
+  } catch (e) { }
+  return gone;
+}
 async function open(opts) {
+  sweep(require('os').tmpdir());
   opts = opts || {}; const W = opts.w || 1440, H = opts.h || 900;
   let proc = null, list = null, PORT, PROFILE; // a loaded machine may fail to start Chrome in time: try again on another port before giving up
   for (let tries = 0; tries < 3 && !list; tries++) {
@@ -29,4 +42,4 @@ async function open(opts) {
   const start = async fac => { await ev(`if(typeof FOG!=='undefined')FOG.off=${!process.env.KH_FOG};localStorage.clear(); pickF=${JSON.stringify(fac || 'shr')}; A.start(); closeModal(); 0`); await sleep(1500); };
   return { cdp, ev, shot, mouse, click, load, close, start, errs, sleep, W, H };
 }
-module.exports = { open, sleep, ROOT };
+module.exports = { open, sleep, sweep, ROOT };
