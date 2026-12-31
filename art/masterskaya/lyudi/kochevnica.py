@@ -1,7 +1,7 @@
 """Доделка модели zhen после zapech_zhen.py, без Blender: python kochevnica.py host.json папка_игры
 1. ART-34: yubver (юбка на седле, цвет iF), ditya (ребёнок в шали за спиной, свой цвет).
 2. ART-33: обувь — отдельной частью obuv: стоя и на ходу, шаг у неё вполовину, и каблук не пробивает юбку; obuvv — в стремени. Сидя обувь не видна.
-3. ART-33: baska (низ архалыга, цвет iD) и tesma (её край, свой цвет) — отдельными частями: сидя её прячем. 4. Тень бороды с женского лица убрана."""
+3. ART-33: baska (низ архалыга, цвет iD) и tesma (её край, свой цвет) — отдельными частями: сидя её прячем. 4. Тень бороды с женского лица убрана. 5. Вёдра водоноса в лёгких копиях целые."""
 from list34 import *
 from zveri_json import light,smooth
 F_,game=sys.argv[1:3];Q=json.load(open(F_));Zh,Mn=Q['zhen'],Q['man']
@@ -45,4 +45,11 @@ def add(L,Lm,lv):
         L['nv']=n+len(V)
     p=D(L['part'],np.uint8);print('слой',lv,'вершин',L['nv'],{x:int((p==N.index(x)).sum()) for x in('obuv','obuvv','baska','tesma','yubver','ditya')})
 add(Zh,Mn,0);[add(l,Mn['lod'][i],i+1) for i,l in enumerate(Zh['lod'])]
+# коромысло: в лёгких копиях вёдра распадались, берём их заново с близкой
+P,I,W,part,c=model(Mn,20);k=part[I[:,0]]==Mn['names'].index('v_koromyslo');u,inv=np.unique(I[k],return_inverse=True);V0,W0,c0,T0_=P[u],W[u],c[u],inv.reshape(-1,3)
+key=np.round(V0/.02).astype(int);_,fi,wi=np.unique(key,axis=0,return_index=True,return_inverse=True);wi=wi.ravel();T1=wi[T0_];T1=T1[(T1[:,0]!=T1[:,1])&(T1[:,1]!=T1[:,2])&(T1[:,0]!=T1[:,2])];V1,W1,c1=V0[fi],W0[fi],c0[fi]
+for L,want in zip(Mn['lod'],(300,130)):
+    p=D(L['part'],np.uint8);I=D(L['idx'],np.uint16).reshape(-1,3);I=I[p[I[:,0]]!=Mn['names'].index('v_koromyslo')];T=light(game,V1,T1,want);u,inv=np.unique(T,return_inverse=True);T=inv.reshape(-1,3);n=len(p);o,q=w4(W1[u]);L['idx']=enc(I.astype(np.uint16))
+    for key_,t,a in(('pos',np.float32,yup(V1[u])),('nor',np.int8,np.round(yup(smooth(V1[u],T))*127)),('si',np.uint8,o),('sw',np.uint8,q),('part',np.uint8,np.full(len(u),Mn['names'].index('v_koromyslo'))),('col',np.uint8,c1[u]),('msk',np.uint8,np.tile([0,200,0],(len(u),1))),('idx',np.uint16,T+n)):L[key_]=enc(np.concatenate([D(L[key_],t),np.asarray(a).astype(t).ravel()]))
+    print('коромысло граней',len(T))
 Q.setdefault('roli',{})['kochevnica']=dict(kind='zhen',vid=2,tall=.93,clip='rs',go='rw',arx='#3e4e68',yubka='#8c4628',plat='#cebc96');json.dump(Q,open(F_,'w'),separators=(',',':'));print('КБ',os.path.getsize(F_)//1024)
