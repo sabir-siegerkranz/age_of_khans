@@ -84,7 +84,7 @@ def veshi(M, L):
         for p in Q:
             if last is None or np.linalg.norm(p - last) > .118: ball(M, tuple(p), .062, am, (1, 1, 1), None); last = p
     if 'zaplaty' in L:   # заплаты хирки со стежками
-        for k, (x, z, w, h, c) in enumerate(((s * 1.05, 6.02, .30, .24, '7a3a26'), (-s * 1.25, 5.62, .26, .28, '3a4a4c'), (s * 1.55, 5.45, .28, .22, 'a08a5c'), (-s * .72, 5.42, .22, .22, '8a6a3a'))):
+        for k, (x, z, w, h, c) in enumerate(((s * 1.05, 6.02, .30, .24, '6a4030'), (-s * 1.25, 5.62, .26, .28, '3e4644'), (s * 1.55, 5.45, .28, .22, '85754f'), (-s * .72, 5.42, .22, .22, '6e5836'))):
             n = 9; G = [[grud(x + (i / n - .5) * w * 2 * (1 + .06 * math.sin(j * 2 + k)), z + (j / n - .5) * h * 2 * (1 + .06 * math.sin(i * 2 + k)), .022) for i in range(n + 1)] for j in range(n + 1)]
             if any(p is None for r_ in G for p in r_): continue
             o, _ = mesh('zapl', np.array([p for r_ in G for p in r_]), [[j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i] for j in range(n) for i in range(n)], sub=1); o.data.materials.append(clothmat(M, 'zp%d' % k, lin(c), .95, 9, .5, .04, .4)); nit = M.mat('nit', lin('d8ccb0'), .8); E = [G[0][i] for i in range(n + 1)] + [G[j][n] for j in range(n + 1)] + [G[n][n - i] for i in range(n + 1)] + [G[n - j][0] for j in range(n + 1)]
