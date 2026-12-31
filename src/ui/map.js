@@ -5,7 +5,7 @@ let miniImg, miniCv, miniLand;
 // the land of the small map, worked out once: meadow, dry hills and rock by height, lit from the north-west
 function landMini() {
   const cw = MV.cw, ch = MV.ch, L = new Uint8Array(cw * ch * 4), H = new Float32Array(cw * ch); let top = 1; for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++, i++) { H[i] = hAt(Math.min(MAP.W - 1, x * CS + 3), Math.min(MAP.H - 1, y * CS + 3)); top = Math.max(top, H[i]); }
-  const K = [[0, 126, 128, 74], [.12, 146, 138, 84], [.35, 170, 146, 100], [.65, 138, 116, 90], [1, 196, 186, 172]];
+  const K = [[0, 112, 132, 62], [.1, 142, 146, 76], [.3, 178, 150, 92], [.65, 136, 106, 74], [1, 206, 198, 184]];
   for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++, i++) { const h = clamp(H[i] / top, 0, 1), n = Math.max(1, K.findIndex(k => k[0] >= h)), a = K[n - 1], b = K[n], t = (h - a[0]) / (b[0] - a[0]), s = clamp(1 + (H[i] - H[(y ? i - cw : i) - (x ? 1 : 0)]) * .09, .6, 1.35); for (let c = 0; c < 3; c++) L[i * 4 + c] = clamp((a[c + 1] + (b[c + 1] - a[c + 1]) * t) * s, 0, 255); }
   return L;
 }
@@ -65,7 +65,7 @@ function recolor() {
   if (!miniLand) miniLand = landMini(); const d = miniImg.data, ML = miniLand, cw = MV.cw, ch = MV.ch, g = W.grid, fc = {}; for (const f in FACTIONS) fc[f] = hex(FACTIONS[f][1]);
   for (let cy = 0, c = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, c++) {
     const id = g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)], j = c * 4; let col;
-    if (id === SEA || id === BSEA || id === LAKE) col = [62, 92, 104]; else { col = [ML[j], ML[j + 1], ML[j + 2]]; if (id !== WASTE) { const o = ow[id].o, q = fc[o], r = cx2 ? g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + (cx2 - 1) * CS + 3] : id, t = cy ? g[((cy - 1) * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)] : id, edge = r < W.P.length && ow[r].o !== o || t < W.P.length && ow[t].o !== o, k = o === G.player ? .34 : .16; col = edge ? [74, 48, 28] : col.map((v, n) => v * (1 - k) + q[n] * k); } }
+    if (id === SEA || id === BSEA || id === LAKE) col = [40, 92, 116]; else { col = [ML[j], ML[j + 1], ML[j + 2]]; if (id !== WASTE) { const o = ow[id].o, q = fc[o], r = cx2 ? g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + (cx2 - 1) * CS + 3] : id, t = cy ? g[((cy - 1) * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)] : id, edge = r < W.P.length && ow[r].o !== o || t < W.P.length && ow[t].o !== o, k = o === G.player ? .34 : .16; col = edge ? [74, 48, 28] : col.map((v, n) => v * (1 - k) + q[n] * k); } }
     if (!placeSeen(cx2 * CS + 3, cy * CS + 3)) col = id === SEA || id === BSEA || id === LAKE ? [70, 82, 88] : [ML[j] * .42 + 34, ML[j + 1] * .42 + 30, ML[j + 2] * .42 + 28]; // the unknown lands lie in shade
     d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
   }
@@ -104,11 +104,20 @@ function draw() {
 }
 // the name of a place, written on the land itself: a soft dark edge, no plate. o: { size, title, col, walls, on, mark, note }
 const TEXT_F = 'Text, TextX, serif', TITLE_F = 'Title, TitleX, Text, TextX, serif';
+// a name is painted once with its soft shadow, three layers as in the approved look, and then only laid on the map
+const NAME_PIC = new Map();
+function nameImg(t, px, f, col) {
+  px = Math.round(px * 2) / 2; const key = t + '|' + px + '|' + f.slice(0, 5) + col + dpr; let N = NAME_PIC.get(key); if (N) return N; if (NAME_PIC.size > 700) NAME_PIC.clear();
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = `${f === TITLE_F ? 400 : 500} ${px}px ${f}`; x.font = font; const w = x.measureText(t).width, W0 = Math.ceil(w + px * 2.2), H0 = Math.ceil(px * 3), far = W0 * dpr * 3; c.width = W0 * dpr; c.height = H0 * dpr;
+  x.scale(dpr, dpr); x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.shadowOffsetX = far; // only the shadow falls on the picture, the letters that cast it stand outside
+  for (const [blur, dy, a] of [[.16, .03, 1], [.42, .05, .95], [.9, 0, .8]]) { x.shadowBlur = px * blur * dpr; x.shadowOffsetY = px * dy * dpr; x.shadowColor = `rgba(11,6,3,${a})`; x.fillText(t, W0 / 2 - far / dpr, H0 / 2); }
+  x.shadowColor = 'rgba(0,0,0,0)'; x.fillStyle = col; x.fillText(t, W0 / 2, H0 / 2); N = { c, w: W0, h: H0, t: w }; if (document.fonts.status === 'loaded') NAME_PIC.set(key, N); return N;
+}
 function plaque(text, x, y, o) {
-  const u = o.u, say = (t, yy, px, f, col) => { cx.font = `${f === TITLE_F ? 400 : 500} ${px}px ${f}`; cx.lineWidth = px * .34; cx.strokeStyle = 'rgba(11,6,3,.34)'; cx.strokeText(t, x, yy); cx.lineWidth = px * .15; cx.strokeStyle = 'rgba(11,6,3,.72)'; cx.strokeText(t, x, yy); cx.fillStyle = col; cx.fillText(t, x, yy); return cx.measureText(t).width; };
+  const u = o.u, say = (t, yy, px, f, col) => { const N = nameImg(t, px, f, col); cx.drawImage(N.c, x - N.w / 2, yy - N.h / 2, N.w, N.h); return N.t; };
   cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = say(text, y, o.size, o.title ? TITLE_F : TEXT_F, o.col); let b = y + o.size * .5;
   if (o.on) { cx.fillStyle = '#d9a24a'; cx.fillRect(x - w / 2, b + u, w, 2 * u); b += 3 * u; }
-  if (o.walls != null) { b += 3 * u; for (let i = 0; i < 3; i++) { const a = x + (i - 1) * 11 * u - 4.5 * u; cx.fillStyle = i < o.walls ? '#ffe6b0' : 'rgba(255,230,176,.33)'; cx.fillRect(a, b, 2.2 * u, 3 * u); cx.fillRect(a + 3.4 * u, b, 2.2 * u, 3 * u); cx.fillRect(a + 6.8 * u, b, 2.2 * u, 3 * u); cx.fillRect(a, b + 3 * u, 9 * u, 6 * u); } b += 9 * u; }
+  if (o.walls != null) { b += 3 * u; for (let i = 0; i < 3; i++) { const a = x + (i - 1) * 11 * u - 4.5 * u; cx.fillStyle = i < o.walls ? '#ffe6b0' : 'rgba(255,230,176,.33)'; cx.fillRect(a, b, 2.2 * u, 3 * u); cx.fillRect(a + 3.4 * u, b, 2.2 * u, 3 * u); cx.fillRect(a + 6.8 * u, b, 2.2 * u, 3 * u); cx.fillRect(a, b + 3 * u, 9 * u, 3 * u); cx.fillRect(a, b + 6 * u, 3.2 * u, 3 * u); cx.fillRect(a + 5.8 * u, b + 6 * u, 3.2 * u, 3 * u); } b += 9 * u; }
   if (o.note) { say(o.note, b + 11 * u, Math.max(14, 18 * u), TEXT_F, '#ff9a6a'); b += 20 * u; }
   if (o.mark) { const a = x + w / 2 + 12 * u; cx.fillStyle = o.mark; cx.beginPath(); cx.arc(a, y, 7.5 * u, 0, 7); cx.fill(); cx.fillStyle = '#fff6dc'; cx.fillRect(a - 1.2 * u, y - 4.5 * u, 2.4 * u, 5.5 * u); cx.fillRect(a - 1.2 * u, y + 2.5 * u, 2.4 * u, 2.2 * u); }
   return [x - w / 2 - 4, y - o.size * .6, x + w / 2 + 4 + (o.mark ? 18 * u : 0), b + 2];
@@ -124,7 +133,7 @@ function drawOverlay() {
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
   if (MN.scr === 'main') return; // the main menu shows the land alone
   // realm names when looking from afar
-  const laid = [], cloths = (V.plA || []).map(([r, id]) => { const t = (V.hitA || []).find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * .7), r[1], Math.max(r[2], t[0] + t[2] * .7), Math.max(r[3], r[3] + (t[1] - r[3]) * .55)] : r; }); // where the armies hung their cloths and banners a frame ago
+  const laid = [], cloths = (V.plA || []).map(([r, id]) => { const t = (V.hitA || []).find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * .7), r[1] - 16, Math.max(r[2], t[0] + t[2] * .7), Math.max(r[3], r[3] + (t[1] - r[3]) * .55)] : r; }); // where the armies hung their cloths and banners a frame ago
   if (MN.scr === 'pick') V.labels.sort((a, b) => (b.f === pickF) - (a.f === pickF) || b.s - a.s);
   if (V.dist > 380) for (const L of V.labels) {
     if (!placeSeen(L.x, L.y)) continue;
@@ -157,7 +166,7 @@ function drawOverlay() {
     const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
     const size = Math.max(15, (big ? 25 : 23) * u); cx.font = `400 ${size}px ${TITLE_F}`; const w2 = cx.measureText(P.name).width / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
-    at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } } } // it steps aside from an army's cloth and banner
+    at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } else if (p !== V.sel && !thr && !cap) continue; } } // it steps aside from an army's cloth and banner, or is not written
     if (p !== V.sel && !thr && covered(at, w, h, u)) continue;
     V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#c98a2c' : '#c4322a'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
@@ -171,7 +180,7 @@ function drawOverlay() {
   for (const id in AR.pos) {
     const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
     if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the cloths of far armies */
-    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 24.6 : 23) * k, y); if (b) list.push([id, a, b[0], b[1] - 12 * u]);
+    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 21.3 : 19.7) * k, y); if (b) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner
   }
   drawCloths(list, far, u);
   // the names of villages come last and give way: to the armies with their banners, to the walls and flags of towns, to other names and to the interface
