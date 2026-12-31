@@ -5,7 +5,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); TX = os.path.join(HERE, '..', 'masterskaya', 'art')
 BLACK, DBROWN, BROWN, RED = '0f0b09', '1c120d', '3a2214', '4a2612'
 R = lambda **k: dict(_replace=True, **k)
-def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.80, shirt_top=6.92, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.36, coat_off=.21, folds=1.), **k})
+def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.80, shirt_top=6.82, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.36, coat_off=.21, folds=1., stoyka=1), **k})
 def boroda(l, c=BLACK, g=0., **k): return {**dict(thin=.80 if g > .3 else .35, c=c, b=c, len=l, side=.14, mo=1, mow=.28, tip=(.40, -.18), mothick=1., curl=.018, dens=1., cheek=0., grey=g), **k}
 def usy(c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=0, side=0, mo=1, mow=.30, tip=(.50, .06), mothick=1.3, curl=.008, stubble=.35, dens=1., grey=g), **k}
 VOYLOK = lambda c, wrap, h=1.05, t=2: R(k='kulah', c=wrap, top=c, t=t, h=h, hh=.28, bulk=.55, z=.44, tilt=-9)   # войлочный колпак дервиша
@@ -105,7 +105,7 @@ def veshi(M, L):
         import mh
         ex = M.glaz; r = .205; gl = M.mat('steklo', (.9, .95, .95), .02, Transmission_Weight=1., IOR=1.02); y = -1.0
         for w in (1, -1):
-            e = np.array([w * (abs(ex[0]) + .01), ex[1] - .20, M.ez - .035]); tube(M, [tuple(e + np.array([r * math.cos(a), .05 * abs(math.cos(a)) * (1 if math.cos(a) * w > 0 else 0), r * math.sin(a)])) for a in np.linspace(0, 6.2832, 49)[:-1]], .017, gold, True)
+            e = np.array([w * (abs(ex[0]) + .01), ex[1] - .20, M.ez - .035]); tube(M, [tuple(e + np.array([r * math.cos(a), .05 * abs(math.cos(a)) * (1 if math.cos(a) * w > 0 else 0) - .10 * max(0, math.sin(a)), r * math.sin(a) - .015])) for a in np.linspace(0, 6.2832, 49)[:-1]], .017, gold, True)
             Q = [e + np.array([w * r, .05, .03])]   # дужка идёт по виску и заходит за верх уха
             for y_ in np.linspace(-.95, -.28, 14):
                 z_ = M.ez + .015 + .03 * sm(-.7, -.35, np.array(y_)); hh = M.bvh.ray_cast(Vector((w * 3, y_, z_)), Vector((-w, 0, 0)))
@@ -148,7 +148,7 @@ if __name__ == '__main__':
         for pid in sys.argv[2:] or P:
             f = f'{WS}/out/{pid}.jpg'
             if not os.path.exists(f): continue
-            p = os.path.join(D, pid + '.jpg'); post.save_card(Image.open(f), p, (400, 500), 85); E = [m for m in E if m['id'] != pid] + [dict(id=pid, people=P[pid][0], face=P[pid][1], age=P[pid][2], role=pid.split('_')[1], expr=VYRAZ.get(pid.split('_')[1], P[pid][3]), ruler=None, name=None)]; print(pid, os.path.getsize(p) // 1024, 'KB')
+            p = os.path.join(D, pid + '.jpg'); im = Image.open(f); q = im.width // 160; post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), p, (400, 500), 85); E = [m for m in E if m['id'] != pid] + [dict(id=pid, people=P[pid][0], face=P[pid][1], age=P[pid][2], role=pid.split('_')[1], expr=VYRAZ.get(pid.split('_')[1], P[pid][3]), ruler=None, name=None)]; print(pid, os.path.getsize(p) // 1024, 'KB')
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     from mh import eyes
