@@ -169,7 +169,7 @@ function drawOverlay() {
     const size = Math.max(15, 23 * u); const w2 = wide(P.name, `400 ${size}px ${TITLE_F}`) / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
     at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } else if (p !== V.sel && !thr && !cap) continue; } } // it steps aside from an army's cloth and banner, or is not written
-    if (p !== V.sel && !thr && covered(at, w, h, u)) continue;
+    if (at[1] < 46 * u && !MN.scr || p !== V.sel && !thr && covered(at, w, h, u)) continue;
     V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#c98a2c' : '#c4322a'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
@@ -182,7 +182,7 @@ function drawOverlay() {
   for (const id in AR.pos) {
     const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
     if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the cloths of far armies */
-    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const b = proj(x, gy + (AR.g[id] && AR.g[id].userData.cav ? 22.5 : 20.9) * k, y); if (b) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner
+    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const g = AR.g[id]; if (g) CLV.set(5.5, 3.5, 0).applyMatrix4(g.userData.pivot.matrixWorld); const b = g ? proj(CLV.x, CLV.y, CLV.z) : proj(x, gy + 22 * k, y); if (b && b[1] > 46 * u) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner and goes where the banner goes; under the strip at the top there is none
   }
   drawCloths(list, far, u);
   // the names of villages come last and give way: to the armies with their banners, to the walls and flags of towns, to other names and to the interface
@@ -190,7 +190,7 @@ function drawOverlay() {
   for (const [i, t, x, y, o] of names) { const w2 = wide(t, `500 ${o.size}px ${TEXT_F}`) / 2 + 3, h2 = o.size * .6; if (i !== V.vill && (covered([x - w2, y - h2, x + w2, y + h2], w, h, u) || taken.some(r => x - w2 < r[2] && x + w2 > r[0] && y - h2 < r[3] && y + h2 > r[1]))) continue; const b = plaque(t, x, y, o); taken.push(b); V.plV.push([b, i]); }
 }
 // one element for every army in sight; it is moved by transform alone and written anew only when its words change
-const CL = { by: {}, box: null };
+const CL = { by: {}, box: null }, CLV = new THREE.Vector3();
 // the size of a cloth is reckoned from its words, as .k-cloth in ui.css sets them; asking the page would lay it out for every army
 function clothBox(name, men, far, u) {
   if (far > 1) return [20 * u, 5 * u]; if (far) { const px = Math.max(16 * u, 14); return [12 * u + wide(men, `600 ${px}px ${TEXT_F}`), 9 * u + px]; }
@@ -206,7 +206,7 @@ function drawCloths(list, far, u) {
     seen[id] = 1; if (c.off) { c.off = 0; c.e.style.display = ''; }
   }
   for (const [id, , x, y0] of list) {
-    const c = CL.by[id]; let y = y0; for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
+    const c = CL.by[id]; let y = Math.max(y0, 50 * u + c.h); for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
     laid.push([x, y, c.w, c.h]); V.plA.push([[x - c.w / 2, y - c.h, x + c.w / 2, y + 6 * u], id]); const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; if (c.at !== at) { c.at = at; c.e.style.transform = at; }
   }
   for (const id in CL.by) if (!seen[id]) { const c = CL.by[id]; if (!G.armies[id]) { c.e.remove(); delete CL.by[id]; } else if (!c.off) { c.off = 1; c.e.style.display = 'none'; } }
