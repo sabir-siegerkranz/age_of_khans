@@ -19,6 +19,7 @@ why() { local L; L=$(grep -E '^ *"?(AN? |NO |THE )?[A-Z]{3,}[A-Z ]*|Error|NaN|un
 # what needs no Chrome runs beside all the rest; the browser steps that do not depend on one another nor on the clock run side by side, three Chromes at once
 ai() { node test.js ai 5 > $T/kh-ai.log 2>&1; }
 flav() { node test.js flav $1 > $T/kh-flav.log 2>&1; }
+heirs() { node test.js heirs 2 > $T/kh-heirs.log 2>&1; }
 # the browser may take the graphics card away and give it back: the map must come back as it was
 lost() { node tools/lost.js "$T/kh-lost" > $T/kh-lost.log 2>&1; }
 # the second tour ends with every building at every level: the world is already there
@@ -26,9 +27,9 @@ tour() { node tools/inspect.js --noshots --seed $1 $([ $1 = 2 ] && echo --levels
 ends() { node tools/ui-end-test.js "$T/kh-ui" > $T/kh-end.log 2>&1; }
 mkdir -p "$T/kh-ui"
 if [ "$1" = quick ]; then
-  LV=$T/kh-still.log; ai & flav & { node tools/eval.js "(()=>{const a=auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes());return ['STILL '+(a.length?'FAULTS ':'CLEAN ')+a.length].concat(a.slice(0,3).map(q=>q.t+': '+q.s+' '+q.v+' at '+q.x+','+q.y),(b=>['LEVELS '+(b.length?'FAULTS ':'CLEAN ')+b.length].concat(b.slice(0,12).map(x=>'  '+x.t+' '+x.s+' '+x.v)))(auditLevels(9)))})()" > $T/kh-still.log 2>&1; grep -q "STILL CLEAN 0" $T/kh-still.log || { echo "STILL WORLD HAS FAULTS"; grep -q "STILL FAULTS" $T/kh-still.log && grep -E "STILL FAULTS|: " $T/kh-still.log | head -4 | cut -c1-240 || why $T/kh-still.log; fail=1; }; }; wait
+  LV=$T/kh-still.log; ai & flav & heirs & { node tools/eval.js "(()=>{const a=auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes());return ['STILL '+(a.length?'FAULTS ':'CLEAN ')+a.length].concat(a.slice(0,3).map(q=>q.t+': '+q.s+' '+q.v+' at '+q.x+','+q.y),(b=>['LEVELS '+(b.length?'FAULTS ':'CLEAN ')+b.length].concat(b.slice(0,12).map(x=>'  '+x.t+' '+x.s+' '+x.v)))(auditLevels(9)))})()" > $T/kh-still.log 2>&1; grep -q "STILL CLEAN 0" $T/kh-still.log || { echo "STILL WORLD HAS FAULTS"; grep -q "STILL FAULTS" $T/kh-still.log && grep -E "STILL FAULTS|: " $T/kh-still.log | head -4 | cut -c1-240 || why $T/kh-still.log; fail=1; }; }; wait
 else echo "== T5 simulation, T1 T7 T8 T9 inspector (towns, villages, roads; seeds 1 and 2), side by side =="; free=$(memory_pressure 2>/dev/null | sed -n 's/.*free percentage: \([0-9]*\)%.*/\1/p')
-  if [ "${free:-50}" -lt 30 ]; then echo "  (only $free% of memory is free: one after another, so as not to choke the machine)"; ai; flav all; lost; tour 1; tour 2; S=; else ai & S=$!; flav & S="$S $!"; lost & B=$!; tour 1 & B="$B $!"; tour 2 & wait $B $!; fi; LV=$T/kh-inspect-2.log
+  if [ "${free:-50}" -lt 30 ]; then echo "  (only $free% of memory is free: one after another, so as not to choke the machine)"; ai; flav all; heirs; lost; tour 1; tour 2; S=; else ai & S=$!; flav & S="$S $!"; heirs & S="$S $!"; lost & B=$!; tour 1 & B="$B $!"; tour 2 & wait $B $!; fi; LV=$T/kh-inspect-2.log
   grep -q "LOST AND FOUND OK" $T/kh-lost.log || { echo "  (the map after the loss of the graphics card: once more, alone)"; lost; grep -q "LOST AND FOUND OK" $T/kh-lost.log || { echo "THE MAP DOES NOT COME BACK AFTER THE LOSS OF THE GRAPHICS CARD"; cat $T/kh-lost.log; fail=1; }; }
   for seed in 1 2; do grep -q "INSPECT FAILED" $T/kh-inspect-$seed.log && { echo "  (the tool itself failed for seed $seed, not the game: once more)"; tour $seed; }; tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; grep -E "^ +[a-z-]+ → |^JS ERRORS|^FAULTS" $T/kh-inspect-$seed.log | head -8 | cut -c1-400 | grep . || why $T/kh-inspect-$seed.log; fail=1; }; done
 fi
@@ -39,6 +40,7 @@ if [ "$1" != quick ]; then
 fi
 tail -1 $T/kh-ai.log | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; why $T/kh-ai.log; fail=1; }
 tail -1 $T/kh-flav.log | grep -q "errors 0" || { echo "EVENTS FAILED"; why $T/kh-flav.log; fail=1; }
+tail -1 $T/kh-heirs.log | grep -q "faults 0$" || { echo "A DEAD, A CAPTIVE OR A MAN WHO LEFT THE THRONE IS HEIR"; grep "A WRONG HEIR" $T/kh-heirs.log | head -3 | cut -c1-240 | grep . || why $T/kh-heirs.log; fail=1; }
 node test.js pictures > $T/kh-pictures.log 2>&1 || { echo "AN EVENT AND ITS LINE IN docs/event-pictures.md DISAGREE"; grep -vE "^world ms|^events " $T/kh-pictures.log | head -5 | cut -c1-240; fail=1; }
 [ "$(cksum < "$KH_FILE")" = "$SUM" ] || { echo "THE BUILD UNDER TEST WAS CHANGED BY SOMEBODY DURING THE CHECK: nothing is released"; fail=1; }
 [ $fail = 0 ] && [ "$1" != quick ] && cp "$KH_FILE" Khanates.html.tmp && mv Khanates.html.tmp Khanates.html && echo "released to Khanates.html"
