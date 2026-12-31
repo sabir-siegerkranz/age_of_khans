@@ -121,7 +121,7 @@ window.addEventListener('load', () => { // the title is already there (index.tpl
 // ---------- the curtain before a game: it hides the towns while they are being built and goes when the map runs smoothly ----------
 const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy what they would agree to stands in a strong hand, the rest in a pale one.', 'A library, a school and a great house of prayer draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
 function curtainFill(f, sub) {
-  const c = $('curtain'); if (!c) return;
+  const c = $('curtain'); if (!c) return; if (f) { const H = hallOf(f); c.querySelector('.cpic').style.backgroundImage = H.pic; c.classList.toggle('chall', !!H.own); }
   if (f) c.querySelector('.cwho').innerHTML = `<img src="${flagURL(f)}" alt=""><h1>${esc(started && G && G.player === f ? fname(f) : FACTIONS[f][0])}</h1>`;
   if (sub) c.querySelector('p').textContent = sub;
 }

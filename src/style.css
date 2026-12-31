@@ -194,6 +194,7 @@ img.port.click:hover{border-color:#ffe866}
 #curtain{position:fixed;inset:0;z-index:200;background:#1b0f0a;transition:opacity .4s;overflow:hidden}
 #curtain.off{opacity:0;pointer-events:none}
 #curtain .cpic{position:absolute;inset:0 0 34% 0;background:center 30%/cover no-repeat;opacity:.9}
+#curtain.chall .cpic{bottom:20%;background-position:50% 58%}
 #curtain .cpic:after{content:'';position:absolute;inset:0;background:linear-gradient(#1b0f0a55,#1b0f0a00 35%,#1b0f0a 98%)}
 #curtain .cbox{position:absolute;left:0;right:0;bottom:7%;display:flex;flex-direction:column;align-items:center;text-align:center}
 #curtain .cwho{display:flex;align-items:center;gap:20px}
