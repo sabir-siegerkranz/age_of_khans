@@ -112,7 +112,7 @@ function lastMs(k, d) { try { const v = +localStorage.getItem(k); return v > 200
 function keepMs(k, v) { try { localStorage.setItem(k, Math.round(v)); } catch (e) { } }
 // the bar moves by transform alone, so it goes on while the page is busy; it slows toward the end and is full only when the work is done
 function runBar(s, ms) { s.style.transition = 'none'; s.style.transform = 'scaleX(0)'; s.getBoundingClientRect(); s.style.transition = `transform ${Math.round(ms * 1.15)}ms cubic-bezier(.3,.55,.6,1)`; s.style.transform = 'scaleX(.96)'; }
-const weaveHtml = () => { const o = ornURL('nomad'); return `<b>${`<img alt="" src='${o.replace(/^url\(["']?|["']?\)$/g, '')}'>`.repeat(16)}</b>`; };
+const weaveHtml = () => { const o = CARPET; return `<b>${`<img alt="" src='${o.replace(/^url\(["']?|["']?\)$/g, '')}'>`.repeat(16)}</b>`; };
 window.addEventListener('load', () => { // the title is already there (index.tpl.html); now the long work of raising the mountains
   const ff = /Firefox/.test(navigator.userAgent), ms = lastMs('kh_boot', ff ? 20000 : 6000);
   $('menu').innerHTML = `<div class="splash"><h1>Khanates</h1><p>The land is being drawn</p><i>${weaveHtml()}</i><u><s></s></u><small>${ms > 12000 ? `About ${ms > 50000 ? 'a minute' : ms > 25000 ? 'half a minute' : 'a quarter of a minute'}${ff ? ' in Firefox; Chrome, Edge and Safari are quicker' : ''}.` : 'This takes a few seconds.'}</small></div>`; // the ornament must be on the screen before the long work begins: afterwards the page has no moment to draw it
