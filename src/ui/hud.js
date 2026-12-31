@@ -1,19 +1,38 @@
 'use strict';
 // ===================== THE STRIP OVER THE MAP: letters that ask for his eye, the list of armies, the small map with its words, the wax of the season =====================
-// a letter: [key, war or good, its first line, how many, what the slip says, [word, deed]]; the same matters lie in one envelope
+// where the war with this realm is to be seen: its army in sight that stands nearest to a town of ours, or our own town on its border; nothing is told of what lies under the fog
+function foeAt(e) {
+  const me = G.player, see = seenBy(me), ps = provsOf(me); let b = null, bd = 1e18; for (const a of armiesOf(e)) if (see[a.p] && a.units.length) for (const p of ps) { const d = (W.P[p].x - a.x) ** 2 + (W.P[p].y - a.y) ** 2; if (d < bd) { bd = d; b = a; } }
+  if (b) return [`seen near ${esc(W.P[b.p].name)}`, `A.selArmy('${b.id}')`]; const p = ps.filter(p => W.P[p].adj.some(q => G.prov[q].o === e)).sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; return p == null ? null : [`no army in sight, our border is at ${esc(W.P[p].name)}`, `A.selProv(${p})`];
+}
+// a great realm always has idle towns and empty seats: they lie in one letter, the last of the row. Once read it comes back in spring, or when things have grown worse
+const CARE_AT = 10;
+function careOf(idle, empty) {
+  if (G.auto && G.auto.plan) idle = 0; /* the naibs see to them */ if (!idle && !empty) return null; const c = G.flags.care; careOf.n = [idle, empty];
+  if (c && c.t !== G.turn && c.t >> 2 === G.turn >> 2 && idle <= c.i + 2 && empty <= c.e) return null;
+  const one = (k, w) => `${numWord(k)[0].toUpperCase() + numWord(k).slice(1)} town${k > 1 ? 's' : ''} ${w}`, act = (w, d) => `<button class="act" onclick="slipOff();${d}">${w}</button>`;
+  return ['The towns wait for our word', () => { const n = empty ? govPlan().length : 0; return (idle ? `<p>${one(idle, idle > 1 ? 'are building nothing.' : 'is building nothing.')}<br>${act('Let the naibs build', 'A.naibs()')}</p>` : '') + (empty ? `<p>${one(empty, empty > 1 ? 'have no governor.' : 'has no governor.')}<br>${n ? act(n > 1 ? `Send our ${numWord(n).toLowerCase()} free men` : 'Send our one free man', 'A.govAll()') : '<span class="dim">No one at our court is free to govern.</span>'}</p>` : ''); }];
+} // its words are reckoned only when it is opened
+const careSeen = k => { if (k === 'care') G.flags.care = { t: G.turn, i: careOf.n[0], e: careOf.n[1] }; };
+A.naibs = () => { // they spend every season: what they build, with what and what they leave is said before the word is given
+  const keep = G.auto && G.auto.keep != null ? G.auto.keep : 500, g = Math.max(0, r0(F(G.player).gold)), go = plan => () => { A.auto1('plan', plan); toast('The naibs will build in every idle town.'); };
+  sheet('naibs', 'Let the naibs build?', `<p>At the end of every season they begin one building in each idle town: fields, bazaars, mosques, workshops and walls, whatever the town lacks most.</p><div class="k-row"><span>In the treasury</span><b>${bigNum(g)}</b></div><div class="k-row"><span>They always leave us</span><b>${bigNum(keep)}</b></div><div class="k-row"><span>They may spend now</span><b class="${g > keep ? '' : 'bad'}">${bigNum(Math.max(0, g - keep))}</b></div><p>Whatever comes in above ${bigNum(keep)} gold will go into building every season, until we stop them. The sum they leave, and what they build, can be changed in the book of provinces.</p>`, [['Let them build', go('bal')], ['Open the book', () => A.realm('prov')], ['Not now', null]]);
+};
+// a letter: [key, war or good, its first line, how many, what the slip says or what reckons it, [word, deed]]; the same matters lie in one envelope
 function letterList() {
   const me = G.player, fs = F(me), L = [], add = (k, c, t, n, body, act) => L.push([k, c, t, n, body, act]), ps = provsOf(me), as = armiesOf(me).filter(a => !a.join), nm = p => esc(W.P[p].name), few = (l, f) => { const m = new Map(); for (const x of l) { const n = f(x); m.set(n, (m.get(n) || 0) + 1); } const w = [...m].map(([n, k]) => k > 1 ? `${n} (${k})` : n), more = [...m].slice(5).reduce((t, x) => t + x[1], 0); return w.slice(0, 5).join(', ') + (more ? ` and ${more} more` : ''); }; // one place is named once, with how many wait there
-  const sg = ps.filter(p => G.prov[p].siege), en = enemiesOf(me), hungry = as.filter(a => unitsIn(a.p, me) > supplyOf(a.p, me)), idle = ps.filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)), emp = emptyOffices(), until = e => G.swar[K(me, e)] > G.turn ? `, until the treaty of ${1748 + (G.swar[K(me, e)] >> 2)}` : '';
+  const sg = ps.filter(p => G.prov[p].siege), en = enemiesOf(me), hungry = as.filter(a => unitsIn(a.p, me) > supplyOf(a.p, me)), idle = ps.filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)), none = emptyOffices(), big = ps.length >= CARE_AT, emp = big ? none.filter(x => x[0] !== 'prov') : none, until = e => G.swar[K(me, e)] > G.turn ? `, until the treaty of ${1748 + (G.swar[K(me, e)] >> 2)}` : '';
   if (sg.length) add('siege', 'war', sg.length > 1 ? `${numWord(sg.length)} of our towns are under siege` : `${nm(sg[0])} is under siege`, sg.length, sg.map(p => `${nm(p)}: ${esc(fname(G.prov[p].siege.f))} at the walls, season ${G.prov[p].siege.t} of ${siegeNeed(p)}.`).join('<br>'), ['Go to the walls', `A.selProv(${sg[0]})`]);
   const dg = dangers(); if (dg.length) add('danger', 'war', dg.length > 1 ? `${numWord(dg.length)} of our towns may fall this season` : `${nm(dg[0].p)} may fall this season`, dg.length, dg.slice(0, 5).map(dangerRow).join(''), ['See the town', `A.selProv(${dg[0].p})`]);
-  if (en.length) add('war', 'war', `We are at war with ${en.length === 1 ? esc(fname(en[0])) : numWord(en.length) + ' realms'}`, en.length, en.map(e => esc(fname(e)) + until(e)).join('<br>'), ['Send word', `A.diplo('${en[0]}')`]);
+  if (en.length) add('war', 'war', `We are at war with ${en.length === 1 ? esc(fname(en[0])) : numWord(en.length) + ' realms'}`, en.length, en.map(e => { const at = foeAt(e); return at ? `<button class="go" onclick="slipOff();${at[1]}">${esc(fname(e))}${until(e)}<br><span class="dim">${at[0]}</span></button>` : `<div>${esc(fname(e))}${until(e)}<br><span class="dim">no army in sight</span></div>`; }).join(''), ['Send word', `A.diplo('${en[0]}')`]);
   if (hungry.length) add('hunger', 'war', 'Our men go hungry', hungry.length, `Near ${few(hungry, a => nm(a.p))} there is not enough bread for all who stand there.`, ['Go to them', `A.selArmy('${hungry[0].id}')`]);
   const loss = G.notes.filter(x => x.c === 'bad' || x.c === 'war'); if (loss.length) add('loss', 'war', 'Bad news this season', loss.length, noteLines(loss), ['The whole season', 'A.chron()']);
   if (!fs.res) add('res', 'war', 'Nothing is being studied', 1, 'The scribes sit idle and the lamp still burns.', ['Choose what to learn', 'A.tech()']);
-  if (idle.length) add('idle', 'war', idle.length === 1 ? `${nm(idle[0])} is building nothing` : `${numWord(idle.length)} towns are building nothing`, idle.length, `The masons wait in ${few(idle, nm)}.`, ['See them', "RV.lp='build';RV.men=false;A.realm('prov','idle')"]);
+  if (idle.length && !big) add('idle', 'war', idle.length === 1 ? `${nm(idle[0])} is building nothing` : `${numWord(idle.length)} towns are building nothing`, idle.length, `The masons wait in ${few(idle, nm)}.`, ['See them', "RV.lp='build';RV.men=false;A.realm('prov','idle')"]);
   if (emp.length) add('post', 'war', emp.length === 1 ? 'One office stands empty' : `${numWord(emp.length)} offices stand empty`, emp.length, `${few(emp, x => x[0] === 'heir' ? 'no heir is named' : x[0] === 'army' ? `the army near ${nm(x[1].p)}` : nm(x[1]))}.`, ['To the offices', "A.realm('off')"]);
   const good = G.notes.filter(x => x.c === 'good'), other = G.notes.filter(x => !['good', 'bad', 'war'].includes(x.c)), roads = worldNews(); if (good.length) add('good', 'good', 'Good news this season', good.length, noteLines(good), ['The whole season', 'A.chron()']);
   if (other.length) add('note', 'good', 'Word of the season', other.length, noteLines(other), ['The whole season', 'A.chron()']); if (roads) add('road', 'good', 'Word from the roads', 1, roads.replace(/<div class="lsub">.*?<\/div>/, ''), ['The whole season', 'A.chron()']);
+  if (big) { const c = careOf(idle.length, none.length - emp.length); if (c) add('care', 'war', c[0], 1, c[1], ['To the provinces', "RV.men=false;A.realm('prov','')"]); }
   return L.filter(x => (V.read || {})[x[0]] !== G.turn + ':' + x[3]);
 }
 const noteLines = all => { const seen = {}, l = all.filter(x => !seen[x.m] && (seen[x.m] = 1)); return l.slice().reverse().sort((a, b) => newsRank(a) - newsRank(b)).slice(0, 6).map(x => x.a || x.p != null ? `<button class="go" onclick="${x.a ? `A.selArmy('${x.a}')` : `A.selProv(${x.p})`}">${x.m}</button>` : `<div>${x.m}</div>`).join('') + (l.length > 6 ? `<div class="dim">and ${l.length - 6} more</div>` : ''); }; // the same words are read once
@@ -23,9 +42,9 @@ function letters() {
 }
 const slipOff = () => { for (const e of document.querySelectorAll('.k-letter')) e.remove(); };
 A.letter = (k, el) => { // the slip lies under its envelope, on whatever screen he looks at
-  const open = document.querySelector('.k-letter'), same = open && open.dataset.k === k; slipOff(); if (same) return; const L = letterList(), x = L.find(q => q[0] === k), root = el.closest('.k'), r = el.getBoundingClientRect(), d = document.createElement('div'); if (!x && k !== 'more') return; $('tip').style.display = 'none';
+  const open = document.querySelector('.k-letter'), same = open && open.dataset.k === k; slipOff(); if (same) return; const L = letterList(), x = L.find(q => q[0] === k), root = el.closest('.k'), r = el.getBoundingClientRect(), d = document.createElement('div'); if (!x && k !== 'more') return; $('tip').style.display = 'none'; careSeen(k);
   d.className = 'k-slip k-letter hit'; d.dataset.k = k; d.style.left = r.left + 'px'; d.style.top = r.bottom + 10 + 'px';
-  d.innerHTML = x ? `<div class="t">${x[2][0].toUpperCase() + x[2].slice(1)}</div><div class="k-lt">${x[4]}</div><button class="act" onclick="slipOff();${esc(x[5][1])}">${x[5][0]}</button>` : `<div class="t">More letters</div>${L.slice(5).map(q => `<button class="go" onclick="slipOff();${esc(q[5][1])}">${q[2][0].toUpperCase() + q[2].slice(1)}</button>`).join('')}`;
+  d.innerHTML = x ? `<div class="t">${x[2][0].toUpperCase() + x[2].slice(1)}</div><div class="k-lt">${typeof x[4] === 'function' ? x[4]() : x[4]}</div><button class="act" onclick="slipOff();${esc(x[5][1])}">${x[5][0]}</button>` : `<div class="t">More letters</div>${L.slice(5).map(q => `<button class="go" onclick="slipOff();${esc(q[5][1])}">${q[2][0].toUpperCase() + q[2].slice(1)}</button>`).join('')}`;
   root.appendChild(d);
 };
 // in the first year of a new game a letter opens by itself, one at a time and only over the bare map: first the news of the season, then the first matter in order; the next one waits until this one is dealt with
@@ -42,7 +61,7 @@ function letterSelf() {
   }
   const el = document.querySelector(`#top [data-letter="${x[0]}"]`); if (el) A.letter(x[0], el);
 }
-A.putAway = k => { const x = letterList().find(q => q[0] === k); if (!x) return; (V.read || (V.read = {}))[k] = G.turn + ':' + x[3]; slipOff(); $('tip').style.display = 'none'; for (const e of document.querySelectorAll('.k-letters')) e.innerHTML = letters(); };
+A.putAway = k => { const x = letterList().find(q => q[0] === k); if (!x) return; (V.read || (V.read = {}))[k] = G.turn + ':' + x[3]; careSeen(k); slipOff(); $('tip').style.display = 'none'; for (const e of document.querySelectorAll('.k-letters')) e.innerHTML = letters(); };
 window.addEventListener('resize', slipOff); window.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.k-letter,.k-letters')) slipOff(); }, true);
 // ---------- the list of armies ----------
 function armySlip() {

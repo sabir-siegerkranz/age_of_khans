@@ -1,6 +1,7 @@
 'use strict';
 // ===================== THE ARMY AT THE FOOT OF THE MAP: one line of the general and his arms, the slip above it with the men, the orders and the call =====================
 const AW = { a: null, open: '', pick: {} }; // open: 'men:<arm>', 'orders', 'gen' or 'call'; pick: the units he has marked, by their number in the army
+const armyOf = c => c.army && G.armies[c.army], quits = c => armyOf(c) ? `the army ${armyOf(c).city != null ? 'in' : 'near'} ${esc(W.P[armyOf(c).p].name)}` : c.gov != null ? `${esc(W.P[c.gov].name)} without a governor` : c.guard ? 'the watch at court' : ''; // what a man gives up when he is called to lead
 const seasonsTxt = (a, b) => b === 0 ? 'here at once' : a === b ? (a === 1 ? 'in 1 season' : 'in ' + a + ' seasons') : (a === 0 ? 'now' : a) + ' to ' + b + ' seasons';
 const armOf = t => { const T = UNITS[t]; return ['noker', 'gren', 'jan'].includes(t) ? 'shield' : T.c === 'art' ? 'cannon' : T.c === 'cav' ? 'horse' : T.f >= T.m ? 'musket' : 'sabre'; };
 const ARMS = { musket: 'Musketeers', sabre: 'Swordsmen', horse: 'Horse', shield: 'The guard', cannon: 'Guns' }, STANCE = ['Balanced', 'Aggressive', 'Defensive'];
@@ -28,7 +29,7 @@ function armySlipHtml(a, groups) {
   }
   if (!own) return '';
   if (k === 'orders') return box('Order of battle', STANCE.map((n, i) => `<button class="k-row k-pick ${a.st === i || (!a.st && !i) ? 'on' : ''}" onclick="A.stance('${a.id}',${i});renderHud()"><b>${n}</b><span>${['No bonus and no risk', 'Deals 12% more, takes more', 'Takes less, stays behind walls'][i]}</span></button>`).join(''));
-  if (k === 'gen') { const g = a.gen && G.chars[a.gen], fc = freeChars(G.player).filter(c => c.id !== a.gen).sort((x, y) => cst(y, 'cmd') - cst(x, 'cmd')); return box(g ? 'Change the general' : 'Appoint a general', `${g && g.tr.length ? `<div style="margin-bottom:.6rem">${esc(g.n)}: ${armyTraits(g)}</div>` : ''}${fc.map(c => `<button class="k-row k-pick" onclick="AW.open='';A.setGen('${a.id}','${c.id}')"><span><b>${esc(c.n)}</b>${c.army ? ', leads another army' : c.gov != null ? ', governor' : c.bey ? ', beylerbey' : ''}</span><b>${cst(c, 'cmd')}</b></button>`).join('') || '<div class="dim">No one at our court is free to lead.</div>'}`); }
+  if (k === 'gen') { const g = a.gen && G.chars[a.gen], fc = freeChars(G.player).filter(c => c.id !== a.gen).sort((x, y) => !!quits(x) - !!quits(y) || cst(y, 'cmd') - cst(x, 'cmd')), first = fc.findIndex(quits); return box(g ? 'Change the general' : 'Appoint a general', `${g && g.tr.length ? `<div style="margin-bottom:.6rem">${esc(g.n)}: ${armyTraits(g)}</div>` : ''}${fc.map((c, i) => `${i && i === first ? '<hr>' : ''}<button class="k-row k-pick ${quits(c) ? 'busy' : ''}" onclick="AW.open='';A.setGen('${a.id}','${c.id}')"><span><b>${esc(c.n)}</b>${quits(c) ? `<small class="bad">, leaves ${quits(c)}</small>` : ''}</span><b>${cst(c, 'cmd')}</b></button>`).join('') || '<div class="dim">No one at our court is free to lead.</div>'}`); }
   const rec = recruitsFor(a); return box('Recruit', callHtml(a) + (rec.length ? `<hr>${rec.map(b => `<button class="k-row k-pick" onclick="A.selArmy('${b.id}')"><span>On the way from ${esc(W.P[b.p].name)}</span><b>${b.units.length}</b></button>`).join('')}` : ''));
 }
 function callHtml(a) {
