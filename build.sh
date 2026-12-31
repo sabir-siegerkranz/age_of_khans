@@ -14,7 +14,7 @@ import os,base64,json
 # the frame and the letters of the older windows
 dv='src/img/dvor/'; b64=lambda f,m: 'data:'+m+';base64,'+base64.b64encode(open(dv+f,'rb').read()).decode()
 css=''.join("@font-face{font-family:%s;src:url(%s) format('woff2');font-weight:%s}"%(n,b64(f,'font/woff2'),w) for n,f,w in [('Khan','Cormorant.woff2','300 700'),('Mirza','Alegreya.woff2','400 900')])+open(dv+'masks.css').read()+':root{'+''.join('--d-%s:url(%s);'%(os.path.basename(f)[:-4],b64(f,'image/svg+xml' if f.endswith('.svg') else 'image/jpeg')) for f in ['border.svg','corner.svg','cushion.svg','niche.svg','seal.svg','paper.jpg','../know/know.jpg'])+'}'+css
-pics={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/img/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/img')) if f.endswith('.jpg') and f.startswith(('court_','ev_'))} if os.path.isdir('src/img') else {}
+pics={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/img/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/img')) if f.endswith('.jpg') and f.startswith(('court_','ev-'))} if os.path.isdir('src/img') else {}
 texs={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/tex/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/tex')) if f.endswith('.jpg')} if os.path.isdir('src/tex') else {}
 flags={f[:-4]:'data:image/'+('png' if f.endswith('.png') else 'jpeg')+';base64,'+base64.b64encode(open('src/flags/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/flags')) if f.endswith(('.png','.jpg'))} if os.path.isdir('src/flags') else {}
 pd='src/img/por'; pman=[m for m in json.load(open(pd+'/manifest.json')) if os.path.exists(pd+'/'+m['id']+'.jpg')] if os.path.exists(pd+'/manifest.json') else []
