@@ -106,6 +106,9 @@ function draw() {
 const TEXT_F = 'Text, TextX, serif', TITLE_F = 'Title, TitleX, Text, TextX, serif';
 // a name is painted once with its soft shadow, three layers as in the approved look, and then only laid on the map
 const NAME_PIC = new Map();
+const WIDE = new Map();
+// how wide a line is: measured once, for setting a letter on the map's own canvas makes the page work out its styles
+function wide(t, font) { const k = font + t; let w = WIDE.get(k); if (w == null) { if (!WIDE.cx) WIDE.cx = document.createElement('canvas').getContext('2d'); if (WIDE.cx.font0 !== font) WIDE.cx.font = WIDE.cx.font0 = font; w = WIDE.cx.measureText(t).width; if (WIDE.size > 4000) WIDE.clear(); if (document.fonts.status === 'loaded') WIDE.set(k, w); } return w; }
 function nameImg(t, px, f, col) {
   px = Math.round(px * 2) / 2; const key = t + '|' + px + '|' + f.slice(0, 5) + col + dpr; let N = NAME_PIC.get(key); if (N) return N; if (NAME_PIC.size > 700) NAME_PIC.clear(); if (V.newN > 3) return null; V.newN++;
   const c = document.createElement('canvas'), x = c.getContext('2d'), font = `${f === TITLE_F ? 400 : 500} ${px}px ${f}`; x.font = font; const w = x.measureText(t).width, W0 = Math.ceil(w + px * 2.2), H0 = Math.ceil(px * 3), far = W0 * dpr * 3; c.width = W0 * dpr; c.height = H0 * dpr;
@@ -163,7 +166,7 @@ function drawOverlay() {
     const thr = s.o === me && dg.find(t => t.p === p);
     if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
-    const size = Math.max(15, 23 * u); cx.font = `400 ${size}px ${TITLE_F}`; const w2 = cx.measureText(P.name).width / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
+    const size = Math.max(15, 23 * u); const w2 = wide(P.name, `400 ${size}px ${TITLE_F}`) / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
     at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } else if (p !== V.sel && !thr && !cap) continue; } } // it steps aside from an army's cloth and banner, or is not written
     if (p !== V.sel && !thr && covered(at, w, h, u)) continue;
@@ -184,20 +187,24 @@ function drawOverlay() {
   drawCloths(list, far, u);
   // the names of villages come last and give way: to the armies with their banners, to the walls and flags of towns, to other names and to the interface
   const taken = V.plC.map(r => r[0]).concat(V.plA.map(([r, id]) => { const t = V.hitA.find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * 1.2), r[1], Math.max(r[2], t[0] + t[2] * 1.2), t[1] + t[2]] : r; }), V.hitC.map(c => [c[0] - c[2] * .85, c[1] - c[2] * .9, c[0] + c[2] * .85, c[1] + c[2] * .5]));
-  for (const [i, t, x, y, o] of names) { cx.font = `500 ${o.size}px ${TEXT_F}`; const w2 = cx.measureText(t).width / 2 + 3, h2 = o.size * .6; if (i !== V.vill && (covered([x - w2, y - h2, x + w2, y + h2], w, h, u) || taken.some(r => x - w2 < r[2] && x + w2 > r[0] && y - h2 < r[3] && y + h2 > r[1]))) continue; const b = plaque(t, x, y, o); taken.push(b); V.plV.push([b, i]); }
+  for (const [i, t, x, y, o] of names) { const w2 = wide(t, `500 ${o.size}px ${TEXT_F}`) / 2 + 3, h2 = o.size * .6; if (i !== V.vill && (covered([x - w2, y - h2, x + w2, y + h2], w, h, u) || taken.some(r => x - w2 < r[2] && x + w2 > r[0] && y - h2 < r[3] && y + h2 > r[1]))) continue; const b = plaque(t, x, y, o); taken.push(b); V.plV.push([b, i]); }
 }
 // one element for every army in sight; it is moved by transform alone and written anew only when its words change
 const CL = { by: {}, box: null };
+// the size of a cloth is reckoned from its words, as .k-cloth in ui.css sets them; asking the page would lay it out for every army
+function clothBox(name, men, far, u) {
+  if (far > 1) return [20 * u, 5 * u]; if (far) { const px = Math.max(16 * u, 14); return [12 * u + wide(men, `600 ${px}px ${TEXT_F}`), 9 * u + px]; }
+  const px = Math.max(17 * u, 14); return [Math.max(58 * u, 18 * u + Math.max(wide(men, `600 ${18 * u}px ${TEXT_F}`), name ? wide(name, `400 ${px}px ${TITLE_F}`) : 0)), 39 * u + (name ? px + 2 * u : 0)];
+}
 function drawCloths(list, far, u) {
   if (!CL.box) { CL.box = document.createElement('div'); CL.box.id = 'cloths'; CL.box.className = 'k'; $('game').insertBefore(CL.box, $('panel')); }
   const me = G.player, seen = {}, laid = []; list.sort((a, b) => (b[0] === V.army) - (a[0] === V.army) || a[3] - b[3]);
   for (const [id, a, x, y0] of list) {
     const on = id === V.army, name = (on || id === V.hovA) && a.gen && G.chars[a.gen] ? G.chars[a.gen].n : '', men = a.units.reduce((t, n) => t + n.men, 0), know = a.f === me || knowsOf(me, a.f), f = a.f === me ? 'own' : !me || a.f === 'ind' ? 'neu' : atWar(a.f, me) ? 'foe' : allied(a.f, me) || vassalOf(a.f, me) || vassalOf(me, a.f) ? 'ally' : 'neu';
     const key = [f, on, a.f === me && a.mp < 6, far, name, know ? men : Math.round(men / 50) * 50, u].join('|'); let c = CL.by[id]; if (!c) { c = CL.by[id] = { e: document.createElement('div'), key: '', at: '' }; CL.box.appendChild(c.e); }
-    if (c.key !== key) { c.key = key; c.e.className = `k-cloth ${f}${on ? ' on' : ''}${a.f === me && a.mp < 6 ? ' spent' : ''}${far ? ' far' + far : ''}`; c.e.innerHTML = far > 1 ? '' : `${name ? `<div class="t">${esc(name)}</div>` : ''}${know ? bigNum(men) : '~' + bigNum(Math.max(50, Math.round(men / 50) * 50))}`; c.w = 0; }
+    if (c.key !== key) { c.key = key; c.e.className = `k-cloth ${f}${on ? ' on' : ''}${a.f === me && a.mp < 6 ? ' spent' : ''}${far ? ' far' + far : ''}`; c.e.innerHTML = far > 1 ? '' : `${name ? `<div class="t">${esc(name)}</div>` : ''}${know ? bigNum(men) : '~' + bigNum(Math.max(50, Math.round(men / 50) * 50))}`; [c.w, c.h] = clothBox(name, far > 1 ? '' : (know ? '' : '~') + bigNum(know ? men : Math.max(50, Math.round(men / 50) * 50)), far, u); }
     seen[id] = 1; if (c.off) { c.off = 0; c.e.style.display = ''; }
   }
-  for (const [id] of list) { const c = CL.by[id]; if (!c.w) { c.w = c.e.offsetWidth; c.h = c.e.offsetHeight; } } // measured only when all are written, so that the page is laid out once
   for (const [id, , x, y0] of list) {
     const c = CL.by[id]; let y = y0; for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
     laid.push([x, y, c.w, c.h]); V.plA.push([[x - c.w / 2, y - c.h, x + c.w / 2, y + 6 * u], id]); const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; if (c.at !== at) { c.at = at; c.e.style.transform = at; }
