@@ -51,7 +51,7 @@ function showCrisis(p) { // nobody of the blood was ready: the player may soften
 }
 const optP = (t, d) => `<p class="opt"><b>${t}</b><br>${d}</p>`; // what an answer brings, told above the buttons
 const steppeTown = p => peopleOf(p) === 'st' && !(G.prov[p].b.fort > 0);
-function showPend(p) {
+function showPend(p) { if (askLater(p)) return pump(); // nothing but one answer is within our means: it will come again
   const me = G.player;
   if (p.k === 'fl') { const e = FLAVOR.find(x => x.id === p.id); if (!e) return pump(); const g = F(me).gold; modal(`<div class="evw">${artImg(e.img, p.id.length, PIC_FL[p.id])}<div><h2>${esc(p.t)}</h2><p class="dim">${dateStr()}</p><p>${esc(p.x)}</p>${e.o.map((o, i) => { const no = flavorNo(p.id, i); return `<button class="opt flopt" ${no ? 'disabled' : ''} onclick="A.flav('${p.id}',${i},${p.n ? `'${p.n}'` : 'null'})"><b>${esc(o[0])}</b><span>${esc(o[1])}${no ? ` <i class="bad">${esc(no)}</i>` : ''}</span></button>`; }).join('')}${e.o.every((o, i) => flavorNo(p.id, i)) ? `<button class="opt flopt" onclick="closeModal();FV.pres(-2);after()"><b>${e.o.every(o => o[3] && g < o[3]) ? 'The treasury is empty; let it pass' : 'Nothing can be done; let it pass'}</b><span>−2 prestige.</span></button>` : ''}</div></div>`, [], { force: 1, wide: 1 }); return; }
   if (p.k === 'news') modal(`<div class="evw">${p.c && G.chars[p.c] ? `<figure class="evpic rul"><img src="${portrait(G.chars[p.c])}" alt=""></figure>` : artImg(/^(A Coronation|A New Ruler)$/.test(p.t) ? 'throne' : artKeyFor(p.t), p.t.length, p.id && PIC_EV[p.id])}<div><h2>${esc(p.t)}</h2><p class="dim">${dateStr()}</p><p>${esc(p.x)}</p>${p.war ? `<p class="wnote">${esc(p.war)}</p>` : ''}</div></div>`, [['Continue', null]], { wide: p.c ? 1 : 0 });

@@ -366,6 +366,47 @@ function reignProbe(f,kept){
   return{f,name:fname(f),kept,year:G.year,over:G.over||(G.flags.ended?'1830':'stopped'),n:alive(f)?nProv(f):0,peak,nw,kinds:Object.keys(kinds).length,q:Object.values(F(f).q).filter(x=>x==='done').length,err:E,D};
 }
 function reigns(list){reignsLoad();const no=vm.runInContext('NONPLAY',ctx),fs1=list.length?list:Object.keys(T.FACTIONS).filter(f=>!no[f]);let bad=0;for(const f of fs1)for(const kept of[0,1]){const x=JSON.parse(vm.runInContext('JSON.stringify(('+reignProbe+')('+JSON.stringify(f)+','+kept+'))',ctx)),n=Object.keys(x.err).length;bad+=n;console.log('REIGN',f,kept?'kept':'bot',x.year,x.over,'provinces',x.n,'peak',x.peak,'windows',x.nw,'kinds',x.kinds,'deeds',x.q,'faults',n);for(const k in x.err)console.log('  FAULT',f,k,'×'+x.err[k]);console.log('  YEARS',f,kept?'kept':'bot',JSON.stringify(x.D));}console.log('reigns played',fs1.length*2,'faults',bad);return bad;}
+// the news of war and the scenes of an empty purse: node test.js wars [seeds] [realm …]. Small realms are played through their windows; every war the player did not begin must be told, with a cause that agrees with the figures the rival weighed; no scene may come with one answer only
+function warsProbe(f,seed){
+  newGame(f,1,seed);const real=declareWar,bad=[],L=[],say=m=>{if(bad.length<6)bad.push(f+' '+seed+', '+G.year+': '+m);},R={wars:0,own:0,told:0,story:0,poor:0,quiet:0,s:0,kinds:{},texts:{}},named=(x,o)=>String(x||'').includes(fname(o));let choice=0;
+  declareWar=function(a,b,o){const me=G.player,mine=(a===me||b===me)&&alive(a)&&alive(b)&&a!=='ind'&&b!=='ind'&&G.war[K(a,b)]===undefined,y=o&&o.why||{};let pre=null;
+    if(mine){const e=a===me?b:a;let ts=fStr(me);const ob=F(me).over;if(ob&&ob!==e)ts+=fStr(ob)*.8;for(const id in G.fac)if(alive(id)&&(allied(id,me)||guards(id,me)))ts+=fStr(id)*.4;const r0=fStr(e)/ts,l0=rel(e,me);pre={e,a,b,y,ev:typeof eventWar==='undefined'?false:eventWar,r:r0,rel:l0,
+      ok:!y.k||({ai:()=>Math.abs(y.r-r0)<1e-6&&y.rel===l0,lord:()=>vassalOf(y.of,a===me?b:me),ourLord:()=>vassalOf(me,y.of),bound:()=>vassalOf(a,y.of),theirs:()=>vassalOf(b,y.of),ally:()=>allied(a,y.of)&&atWar(me,y.of),guard:()=>atWar(me,y.of),called:()=>allied(a,y.of)&&atWar(me,y.of),sworn:()=>vassalOf(a,y.of)&&atWar(y.of,b),refused:()=>choice===1,free:()=>true}[y.k]||(()=>false))()};}
+    const r=real.apply(null,arguments);if(pre&&G.war[K(a,b)]!==undefined)L.push(pre);return r;};
+  const check=(q)=>{for(const w of L.splice(0)){if(w.a===G.player&&!w.y.k&&!w.ev){R.own++;continue;}R.wars++;const e=fname(w.e);
+    if(!w.ok)say('the cause is not so: '+e+' '+JSON.stringify(w.y));if(w.ev){if(q.some(p=>named(p.war,w.e)||p.t==='War!'&&named(p.x,w.e))){R.told++;R.story++;}else say('no word of the war with '+e+', begun by an event');continue;}
+    const p=q.find(p=>p.k==='news'&&p.t==='War!'&&named(p.x,w.e)),ln=G.log.find(l=>/at war with|declared war on us/.test(l.m)&&l.t>=G.turn-1&&named(l.m,w.e));if(!p||!ln){say('no word of the war with '+e);continue;}
+    if(!w.y.k){say('no cause for the war with '+e);continue;}R.told++;R.kinds[w.y.k]=(R.kinds[w.y.k]||0)+1;R.texts[w.y.k]=ln.m;if(/undefined|NaN|null|\$|  |\.\.|of of/.test(p.x))say('broken text: '+p.x);if(/declared war on us\.$|now at war with [^.]*\.$/.test(ln.m))say('no reason in the chronicle: '+ln.m);
+    const n=/They are ([\d.]+) times/.exec(ln.m);if(w.y.k==='ai'&&(n?Math.abs(+n[1]-w.r)>.1001:w.r>=1.2))say('wrong odds: '+ln.m+' '+w.r);const h=/relations ([−-]?)(\d+)/.exec(ln.m);if(h&&(h[1]?-1:1)*h[2]!==Math.round(w.rel))say('wrong relations: '+ln.m+' '+w.rel);}};
+  try{for(let i=0;i<328&&!G.over&&!G.flags.ended;i++){bot();endTurn();let n=0,k=0,seen=G.pend.slice();const en=enemiesOf(f).some(e=>e!=='ind');check(seen);
+    while((G.reports.length||G.pend.length)&&k++<60){const rep=G.reports.length,p=rep?G.reports.shift():G.pend.shift();if(p.k==='end')continue;WIN=null;const g0=F(f).gold;if(rep)showReport(p);else showPend(p);if(!WIN)continue;n++;
+      const fl=[...WIN.h.matchAll(/<button class="opt flopt" ([^>]*)>/g)].filter(m=>!/A\.mb\(/.test(m[1])),o=fl.filter(m=>!/disabled/.test(m[1])).map(m=>/onclick="([^"]*)"/.exec(m[1])[1]);
+      if(p.k==='fl'&&o.length+WIN.b.length<2&&fl.length>1||p.k==='cult'&&WIN.b.length<2)R.poor++;const N=o.length+WIN.b.length;if(!N)continue;choice=0;const j=(i+k)%N,b=WIN;WIN=null;if(p.k==='demand')choice=j===0?1:2;
+      const had=G.pend.slice();if(j<o.length)eval(o[j]);else{const h=b.b[j-o.length][1];if(h)h();}choice=0===1?1:choice;check(G.pend.concat(had,seen));}
+    R.s++;if(!n&&!en)R.quiet++;}
+  }finally{declareWar=real;}
+  if(typeof tellWar==='function'&&alive(f)&&!G.over){G.pend=[{k:'news',t:'War!',x:'from an old save'}];const e=Object.keys(G.fac).find(x=>x!==f&&x!=='ind'&&alive(x)&&!atWar(x,f)&&!friendly(x,f));if(e){declareWar(e,f,{noCall:1,why:{k:'refused'}});if(G.pend.length!==2||G.pend[0].x!=='from an old save')say('a window of an old save is spoilt');}}
+  return{f,seed,year:G.year,R,bad};
+}
+function warCases(){ // every way a war can come to the player, made by hand: [name, how it comes, the foe, what must be said]
+  const me='gaz',bad=[],out=[];newGame(me,1,5);for(const v of['qub','bak','shk','ili','shr'])for(const x of vassalsOf(v).concat(v))F(x).over=null;G.ally={};G.war={};G.pend=[];const base=JSON.stringify(G),lord=(v,o)=>{F(v).over=o;},pact=(a,b)=>{G.ally[K(a,b)]=1;G.rel[K(a,b)]=60;};
+  const C=[['our overlord begins',()=>{lord(me,'qub');declareWar('qub','bak');},'bak',/^We are now at war with .*Our overlord, .*so do we/],['our overlord is attacked',()=>{lord(me,'qub');declareWar('bak','qub');},'bak',/declared war on us.*at war with our overlord/],
+    ['our vassal is attacked',()=>{lord('ili',me);declareWar('shk','ili');},'shk',/declared war on us.*is our vassal/],['we attack a vassal',()=>{lord('ili','shk');declareWar(me,'ili');},'shk',/^We are now at war with .*An overlord answers/],
+    ['we attack an overlord',()=>{lord('ili','shk');declareWar(me,'shk');},'ili',/^We are now at war with .*stands with the overlord/],['we attack an ally of theirs',()=>{pact('shk','shr');declareWar(me,'shr');},'shk',/declared war on us.*Their ally, .*whom we attacked/],
+    ['we attack one they protect',()=>{gmap('guar')[kDir('shr','bak')]=G.turn+20;declareWar(me,'bak');},'shr',/declared war on us.*sworn to protect/],['they are called',()=>{declareWar('qub',me);G.pend=[];declareWar('shr',me,{noCall:1,why:{k:'called',of:'qub'}});},'shr',/has called them against us/],
+    ['their vassal rides with them',()=>{lord('ili','shk');declareWar('shk',me,{why:{k:'refused'}});},'ili',/A vassal follows/],['we swear',()=>{declareWar('qub','bak');declareWar('qub','shr',{script:G.turn+9});G.pend=[];setVassal(me,'qub');},'bak',/^We are now at war with .*We have sworn/],
+    ['they swear to our foe',()=>{declareWar(me,'qub');G.pend=[];setVassal('ili','qub');},'ili',/declared war on us.*They have sworn/],['we throw off an oath',()=>{lord(me,'shk');doDiplo('break','shk');},'shk',/We threw off/],['a war till a treaty',()=>{lord(me,'qub');declareWar('qub','bak',{script:G.turn+9});},'bak',/No peace can be made before Summer 1750/]];
+  for(const[n,go,foe,rx]of C){G=JSON.parse(base);go();const p=G.pend.filter(p=>p.k==='news'&&p.t==='War!'),x=p.length?p[0].x:'',l=G.notes.filter(q=>q.c==='war'&&q.m.includes(fname(foe))&&rx.test(q.m));out.push(n+' | '+x);if(!atWar(me,foe))bad.push(n+': no war came');else if(p.length!==1||!x.includes(fname(foe))||!rx.test(l.length?l[0].m:''))bad.push(n+': told wrongly: '+x);if(/undefined|NaN|null|\$|  /.test(x))bad.push(n+': broken text '+x);}
+  G=JSON.parse(base);declareWar(me,'bak');if(G.pend.length)bad.push('a war we began ourselves is told as news');
+  // a purse that leaves one answer: the scene waits, and one already sent is taken back whole
+  let sent=0;G.turn=20;G.war={};for(let i=0;i<400;i++){G.flT=0;G.fl={};G.pend=[];F(me).gold=(i%8)*30;flavorTick();for(const p of G.pend){sent++;const e=FLAVOR.find(x=>x.id===p.id),n=e.o.filter((o,j)=>!flavorNo(e.id,j)).length;if(n<2&&n<e.o.length)bad.push('one answer only: '+e.id+' at '+F(me).gold+' gold');}}
+  const e=FLAVOR.find(x=>x.id==='kubachi');G.log=[];G.fl={kubachi:G.turn};G.log.push({t:G.turn,m:e.t,c:'hist'});const p={k:'fl',id:'kubachi',t:e.t};F(me).gold=1000;if(askLater(p))bad.push('a scene is taken back from a full purse');F(me).gold=10;if(!askLater(p)||G.fl.kubachi!==undefined||G.log.length)bad.push('a poor scene is not taken back whole');if(!sent)bad.push('no scene was sent');
+  return{bad,out,sent};
+}
+function warsByHand(show){const x=vm.runInContext('('+warCases+')',ctx)();for(const b of x.bad)console.log('WAR NEWS WRONG',b);if(show)for(const l of x.out)console.log('  '+l);console.log('ways to a war',x.out.length,'scenes sent to a thin purse',x.sent,'faults',x.bad.length);return x.bad.length;}
+function wars(ns,list){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=list.length?list:['gaz','qub','ili','jar','tal','nax','bak','kai','der','sha'],S={wars:0,own:0,told:0,story:0,poor:0,quiet:0,s:0},K={},X={};let bad=warsByHand(true);
+  for(let s=1;s<=ns;s++)for(const f of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+warsProbe+')('+JSON.stringify(f)+','+(s*13)+'))',ctx));for(const k in S)S[k]+=x.R[k];for(const k in x.R.kinds)K[k]=(K[k]||0)+x.R.kinds[k];Object.assign(X,x.R.texts);bad+=x.bad.length;for(const b of x.bad)console.log('WAR NEWS WRONG',b);}
+  for(const k in X)console.log('  ',k,'×'+K[k],'|',X[k]);bad+=S.poor;console.log('wars that came',S.wars,'told',S.told,'of them in events',S.story,'| begun by us',S.own,'| scenes with one answer',S.poor,'| quiet seasons',S.quiet,'of',S.s,(100*S.quiet/S.s).toFixed(1)+'%','| faults',bad);return bad;}
 // the warning before the blow: node test.js threats [realm …]. Before every season the towns that threats() names are written down, after it the towns that fell; asking must change nothing, and it may see no more than the fog shows
 function threatsProbe(list,n){
   const oc=capture,tot={seasons:0,fell:0,told:0,surprise:0,named:0,first:0,firstFell:0,faults:[]};let L=[];capture=function(p,by){if(G.prov[p].o===G.player&&by!=='ind')L.push([p,by]);return oc.apply(null,arguments);};
@@ -475,10 +516,11 @@ else if(mode==='battles'){process.exitCode=battles(+process.argv[3]||6,+process.
 else if(mode==='chances'){process.exitCode=chances(+process.argv[3]||6,+process.argv[4]||300,+process.argv[5]||4)?1:0;}
 else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
+else if(mode==='wars'){process.exitCode=wars(process.argv[3]===undefined?2:+process.argv[3],process.argv.slice(4))?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
 else if(mode==='flav'){
-  const nb=names()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
+  const nb=names()+warsByHand()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
   let n=0,bad=0;
   for(const f in T.FACTIONS){ if(f==='ind'||f==='azd'||f==='rus'||f==='ott')continue; T.newGame(f,1,11); if(!T.alive(f))continue; why(f+' at the start');for(let i=0;i<4;i++)T.endTurn();why(f+' after a year');
     for(const e of T.FLAVOR){ const F0=T.FACTIONS[f]; if(e.own){ if(T.W.byName[e.own]===undefined){console.log('NO PROVINCE',e.own);continue;} T.G.prov[T.W.byName[e.own]].o=f; } else if(e.f&&!e.f.includes(f))continue; if(e.cul&&!e.cul.includes(F0[3]))continue; if(e.rel&&!e.rel.includes(F0[2]))continue;
