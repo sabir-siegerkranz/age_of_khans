@@ -89,6 +89,8 @@ function lieOn(m, x, y, hd, hw, hl, h, on) {
   m.rotation.x = Math.atan((C + D - A - B) / (4 * hl)); m.rotation.z = Math.atan((A + C - B - D) / (4 * hw)); m.position.y = (Math.max(mid + tw, h) + Math.min(mid - tw, h)) / 2;
 }
 const landAt = (x, y) => Math.max(0, hAt(x, y)); // the ground, or the water over it
+// may a boat under sail be here: deep enough, and clear of the boats that lie moored and of the others under sail
+function seaFree(x, y, me) { if (x < 3 || y < 3 || x > MAP.W - 3 || y > MAP.H - 3 || hAt(x, y) > -.7) return false; for (const t of OCC.things || []) if (t.k === 'afloat' && Math.hypot(t.x - x, t.y - y) < 4.6) return false; for (const o of LF.list) if (o !== me && o.sail && o.x != null && Math.hypot(o.x - x, o.y - y) < 5) return false; return true; }
 // what is under a wheel or a hoof: the deck of a bridge between its parapets, else the ground
 function footAt(x, y) { for (const b of OCC.bridges || []) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy > b[2] * b[2]) continue; const c = Math.cos(b[4]), s = Math.sin(b[4]), u = dx * c - dy * s; if (Math.abs(u) <= b[5] / 2 && Math.abs(dx * s + dy * c) < 1.6) return Math.max(b[3] + .34 * Math.cos(u / b[5] * 3.1416) + b[6] * u / b[5], landAt(x, y)); } return landAt(x, y); }
 // a cart stands on its two wheels and its pair of oxen on their own ground before it; the boards go up or down with the pole between them. m.userData.team: where the pair is and how it leans
@@ -171,7 +173,7 @@ function lifeSpawn() {
       let sh = null; for (let k = 0; k < 6 && !sh; k++) sh = lifeStill('shepherd', s[0] + Math.cos(sa + k * 1.05) * (pr + .9), s[1] + Math.sin(sa + k * 1.05) * (pr + .9), 0, Object.assign({ look: f }, V_), 1.2); if (!sh) { lifeDrop(LF.list.indexOf(f)); continue; } lifeRoam('dog', s[0], s[1], pr + .5, pr + 2.6, 1.7, Object.assign({ rest: 2 }, V_)); return; }
     }
   } else if (q < .93) { if (V.dist < 70) return; const a = rnd() * 6.28, d = rnd() * R * .8, cx = tx + Math.cos(a) * d, cy = tz + Math.sin(a) * d; if (cx < 5 || cy < 5 || cx > MAP.W - 5 || cy > MAP.H - 5) return; lifeAdd('eagle', { cx, cy, rad: 8 + rnd() * 9, ang: rnd() * 6.28, sp: 2.2, alt: 7 + rnd() * 5, fly: 1 }); }
-  else { for (let k = 0; k < 8; k++) { const a = rnd() * 6.28, d = rnd() * R, x = tx + Math.cos(a) * d, y = tz + Math.sin(a) * d; if (x > 5 && y > 5 && x < MAP.W - 5 && y < MAP.H - 5 && hAt(x, y) < -1.2) { lifeAdd('boat', { x, y, ang: rnd() * 6.28, sp: .7, sail: 1 }); break; } } }
+  else { for (let k = 0; k < 8; k++) { const a = rnd() * 6.28, d = rnd() * R, x = tx + Math.cos(a) * d, y = tz + Math.sin(a) * d; if (x > 5 && y > 5 && x < MAP.W - 5 && y < MAP.H - 5 && hAt(x, y) < -1.2 && seaFree(x, y)) { lifeAdd('boat', { x, y, ang: rnd() * 6.28, sp: .7, sail: 1 }); break; } } }
 }
 // the player's own caravans: they file out of the capital when sent, and come home down the same road
 function playerCaravan(ev) {
@@ -207,7 +209,7 @@ function lifeUpdate(now) {
     }
     else if (e.still) { x = e.x; y = e.y; if (e.look) { const L = e.look; e.hd = Math.atan2((L.px != null ? L.px : L[0]) - x, (L.py != null ? L.py : L[1]) - y); } hd = e.hd; moving = false; if (e.town != null && G.prov[e.town].siege) e.gone = 1; }
     else if (e.fly) { e.ang += e.sp / e.rad * dt; x = e.cx + Math.cos(e.ang) * e.rad; y = e.cy + Math.sin(e.ang) * e.rad; hd = Math.atan2(-Math.sin(e.ang), Math.cos(e.ang)); }
-    else { e.x += Math.sin(e.ang) * e.sp * dt; e.y += Math.cos(e.ang) * e.sp * dt; x = e.x; y = e.y; hd = e.ang; if (x < 3 || y < 3 || x > MAP.W - 3 || y > MAP.H - 3 || hAt(x, y) > -.7) { e.ang += 2.2; e.x += Math.sin(e.ang) * .8; e.y += Math.cos(e.ang) * .8; } }
+    else { const see = a => seaFree(e.x + Math.sin(a) * 5, e.y + Math.cos(a) * 5, e) && seaFree(e.x + Math.sin(a) * 2.5, e.y + Math.cos(a) * 2.5, e); if (see(e.ang)) e.tw = 0; else { if (!e.tw) e.tw = see(e.ang + 1) ? 1 : see(e.ang - 1) ? -1 : 1; e.ang += e.tw * .8 * dt; } const v = e.sp * (e.tw ? .35 : 1) * dt, nx = e.x + Math.sin(e.ang) * v, ny = e.y + Math.cos(e.ang) * v; if (!e.tw || seaFree(nx, ny, e) || !seaFree(e.x, e.y, e) && hAt(nx, ny) < -.7) { e.x = nx; e.y = ny; } x = e.x; y = e.y; hd = e.ang; }
     if (e.gone || !close || !placeSeen(x, y) || (e.fly && V.dist < 55) || Math.hypot(x - V.tx, y - V.tz) > R) { lifeDrop(i); continue; }
     e.px = x; e.py = y; if (hd != null && (e.rp || e.K.hl > e.K.hw * 1.5)) { e.fx = Math.sin(hd); e.fy = Math.cos(hd); if (e.K.hl > e.K.hw * 1.5) e.half = (e.K.hl - e.K.hw) * m.scale.x * .85; }
     h = e.fly ? gAt(x, y) + e.alt : e.sail ? Math.sin(now / 700 + i) * .05 : hAt(x, y); const brd = e.rp ? bridgeAt(x, y) : 0; if (brd) h = brd; if (brd && e.tied) e.pt.narrow = now + 1500;

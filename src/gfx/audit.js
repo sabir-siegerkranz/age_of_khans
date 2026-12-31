@@ -14,7 +14,7 @@ function audBoxCircle(A, c) { const dx = c.x - A.x, dy = c.y - A.y, lx = dx * Ma
 // ---- the living: figures in buildings, in one another, in water, hanging over the ground
 function auditLife() {
   const out = [], bx = [], add = (t, e, s, v) => out.push({ t, x: +e.px.toFixed(1), y: +e.py.toFixed(1), s, v: +(+v).toFixed(2) });
-  for (const e of LF.list) { if (e.ghost || e.px == null || !e.m.visible) continue; const B = audBox(e); bx.push(B); if (e.fly || e.sail) continue;
+  for (const e of LF.list) { if (e.ghost || e.px == null || !e.m.visible) continue; if (e.sail) for (const t of OCC.things || []) if (t.k === 'afloat') { const d = Math.hypot(t.x - e.px, t.y - e.py); if (d < 3.6) out.push({ t: 'boat-through-a-moored-one', x: e.px, y: e.py, s: W.P[t.town].name, v: 3.6 - d }); } const B = audBox(e); bx.push(B); if (e.fly || e.sail) continue;
     const H = e.K.top * e.m.scale.x, gh = hAt(e.px, e.py);
     const onB = bridgeAt(e.px, e.py); if (onB) continue; if (gh < .45) add('in-water', e, e.kind, gh); else if (riverD(e.px, e.py) < .02) add('in-river', e, e.kind, riverD(e.px, e.py));
     // against registered things: a point test on the box
