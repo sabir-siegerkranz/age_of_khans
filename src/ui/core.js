@@ -6,6 +6,8 @@ const A = {};
 let cv, ov, cx, dpr = 1, dirty = false, mapDirty = true, FC = {}, started = false;
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const r0 = v => Math.round(v);
+// a straight apostrophe in the words becomes a printed one; what stands inside the tags is left alone
+const typo = h => h.includes("'") ? h.replace(/<(?:"[^"]*"|'[^']*'|[^>"'])*>|([\p{L}\d])'/gu, (m, l) => l ? l + '’' : m) : h;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const sw = f => `<i class="sw" style="background:${FACTIONS[f][1]}"></i>`;
 const fl = f => `${sw(f)}${esc(fname(f))}`;
@@ -23,9 +25,9 @@ let modalCloseable = true, modalBtns = [];
 function modal(html, btns, o) {
   o = Object.assign({ cls: 'firman' }, o); modalBtns = btns || [['Close', null]]; modalCloseable = !o.force;
   const open = $('modal').style.display === 'flex', keep = !o.fresh && open && o.kind && o.kind === modal.kind ? [$('mbody').scrollTop, ...[...$('mbody').querySelectorAll('.scroll')].map(e => e.scrollTop)] : null; modal.kind = o.kind || null; $('tip').className = '';
-  $('mbox').className = (o.wide === 2 ? 'wide2' : o.wide ? 'wide' : '') + (o.cls ? ' ' + o.cls : ''); if (/^(firman|dvor)/.test(o.cls)) { const v = themeVars(courtStyle(o.style || G.player)); for (const k in v) $('mbox').style.setProperty(k, v[k]); } $('tip').style.display = 'none'; $('mbody').innerHTML = html;
+  $('mbox').className = (o.wide === 2 ? 'wide2' : o.wide ? 'wide' : '') + (o.cls ? ' ' + o.cls : ''); if (/^(firman|dvor)/.test(o.cls)) { const v = themeVars(courtStyle(o.style || G.player)); for (const k in v) $('mbox').style.setProperty(k, v[k]); } $('tip').style.display = 'none'; $('mbody').innerHTML = typo(html);
   $('mbtn').innerHTML = modalBtns.map((b, i) => `<button class="${i === 0 && modalBtns.length > 1 || b[3] ? 'pri' : ''}" ${b[2] ? `title="${esc(b[2])}"` : ''} onclick="A.mb(${i})">${b[0]}</button>`).join('');
-  $('modal').style.display = 'flex'; $('mbody').scrollTop = keep ? keep[0] : 0; if (keep) [...$('mbody').querySelectorAll('.scroll')].forEach((e, i) => { e.scrollTop = keep[i + 1] || 0; });
+  $('modal').style.display = 'flex'; $('mbody').scrollTop = keep ? keep[0] : 0; if (keep) [...$('mbody').querySelectorAll('.scroll')].forEach((e, i) => { e.scrollTop = keep[i + 1] || 0; }); pageMarks();
 }
 function closeModal() { $('modal').style.display = 'none'; $('tip').className = 'kt'; modal.kind = null; }
 A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };

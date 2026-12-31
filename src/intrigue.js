@@ -107,7 +107,7 @@ function treat(type, from, to, arg) { // carries it out for anyone; returns { ok
     case 'buy': { const c = provPrice(arg); fs.gold -= c; ts.gold += c; transfer(arg, from); G.prov[arg].conq = 2; return { ok: 1, msg: `${W.P[arg].name} is ours for ${c} gold.` }; }
     case 'sell': { const c = Math.round(provPrice(arg) * .8); ts.gold -= c; fs.gold += c; transfer(arg, to); addRel(from, to, 10, 'A town sold'); return { ok: 1, msg: `${W.P[arg].name} is sold for ${c} gold.` }; }
     case 'med': makePeace(to, arg, 12); fs.pres += 8; addRel(from, to, 12, 'Peace made in our tent'); addRel(from, arg, 12, 'Peace made in our tent'); return { ok: 1, msg: `Peace between ${fname(to)} and ${fname(arg)} is signed in our tent.` };
-    case 'host': gmap('host')[kDir(from, to)] = G.turn + TRT.host[1]; addRel(from, to, vassalOf(to, from) ? -4 : -10, 'A son held as hostage'); return { ok: 1, msg: 'His son will grow up at our court. While he is here, they will not march on us.' };
+    case 'host': gmap('host')[kDir(from, to)] = G.turn + TRT.host[1]; addRel(from, to, vassalOf(to, from) ? -4 : -10, 'A son held as hostage'); return { ok: 1, msg: 'His son will grow up at our court. While he is here, they will not march on us of their own will; an ally or an overlord may still call them.' };
   }
   return { msg: 'Impossible.' };
 }

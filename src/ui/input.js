@@ -28,6 +28,8 @@ function initInput() {
       }
     } else if (V.path) { V.path = null; lastCell = -1; reqDraw(); }
     const hv = a || hc >= 0 ? -1 : villHit(sx, sy);
+    if (V.hush) { if (Math.hypot(e.clientX - V.hush[0], e.clientY - V.hush[1]) < 40) return; V.hush = null; } // an order was given here: the map stays clear until he points elsewhere
+    if (a && anims[a.id]) { tip.style.display = 'none'; return; } // it would stay behind when the army has gone
     if (!a && p < 0) { tip.style.display = 'none'; return; }
     tip.style.display = 'block'; tip.style.left = e.clientX + 16 + 'px'; tip.style.top = e.clientY + 16 + 'px';
     if (!a && !provSeen(p)) { tip.innerHTML = '<span class="dim">These lands are unknown to us.</span>'; return; }
@@ -47,7 +49,7 @@ function initInput() {
     if (right) { // orders are given with the right button only (two-finger tap on a trackpad)
       if (!own) return;
       const to = ha ? ha.id !== ar.id && { army: ha.id } : hv >= 0 ? { x: W.vill[hv].x, y: W.vill[hv].y, vill: hv } : hc >= 0 ? hc !== ar.city && { city: hc } : p >= 0 && wp && { x: wp[0], y: wp[1] }; // onto one of ours: join; onto an enemy: attack
-      if (to) { V.way = way && way.seasons; order(ar, to); if (GOAL && !V.path) { V.path = way; reqDraw(); } } return;
+      if (to) { $('tip').style.display = 'none'; V.hush = [e.clientX, e.clientY]; V.way = way && way.seasons; order(ar, to); if (GOAL && !V.path) { V.path = way; reqDraw(); } } return;
     }
     if (GOAL) { osOff(); return; }
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
@@ -63,7 +65,7 @@ function initInput() {
   window.addEventListener('resize', resize);
   window.addEventListener('pagehide', () => { if (started && G && G.player && !G.over && $('busy').style.display !== 'flex' && ($('modal').style.display !== 'flex' || modalCloseable)) save('auto'); }); // a closed tab loses nothing; an event waiting for its answer is kept as it was at the start of the season
   let tipEl = null; const tipOf = tipFrom = e => { const el = e.target.closest && e.target.closest('[data-tip],[data-tipf]'), tip = $('tip'); if (!el) { tipEl = null; if (e.currentTarget !== cv) tip.style.display = 'none'; return; }
-    if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = tf ? liveTip(tf) : el.getAttribute('data-tip'); tipEl = el; } tip.style.display = 'block'; if (el.classList.contains('man')) { const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = (r.right + 6 + w <= innerWidth - 6 ? r.right + 6 : r.left - w - 6) + 'px'; tip.style.top = clamp(r.top, 6, Math.max(6, innerHeight - h - 6)) + 'px'; } else placeTip(e.clientX, e.clientY); };
+    if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = typo(tf ? liveTip(tf) : el.getAttribute('data-tip')); tipEl = el; } tip.style.display = 'block'; if (el.classList.contains('man')) { const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = (r.right + 6 + w <= innerWidth - 6 ? r.right + 6 : r.left - w - 6) + 'px'; tip.style.top = clamp(r.top, 6, Math.max(6, innerHeight - h - 6)) + 'px'; } else placeTip(e.clientX, e.clientY); };
   for (const id of ['top', 'hud', 'armyw', 'panel', 'modal', 'oslip']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
   const mini = $('mini'), mj = e => { const r = mini.getBoundingClientRect(); centerAt((e.clientX - r.left) / r.width * MAP.W, (e.clientY - r.top) / r.height * MAP.H); };
   mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); mini._d = 1; mj(e); }); mini.addEventListener('pointermove', e => { if (mini._d) mj(e); }); mini.addEventListener('pointerup', () => { mini._d = 0; });
