@@ -71,6 +71,16 @@ function keeperKind(goods, n) {
 }
 // at x, y, z the stall, th the way it looks, sc its size on the map
 function keeperDraw(goods, n, lv, x, y, z, th, sc, t) { const d = KEEPER.z * sc; hostDraw(keeperKind(goods, n), lv, x + Math.sin(th) * d, y, z + Math.cos(th) * d, th, CVN.K * sc / (LS * .53 * 1.4), 0, 0, t, { off: n * .37 % 1 }); }
+// who sits or works in a scene of the street: [x, z, height of what he sits on, where he looks, dress]; the glass, the hammer are things in the hand (HOST.roli: chay, kuznec)
+const SEATS = (() => { const B = HO_BIT, m = (coat, acc, hat, hh, wear, face, thing, legs) => ({ coat: new THREE.Color(coat), realm: new THREE.Color(acc), hat: HO_HAT[hat], hh, hw: 1, dye: thing, legs: legs || 0, cut: 0, rich: 0, wear, face }), C = B.beard | B.sash, at = (x, z, y, th, stand, d) => ({ x, z, y, th, K: { host: { t: 'man', go: stand, stand, d } } });
+  return { chay: [at(-4.6, .6, .55, 1.57, 'sit', m(0x4a4034, 0x7d2a2a, 'papaq', .9, C, 10, 4 + HO_THING.glass)), at(4.6, .6, .55, -1.57, 'sit', m(0x5a5a34, 0xc9b27a, 'papaq', .72, C, 1, 2)), at(0, -3.8, .55, 0, 'sit', m(0x27466e, 0xd8b45a, 'turban', 1, C, 12, HO_THING.glass))],
+    nard: [at(-2.9, 0, .56, 1.57, 'sit', m(0x6b4a34, 0x8c3a2a, 'papaq', .9, C, 7, 0)), at(2.9, 0, .56, -1.57, 'sit', m(0x4c5358, 0x7d2a2a, 'papaq', .72, C, 5, 2 + HO_THING.glass))],
+    smith: [at(.5, .1, 0, 0, 'udar', m(0x3c342e, 0x6b4a2a, 'papaq', .62, C, 5, HO_THING.hammer))] }; })();
+// the people of a stall or of a scene; n: which one it is of all that were put up
+function crewDraw(K, n, lv, x, y, z, th, sc, t) {
+  if (K.keep != null) return keeperDraw(K.keep, n, lv, x, y, z, th, sc, t); const c = Math.cos(th), d = Math.sin(th);
+  K.men.forEach((p, i) => hostDraw(p.K, lv, x + (p.x * c + p.z * d) * sc, y + p.y * sc, z + (p.z * c - p.x * d) * sc, th + p.th, CVN.K * sc / (LS * .53 * 1.4), 0, 0, t, { off: (n * .37 + i * .41) % 1 }));
+}
 // what is in the hand of a figure and is no part of it: the staff on the way, the lance, the falcon (bird: its mesh, a child of the figure's own place); y the ground under it, s its size
 function hostHeld(K, q, y, s, bird) {
   if (K.host.up) { const h = HOST.hand, at = (dy, dz) => hostUp(q, h, dy, dz); if (K.host.hawk) bird.position.fromArray(hostUp(Object.assign({}, q, { x: 0, y: 0, z: 0, th: 0, s: 1 }), h, .4, .5)); else { rope(at(-11, .9), at(15, -1.2), 0, .17 * s, CV_WOOD); rope(at(15, -1.2), at(18, -1.45), 0, .42 * s, CV_STEEL, 1); } }
@@ -80,7 +90,7 @@ function hostHeld(K, q, y, s, bird) {
 function caravanDraw(now) {
   for (const k in HO.cr) HO.cr[k].n = HO.only ? 0 : HO.cr[k].base; if (CVN.rope) CVN.rope.n = 0; const t = GFX.anim ? now / 1000 : 0;
   if (HO.only) HO.only(t); else if (LF.list) { let near = 12; const tied = new Map();
-    for (const e of LF.list) { const K = e.K; if (K.keep != null && e.m.visible && e.px != null && !e.ghost) { const p = e.m.position, s = e.m.scale.x, px = 19 * CVN.K * s / K.bs * pxPerUnit(p.x, p.y, p.z), lv = px > 190 && near > 0 ? 0 : px > 44 ? 1 : 2; if (!lv) near--; keeperDraw(K.keep, e.nk || (e.nk = CVN.nk = (CVN.nk || 0) + 1), lv, p.x, p.y, p.z, e.m.rotation.y, s, t); continue; } if (!K.host || !e.m.visible || e.px == null || e.ghost) continue; const m = e.m, p = m.position, s = m.scale.x, px = K.top * s * pxPerUnit(p.x, p.y, p.z), lv = px > 190 && near > 0 ? 0 : px > 44 ? 1 : 2; if (!lv) near--;
+    for (const e of LF.list) { const K = e.K; if ((K.keep != null || K.men) && e.m.visible && e.px != null && !e.ghost) { const p = e.m.position, s = e.m.scale.x, px = 19 * CVN.K * s / K.bs * pxPerUnit(p.x, p.y, p.z), lv = px > 190 && near > 0 ? 0 : px > 44 ? 1 : 2; if (!lv) near--; crewDraw(K, e.nk || (e.nk = CVN.nk = (CVN.nk || 0) + 1), lv, p.x, p.y, p.z, e.m.rotation.y, s, t); continue; } if (!K.host || !e.m.visible || e.px == null || e.ghost) continue; const m = e.m, p = m.position, s = m.scale.x, px = K.top * s * pxPerUnit(p.x, p.y, p.z), lv = px > 190 && near > 0 ? 0 : px > 44 ? 1 : 2; if (!lv) near--;
       const cam = K.host.t === 'camel', q = hostDraw(K, lv, p.x, p.y, p.z, m.rotation.y, s, (e.ph || 0) / 6.2832, e.mvk || 0, t, { ax: cam ? m.rotation.x : 0, az: cam ? m.rotation.z : 0, pace: e.pace, off: e.off || (e.off = Math.random()) }); if (K.host.hawk) e.parts[0].visible = px >= 30; if (!q || px < 30) continue; if (e.pt || e.held) tied.set(e, q);
       hostHeld(K, q, p.y, s, e.parts[0]); }
     for (const [e, q] of tied) { const a = e.tie && tied.get(e.tie); if (!a) continue; const from = hostAt(q, 7, HOST.camel.points.halter), h = HOST.hand, to = a.kind === 'man' ? hostAt(a, h.i, h.p) : hostAt(a, 3, HOST.camel.points.tail), s = q.s; if (Math.hypot(from[0] - to[0], from[2] - to[2]) < 40 * s) rope(from, to, (a.kind === 'man' ? 1.4 : 2.5) * s, .1 * s, CV_ROPE); } }
