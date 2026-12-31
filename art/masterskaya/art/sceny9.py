@@ -39,11 +39,16 @@ def pryad(P, n=150):   # длинная прядь хвоста, перевяз�
         for j, (x, y, z) in enumerate(P): t = j / (k - 1); w = .012 + .038 * t ** .8 * (1.15 - .5 * t); O.append((x + (w * q * math.cos(a)) * .8 + .006 * math.sin(i + j), y + w * q * math.cos(a), z + .012 + .4 * w * q * math.sin(a)))
         O[-1] = tuple(O[-2][c] + (O[-1][c] - O[-2][c]) * e for c in range(3)); curve(O, .0021, hm[i % 3], taper=lambda t: 1.1 - .7 * t ** 3)
     a, b = Vector(P[0]), Vector(P[1]); [ring(*(a + (b - a) * t + Vector((0, 0, .012))), .0165, .0038, velv, (0, math.pi / 2, .2)) for t in (.10, .15, .20, .25, .30)]
+def pyl(y, h, x0=-9, x1=16):   # закатная пыль за табуном: светлая внизу, тает кверху и к краям
+    try:
+        m = D.materials.new('pyl'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); N, L = t.nodes.new, t.links.new; g = N('ShaderNodeNewGeometry'); x = N('ShaderNodeSeparateXYZ'); r = N('ShaderNodeMapRange'); no = N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = .7; no.inputs['Detail'].default_value = 5; a = N('ShaderNodeMath'); a.operation = 'MULTIPLY'; em = N('ShaderNodeEmission'); em.inputs[0].default_value = (.40, .20, .12, 1); em.inputs[1].default_value = .55; tr = N('ShaderNodeBsdfTransparent'); mx = N('ShaderNodeMixShader'); o = N('ShaderNodeOutputMaterial')
+        r.interpolation_type = 'SMOOTHSTEP'; r.inputs['From Min'].default_value = h; r.inputs['From Max'].default_value = .1; L(g.outputs['Position'], x.inputs[0]); L(g.outputs['Position'], no.inputs['Vector']); L(x.outputs['Z'], r.inputs['Value']); L(r.outputs['Result'], a.inputs[0]); k = N('ShaderNodeMapRange'); k.inputs['From Min'].default_value = .2; k.inputs['From Max'].default_value = .6; L(no.outputs[0], k.inputs['Value']); L(k.outputs['Result'], a.inputs[1]); L(a.outputs[0], mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(em.outputs[0], mx.inputs[2]); L(mx.outputs[0], o.inputs[0]); quad([(x0, y, -.1), (x1, y, -.1), (x1, y, h), (x0, y, h)], m)
+    except AttributeError: pass
 def qarabagat():   # кони Карабаха вещами: седло с чепраком на жерди, узда в серебре, прядь золотистого хвоста, подковы, письмо; табун вдали силуэтом
     global CAM, TGT, WARM; CAM, TGT = (.42, -2.70, 1.40), (.36, .80, .44); WARM = (WARM[0], WARM[1] * 1.15); dal(); zemlya((112, 84, 56), 120); dalnyaya((58, 44, 34)); soloma(150, -1.3, 1.6, -.9, 2.2); lea = mat('remen', (74, 36, 20), .42, 0, .4, 40, .25); st = mat('steel', (150, 146, 138), .35, 1, .3, 40, .2)
     for o in list(D.objects):
         if o.name.startswith('dym'): D.objects.remove(o, do_unlink=True)
-    tm = mat('tabun', (20, 15, 13), 1); [zver(IGRA + 'src/model/host.json', 'horse', {'hbody': tm, 'hoof': tm, 'hair': tm}, x, y, a, .050, 0, 1) for x, y, a in ((-1.0, 11.5, 1.75), (.5, 12.5, -1.4), (1.5, 11.8, 1.3), (2.5, 12.8, 1.8), (4.6, 12.4, -1.75), (6.2, 13.4, -1.3))]   # табун вдали
+    tm = mat('tabun', (20, 15, 13), 1); [zver(IGRA + 'src/model/host.json', 'horse', {'hbody': tm, 'hoof': tm, 'hair': tm}, x, y, a, .050, 0, 1) for x, y, a in ((-1.0, 11.5, 1.75), (.5, 12.5, -1.4), (1.5, 11.8, 1.3), (2.5, 12.8, 1.8), (4.6, 12.4, -1.75), (6.2, 13.4, -1.3))]; pyl(14.2, 2.3)   # табун вдали
     zh = mat('zherd', (104, 74, 48), .9, 0, .7, 14, .4); ograda(3.1, -3.2, 4.6, zh, (.40, .74)); myagko(-1.5, .1, 1.7, 26, .4, (1, .80, .56)); sedlo(-.52, 1.12, .80, lea, zh)
     cloth_(-1.10, -.34, 1.42, .92, imat('chul', 'baku/gel2.png', .9, .35, .9), .014, 5, 4)   # попона
     Z = .036; up = lambda P, h=0: [(x, y, Z + h) for x, y in P]   # узда: нащёчные ремни, налобник, капсюль, повод
@@ -69,7 +74,7 @@ def qacaq():   # качаги на перевале: брошенный вьюк
     global CAM, TGT, LN, WARM, COOL; CAM, TGT, LN = (.46, -2.25, .98), (.40, .75, .26), 34; WARM = (WARM[0], WARM[1] * 1.3); COOL = 44; dal(); dalnyaya((66, 56, 50)); zemlya((104, 86, 66), 260, ((132, 118, 100), (104, 92, 80), (150, 136, 116))); kam = [mat('skal%d' % i, c, .95, 0, .9, 5, .35) for i, c in enumerate(((112, 102, 92), (92, 84, 78), (128, 116, 100)))]
     for o in list(D.objects):
         if o.name.startswith('dym'): D.objects.remove(o, do_unlink=True)
-    n = 160; T = [(.62 + .9 * math.sin(t * 2.6) * t * 1.6, -2 + 11.5 * t, .20 + .05 * math.sin(t * 9)) for t in [i / n for i in range(n + 1)]]; ob('tropa', [(x + k * w + random.gauss(0, .022), y, .004) for x, y, w in T for k in (-1, 1)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], mat('tropa', (122, 102, 78), 1, 0, .5, 5, .25))
+    n = 160; T = [(.62 + .9 * math.sin(t * 2.6) * t * 1.6, -2 + 11.5 * t, .20 + .05 * math.sin(t * 9)) for t in [i / n for i in range(n + 1)]]; ob('tropa', [(x + k * w + random.gauss(0, .022), y, .004) for x, y, w in T for k in (-1, 1)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], mat('tropa', (113, 94, 72), 1, 0, .5, 5, .25))
     for x, y, r, k in ((-1.9, 3.0, .85, 0), (-1.0, 3.9, .75, 1), (-2.6, 4.6, 1.3, 2), (2.7, 3.8, .9, 1), (3.6, 5.2, 1.4, 0), (-1.3, 2.0, .34, 2), (2.0, 2.7, .36, 2), (-.6, 5.6, .8, 0), (1.9, 6.2, 1.0, 2)):   # скалы
         P = []; q = random.Random(int(x * 10) + 77); m_ = 12; g = 7; H = [[1 + q.uniform(-.13, .13) for _ in range(m_)] for _ in range(g + 1)]
         for i in range(g + 1):
