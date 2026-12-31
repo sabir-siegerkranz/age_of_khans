@@ -2,7 +2,6 @@
 Человеку (man) прибавляет, ничего прежнего не трогая, кроме треугольников нижней полы:
   части  pola  — прежняя пола кафтана ниже пояса, отдельной частью: у всадника её прячут;
          polas — пола всадника, разрезана и лежит на бёдрах (poly.py), кость root; настоящее место на кройке лежит в цвете: vOb = (col - .5) * 12;
-         latka — ткань под снятыми газырями, ремнём и кинжалом; видна всегда;
          v_kryuk v_posoh v_uzel v_shtuka v_otrez — вещи в руках: посох пастуха, посох, узел, штука ткани, отрез;
   движения talk think lean staff show belt (24 кадра, тот же вид, что mi).
 Лёгкие копии (lod) получают то же."""
@@ -17,7 +16,7 @@ if 'polas' in m['names']:sys.exit('уже запечено')
 an=DEC(m['anim'],np.float32).reshape(-1,m['nf'],m['nb'],12);row=lambda M:np.array([(C@k@C.T)[:3].ravel() for k in lift(M)]);d=abs(row(stand(0))-an[m['clips'].index('mi'),0]);print('вид записи сходится со стойкой до',d.max().round(4));assert d.max()<.02
 add=[n for n in CLIPS if n not in m['clips']];m['anim']=enc(np.concatenate([an]+[np.array([row(pose(i/m['nf'],n)) for i in range(m['nf'])])[None] for n in add]).astype(np.float32));m['clips']+=add
 # ---- сетки: вершины в осях мастерской (z вверх)
-N0=len(m['names']);NEW=['pola','polas','latka']+[p[0] for p in PROPS];m['names']+=NEW;pid={n:N0+i for i,n in enumerate(NEW)}
+N0=len(m['names']);NEW=['pola','polas']+[p[0] for p in PROPS];m['names']+=NEW;pid={n:N0+i for i,n in enumerate(NEW)}
 def tri_of(o):
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get());me=e.to_mesh();me.calc_loop_triangles();V=np.array([(o.matrix_world@v.co)[:] for v in me.vertices]);T=np.array([t.vertices[:] for t in me.loop_triangles]);e.to_mesh_clear();return V,T
 def simp(V,T,want):   # упростить: Blender, Decimate
@@ -32,26 +31,7 @@ for n,p,f,h in PROPS:
     M=pose(0,p);bpy.context.view_layer.update();o=f(M);vs=[];ts=[];k=0
     for q in o:bpy.context.view_layer.update();v,t=tri_of(q);vs.append(v);ts.append(t+k);k+=len(v)
     V,T=np.concatenate(vs),np.concatenate(ts);b='hand'+h;Mi=np.linalg.inv(lift(M)[ix[b]]);things[n]=((Mi[:3,:3]@V.T).T+Mi[:3,3],T,b);print(n,len(T))
-# заплатки: петли в кафтане, которые закрывали снятые части
-def patches():
-    P=MAN['P'];I=MAN['I'];T=I[co[I[:,0]]];key={};inv=np.zeros(len(P),int);pos=[]
-    for v in np.unique(T):k=tuple(np.round(P[v]/.004).astype(int));inv[v]=key.setdefault(k,len(pos));pos+=[P[v]] if inv[v]==len(pos) else []
-    pos=np.array(pos);t=inv[T];t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])];b=bmesh.new();vs=[b.verts.new(p) for p in pos]
-    for f in t:
-        try:b.faces.new([vs[i] for i in f])
-        except ValueError:pass
-    b.verts.index_update();left={e for e in b.edges if e.is_boundary};V=[];F=[]
-    while left:
-        st=[left.pop()];L=[st[0]]
-        while st:
-            e=st.pop()
-            for v in e.verts:
-                for q in v.link_edges:
-                    if q in left:left.remove(q);st.append(q);L.append(q)
-        if len(L)<3 or sum(e.calc_length() for e in L)>7.5:continue
-        vv=list({v for e in L for v in e.verts});nn=sum((f.normal if f.normal.length else f.calc_center_median()*0 for v in vv for f in v.link_faces),Vector());[f.normal_update() for v in vv for f in v.link_faces];nn=sum((f.normal for v in vv for f in v.link_faces),Vector()).normalized();cc=sum((v.co for v in vv),Vector())/len(vv);u=nn.orthogonal().normalized();w=nn.cross(u);vv.sort(key=lambda v:math.atan2((v.co-cc).dot(w),(v.co-cc).dot(u)));k=len(V);V+=[cc[:]]+[v.co[:] for v in vv];F+=[(k,k+1+i,k+1+(i+1)%len(vv)) for i in range(len(vv))]
-    V=np.array(V)-0;print('заплаток',len(F),'граней');return V,np.array(F)
-PV,PF=patches();ctree=cKDTree(MAN['P'][co]);cidx=np.where(co)[0];wool=cidx[np.argmin(((MAN['P'][cidx]-[1.7,-1.0,-2.5])**2).sum(1))]
+cidx=np.where(co)[0]
 def normals(P,I):n=np.zeros_like(P);f=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);[np.add.at(n,I[:,k],f) for k in range(3)];return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
 from poly import ride_coat
 R=ride_coat(MAN);n0=len(MAN['P']);RV,RU,RW=R['P'][n0:],R['U'][n0:],R['W'][n0:];RT=R['I'][(R['I']>=n0).all(1)]-n0
@@ -71,8 +51,6 @@ def build(L,lv):   # L: словарь слоя; lv 0 — полный
     if not lv:put('polas',RV,RT,None,RW,enc12(RB),None,RU)
     else:
         v,f=simp(RV,RT,[230,84][lv-1]);j=cKDTree(RV).query(v)[1];put('polas',v,f,None,RW[j],enc12(RB[j]),np.tile(msk[ci[ct.query([[1.7,-1,-2.5]])[1][0]]],(len(v),1)))
-    if len(PF) and lv<2:
-        j=cidx[ctree.query(PV)[1]];put('latka',PV,PF,None,MAN['W'][j],np.full((len(PV),3),110) if lv else None,np.tile(msk[ci[ct.query([[1.7,-1,-2.5]])[1][0]]],(len(PV),1)) if lv else None,np.tile(MAN['U'][wool],(len(PV),1)).astype(np.float32))
     for n_,(V,T,b) in things.items():
         v,f=simp(V,T,[260,90,24][lv]);c=np.array([int(COL[n_][i:i+2],16) for i in(1,3,5)]);put(n_,v,f,None,bone(len(v),b),np.tile(c,(len(v),1)))
     P=np.concatenate(out['P']);I=np.concatenate([I]+IDX);assert len(P)<65536
