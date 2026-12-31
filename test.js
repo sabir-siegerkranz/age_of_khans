@@ -449,6 +449,19 @@ function silenceProbe(me,lord,seed,n){
 function silence(ns){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=[['gan','kar'],['gan','geo'],['shk','geo'],['nax','eri'],['tal','ard'],['der','qub'],['ili',''],['kai',''],['bak','qub'],['mar','']],S={};let bad=0;
   for(let s=1;s<=ns;s++)for(const[f,o]of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+silenceProbe+')('+JSON.stringify(f)+','+JSON.stringify(o)+','+(s*31)+',200))',ctx));for(const k in x.R){const r=S[k]=S[k]||[0,0];r[0]+=x.R[k][0];r[1]+=x.R[k][1];bad+=x.R[k][1];}for(const b of x.bad)console.log('SILENT',b);}
   console.log('changes and how many were passed over in silence',Object.keys(S).map(k=>k+' '+S[k].join('/')).join(', '),'| faults',bad);return bad;}
+// the order in which a season is read: node test.js order [games]. No battle is shown before the news of its war, no request before the battles, and all offers of trade come in one window
+function orderProbe(me,seed,n){
+  newGame(me,1,seed);G.pend=[];const S={seasons:0,fights:0,newWars:0,offers:0,offerWindows:0,most:0,windows:0},bad=[];
+  for(let i=0;i<n&&!G.over;i++){F(me).gold=Math.max(F(me).gold,300);const was=enemiesOf(me);if(!armiesOf(me).length&&F(me).cap>=0)recruit(F(me).cap,'levy');endTurn();if(G.over||!alive(me))break;S.seasons++;const k0=JSON.stringify(Object.assign({},G,{pend:0,reports:0}));
+    const all=G.pend.length,q=[];let x;while((x=takePend(true)))q.push([0,x]);for(const r of G.reports)q.push([1,r]);G.reports=[];
+    while((x=takePend()))if(x.k==='offer'){const n0=G.pend.filter(y=>y.k==='offer').length+1,l=tradeOffers(x);S.offers+=l.length;S.offerWindows++;S.most=Math.max(S.most,l.length);if(l.some(o=>!(o.gain>=0)||!alive(o.f)))bad.push(me+' '+dateStr()+' an offer without its worth');if(G.pend.some(y=>y.k==='offer'))bad.push(me+' '+dateStr()+' a second window of trade');q.push([2,x,n0]);}else q.push([2,x]);
+    if(q.filter(y=>y[0]!==1).reduce((s,y)=>s+(y[2]||1),0)!==all)bad.push(me+' '+dateStr()+' a window was lost');if(JSON.stringify(Object.assign({},G,{pend:0,reports:0}))!==k0)bad.push(me+' '+dateStr()+' reading has changed the game');
+    S.windows+=q.length;let ask=false;q.forEach(([c,w],j)=>{if(c===1){const foe=w.A.f===me?w.D.f:w.A.f;S.fights++;if(foe!=='ind'&&!was.includes(foe)&&(w.A.f===me||w.D.f===me)){S.newWars++;if(!q.slice(0,j).some(([d,z])=>d!==1&&((z.x||'')+(z.war||'')).includes(fname(foe))))bad.push(me+' '+dateStr()+' the battle at '+W.P[w.p].name+' is shown before the news of the war with '+fname(foe));}if(ask)bad.push(me+' '+dateStr()+' a request before a battle');}else{if(ASKS[w.k])ask=true;else if(ask&&w.k!=='end')bad.push(me+' '+dateStr()+' news after a request: '+w.k+' '+(w.t||''));}});
+    for(const [c,p] of q)if(c!==1){if(p.k==='peace'&&p.from)makePeace(me,p.from,12);if(p.k==='ev'){const e=EVENTS.find(x=>x.id===p.id);evChoose(p.id,seed%e.ch.opts.length);}}G.pend=[];G.reports=[];}
+  return{S,bad};
+}
+function order(n){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=['kar','gan','shk','nax','bak','qub','geo','gaz','shr','eri'],S={};let bad=0;for(let i=0;i<n;i++){const x=JSON.parse(vm.runInContext('JSON.stringify(('+orderProbe+')('+JSON.stringify(L[i%L.length])+','+(i*17+5)+',160))',ctx));for(const k in x.S)S[k]=k==='most'?Math.max(S[k]||0,x.S[k]):(S[k]||0)+x.S[k];bad+=x.bad.length;for(const b of x.bad.slice(0,3))console.log('READ IN THE WRONG ORDER',b);}
+  console.log('seasons',S.seasons,'windows',S.windows,'| battles',S.fights,'of them with a new enemy',S.newWars,'| offers of trade',S.offers,'in',S.offerWindows,'windows, most at once',S.most,'| faults',bad);return bad;}
 // the warning before the blow: node test.js threats [realm …]. Before every season the towns that threats() names are written down, after it the towns that fell; asking must change nothing, and it may see no more than the fog shows
 function threatsProbe(list,n){
   const oc=capture,tot={seasons:0,fell:0,told:0,surprise:0,named:0,first:0,firstFell:0,faults:[]};let L=[];capture=function(p,by){if(G.prov[p].o===G.player&&by!=='ind')L.push([p,by]);return oc.apply(null,arguments);};
@@ -559,6 +572,7 @@ else if(mode==='chances'){process.exitCode=chances(+process.argv[3]||6,+process.
 else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='silence'){process.exitCode=silence(process.argv[3]===undefined?2:+process.argv[3])?1:0;}
+else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
 else if(mode==='wars'){process.exitCode=wars(process.argv[3]===undefined?2:+process.argv[3],process.argv.slice(4))?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
