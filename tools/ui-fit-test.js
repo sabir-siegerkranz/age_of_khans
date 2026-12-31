@@ -41,6 +41,7 @@ if (require.main === module) (async () => {
     for (const d in DATA) { await B.load(); await B.start('kar'); await ev(DATA[d] + ';refresh();0');
       for (const [n, js] of SCREENS) { if (only && !n.startsWith(only)) continue; const id = `${n}-${w}-${d}`; let r; try { await ev(`closeModal();A.desel();${js};0`); await sleep(350); r = await ev(AUDIT); } catch (e) { r = ['ERROR ' + e.message.slice(0, 200)]; }
         if (r.length) { bad += r.length; console.log(id + '\n  ' + r.slice(0, 12).join('\n  ')); } await B.shot(path.join(OUT, id + '.jpg'), { jpg: 1 }); } } }
+  { const r = await ev(`closeModal();['map','ovl','cloths'].map(i=>{const e=document.getElementById(i),b=e&&e.getBoundingClientRect();return e?[b.left,b.top,i==='cloths'?0:b.width,i==='cloths'?0:b.height].join():''})`); if (r[0] !== r[1] || r[2] && r[2].split(',').slice(0, 2).join() !== r[0].split(',').slice(0, 2).join()) { bad++; console.log('the names do not lie over the map: map ' + r[0] + ', names ' + r[1] + ', cloths ' + r[2]); } } // the layer of names must cover the land exactly
   if (B.errs.length) { bad++; console.log('PAGE ERRORS', B.errs.slice(0, 4)); }
   console.log(bad ? 'UI FIT TEST: ' + bad + ' faults' : 'UI FIT TEST CLEAN'); await B.close(); process.exit(bad ? 1 : 0);
 })().catch(e => { console.log('DRIVER ERROR', e); process.exit(2); });
