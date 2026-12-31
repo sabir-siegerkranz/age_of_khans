@@ -111,8 +111,8 @@ const UI_FILES=['core','diplo','events','tale','realm','court'];
 function windowsLoad(){
   const el=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k==='style'||k==='classList'?el():k==='querySelectorAll'?()=>[]:k in t?t[k]:el(),set:()=>true,apply:()=>el()});
   Object.assign(ctx,{document:el(),localStorage:{getItem:()=>null,setItem(){}},performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},innerWidth:1200,innerHeight:800,addEventListener(){}});ctx.window=ctx;
-  Object.assign(ctx,{ornURL: () => 'url("x")', FLAGPNG:{},numWord:String,bigNum:String,noZero:()=>true,ornURL:()=>'url(x)',sheet:(k,t,h,a,o)=>ctx.modal(`<h2>${t}</h2>${h}`,a,o)});
-  vm.runInContext("const TX={},CP={cache:{}};var artImg=()=>'',portrait=()=>'',pPort=()=>'',artKeyFor=()=>'',flagCanvas=()=>({toDataURL:()=>''}),themeVars=()=>({}),courtStyle=()=>'',headScene=()=>{},facetKey=()=>'',paintCity=()=>null,centerAt=()=>{},PIC_EV={},PIC_FL={},V3={};",ctx);
+  Object.assign(ctx,{ornURL: () => 'url("x")', FLAGPNG:{},numWord:String,bigNum:String,noZero:()=>true,sheet:(k,t,h,a,o)=>ctx.modal(`<h2>${t}</h2>${h}`,a,o)});
+  vm.runInContext("const TX={},CP={cache:{}};var portrait=()=>'',pPort=()=>'',flagCanvas=()=>({toDataURL:()=>''}),headScene=()=>{},facetKey=()=>'',paintCity=()=>null,centerAt=()=>{},PIC_EV={},PIC_FL={},V3={};",ctx);
   for(const f of UI_FILES)vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});
   vm.runInContext("var WIN=null;modal=(h,b)=>{WIN={h,b:(b||[]).filter(Boolean)};};closeModal=()=>{};refresh=()=>{};after=()=>{};pump=()=>{WIN=null;};toast=()=>{};UI.hook=()=>{};A.realm=()=>{};",ctx);
 }
@@ -350,7 +350,26 @@ function battles(games,fights,every,last){const o=JSON.parse(vm.runInContext('JS
   console.log('battles',o.n,'accounts',o.first,'against the balance',o.odd,'first causes',JSON.stringify(o.causes),'faults',bad);return bad;}
 // every realm of the menu played to 1830: node test.js reigns [realm …]. Each is played twice: as it falls out, by the simple bot, and kept alive by a full treasury and by giving its capital back, so that the last years are seen as well.
 // Every window is opened by the code of the interface and answered, each time with another answer; saving and loading must not change the next season
-function reignsLoad(){windowsLoad();ctx.DVORSEAT=JSON.parse(fs.readFileSync(__dirname+'/src/img/dvor/seats.json','utf8'));ctx.DVORPIC=Object.fromEntries(Object.keys(ctx.DVORSEAT).map(k=>[k,['','','']]));for(const f of['ui','top','hud','chron','tech','dvor','divan','ledger','lands','album'])vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});vm.runInContext('A.selProv=()=>{};A.map=()=>{};var courtPic=()=>"";realmMap=()=>"";var natHtml=()=>"",FLAGPNG={},FLAG_SHAPED={};'+/const STATE_KEYS = .*/.exec(fs.readFileSync(__dirname+'/src/ui/input.js','utf8'))[0]+'\n'+/const PPL_NAME = .*/.exec(fs.readFileSync(__dirname+'/src/ui/map.js','utf8'))[0],ctx);}
+// the faces of masters by their craft: node test.js faces. Without their portraits everything is as it was; with them each craft has its own set, no two in a row are alike, and no man of the court is given one
+function facesProbe(REAL){
+  const bad=[],seen=(q)=>{const m=pickFace(q);return m&&m.id;},own=Object.keys(FACTIONS).filter(f=>f!=='ind'&&f!=='azd'&&!GREAT[f]),kinds=[...new Set(Object.values(CRAFT))];let n=0;
+  const man=(x,craft)=>({id:x.id,n:x.n,f:G.player,role:'poet',born:x.born,tr:[],alive:true,face:x.face,craft}),fake=k=>kinds.flatMap(r=>Array.from({length:k},(_,i)=>({id:'m_'+r+'_'+(i+1),people:'az',face:20+i,age:45,role:r,expr:'firm'})));
+  const court=()=>{for(const c of Object.values(G.chars))if(c.alive){const id=seen(c);n++;if(id&&id.startsWith('m_'))bad.push('a man of the court has the face '+id+': '+c.n+' of '+c.f);}};
+  for(const f of own){newGame(f,1,5);if(!alive(f))continue;PORM=REAL;for(const r in rolesOf(f)){const x=mkProtege(f,r),a=seen(man(x,r)),b=seen(man(x));n++;if(a!==b)bad.push('without the new portraits '+r+' of '+f+' is '+a+', was '+b);}}
+  for(const k of[1,2,3,5])for(const f of['kar','qaj','ava','adl','kab']){newGame(f,1,5);PORM=REAL.concat(fake(k));for(let i=0;i<40;i++)mkChar(f,{born:G.year-36-i%20});court();const last={},met={};
+    for(let i=0;i<60;i++)for(const r in rolesOf(f)){const kind=CRAFT[r];if(!kind)continue;const x=mkProtege(f,r),q=man(x,r),id=seen(q);x.face=q.face;n++;
+      if(!id||!id.startsWith('m_'+kind+'_')){bad.push(r+' of '+f+' has the face '+id);continue;}if(seen(man(x,r))!==id)bad.push(r+' of '+f+' changes his face');
+      if(k>1&&last[kind]===id)bad.push('two in a row are alike: '+id);last[kind]=id;const s=met[kind]=met[kind]||[];if(s.length<k){if(s.includes(id))bad.push(id+' comes again before all were seen');s.push(id);}
+      const c=cultOf(f);c.pro.push(x);if(c.pro.length>4)c.pro.shift();}court();}
+  for(const f of['geo','kal']){newGame(f,1,5);PORM=REAL.concat(fake(3));for(const r in rolesOf(f)){const id=seen(man(mkProtege(f,r),r));n++;if(id&&id.startsWith('m_'))bad.push(r+' of '+f+' wears a stranger\'s dress: '+id);}}
+  return{n,bad};
+}
+function faces(){
+  const c=vm.createContext({console,Date,Math,module:undefined}),read=f=>fs.readFileSync(__dirname+'/src/'+f,'utf8').replace(/^'use strict';/,''),mf=__dirname+'/src/img/por/manifest.json',real=JSON.parse(fs.readFileSync(mf,'utf8')).filter(m=>!m.id.startsWith('m_'));
+  vm.runInContext(src+"\nbuildWorld();buildMoveGrid();var PORM=[],POR={},portrait=()=>'';\n"+read('faces.js'),c);const r=JSON.parse(vm.runInContext('JSON.stringify(('+facesProbe+')('+JSON.stringify(real)+'))',c));
+  for(const x of[...new Set(r.bad)].slice(0,20))console.log('THE FACE IS WRONG',x);console.log('faces checked',r.n,'faults',r.bad.length);return r.bad.length;
+}
+function reignsLoad(){windowsLoad();for(const f of['ui','top','hud','chron','tech','divan','ledger','lands','album'])vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});vm.runInContext('A.selProv=()=>{};A.map=()=>{};realmMap=()=>"";var natHtml=()=>"",FLAGPNG={},FLAG_SHAPED={};'+/const STATE_KEYS = .*/.exec(fs.readFileSync(__dirname+'/src/ui/input.js','utf8'))[0]+'\n'+/const PPL_NAME = .*/.exec(fs.readFileSync(__dirname+'/src/ui/map.js','utf8'))[0],ctx);}
 function reignProbe(f,kept){
   newGame(f,1,17);G.pend=G.pend||[];const E={},err=(w,m)=>{const k=w+': '+m;E[k]=(E[k]||0)+1;},strip=h=>h.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();let nw=0,turn=0,peak=0;const D={},dec=()=>D[Math.floor(G.year/10)*10]||(D[Math.floor(G.year/10)*10]={s:0,war:0,wars:0,ev:0,evc:0,fl:0,oth:0,bat:0,quest:0,quiet:0});let foes={};const home=pid(FACTIONS[f][4]),kinds={};
   let picks=0;const check=(w)=>{if(!WIN)return;const t=strip(WIN.h),b=WIN.b.map(x=>String(x[0])).join(' | ');if(t.length<8)err(w,'an empty window');const q=/undefined|NaN|\[object|null\b/.exec(t+' '+b);if(q)err(w,'"'+(t+' '+b).slice(Math.max(0,q.index-40),q.index+30)+'"');};
@@ -683,6 +702,7 @@ else if(mode==='bores')bores(+process.argv[3]||20,+process.argv[4]||80);
 else if(mode==='said'){saidKept(process.argv[3]===undefined?4:+process.argv[3]);}
 else if(mode==='wars'){process.exitCode=wars(process.argv[3]===undefined?2:+process.argv[3],process.argv.slice(4))?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
+else if(mode==='faces'){process.exitCode=faces()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
 else if(mode==='flav'&&!process.argv[3]){ // the three parts do not depend on one another: each in a process of its own, side by side
   const run=k=>new Promise(r=>{let o='';const c=require('child_process').spawn(process.execPath,[__filename,'flav',k]);c.stdout.on('data',d=>o+=d);c.stderr.on('data',d=>o+=d);c.on('close',code=>r({k,o,code}));});
@@ -697,7 +717,7 @@ else if(mode==='flav'&&!process.argv[3]){ // the three parts do not depend on on
       for(let i=0;i<e.o.length;i++){ try{ if(e.if&&!e.if())continue; const x=typeof e.x==='function'?e.x():e.x; if(!x||/undefined|NaN/.test(x))throw new Error('bad text '+x); T.flavorChoose(e.id,i,e._n); for(const o in T.G.relW||{})if(T.G.relW[o][e.t])throw new Error('a choice moves relations and does not say why: '+o); n++; }catch(err){ bad++; console.log('FLAV ERR',f,e.id,i,err.message); } }  T.G.year=y0; T.G.season=s0; }
     T.G.year=1749; T.G.season=0; T.endTurn(); }
   if(part('2'))console.log('reasons checked',whyN,'times, faults',whyBad);
-  const wb=part('3')?windows()+promises()+people()+battles(1,4,10,150)+chances(1,60,1):0;console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
+  const wb=part('3')?windows()+promises()+people()+faces()+battles(1,4,10,150)+chances(1,60,1):0;console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
 }else{
   const player=mode==='ai'?null:mode; const seed=+(process.argv[3]||7);
   T.newGame(player,1,seed); t0=Date.now();

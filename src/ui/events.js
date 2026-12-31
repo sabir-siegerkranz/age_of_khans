@@ -1,10 +1,5 @@
 'use strict';
 // ===================== WHAT THE PLAYER MUST SEE: battles, losses, events, the end of the reign =====================
-function artImg(key, seed, pic) { // an old master where we have one, otherwise a scene painted from the living land
-  if (pic && typeof PICS !== 'undefined' && PICS[pic]) return `<figure class="evpic"><img src="${PICS[pic]}" alt=""><figcaption>${esc(PIC_CAP[pic] || '')}</figcaption></figure>`;
-  if (key === 'throne') { const u = courtPic(G.player); if (u) return `<div class="evscene throne" style="background-image:url(${u})"></div>`; key = 'court'; }
-  const k0 = 'S' + key + ((seed || 0) % 3) + G.season + G.player; if (CP.cache[k0]) return `<div class="evscene" style="background-image:url(${CP.cache[k0]})"></div>`;
-  const id = 'sc' + (artImg.n = (artImg.n || 0) + 1); setTimeout(() => { const e = $(id); if (!e || !started) return; const u = paintScene(key, seed || 0); if (u) { e.style.backgroundImage = `url(${u})`; e.classList.add('in'); } else { const c = courtPic(G.player); if (c) { e.style.backgroundImage = `url(${c})`; e.classList.add('throne'); } else e.remove(); } }, 40); return `<div class="evscene" id="${id}"></div>`; }
 A.flav = (id, i, n) => { closeModal(); flavorChoose(id, i, n); mapDirty = true; after(); };
 // queue of things the player must see
 function pump() {
@@ -55,7 +50,6 @@ function showCrisis(p) { // nobody of the blood was ready: the player may soften
   tale({ title: 'A disputed succession', hall: 1, face: c && portrait(c), text: [esc(p.x)], warn: 'There was no grown heir of the blood. Order has fallen by 20 in every province, and the courtiers trust the new ruler less.', opts: [['Open the treasury to the elders', `−${n} gold. +12 order everywhere`, () => { if (F(me).gold < n) return; F(me).gold -= n; all(12); plog('The elders have sworn to the new ruler.', 'good'); }, g < n ? `${n} gold are needed` : ''],
     ['Seize the loudest of the doubters', '+7 order everywhere. −10 prestige. −8 loyalty at court', () => { all(7); F(me).pres = Math.max(0, F(me).pres - 10); for (const x of charsOf(me)) if (!x.fam) x.loy = Math.max(0, x.loy - 8); }], ['Let time prove him', 'Nothing more is lost, nothing is mended', null]] });
 }
-const optP = (t, d) => `<p class="opt"><b>${t}</b><br>${d}</p>`; // what an answer brings, told above the buttons
 const steppeTown = p => peopleOf(p) === 'st' && !(G.prov[p].b.fort > 0);
 function showPend(p) { if (askLater(p)) return pump(); // nothing but one answer is within our means: it will come again
   const me = G.player;
