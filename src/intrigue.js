@@ -49,7 +49,7 @@ resolveMission = function (c) {
   else if (m.type === 'claimant') { for (const p of provsOf(m.f)) G.prov[p].order = Math.max(0, G.prov[p].order - 26); ts.pres = Math.max(0, ts.pres - 12); for (const x of charsOf(m.f)) if (!x.fam) x.loy = Math.max(0, x.loy - 12); if (me) plog(`Half of ${tn} is speaking of the true heir. We know him well: we pay for his horses.`, 'good'); if (vic) G.pend.push({ k: 'news', t: 'A Claimant', x: 'A man who calls himself the rightful heir is riding from town to town with money in his saddlebags. Order collapses, and courtiers look at one another.' }); }
   else { const lost = m.type === 'steal' ? null : 1; c.mis = m; const was = c.mis; const r0_ = rnd; let n = 0; rnd = function () { return n++ === 0 ? 0 : r0_(); }; const xp = c.xp, cu = c.cun; try { oldResolve(c); } finally { rnd = r0_; } c.xp = xp; c.cun = cu; if (vic) { if (m.type === 'steal') { if (watcher(G.player)) hitByUnknown(c, 'Papers are missing from the divan.'); } else if (m.type === 'unrest') hitByUnknown(c, `Strangers with full purses have been stirring up ${W.P[m.p].name}.`); else if (m.type === 'sabotage') hitByUnknown(c, `A fire in ${W.P[m.p].name}, and not by accident.`); } }
 };
-function caught(c, tf) { // a spy in the captor's hands
+function caught(c, tf) { if (F(c.f).heir === c.id) F(c.f).heir = null; // a spy in the captor's hands
   addRel(c.f, tf, -12, 'Spies caught'); if (tf === G.player) { G.pend.push({ k: 'spy', c: c.id }); c.jail = tf; c.mis = { type: 'jail', f: tf, p: 0, t: 99 }; return; }
   if (c.f === G.player) { c.mis = { type: 'jail', f: tf, p: 0, t: 99 }; G.pend.push({ k: 'ransom', c: c.id, f: tf, g: 90 + c.lvl * 20 + cst(c, 'cun') * 8 }); return; }
   if (rnd() < .6) killChar(c, 'was executed as a spy');
