@@ -1,5 +1,5 @@
 // The inspector: rides round the map, lets the land live, and runs the game's own audit (src/gfx/audit.js) at every stop.
-//   node tools/inspect.js [--fac shr] [--stops 200] [--out DIR] [--only town|village|road] [--noshots] [--seed N]
+//   node tools/inspect.js [--fac shr] [--stops 200] [--out DIR] [--only town|village|road] [--noshots] [--seed N] [--levels]
 // The life at each stop is drawn from a seeded sequence, so a run can be repeated exactly; other seeds show other parties and scenes.
 const fs = require('fs'), path = require('path'), { open, ROOT } = require('./cdp');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
@@ -28,11 +28,13 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ?
     if (shots) { for (const [d, tag] of [[30, 'a'], [62, 'b']]) { await B.ev(`V.dist=${d};camUpdate();window.__lu(window.__lt+=50);draw();0`); await B.sleep(140); await B.shot(path.join(out, String(si).padStart(2, '0') + tag + '_' + s.k + '_' + s.n.replace(/[^\w]+/g, '_').slice(0, 24) + '.jpg'), { jpg: 1 }); } }
     process.stdout.write(`\r${si}/${stops.length} ${s.n.slice(0, 30).padEnd(30)} life ${String(r.n).padStart(3)} faults ${fresh.length}   `);
   }
+  const lv = arg('levels', false) ? await B.ev('auditLevels(9)') : null; // every building at every level, last of all: it rebuilds the towns
   res.errs = B.errs.slice(); await B.close();
   const tally = a => { const t = {}; for (const v of a) t[v.t] = (t[v.t] || 0) + 1; return t; };
   const sum = { static: tally(res.static), life: tally(res.life), jsErrors: res.errs.length, stops: stops.length };
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(res, null, 1));
   console.log('\n=== STATIC (whole map) ==='); console.log(sum.static); console.log('=== LIFE (' + stops.length + ' stops) ==='); console.log(sum.life); if (res.errs.length) console.log('JS ERRORS', res.errs.slice(0, 5));
   const ex = {}; for (const v of res.static.concat(res.life)) (ex[v.t] = ex[v.t] || []).push(v); for (const t in ex) console.log(' ', t, '→', ex[t].slice(0, 4).map(v => `${v.s}${v.at ? ' @' + v.at : ''} (${v.x},${v.y}) ${v.v}`).join(' | '));
+  if (lv) { console.log('LEVELS ' + (lv.length ? 'FAULTS ' : 'CLEAN ') + lv.length); for (const x of lv.slice(0, 12)) console.log('  ' + x.t + ' ' + x.s + ' ' + x.v); }
   const total = res.static.length + res.life.length + res.errs.length; console.log(total ? `FAULTS: ${total}` : 'CLEAN: 0 faults'); console.log('report and frames in ' + out); process.exit(total ? 1 : 0);
 })().catch(e => { console.error('INSPECT FAILED', e); process.exit(2); });
