@@ -23,13 +23,20 @@ function noiseTable(r) {
 }
 // A shadow's edge is softened over sixteen points of the shadow map, and three.js reads them all for every point of the picture. Nearly everywhere all sixteen say the same:
 // so the four corners and the four in the middle are asked first, and the other eight only where those disagree.
+// the shadow of a mountain is lighter than that of a house, a tree or a man: the open sky lights it from all sides. Otherwise the forests and villages at the foot of the mountains would sink into black.
+// The land signs its shadow in the lowest byte of the depth, which is too fine to matter there (landShadow); a tree on a distant ridge goes with the ridge it stands on
+const SUN_NEAR = 200, SUN_FAR = 2600, LAND_SHADE = '.45';
+function landShadow() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace(/gl_FragColor = packDepthToRGBA\( ?fragCoordZ ?\);/, '$& gl_FragColor.r = 1.;'); }; m.customProgramCacheKey = () => 'landshadow'; return m; }
 function softShadow() {
   const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, i = s.indexOf('shadow = (', s.indexOf('defined( SHADOWMAP_TYPE_PCF_SOFT )')), end = '* ( 1.0 / 9.0 );', j = s.indexOf(end, i); if (i < 0 || j < 0) return false;
+  C.packing = C.packing.replace('return r * PackUpscale;', 'r *= PackUpscale; r.x = 0.; return r;');
   C.shadowmap_pars_fragment = s.slice(0, i) + `
 #define SQ(X, Y) texture2DCompare(shadowMap, uv + vec2(X, Y) * texelSize, shadowCoord.z)
       float sIn = SQ(0., 0.) + SQ(1., 0.) + SQ(0., 1.) + SQ(1., 1.), s00 = SQ(-1., -1.), s10 = SQ(2., -1.), s01 = SQ(-1., 2.), s11 = SQ(2., 2.), sAll = sIn + s00 + s10 + s01 + s11;
       if (sAll < .5) shadow = 0.; else if (sAll > 7.5) shadow = 1.;
       else shadow = (sIn + mix(SQ(-1., 0.), SQ(2., 0.), f.x) + mix(SQ(-1., 1.), SQ(2., 1.), f.x) + mix(SQ(0., -1.), SQ(0., 2.), f.y) + mix(SQ(1., -1.), SQ(1., 2.), f.y) + mix(mix(s00, s10, f.x), mix(s01, s11, f.x), f.y)) / 9.;
+      if (shadow < 1.) { vec2 far = vec2(0.); ${[[-1, -1], [2, -1], [-1, 2], [2, 2]].map(q => `{ vec4 c = texture2D(shadowMap, uv + vec2(${q[0]}., ${q[1]}.) * texelSize); float d = (shadowCoord.z - unpackRGBAToDepth(c)) * ${SUN_FAR - SUN_NEAR}.; if (d > 0.) far += vec2(max(step(.5, c.r), smoothstep(20., 45., d)), 1.); }`).join(' ')}
+        shadow = mix(shadow, 1., ${LAND_SHADE} * far.x / max(far.y, 1.)); }
 ` + s.slice(j + end.length); return true;
 }
 function gfxInit(canvas) {
@@ -75,7 +82,7 @@ function camUpdate() {
   cam.position.set(ex, ey, ez); cam.lookAt(V.tx, ty, V.tz); cam.updateMatrixWorld();
   const f = GFX.scene.fog; f.near = d * 1.25 + 120; f.far = d * 4.4 + 900;
   const sun = GFX.sun, sx = V.tx - Math.sin(V.yaw) * d * .16, sz = V.tz - Math.cos(V.yaw) * d * .16; sun.position.set(sx + SUN_DIR.x * 1200, ty + SUN_DIR.y * 1200, sz + SUN_DIR.z * 1200); sun.target.position.set(sx, ty, sz); sun.target.updateMatrixWorld();
-  if (sun.castShadow) { const s2 = clamp(d * .86, 80, 1500), sc = sun.shadow.camera; sc.left = -s2; sc.right = s2; sc.top = s2; sc.bottom = -s2; sc.near = 200; sc.far = 2600; sc.updateProjectionMatrix(); }
+  if (sun.castShadow) { const s2 = clamp(d * .86, 80, 1500), sc = sun.shadow.camera; sc.left = -s2; sc.right = s2; sc.top = s2; sc.bottom = -s2; sc.near = SUN_NEAR; sc.far = SUN_FAR; sc.updateProjectionMatrix(); }
 }
 function gfxResize(w, h, dprCap) {
   const pr = Math.min(QUAL[GFX.q].dpr, dprCap); GFX.r.setPixelRatio(pr); GFX.r.setSize(w, h, false); GFX.cam.aspect = w / h; GFX.cam.updateProjectionMatrix(); GFX.w = w; GFX.h = h; postResize(Math.round(w * pr), Math.round(h * pr));

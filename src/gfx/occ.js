@@ -70,7 +70,7 @@ function townReach(P) { return (townRoom(P) + 1.6 + 2.8) * OS; }
 // the market ground before a town's south gate: kept clear of trees, fields, yards and camps
 const onMarket = (P, x, y) => Math.abs(x - P.x) < 9 && y > P.y && y < P.y + townReach(P) + 10;
 // the height of a bridge deck under a point, or 0 when there is no bridge there
-function bridgeAt(x, y) { const B = OCC.bridges; if (!B) return 0; for (const b of B) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy > b[2] * b[2]) continue; const ca = Math.cos(b[4]), sa = Math.sin(b[4]), u = (dx * ca - dy * sa) / b[5]; return b[3] + .34 * Math.cos(clamp(u, -.5, .5) * 3.1416); } return 0; }
+function bridgeAt(x, y) { const B = OCC.bridges; if (!B) return 0; for (const b of B) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy > b[2] * b[2]) continue; const ca = Math.cos(b[4]), sa = Math.sin(b[4]), u = (dx * ca - dy * sa) / b[5]; return b[3] + .34 * Math.cos(clamp(u, -.5, .5) * 3.1416) + b[6] * clamp(u, -.5, .5); } return 0; }
 // trees: where each trunk stands (a coarse grid of exact positions)
 function treeAdd(x, y, r) { const t = OCC.tg || (OCC.tg = new Map()), k = (y >> 2) * 1024 + (x >> 2); let a = t.get(k); if (!a) t.set(k, a = []); a.push(x, y, r); }
 function treeHit(x, y, r) { const t = OCC.tg; if (!t) return false; for (let j = ((y - r - .6) >> 2); j <= ((y + r + .6) >> 2); j++) for (let i = ((x - r - .6) >> 2); i <= ((x + r + .6) >> 2); i++) { const a = t.get(j * 1024 + i); if (!a) continue; for (let q = 0; q < a.length; q += 3) { const rr = r + a[q + 2]; if ((a[q] - x) * (a[q] - x) + (a[q + 1] - y) * (a[q + 1] - y) < rr * rr) return true; } } return false; }
