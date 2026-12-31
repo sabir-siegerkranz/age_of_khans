@@ -13,6 +13,15 @@ function townFloor(old) { // with a texture given, the same one is painted anew:
     W.vill.forEach((v, i) => spot(v.x, v.y, v.ext * .95 + .4, styleOf(W.P[v.p]) === 'yurt' ? .45 : .72, i * 1.3)); for (const L of TR.paths) for (const q of L) spot(q[0], q[1], 1.0, .62); }
   if (old) { old.needsUpdate = true; return old; } const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
+// heights of a coarse net that lies as close under the land as it can: it starts on the land, and wherever a piece of it would stand above, its three corners are let down by their share of the excess; the last round lets them down by the whole of it
+function landUnder(H, hw, hh, st, sw, sh) {
+  const L = new Float32Array(sw * sh), D = new Float32Array(sw * sh); for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) L[j * sw + i] = H[j * st * hw + i * st] - .1;
+  for (let n = 0; n < 7; n++) { D.fill(0); let any = 0; for (let j = 0; j + 1 < sh; j++) for (let i = 0; i + 1 < sw; i++) { const q = j * sw + i, A = L[q], B = L[q + 1], C = L[q + sw], E = L[q + sw + 1];
+      for (let b = 0; b <= st; b++) for (let a = 0; a <= st; a++) { const u = a / st, v = b / st, up = u + v <= 1, w0 = up ? 1 - u - v : u + v - 1, w1 = up ? u : 1 - v, w2 = up ? v : 1 - u, e = (up ? A : E) * w0 + B * w1 + C * w2 - H[(j * st + b) * hw + i * st + a] + .1; if (e <= 1e-4) continue; any = 1;
+        const k = n === 6 ? 0 : 1 / (w0 * w0 + w1 * w1 + w2 * w2), o = up ? q : q + sw + 1; if (w0) D[o] = Math.max(D[o], k ? e * w0 * k : e); if (w1) D[q + 1] = Math.max(D[q + 1], k ? e * w1 * k : e); if (w2) D[q + sw] = Math.max(D[q + sw], k ? e * w2 * k : e); } }
+    if (!any) break; for (let k = 0; k < L.length; k++) L[k] -= D[k]; }
+  return L;
+}
 function buildTerrain(scene) {
   const hw = HT.hw, hh = HT.hh, H = HT.H, CH = 8;
   const gt = new THREE.CanvasTexture(groundCanvas()); gt.flipY = false; gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8; gt.generateMipmaps = true; gt.minFilter = THREE.LinearMipmapLinearFilter;
@@ -110,10 +119,10 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; m.userData.c = [g.boundingSphere.center.x, g.boundingSphere.center.z]; scene.add(m); TR.chunks.push(m);
   }
-  // the shadow of the land is thrown by a coarse copy of it (every third point, each set at the lowest ground around it, so the copy never stands above the land and never shades it falsely)
-  { const st = 3, sw = Math.floor((hw - 1) / st) + 1, sh2 = Math.floor((hh - 1) / st) + 1, CS2 = 4, ci = Math.ceil((sw - 1) / CS2), cj = Math.ceil((sh2 - 1) / CS2), sm = TR.shadeMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, visible: false }); TR.shade = [];
+  // the shadow of the land is thrown by a coarse copy of it (every third point), which lies close under the land and never above it, so it never shades it falsely (landUnder)
+  { const st = 3, sw = Math.floor((hw - 1) / st) + 1, sh2 = Math.floor((hh - 1) / st) + 1, CS2 = 4, ci = Math.ceil((sw - 1) / CS2), cj = Math.ceil((sh2 - 1) / CS2), sm = TR.shadeMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, visible: false }); TR.shade = []; const low = landUnder(H, hw, hh, st, sw, sh2);
     for (let b = 0; b < CS2; b++) for (let a2 = 0; a2 < CS2; a2++) { const i0 = a2 * ci, i1 = Math.min(sw - 1, i0 + ci), j0 = b * cj, j1 = Math.min(sh2 - 1, j0 + cj); if (i0 >= i1 || j0 >= j1) continue; const w = i1 - i0 + 1, h = j1 - j0 + 1, pos = new Float32Array(w * h * 3), idx = new Uint32Array((w - 1) * (h - 1) * 6);
-      for (let j = j0, k = 0; j <= j1; j++) for (let i = i0; i <= i1; i++, k += 3) { const gi = Math.min(hw - 1, i * st), gj = Math.min(hh - 1, j * st); let lo = 1e9; for (let b2 = Math.max(0, gj - st); b2 <= Math.min(hh - 1, gj + st); b2++) for (let a3 = Math.max(0, gi - st); a3 <= Math.min(hw - 1, gi + st); a3++) lo = Math.min(lo, H[b2 * hw + a3]); pos[k] = gi * HS; pos[k + 1] = lo - .1; pos[k + 2] = gj * HS; }
+      for (let j = j0, k = 0; j <= j1; j++) for (let i = i0; i <= i1; i++, k += 3) { pos[k] = i * st * HS; pos[k + 1] = low[j * sw + i]; pos[k + 2] = j * st * HS; }
       for (let j = 0, k = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++, k += 6) { const q = j * w + i; idx[k] = q; idx[k + 1] = q + w; idx[k + 2] = q + 1; idx[k + 3] = q + 1; idx[k + 4] = q + w; idx[k + 5] = q + w + 1; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, sm); m.castShadow = true; m.matrixAutoUpdate = false; m.userData.land = 1; m.onBeforeShadow = () => { TR.shadeN = (TR.shadeN | 0) + 1; }; scene.add(m); TR.shade.push(m); } }
   // water

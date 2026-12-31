@@ -194,6 +194,11 @@ function auditRuts() {
     const inside = at(walled ? gate - .2 : .2), before = at(1.15); if (paved && inside < .7) out.push({ t: 'ruts-on-paving', x: P.x, y: P.y, s: P.name, v: +inside.toFixed(2) }); if (!paved && at(0) > .2 || before > .2) out.push({ t: 'road-lost-before-town', x: P.x, y: P.y, s: P.name, v: +before.toFixed(2) }); }
   return out;
 }
+// the copy of the land that throws its shadow is nowhere above the land (it would shade it falsely) and does not cut the tops off the mountains (their shadows then end in square corners)
+function auditShade() {
+  const out = [], H = HT.H, hw = HT.hw, hh = HT.hh; let over = 0, n = 0, sum = 0, at = null; for (const m of TR.shade) { const P = m.geometry.attributes.position; for (let k = 0; k < P.count; k++) { const i = Math.round(P.getX(k) / HS), j = Math.round(P.getZ(k) / HS); if (i >= hw || j >= hh) continue; const h = H[j * hw + i], d = h - P.getY(k); if (d < 0) { over++; at = [i * HS, j * HS]; } if (h > 30) { n++; sum += d; } } }
+  if (over) out.push({ t: 'shade-above-land', x: at[0], y: at[1], s: 'points of the copy', v: over }); if (n && sum / n > 2.5) out.push({ t: 'mountain-tops-cut-off-in-shadow', x: 0, y: 0, s: 'mean depth of the copy under the high land', v: +(sum / n).toFixed(1) }); return out;
+}
 // an army on the march turns no faster than half a circle in a second, whatever the bend and wherever it faced, and comes where it was sent
 function auditMarch() {
   const out = [], sharp = [[[0, 0], [20, 0], [20, 20], [0, 20]], [[0, 0], [30, 0], [2, 3]], [[0, 0], [0, 6], [6, 6], [6, 0], [12, 0]]];
@@ -215,7 +220,7 @@ function auditTrio3() {
 function auditWoods() { const A = PR.treeAll || [], n = {}, out = []; for (let o = 0; o < A.length; o += 8) { const k = TREE_KINDS[A[o + 7] >> 3], r = A[o + 4] / A[o + 3], N = n[k] || (n[k] = [0, 0, 0]); N[r < .92 ? 0 : r < 1.1 ? 1 : 2]++; } for (const k in n) { const t = n[k][0] + n[k][1] + n[k][2]; if (t > 200) n[k].forEach((v, i) => { if (v < t * .1) out.push({ t: 'trees-of-one-height', x: 0, y: 0, s: k + ' ' + ['young', 'grown', 'old'][i], v: +(v / t).toFixed(2) }); }); } return out; }
 // sizes that must agree: a man against his horse, a sheep against a man (world sizes at each kind's own scale)
 function auditRigs() {
-  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditHeld(), ...auditKeepers(), ...auditCoats(), ...auditRuts(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
+  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditHeld(), ...auditKeepers(), ...auditCoats(), ...auditRuts(), ...auditShade(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
   const top = (g, k) => { const p = g.attributes.position, b = g.attributes.aB; let m = -1e9; for (let i = 0; i < p.count; i++) if (Math.round(b.getX(i)) === k && p.getY(i) > m) m = p.getY(i); return m; };
   for (const k in LF.geo) { const K = lifeK(k), g = K.geo; if (!g.attributes.aB) continue; for (const v of auditRigGeo(k, g, K.rig ? K.bs : 0)) out.push(v); if (!K.rig || /flock/.test(k)) continue; const hip = top(g, B.thigh), leg = top(g, B.hleg), mounted = (g.userData.an || []).some(a => a.k === 'hip'); if (hip > 0 && leg < 0) H[k] = [/boy|girl|child/.test(k) ? 'child' : 'man', hip * K.bs]; else if (leg > 0 && !mounted && !/cart/.test(k)) H[k] = [/camel/.test(k) ? 'camel' : /donkey/.test(k) ? 'donkey' : /mule/.test(k) ? 'mule' : /sheep|goat/.test(k) ? 'sheep' : /dog/.test(k) ? 'dog' : /ox/.test(k) ? 'ox' : 'horse', leg * K.bs]; }
   const men = Object.values(H).filter(v => v[0] === 'man').map(v => v[1]).sort((a, b) => a - b), sh = men[men.length >> 1] || 1; // a man's hip height: the yardstick (a beast is measured to the top of its legs)
