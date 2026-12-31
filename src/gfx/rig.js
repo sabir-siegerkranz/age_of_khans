@@ -674,8 +674,6 @@ function rigLife(g) {
   rider('rider', { col: R[1], hat: 'papaq', cloak: [.25, .2, .18] }, H[0]);
   rider('bey', { pat: 'buta', col: [.55, .14, .18], hat: 'kulah', hawk: 1, cloak: [.2, .3, .5], col2: K_.red, trim: RCOL.brass }, H[3], { tack: 2 }); rider('nomad', { col: [.4, .32, .5], cul: 'st', hat: 'st', arm: 'lance', coat: 2 }, H[2]); rider('wrider', { col: D[0], woman: 1, scarf: [.9, .85, .6], carry: 'child', col2: K_.cloth1 }, H[2]);
   caravanKinds(g);
-  def('mule', mb => rigHorse(mb, { hc: [.3, .22, .17], kind: 'donkey', tack: 1, cloth: [.5, .2, .14], trim: [.3, .16, .12], roll: 0, pack: 1 }), { gait: 2.6, sc: .5 });
-  def('donkey', mb => { rigHorse(mb, { hc: [.56, .54, .52], kind: 'donkey', tack: 1, cloth: [.6, .2, .2], trim: [.2, .22, .36], roll: 0, pack: 4 }); }, { gait: 3, sc: .43 });
   def('ox', mb => rigHorse(mb, { hc: [.42, .3, .2], kind: 'ox' }), { gait: 2, sc: .43 });
   def('dog', mb => rigBeast(mb, 'dog'), { gait: 5, sc: .36 }); def('sheep', mb => rigBeast(mb, 'sheep'), { gait: 5, sc: .43 }); def('sheepb', mb => rigBeast(mb, 'sheep', [.3, .24, .2]), { gait: 5, sc: .43 });
   // the arba: two great wheels, a pair of oxen under the yoke, the carter on the shaft

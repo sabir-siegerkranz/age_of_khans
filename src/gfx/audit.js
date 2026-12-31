@@ -138,7 +138,7 @@ function auditRigGeo(name, g, bs) {
 }
 // the figures as they came out of the build: every row of numbers as long as its points, bones and steps ask for, every corner of a face a point that is there, no number that is none
 // what of the host a kind of the living land is drawn with
-const hostParts = q => q.t === 'man' ? ['man'] : q.t === 'woman' ? ['zhen'] : q.t === 'rider' ? ['man', 'horse'] : q.t === 'camel' ? ['camel', ...(q.pack >= 0 ? ['pack' + q.pack] : []), ...(q.boy ? ['man'] : [])] : ['unknown kind ' + q.t];
+const hostParts = q => q.t === 'man' ? ['man'] : q.t === 'woman' ? ['zhen'] : q.t === 'ass' ? ['horse'] : q.t === 'rider' ? ['man', 'horse'] : q.t === 'camel' ? ['camel', ...(q.pack >= 0 ? ['pack' + q.pack] : []), ...(q.boy ? ['man'] : [])] : ['unknown kind ' + q.t];
 function auditHost(H) {
   AUD.host = new Set(); const out = [], add = (t, s, v) => out.push({ t, x: 0, y: 0, s, v });
   for (const kind in H) { const D = H[kind]; if (!D || !D.pos) continue; AUD.host.add(kind); [D, ...(D.lod || [])].forEach((L, li) => { const nm = kind + ' fineness ' + li, idx = hostNums(L.idx, Uint16Array), si = hostNums(L.si, Uint8Array), pos = hostNums(L.pos, Float32Array), nv = L.nv || si.length / 4; let top = 0; for (const i of idx) if (i > top) top = i;
