@@ -10,7 +10,7 @@
   - `pohod`, карта и компас (делается): chalabi, fathali, fataliderbent, partition, rtw1, rtw2, rtw3, rpw1, rpw2, zubov, qajshusha, agha, umma, opw, War!, окно call.
   - `toy` (делается): bakumarriage, fl wedding, avar_match. `matem` (делается): karimdies, shusha97, An Empty Seat, окно beysucc.
   - `zelzele`, землетрясение (делается): tabrizquake, tab_walls, Earthquake. `ziyaret`, паломничество (делается): hajj, ard_shrine.
-  - Частые, делаются первыми: `qarabagat` (fl qarabagat), `qurban` (fl qurban), `qacaq` (fl qacaq, A Caravan Plundered, Raiders).
+  - Частые, делаются первыми: `qarabagat` (fl qarabagat), `qurban` (fl qurban), `qacaq` (fl qacaq, A Caravan Plundered, Raiders), `meliks` (fl meliks, набросок).
   - `atesh` (делается): ateshgah. `ov` (делается): hunt. `kitab` (делается): bakikhanov, dunbuli, mastura, besiki, vidadi_geo, dag_alim, pupil, New Knowledge.
 
 ## Прочитано
@@ -19,7 +19,7 @@
 
 ## Делаю сейчас
 
-ART-35: 18 лиц показаны, принято «туда» с правками (складки, выражения, чалмы, седина, дужки очков); правки в коде, проба четырёх в очереди, потом чистовые. ART-32: третья проба коней и огня; чистовые acar, toy, matem, pohod, zelzele, ziyaret, qurban, qacaq, battle, ov тремя короткими заходами каждая; книга ждёт снимка страницы. Пересчёт в конце: sarancha, multan, ipek, xalca (тёплая свеча), пять старых с бутой.
+ART-35: чистовые шести первых лиц (дервиш пересчитывается: мягче тень складок), потом вторые. В игру кладу все шесть разом. ART-32: в игре за ночь xalca, sarancha, battle, pohod, toy, matem, acar; дальше кони, кягриз, Qurban, качаги, набросок меликов ждёт слова. Мелкие правки на пересчёт: battle (папаха), matem (ножны), acar (печатка), тёплая свеча у sarancha, multan, ipek, xalca. Рендер одним списком, ART=1.
 
 ## Сдано
 
