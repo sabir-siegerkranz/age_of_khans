@@ -197,6 +197,7 @@ function auditRuts() {
 // the copy of the land that throws its shadow is nowhere above the land (it would shade it falsely) and does not cut the tops off the mountains (their shadows then end in square corners)
 function auditShade() {
   const out = [], H = HT.H, hw = HT.hw, hh = HT.hh; let over = 0, n = 0, sum = 0, at = null; for (const m of TR.shade) { const P = m.geometry.attributes.position; for (let k = 0; k < P.count; k++) { const i = Math.round(P.getX(k) / HS), j = Math.round(P.getZ(k) / HS); if (i >= hw || j >= hh) continue; const h = H[j * hw + i], d = h - P.getY(k); if (d < 0) { over++; at = [i * HS, j * HS]; } if (h > 30) { n++; sum += d; } } }
+  if (!THREE.ShaderChunk.shadowmap_pars_fragment.includes(LAND_SHADE + ' * far') || !THREE.ShaderChunk.packing.includes('r.x = 0.') || !TR.shade.every(m => m.customDepthMaterial)) out.push({ t: 'mountain-shade-black', x: 0, y: 0, s: 'the shadow of the land is not lightened', v: 0 });
   if (over) out.push({ t: 'shade-above-land', x: at[0], y: at[1], s: 'points of the copy', v: over }); if (n && sum / n > 2.5) out.push({ t: 'mountain-tops-cut-off-in-shadow', x: 0, y: 0, s: 'mean depth of the copy under the high land', v: +(sum / n).toFixed(1) }); return out;
 }
 // an army on the march turns no faster than half a circle in a second, whatever the bend and wherever it faced, and comes where it was sent
