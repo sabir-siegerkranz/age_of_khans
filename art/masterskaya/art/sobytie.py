@@ -92,7 +92,7 @@ def ashiq():   # состязание ашугов: два саза, гавал,
         E.location = (x, y, z); E.rotation_euler = (tilt, 0, a); E.scale = (s,) * 3
     saz(-.42, .06, .012, .38, 1.12, .10); saz(.30, -.12, .012, 2.62, 1.0, -.12)
     gx, gy = -.02, .86; ring(gx, gy, .30, .27, .022, woodl, (1.25, 0, .2)); bpy.ops.mesh.primitive_cylinder_add(vertices=72, radius=.268, depth=.006, location=(gx, gy - .016, .30), rotation=(1.25, 0, .2)); bpy.context.object.data.materials.append(mat('skin_', (176, 134, 84), .7, 0, .25, 6, .1)); pillow(gx, gy + .28, .1, .5, .3, .3, velb)
-    lathe([(0, 0), (.05, 0), (.085, .035), (.09, .05), (.083, .05), (.05, .015), (0, .01)], .42, .30, .004, cer, 1.3, 48); lathe([(0, .042), (.078, .042)], .42, .30, .004, mat('serbet', (150, 24, 34), .08, 0, 0, 1, 0), 1.3, 40); purse(-.50, -.44, .003, wine_(), .95); [coin(-.30 + R(-.07, .07), -.46 + R(-.05, .05), .005 + .008 * (i % 2), .045, silver, (), (R(-.1, .1), R(-.1, .1), 0)) for i in range(9)]; lamp(.60, .70, .004)
+    lathe([(0, 0), (.05, 0), (.085, .035), (.09, .05), (.083, .05), (.05, .015), (0, .01)], .42, .30, .004, cer, 1.3, 48); lathe([(0, .042), (.078, .042)], .42, .30, .004, mat('serbet', (150, 24, 34), .08, 0, 0, 1, 0), 1.3, 40); purse(-.50, -.44, .003, wine_(), .95); [coin(-.30 + R(-.07, .07), -.46 + R(-.05, .05), .005 + .008 * (i % 2), .045, silver, (), (R(-.1, .1), R(-.1, .1), 0)) for i in range(9)]; lamp(.58, .98, .004)
 def multan():   # купцы из Мультана: кубы индиго, пряности горками, рупии, штуки ткани, счётная книга
     stol(); indigo = mat('indigo', (22, 32, 96), .85, 0, .45, 30, .35); chintz = imat('chz', 'baku/panel.png', .9, .15)
     for i, (y, z, m) in enumerate(((1.30, .16, velb), (1.34, .44, wine_()), (1.30, .70, och))):
@@ -124,7 +124,7 @@ def kehriz():   # кяхриз: кирка, верёвка от ворота, л
     pud = []; n = 60
     for i in range(n): a = i * 2 * math.pi / n; r = .20 + .025 * math.sin(3 * a + 1) + .012 * math.sin(7 * a); pud.append((-.10 + r * 1.5 * math.cos(a), -.54 + r * .62 * math.sin(a), .006))
     ob('pud', pud + [(-.10, -.54, .006)], [(i, (i + 1) % n, n) for i in range(n)], mat('luzha', (24, 40, 42), .22, 0, .05, 6, .2), None, True); ring_ = [(p[0], p[1], .001) for p in pud]; curve(ring_, .010, mat('mud', (66, 44, 28), .5, 0, .3, 10, .3), True); lamp(.30, .84, .0)
-exec(open(H0 + 'sceny2.py').read()); exec(open(H0 + 'sceny3.py').read()); exec(open(H0 + 'sceny4.py').read()); exec(open(H0 + 'sceny5.py').read())
+exec(open(H0 + 'sceny2.py').read()); exec(open(H0 + 'sceny3.py').read()); exec(open(H0 + 'sceny4.py').read()); exec(open(H0 + 'sceny5.py').read()); exec(open(H0 + 'sceny6.py').read())
 if NAME == 'kover': WARM = (WARM[0], WARM[1] * .16); COOL = 9
 TGT = dict(monety=(.40, .20, .13)).get(NAME, TGT)
 globals()[NAME]()
