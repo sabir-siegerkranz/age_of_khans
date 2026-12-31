@@ -54,7 +54,7 @@ def hekim():   # лекарь: ступка, склянки, травы, кни�
     glass = [D.materials.new('gl%d' % i) for i in range(3)]
     for q, c in zip(glass, ((.55, .8, .62, 1), (.9, .62, .28, 1), (.45, .66, .85, 1))): q.use_nodes = True; b = q.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = c; b.inputs['Transmission Weight'].default_value = .92; b.inputs['Roughness'].default_value = .04; b.inputs['IOR'].default_value = 1.45
     liq = [mat('lq%d' % i, c, .15, 0, 0, 1, 0) for i, c in enumerate(((120, 20, 24), (186, 120, 24), (40, 84, 60)))]
-    for i, (x, y, k) in enumerate(((-.10, .72, 1.1), (.10, .80, .9), (-.30, .80, .95), (.50, .06, .75))): lathe([(0, 0), (.07, 0), (.088, .03), (.088, .10), (.05, .16), (.026, .19), (.026, .25), (.04, .262), (.036, .262), (.022, .25), (.022, .19), (.046, .155), (.083, .10), (.083, .03), (0, .008)], x, y, .004, glass[i % 3], k, 48); lathe([(0, .01), (.078, .012), (.081, .03), (.081, .08), (0, .08)], x, y, .004, liq[i % 3], k, 40); cyl(x, y, .004 + .262 * k, .022 * k, .03 * k, woodl)
+    for i, (x, y, k) in enumerate(((-.10, .72, 1.1), (.10, .80, .9), (-.30, .80, .95), (.50, .06, .75))): lathe([(0, 0), (.07, 0), (.088, .03), (.088, .10), (.05, .16), (.026, .19), (.026, .25), (.04, .262), (.036, .262), (.022, .25), (.022, .19), (.046, .155), (.083, .10), (.083, .03), (0, .008)], x, y, .004, glass[i % 3], k, 48); lathe([(0, .01), (.078, .012), (.081, .03), (.081, .08), (0, .08)], x, y, .004, liq[i % 3], k, 40); rod((x, y, .004 + .235 * k), (x, y, .004 + .30 * k), .021 * k, woodl, .026 * k)
     for i in range(30): a = 2.7 + random.gauss(0, .11); P0 = (.42 + R(-.05, .05), -.42 + R(-.05, .05), .012 + .008 * (i % 4)); L = R(.4, .55); d = (math.cos(a), math.sin(a)); curve([P0, (P0[0] + d[0] * L * .5, P0[1] + d[1] * L * .5, P0[2] + .02), (P0[0] + d[0] * L, P0[1] + d[1] * L, P0[2] + .01)], .0036, greenm); [(lambda o: (setattr(o, 'scale', (1.7, .7, .22)), setattr(o, 'rotation_euler', (R(-.5, .5), R(-.4, .4), a + R(-1, 1)))))(sph(P0[0] + d[0] * L * t + R(-.014, .014), P0[1] + d[1] * L * t + R(-.014, .014), P0[2] + .018, .013, greenm if j % 3 else mat('fw', (150, 96, 140), .7, 0, .2, 30, .1), 1)) for j, t in enumerate((.45, .55, .64, .73, .82, .9, .97))]
     curve([(.33, -.44, .035), (.36, -.37, .055), (.40, -.36, .03), (.38, -.47, .02)], .008, rope)
     for x, y, m in ((.60, -.16, och), (.68, .02, mat('spr', (150, 50, 24), .95, 0, .3, 80, .3))): lathe([(0, 0), (.05, 0), (.085, .035), (.09, .05), (.083, .05), (.05, .015), (0, .01)], x, y, .004, cer, 1, 48); lathe([(0, .068), (.03, .056), (.06, .038), (.078, .03)], x, y, .004, m, 1, 32)
@@ -123,7 +123,7 @@ def kehriz():   # кяхриз: кирка, верёвка от ворота, л
     pud = []; n = 60
     for i in range(n): a = i * 2 * math.pi / n; r = .20 + .025 * math.sin(3 * a + 1) + .012 * math.sin(7 * a); pud.append((-.10 + r * 1.5 * math.cos(a), -.54 + r * .62 * math.sin(a), .006))
     ob('pud', pud + [(-.10, -.54, .006)], [(i, (i + 1) % n, n) for i in range(n)], mat('luzha', (24, 40, 42), .22, 0, .05, 6, .2), None, True); ring_ = [(p[0], p[1], .001) for p in pud]; curve(ring_, .010, mat('mud', (66, 44, 28), .5, 0, .3, 10, .3), True); lamp(.30, .84, .0)
-exec(open(H0 + 'sceny2.py').read()); exec(open(H0 + 'sceny3.py').read())
+exec(open(H0 + 'sceny2.py').read()); exec(open(H0 + 'sceny3.py').read()); exec(open(H0 + 'sceny4.py').read())
 if NAME == 'kover': WARM = (WARM[0], WARM[1] * .16); COOL = 9
 TGT = dict(monety=(.40, .20, .13)).get(NAME, TGT)
 globals()[NAME]()
