@@ -5,7 +5,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); TX = os.path.join(HERE, '..', 'masterskaya', 'art')
 BLACK, DBROWN, BROWN, RED = '0f0b09', '1c120d', '3a2214', '4a2612'
 R = lambda **k: dict(_replace=True, **k)
-def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.0, robe_top=6.76, shirt_top=6.7, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.45), **k})
+def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.80, shirt_top=6.92, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.45), **k})
 def boroda(l, c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=l, side=.14, mo=1, mow=.28, tip=(.40, -.18), mothick=1., curl=.018, dens=1., cheek=0., grey=g), **k}
 def usy(c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=0, side=0, mo=1, mow=.30, tip=(.50, .06), mothick=1.3, curl=.008, stubble=.35, dens=1., grey=g), **k}
 VOYLOK = lambda c, wrap, h=1.05, t=2: R(k='kulah', c=wrap, top=c, t=t, h=h, hh=.28, bulk=.55, z=.44, tilt=-9)   # войлочный колпак дервиша
@@ -20,7 +20,7 @@ P = {   # id: (народ, лицо, лет, выражение, правки, �
  'm_xanende_1': ('az', 4, 36, 'merry', dict(weight=.45, hat=R(k='papaq', h=1.25, c='17120f', fl=.0, taper=.16, z=.44, tilt=-9), hair=usy(BLACK, 0, mow=.24, tip=(.38, .02), stubble=.15), dress=suk('1f4a52', 'c8a45a', 'e8e0cc', silk=1, buttons='c9a24a', btop=6.7, bstep=.13, bsize=.028, placket='c9a24a', trim='c9a24a', edgec='c9a24a'), pose=dict(yaw=18, cam=3, pitch=5, roll=-5, bot=2.75)), ('gaval',)),
  'm_xanende_2': ('az', 6, 23, 'pious', dict(weight=.25, hat=R(k='kulah', c='d8c890', top='5a2a5a', t=5, h=.8, hh=.55, bulk=.9, z=.43), hair=usy(DBROWN, 0, mow=.20, tip=(.31, -.02), mothick=.35, stubble=.1), dress=suk('5a2440', 'd8ccb2', 'e8e0cc', silk=1, trim='c9a24a', edgec='c9a24a', buttons='c9a24a', btop=6.7), pose=dict(yaw=-20, cam=-4, pitch=2, roll=5, bot=2.75)), ('gaval',)),
  'm_xanende_3': ('az', 1, 54, 'proud', dict(weight=.8, hat=R(k='kulah', c='7a2b2e', top='161210', t=6, h=.85, hh=.6, bulk=1., z=.42), hair=boroda(.24, BLACK, .4, mow=.32, tip=(.46, -.02)), dress=suk('3a2a4a', '8a3a22', 'e4dcc8', silk=1, trim='d8b050', edgec='d8b050', brocade=('6a2a1c', 'd8b050', '1e4854')), pose=dict(yaw=13, cam=-1, pitch=6, roll=-2, bot=2.75)), ('gaval',)),
- 'm_axund_1': ('az', 2, 68, 'pious', dict(weight=.35, hat=CHALMA(), hair=boroda(1.05, BROWN, .97, side=.22, curl=.022), dress=suk('2a2622', 'd0c6ae', 'e8e4d8', open=.50), pose=dict(yaw=-13, cam=2, pitch=-4, roll=0, bot=2.45)), ('chetki',)),
+ 'm_axund_1': ('az', 6, 68, 'pious', dict(weight=.45, hat=CHALMA(), hair=boroda(1.05, DBROWN, .85, side=.22, curl=.022), dress=suk('2a2622', 'd0c6ae', 'e8e4d8', open=.50), pose=dict(yaw=-13, cam=2, pitch=-4, roll=0, bot=2.45)), ('chetki',)),
  'm_axund_2': ('az', 4, 50, 'firm', dict(weight=.55, hat=CHALMA('e4dcc8', 12, 1.55), hair=boroda(.75, BLACK, .35, side=.2), dress=suk('4a3c2c', '8a8068', 'e4dcc8', open=.50), pose=dict(yaw=17, cam=0, pitch=1, roll=2, bot=2.45)), ()),
  'm_axund_3': ('az', 5, 43, 'tired', dict(weight=.85, hat=CHALMA('2a4a38', 11, 1.4, '1c2a22'), hair=boroda(.62, DBROWN, .1, side=.18), dress=suk('26302c', 'cfc6b0', 'e8e4d8', open=.50), pose=dict(yaw=-18, cam=-3, pitch=-2, roll=-2, bot=2.45)), ('chetki',)),
  'm_xettat_1': ('az', 6, 42, 'tired', dict(weight=.25, hat=R(k='turban', c='cfc3a6', top='2a4a34', t=7, bulk=.7, hh=.75, z=.42), hair=boroda(.30, DBROWN, .1, side=.10), dress=suk('3a4a5a', 'b8a478', 'e4dcc8'), pose=dict(yaw=16, cam=0, pitch=-4, roll=3, bot=2.75)), ('kalam', 'list')),
@@ -93,7 +93,7 @@ def veshi(M, L):
         x = s * -.88; a, b = ((x * .98, -.75, M.ez + .52), (x * 1.18, .35, M.ez + 1.30)) if 'kalam' in L else ((x * .93, -1.12, M.ez + .06), (x * 1.10, .55, M.ez + .42)); L_ = np.array(b) - np.array(a)
         tube(M, [tuple(np.array(a) + L_ * t) for t in (0, .10, .11, 1)], .040, svet, radii=[.12, .75, 1, 1], rigid=True); tube(M, [tuple(np.array(a) + L_ * t) for t in (0, .06)], .041, M.mat('cher', lin('0c0a0a'), .3), radii=[.14, .5], rigid=True)
     if 'list' in L:   # лист насталика в нижнем углу
-        c = np.array([-s * .95, -1.80, 5.32]); w, h = .82, .62; ang = s * .22; rl = s * .10; V = []; U = []; n = 16
+        c = np.array([-s * .95, -1.80, 5.52]); w, h = .82, .62; ang = s * .22; rl = s * .10; V = []; U = []; n = 16
         for j in range(n + 1):
             for i in range(n + 1): u, v = i / n, j / n; X = (u - .5) * 2 * w; Z = (v - .5) * 2 * h; Y = .10 * math.sin(u * 3.1) + .05 * (v - .5) ** 2; X, Z = X * math.cos(rl) - Z * math.sin(rl), X * math.sin(rl) + Z * math.cos(rl); V.append((c[0] + X * math.cos(ang) - Y * math.sin(ang), c[1] + X * math.sin(ang) + Y * math.cos(ang), c[2] + Z)); U.append((u, v))
         me = bpy.data.meshes.new('list'); me.from_pydata(V, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]); ul = me.uv_layers.new()

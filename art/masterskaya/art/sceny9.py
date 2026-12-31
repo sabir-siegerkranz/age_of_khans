@@ -43,7 +43,7 @@ def qarabagat():   # кони Карабаха вещами: седло с че�
     global CAM, TGT, WARM; CAM, TGT = (.42, -2.70, 1.40), (.36, .80, .44); WARM = (WARM[0], WARM[1] * 1.15); dal(); zemlya((112, 84, 56), 120); dalnyaya((58, 44, 34)); soloma(150, -1.3, 1.6, -.9, 2.2); lea = mat('remen', (74, 36, 20), .42, 0, .4, 40, .25); st = mat('steel', (150, 146, 138), .35, 1, .3, 40, .2)
     for o in list(D.objects):
         if o.name.startswith('dym'): D.objects.remove(o, do_unlink=True)
-    tm = mat('tabun', (20, 15, 13), 1); [zver(IGRA + 'src/model/host.json', 'horse', {'hbody': tm, 'hoof': tm, 'hair': tm}, x, y, a, .086, 0, 1) for x, y, a in ((-3.4, 11.5, .2), (-1.5, 12.5, 3.0), (.6, 11.8, .4), (2.0, 13.2, -.3), (4.6, 12.4, 2.8))]   # табун вдали
+    tm = mat('tabun', (20, 15, 13), 1); [zver(IGRA + 'src/model/host.json', 'horse', {'hbody': tm, 'hoof': tm, 'hair': tm}, x, y, a, .050, 0, 1) for x, y, a in ((-1.0, 11.5, 1.75), (.5, 12.5, -1.4), (1.5, 11.8, 1.3), (2.5, 12.8, 1.8), (4.6, 12.4, -1.75), (6.2, 13.4, -1.3))]   # табун вдали
     zh = mat('zherd', (104, 74, 48), .9, 0, .7, 14, .4); ograda(3.1, -3.2, 4.6, zh, (.40, .74)); myagko(-1.5, .1, 1.7, 26, .4, (1, .80, .56)); sedlo(-.52, 1.12, .80, lea, zh)
     cloth_(-1.10, -.34, 1.42, .92, imat('chul', 'baku/gel2.png', .9, .35, .9), .014, 5, 4)   # попона
     Z = .036; up = lambda P, h=0: [(x, y, Z + h) for x, y in P]   # узда: нащёчные ремни, налобник, капсюль, повод
