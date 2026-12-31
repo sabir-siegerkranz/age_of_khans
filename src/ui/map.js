@@ -143,7 +143,7 @@ function drawOverlay() {
   // recruits on the road to their army
   for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts); }
   // towns
-  V.hitC = []; V.plC = []; V.plV = []; const u = parseFloat(document.documentElement.style.fontSize) / 10, dg = MN.scr ? [] : dangers(), all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
+  V.hitC = []; V.plC = []; V.plV = []; const cloths = (V.plA || []).map(r => r[0]); const u = parseFloat(document.documentElement.style.fontSize) / 10, dg = MN.scr ? [] : dangers(), all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
     if (!provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
@@ -156,7 +156,8 @@ function drawOverlay() {
     const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
     const size = Math.max(15, (big ? 25 : 23) * u); cx.font = `400 ${size}px ${TITLE_F}`; const w2 = cx.measureText(P.name).width / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
-    at[1] = y - size * .5; at[3] = y + size * .5; if (p !== V.sel && !thr && covered(at, w, h, u)) continue;
+    at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 50 * u) { q[0] += d; at[0] += d; at[2] += d; } } } // it steps aside from the cloth of an army
+    if (p !== V.sel && !thr && covered(at, w, h, u)) continue;
     V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#c98a2c' : '#c4322a'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
