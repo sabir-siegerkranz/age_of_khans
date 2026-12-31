@@ -8,7 +8,7 @@ const REF_FILE = require('path').join(require('os').tmpdir(), 'kh-yardstick.json
 const a = Object.fromEntries(process.argv.slice(2).map(x => { const i = x.indexOf('='); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 1)]; }));
 (async () => {
   const B = await open(); await B.cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 2, mobile: false });
-  await B.load(); await B.ev(`localStorage.setItem('kh_q', ${+(a.q || 2)}); 0`); await B.load(); await B.ev(`pickF='shr'; A.start(); closeModal(); 0`); await B.sleep(1500);
+  await B.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('kh_q', ${+(a.q || 2)})` }); await B.load(); await B.ev(`pickF='shr'; A.start(); closeModal(); 0`); await B.sleep(1500);
   const r = await B.ev(`(async()=>{${a.pre ? a.pre + ';' : ''}const gl=GFX.r.getContext(),px=new Uint8Array(4),out=[];
     // a yardstick that has nothing to do with the game: a fixed shader over a fixed frame and a fixed loop. How much slower it runs than on an idle machine (REF_IDLE) tells how much other programs are taking
     const rs=new THREE.Scene(),rc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),rt=new THREE.WebGLRenderTarget(1024,1024);rs.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;void main(){float a=0.;for(int i=0;i<60;i++)a+=sin(u.x*float(i)+a)*cos(u.y*float(i));gl_FragColor=vec4(a);}'})));

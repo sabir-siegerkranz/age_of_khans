@@ -445,16 +445,20 @@ else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}
-else if(mode==='flav'){
-  const nb=names()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0);
+else if(mode==='flav'&&!process.argv[3]){ // the three parts do not depend on one another: each in a process of its own, side by side
+  const run=k=>new Promise(r=>{let o='';const c=require('child_process').spawn(process.execPath,[__filename,'flav',k]);c.stdout.on('data',d=>o+=d);c.stderr.on('data',d=>o+=d);c.on('close',code=>r({k,o,code}));});
+  Promise.all(['1','2','3'].map(run)).then(l=>{let bad=0,tail='';for(const{k,o,code}of l){const m=/^flavor options run (\d+) errors (\d+) (.*)$/m.exec(o);console.log(o.replace(/^flavor options run .*\n?/m,'').trimEnd());if(!m||code){bad++;console.log('PART '+k+' OF THE EVENTS RUN BROKE OFF, code',code);}if(m){bad+=+m[2];if(k==='2')tail=m;}}console.log('flavor options run',tail?tail[1]:0,'errors',bad,tail?tail[3]:'');});
+}else if(mode==='flav'){ // node test.js flav 1, 2 or 3: one part; all: the three one after another in this process
+  const part=k=>process.argv[3]==='all'||process.argv[3]===k;
+  const nb=part('1')?names()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0):0;
   let n=0,bad=0;
-  for(const f in T.FACTIONS){ if(f==='ind'||f==='azd'||f==='rus'||f==='ott')continue; T.newGame(f,1,11); if(!T.alive(f))continue; why(f+' at the start');for(let i=0;i<4;i++)T.endTurn();why(f+' after a year');
+  if(part('2'))for(const f in T.FACTIONS){ if(f==='ind'||f==='azd'||f==='rus'||f==='ott')continue; T.newGame(f,1,11); if(!T.alive(f))continue; why(f+' at the start');for(let i=0;i<4;i++)T.endTurn();why(f+' after a year');
     for(const e of T.FLAVOR){ const F0=T.FACTIONS[f]; if(e.own){ if(T.W.byName[e.own]===undefined){console.log('NO PROVINCE',e.own);continue;} T.G.prov[T.W.byName[e.own]].o=f; } else if(e.f&&!e.f.includes(f))continue; if(e.cul&&!e.cul.includes(F0[3]))continue; if(e.rel&&!e.rel.includes(F0[2]))continue;
       let okY=null; const y0=T.G.year,s0=T.G.season; for(const yy of [y0,1758,1768,1780,1786,1797,1800,1811,1816,1824,1828,1829]){ for(const ss of [0,1]){ T.G.year=yy; T.G.season=ss; try{ if(!e.if||e.if()){okY=[yy,ss];break;} }catch(err){} } if(okY)break; } if(!okY){ T.G.year=y0; T.G.season=s0; globalThis.__skip=(globalThis.__skip||0)+1; continue; }
       for(let i=0;i<e.o.length;i++){ try{ if(e.if&&!e.if())continue; const x=typeof e.x==='function'?e.x():e.x; if(!x||/undefined|NaN/.test(x))throw new Error('bad text '+x); T.flavorChoose(e.id,i,e._n); for(const o in T.G.relW||{})if(T.G.relW[o][e.t])throw new Error('a choice moves relations and does not say why: '+o); n++; }catch(err){ bad++; console.log('FLAV ERR',f,e.id,i,err.message); } }  T.G.year=y0; T.G.season=s0; }
     T.G.year=1749; T.G.season=0; T.endTurn(); }
-  console.log('reasons checked',whyN,'times, faults',whyBad);
-  const wb=windows()+promises()+people()+battles(1,4,10,150)+chances(1,60,1);console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
+  if(part('2'))console.log('reasons checked',whyN,'times, faults',whyBad);
+  const wb=part('3')?windows()+promises()+people()+battles(1,4,10,150)+chances(1,60,1):0;console.log('flavor options run',n,'errors',bad+whyBad+nb+wb,'events',T.FLAVOR.length,'never eligible (event×faction)',globalThis.__skip||0);
 }else{
   const player=mode==='ai'?null:mode; const seed=+(process.argv[3]||7);
   T.newGame(player,1,seed); t0=Date.now();
