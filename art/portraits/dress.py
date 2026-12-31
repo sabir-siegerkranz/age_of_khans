@@ -71,7 +71,12 @@ def _make(M, d):
             u = ph * 7.5 + warp + z * 1.3; drape = (np.sin(u) + .4 * np.sin(2.3 * u + 1.)) * sm(6.55, 6.0, z) * (.35 + .65 * sm(.2, 1., abs(x)))
             t = z * 6.5 + abs(x) * 3 + 1.2 * vnoise(p, 1.3, fseed + 9); arm = (np.sin(t) + .35 * np.sin(2.1 * t)) * sm(1.15, 1.6, abs(x))
             pull = np.sin((abs(x) * 1.2 + z) * 9 + warp) * np.exp(-((abs(x) - 1.05) / .3) ** 2 - ((z - 5.75) / .3) ** 2)  # armpit creases
-            f_ = (drape * .55 + arm * .8 + pull * (.8 if not whole else .25)) * fold; set_co(me, p + no * f_[:, None])
+            f_ = (drape * .55 + arm * .8 + pull * (.8 if not whole else .25)) * fold
+            if d.get('folds') and name != 'shirt':   # складки у ворота лучами к плечу и заломы на рукаве
+                n1 = vnoise(p, 1.4, fseed + 21); n2 = vnoise(p, .7, fseed + 27); sh = lambda q: 1 - abs(np.sin(q)) ** .55
+                ray = sh(ph * 5.2 + 2.2 * n1) * sm(6.75, 6.45, z) * sm(5.2, 6.1, z) * sm(.35, .75, abs(x)) * sm(1.75, 1.25, abs(x)); slv = sh(z * 4.4 - abs(x) * 2.6 + 2.4 * n2) * sm(1.05, 1.55, abs(x)); hang = sh(x * 4.6 + 1.6 * n1 + z * .7) * sm(6.1, 5.6, z)
+                f_ = f_ + (ray * .055 + slv * .075 + hang * .045) * d['folds'] * (.45 if name == 'robe' else 1) * (.6 + .8 * vnoise(p, .8, fseed + 31))
+            set_co(me, p + no * f_[:, None])
         return o
 
     def cut(m, kk, w0, z1, sh=0, lap=0.):

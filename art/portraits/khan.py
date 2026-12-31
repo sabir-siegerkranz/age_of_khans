@@ -244,6 +244,7 @@ class Man:
                 x = abs(q[:, 0]); z = q[:, 2]; y = q[:, 1]; ln = np.interp(x, edge_x, edge_z) + nwob(q[:, 0], z)
                 w = (sm(ln + .07, ln - .42, z) ** 1.9 if C.get('v4') else sm(ln + .1, ln - .3, z) ** 1.6) * (y < -.3) * sm(chin - .42, chin - .12, z + (-.9 - y) * -.12)
                 w = w * (1 - np.exp(-((x / .25) ** 4 + ((z - mz + .005) / .068) ** 4))) * (x < .82) * (z < ez + .12)
+                if H.get('thin'): w = w * (1 - H['thin'] * sm(.26, .50, x) * sm(chin - .10, mz - .02, z))   # щёки: редкий волос, между ним кожа
                 if kind == 'chin': w = w * np.exp(-(x / H.get('chinw', .34)) ** 4) * (z < mz + .02)
                 if kind == 'strap': w = w * np.clip(1 - np.exp(-(x / .3) ** 2) * (z > chin - .02), 0, 1)
                 return w, ln

@@ -5,11 +5,13 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); TX = os.path.join(HERE, '..', 'masterskaya', 'art')
 BLACK, DBROWN, BROWN, RED = '0f0b09', '1c120d', '3a2214', '4a2612'
 R = lambda **k: dict(_replace=True, **k)
-def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.80, shirt_top=6.92, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.45), **k})
-def boroda(l, c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=l, side=.14, mo=1, mow=.28, tip=(.40, -.18), mothick=1., curl=.018, dens=1., cheek=0., grey=g), **k}
+def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.80, shirt_top=6.92, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.45, folds=1.), **k})
+def boroda(l, c=BLACK, g=0., **k): return {**dict(thin=.80 if g > .3 else .35, c=c, b=c, len=l, side=.14, mo=1, mow=.28, tip=(.40, -.18), mothick=1., curl=.018, dens=1., cheek=0., grey=g), **k}
 def usy(c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=0, side=0, mo=1, mow=.30, tip=(.50, .06), mothick=1.3, curl=.008, stubble=.35, dens=1., grey=g), **k}
 VOYLOK = lambda c, wrap, h=1.05, t=2: R(k='kulah', c=wrap, top=c, t=t, h=h, hh=.28, bulk=.55, z=.44, tilt=-9)   # войлочный колпак дервиша
 CHALMA = lambda c='e8e2d4', t=11, b=1.45, top='e0d8c8', hh=1.15: R(k='turban', c=c, top=top, t=t, bulk=b, hh=hh, z=.42)
+PLOSK = lambda c, top, h=.72, bulk=1.25, rib=True: R(k='kavuk', c=c, top=top, t=4, h=h, hh=.36, bulk=bulk, z=.43)   # учёный: низкая широкая намотка, колпак виден
+CVET = lambda c, top, t=6: R(k='turban', c=c, top=top, t=t, bulk=.5, hh=.62, z=.42)   # каллиграф: малая цветная
 P = {   # id: (народ, лицо, лет, выражение, правки, вещи)
  'm_dervis_1': ('az', 1, 60, 'pious', dict(weight=.15, hat=VOYLOK('b09a74', '3a5a44'), hair=boroda(1.25, DBROWN, .75, side=.24, curl=.03, head='long', hcurl=.035), dress=suk('5e4a34', '7a6a4c', 'b8a988', open=.36), pose=dict(yaw=15, cam=-2, pitch=3, roll=-3, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
  'm_dervis_2': ('az', 3, 38, 'merry', dict(weight=.3, hat=VOYLOK('d0c4a6', '8a5a2a', .9), hair=boroda(.55, BLACK, 0, side=.10, dens=.75, curl=.026, head='long', hcurl=.05), dress=suk('6a5638', '4a5240', 'c0b290', open=.36), pose=dict(yaw=-16, cam=3, pitch=2, roll=4, bot=2.75)), ('zaplaty', 'chetki', 'kyashkul')),
@@ -22,13 +24,13 @@ P = {   # id: (народ, лицо, лет, выражение, правки, �
  'm_xanende_3': ('az', 1, 54, 'proud', dict(weight=.8, hat=R(k='kulah', c='7a2b2e', top='161210', t=6, h=.85, hh=.6, bulk=1., z=.42), hair=boroda(.24, BLACK, .4, mow=.32, tip=(.46, -.02)), dress=suk('3a2a4a', '8a3a22', 'e4dcc8', silk=1, trim='d8b050', edgec='d8b050', brocade=('6a2a1c', 'd8b050', '1e4854')), pose=dict(yaw=13, cam=-1, pitch=6, roll=-2, bot=2.75)), ('gaval',)),
  'm_axund_1': ('az', 6, 68, 'pious', dict(weight=.45, hat=CHALMA(), hair=boroda(1.05, DBROWN, .85, side=.22, curl=.022), dress=suk('2a2622', 'd0c6ae', 'e8e4d8', open=.50), pose=dict(yaw=-13, cam=2, pitch=-4, roll=0, bot=2.45)), ('chetki',)),
  'm_axund_2': ('az', 4, 50, 'firm', dict(weight=.55, hat=CHALMA('e4dcc8', 12, 1.55), hair=boroda(.75, BLACK, .35, side=.2), dress=suk('4a3c2c', '8a8068', 'e4dcc8', open=.50), pose=dict(yaw=17, cam=0, pitch=1, roll=2, bot=2.45)), ()),
- 'm_axund_3': ('az', 5, 43, 'tired', dict(weight=.85, hat=CHALMA('2a4a38', 11, 1.4, '1c2a22'), hair=boroda(.62, DBROWN, .1, side=.18), dress=suk('26302c', 'cfc6b0', 'e8e4d8', open=.50), pose=dict(yaw=-18, cam=-3, pitch=-2, roll=-2, bot=2.45)), ('chetki',)),
- 'm_xettat_1': ('az', 6, 42, 'tired', dict(weight=.25, hat=R(k='turban', c='cfc3a6', top='2a4a34', t=7, bulk=.7, hh=.75, z=.42), hair=boroda(.30, DBROWN, .1, side=.10), dress=suk('3a4a5a', 'b8a478', 'e4dcc8'), pose=dict(yaw=16, cam=0, pitch=-4, roll=3, bot=2.75)), ('kalam', 'list')),
+ 'm_axund_3': ('az', 5, 43, 'tired', dict(weight=.85, hat=CHALMA('ded6c4', 10, 1.5), hair=boroda(.62, DBROWN, .1, side=.18), dress=suk('26302c', 'cfc6b0', 'e8e4d8', open=.50), pose=dict(yaw=-18, cam=-3, pitch=-2, roll=-2, bot=2.45)), ('chetki',)),
+ 'm_xettat_1': ('az', 6, 42, 'tired', dict(weight=.25, hat=CVET('4a6e74', '7a2b2e'), hair=boroda(.30, DBROWN, .1, side=.10), dress=suk('3a4a5a', 'b8a478', 'e4dcc8'), pose=dict(yaw=16, cam=0, pitch=-4, roll=3, bot=2.75)), ('kalam', 'list')),
  'm_xettat_2': ('az', 1, 27, 'firm', dict(weight=.15, hat=R(k='skull', top='5a1a1e', band='b98c3e', h=1.05, z=.45), hair=boroda(.16, BLACK, 0, side=.07, mow=.22, mothick=.6), dress=suk('4a5038', 'd0c4a0', 'e4dcc8'), pose=dict(yaw=-17, cam=2, pitch=-3, roll=-3, bot=2.75)), ('kalam_uho', 'list')),
- 'm_xettat_3': ('az', 3, 63, 'pious', dict(weight=.4, hat=R(k='turban', c='e0d6bc', top='6d1f1f', t=8, bulk=.85, hh=.8, z=.42), hair=boroda(.7, BLACK, .85, kind='chin', chinw=.32, side=.06, dens=.55), dress=suk('5a3a2a', '7a8068', 'd8ccb2'), pose=dict(yaw=14, cam=-3, pitch=-5, roll=2, bot=2.75)), ('kalam', 'list')),
- 'm_alim_1': ('az', 5, 62, 'sly', dict(weight=.6, hat=CHALMA('c8bca0', 9, 1.05, '24364a', .95), hair=boroda(.55, DBROWN, .8, side=.17), dress=suk('24364a', '6a5a48', 'e4dcc8', fur='3a2a1e', furlen=(.10, .22)), pose=dict(yaw=-12, cam=4, pitch=-4, roll=-2, bot=2.45)), ('ochki',)),
- 'm_alim_2': ('az', 2, 37, 'firm', dict(weight=.2, hat=R(k='turban', c='3a4658', top='7a2b2e', t=6, bulk=.65, hh=.75, z=.42), hair=boroda(.34, BROWN, 0, side=.10), dress=suk('3a3a44', 'c8bca0', 'e8e4d8'), pose=dict(yaw=18, cam=2, pitch=-3, roll=2, bot=2.45)), ('ochki',)),
- 'm_alim_3': ('az', 1, 72, 'tired', dict(weight=.1, hat=R(k='turban', c='d8ccb2', top='4a2a5a', t=8, bulk=.95, hh=.85, z=.42), hair=boroda(.95, BLACK, 1., side=.18, curl=.026), dress=suk('4a2a3a', '8a8068', 'e4dcc8', fur='5a4a3a', furlen=(.10, .22)), pose=dict(yaw=-16, cam=-2, pitch=-2, roll=3, bot=2.45)), ('ochki',)),
+ 'm_xettat_3': ('az', 3, 63, 'pious', dict(weight=.4, hat=CVET('9a6a34', '2a4a34', 7), hair=boroda(.7, BLACK, .85, kind='chin', chinw=.32, side=.06, dens=.55), dress=suk('5a3a2a', '7a8068', 'd8ccb2'), pose=dict(yaw=14, cam=-3, pitch=-5, roll=2, bot=2.75)), ('kalam', 'list')),
+ 'm_alim_1': ('az', 5, 62, 'sly', dict(weight=.6, hat=PLOSK('d8ccb2', '24364a'), hair=boroda(.55, DBROWN, .8, side=.17), dress=suk('24364a', '6a5a48', 'e4dcc8', fur='3a2a1e', furlen=(.10, .22)), pose=dict(yaw=-12, cam=4, pitch=-4, roll=-2, bot=2.45)), ('ochki',)),
+ 'm_alim_2': ('az', 2, 37, 'firm', dict(weight=.2, hat=PLOSK('b8ac90', '5a2a24', .64, 1.1), hair=boroda(.34, BROWN, 0, side=.10), dress=suk('3a3a44', 'c8bca0', 'e8e4d8'), pose=dict(yaw=18, cam=2, pitch=-3, roll=2, bot=2.45)), ('ochki',)),
+ 'm_alim_3': ('az', 1, 72, 'tired', dict(weight=.1, hat=PLOSK('e0d8c4', '2f4a3a', .8, 1.35), hair=boroda(.95, BLACK, 1., side=.18, curl=.026), dress=suk('4a2a3a', '8a8068', 'e4dcc8', fur='5a4a3a', furlen=(.10, .22)), pose=dict(yaw=-16, cam=-2, pitch=-2, roll=3, bot=2.45)), ('ochki',)),
 }
 
 
@@ -108,9 +110,24 @@ def veshi(M, L):
         e = np.array([0, ex[1] - .20, M.ez - .02]); g = abs(ex[0]) + .01 - r; tube(M, [(-g, e[1], e[2]), (-g * .5, e[1] - .05, e[2] + .06), (g * .5, e[1] - .05, e[2] + .06), (g, e[1], e[2])], .015, gold)
 
 
+NRAV = {   # лицо ремесла: что прибавить к выражению; отрицательное закрытие открывает веки
+ 'asiq': {'X:eye-left-opened-up': .10, 'X:eye-right-opened-up': .10, 'mouth/mouth-angles-up': .75, 'LR:cheek/cheek-trans-up': .6, 'X:mouth-corner-puller': .30, 'X:eyebrows-left-extern-up': .35, 'X:eyebrows-right-extern-up': .35, 'X:eyebrows-left-inner-up': .25, 'X:eyebrows-right-inner-up': .25},
+ 'xanende': {'X:eyebrows-left-up': .45, 'X:eyebrows-right-up': .45, 'X:eye-left-opened-up': .12, 'X:eye-right-opened-up': .12, 'mouth/mouth-angles-down': .15, 'X:mouth-compression': .25},
+ 'axund': {'X:eyebrows-left-down': .75, 'X:eyebrows-right-down': .75, 'X:eye-left-opened-up': .22, 'X:eye-right-opened-up': .22, 'X:mouth-compression': .4},
+ 'alim': {'X:eyebrows-left-up': .55, 'X:eyebrows-right-up': .30, 'X:eye-left-opened-up': .38, 'X:eye-right-opened-up': .38},
+ 'xettat': {'X:eyebrows-left-inner-up': .2, 'X:eyebrows-right-inner-up': .2, 'X:eye-left-opened-up': .12, 'X:eye-right-opened-up': .12},
+ 'dervis': {'X:eye-left-opened-up': .18, 'X:eye-right-opened-up': .18}}
+VYRAZ = dict(asiq='merry', xanende='proud', axund='firm', alim='firm')   # ашуг весёлый, ханенде гордый, ахунд строгий, учёный внимательный
+
+
 def spec_of(pid):
     from people import spec
-    pe, face, y, ex, ov, L = P[pid]; ov = dict(ov); C = spec(pid, pe, face, y, 'poet', ex, idn=6, idw=(.35, .8), **ov); C['v4'] = 1
+    pe, face, y, ex, ov, L = P[pid]; rem = pid.split('_')[1]; ex = VYRAZ.get(rem, ex); ov = dict(ov); C = spec(pid, pe, face, y, 'poet', ex, idn=6, idw=(.35, .8), **ov); C['v4'] = 1
+    if rem == 'alim': [C['P'].pop(k, 0) for k in ('X:eyebrows-left-down', 'X:eyebrows-right-down', 'mouth/mouth-angles-down')]
+    for k, v in NRAV[rem].items(): C['P'][k] = C['P'].get(k, 0) + v
+    C['P'].update({k: 0 for k in ('X:eye-left-closure', 'X:eye-right-closure')})
+    if rem == 'axund': C['brow'] = {**C.get('brow', {}), 'tilt': .06, 'z': .135, 'lift': .045}
+    if rem in ('alim', 'xanende'): C['brow'] = {**C.get('brow', {}), 'tilt': .0, 'z': .185, 'arch': .085}
     if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
     C.setdefault('soft', .5); return C, L
 
@@ -123,7 +140,7 @@ if __name__ == '__main__':
         for pid in sys.argv[2:] or P:
             f = f'{WS}/out/{pid}.jpg'
             if not os.path.exists(f): continue
-            p = os.path.join(D, pid + '.jpg'); post.save_card(Image.open(f), p, (400, 500), 85); E = [m for m in E if m['id'] != pid] + [dict(id=pid, people=P[pid][0], face=P[pid][1], age=P[pid][2], role=pid.split('_')[1], expr=P[pid][3], ruler=None, name=None)]; print(pid, os.path.getsize(p) // 1024, 'KB')
+            p = os.path.join(D, pid + '.jpg'); post.save_card(Image.open(f), p, (400, 500), 85); E = [m for m in E if m['id'] != pid] + [dict(id=pid, people=P[pid][0], face=P[pid][1], age=P[pid][2], role=pid.split('_')[1], expr=VYRAZ.get(pid.split('_')[1], P[pid][3]), ruler=None, name=None)]; print(pid, os.path.getsize(p) // 1024, 'KB')
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     from mh import eyes
