@@ -133,7 +133,7 @@ function lifeSpawn() {
     const ts = W.P.filter(P => near(P.x, P.y) && !G.prov[P.id].siege && !LF.list.some(e => e.town === P.id)); if (!ts.length) return; const P = pickOf(ts), big = Math.min(3, 1 + (G.prov[P.id].pop / 9 | 0)) + (G.prov[P.id].b.market || 0);
     const gt = CT.gate[P.id] || [P.x, P.y + (CT.R[P.id] || 4) + .8], gx = gt[0], gy = gt[1], T = { town: P.id };
     if (G.prov[P.id].b.fort) { lifeStill('sentry', gx - 1.35, gy + .95, 0, T, .5); lifeStill('sentry', gx + 1.35, gy + .95, 0, T, .5); }
-    const n = Math.min(5, big); let got = 0; for (let i = 0; i < n; i++) { const sd = i % 2 ? 1 : -1, row = i >> 1; if (lifeStill('stall' + (i % 3), gx + sd * 2.75, gy + 3.1 + row * 2.45, -sd * 1.571, T, 1.1)) got++; }
+    const n = Math.min(5, big); let got = 0; for (let i = 0; i < n; i++) { const sd = i % 2 ? 1 : -1, row = i >> 1; if (lifeStill('stall' + (i % 3), gx + sd * 2.75, gy + 3.1 + row * 2.45, -sd * 1.571, T, 1.8)) got++; }
     if (big > 2) lifeCamel('camel' + P.id % 20, gx - 5.6, gy + 3.2, 1.2, T, 2); if (big > 3) lifeCamel('camel' + (P.id + 7) % 20, gx - 6.4, gy + 5.6, .6, T, 2); if (big > 1) lifeStill(P.id % 3 ? 'chay' : 'nard', gx + 6.2, gy + 3.0, -.6, T, 2.2);
     const crowd = ['porter', 'wplain', 'chador', 'merchant', 'boy', 'water', 'mullah', 'wtray', 'chador2', 'peasant2', 'elder', 'wjug2', 'noker', 'girl']; for (let i = 0; i < 2 + got; i++) lifeRoam(pickOf(crowd), gx, gy + 4.4, 0, 3.4 + got * .4, .45 + rnd() * .2, { rest: 2.5, town: P.id });
     if (!LF.list.some(e => e.town === P.id)) lifeAdd('sentry', { x: gx, y: gy + 1.2, hd: 0, still: 1, town: P.id, ghost: 1 }).m.visible = false; // nothing fitted here: remember it, do not try again each frame
