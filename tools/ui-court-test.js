@@ -1,5 +1,4 @@
 // The Court by real clicks: node tools/ui-court-test.js [outdir]
-process.env.KH_PORT = process.env.KH_PORT || '9449'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-9449');
 const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-court');
 (async () => {
   const B = await open({ w: 1366, h: 768 }); try {

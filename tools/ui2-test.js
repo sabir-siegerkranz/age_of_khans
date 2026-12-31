@@ -1,5 +1,4 @@
 // Checks of the reworked interface, by real mouse and keyboard events: node tools/ui2-test.js [outdir]
-process.env.KH_PORT = process.env.KH_PORT || '9444'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-profile');
 const { open } = require('./cdp'), path = require('path');
 const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui2');
 (async () => {

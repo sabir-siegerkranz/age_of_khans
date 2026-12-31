@@ -1,5 +1,4 @@
 // The government window by real clicks: node tools/ui-realm-test.js [outdir]
-process.env.KH_PORT = process.env.KH_PORT || '9446'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-9446');
 const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-realm');
 // every tip of every province, read as it is printed: the rows must add up to the figure below them, and that to the figure on the screen; gives [tips read, faults]
 const TIPS_ADD_UP = `(() => {
