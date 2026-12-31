@@ -57,7 +57,7 @@ function deedsHtml() {
 }
 function annalsHtml() {
   const my = fname(G.player), Y = new Map(); for (const l of G.log.filter(l => l.c === 'hist' || l.c === 'war').slice(-200).reverse()) { const y = 1748 + (l.t >> 2); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(l); }
-  const line = l => `<p class="${l.c === 'war' ? 'bad' : ''}">${l.m.includes(my) ? `<b>${esc(l.m)}</b>` : esc(l.m)}</p>`, ys = [...Y.keys()]; if (!ys.length) return ['<p class="dim">Nothing worth the scribe\'s ink has happened yet.</p>', '']; if (!Y.has(CH.year)) CH.year = ys[0];
+  const line = l => `<p class="${['from ', 'defeated ', 'war on '].some(w => l.m.includes(w + my)) ? 'bad' : ''}">${l.m.includes(my) ? `<b>${esc(l.m)}</b>` : esc(l.m)}</p>`, ys = [...Y.keys()]; if (!ys.length) return ['<p class="dim">Nothing worth the scribe\'s ink has happened yet.</p>', '']; if (!Y.has(CH.year)) CH.year = ys[0];
   return [`<div class="k-years">${ys.map(y => `<button class="k-row ${y === CH.year ? 'on' : ''}" onclick="A.cyear(${y})"><b>${y}</b><span class="dim">${Y.get(y).length} event${Y.get(y).length > 1 ? 's' : ''}</span></button>`).join('')}</div>`, `<h3 class="t">${CH.year}</h3>${Y.get(CH.year).map(line).join('')}`];
 }
 function powersHtml() {
