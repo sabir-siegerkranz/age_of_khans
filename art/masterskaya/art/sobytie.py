@@ -123,7 +123,7 @@ def kehriz():   # кяхриз: кирка, верёвка от ворота, л
     pud = []; n = 60
     for i in range(n): a = i * 2 * math.pi / n; r = .20 + .025 * math.sin(3 * a + 1) + .012 * math.sin(7 * a); pud.append((-.10 + r * 1.5 * math.cos(a), -.54 + r * .62 * math.sin(a), .006))
     ob('pud', pud + [(-.10, -.54, .006)], [(i, (i + 1) % n, n) for i in range(n)], mat('luzha', (24, 40, 42), .22, 0, .05, 6, .2), None, True); ring_ = [(p[0], p[1], .001) for p in pud]; curve(ring_, .010, mat('mud', (66, 44, 28), .5, 0, .3, 10, .3), True); lamp(.30, .84, .0)
-exec(open(H0 + 'sceny2.py').read()); exec(open(H0 + 'sceny3.py').read()); exec(open(H0 + 'sceny4.py').read())
+exec(open(H0 + 'sceny2.py').read()); exec(open(H0 + 'sceny3.py').read()); exec(open(H0 + 'sceny4.py').read()); exec(open(H0 + 'sceny5.py').read())
 if NAME == 'kover': WARM = (WARM[0], WARM[1] * .16); COOL = 9
 TGT = dict(monety=(.40, .20, .13)).get(NAME, TGT)
 globals()[NAME]()
