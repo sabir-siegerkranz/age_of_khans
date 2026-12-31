@@ -74,7 +74,7 @@ const lifePace = sp => sp > 3 ? 1 : sp > 1.6 ? .5 : 0;
 // the range of speeds at which this creature's legs move naturally (world units a second at normal size)
 function lifeVmax(K, sp, bs) { if (!K.rig) return 1e9; const pace = lifePace(sp); if (K.host) return hostPace(K, pace) * bs * LIFE_CAD[pace === 1 ? 2 : pace ? 1 : 0]; const small = K.geo.userData.st && K.geo.userData.st.leg && K.geo.userData.st.leg < 3.2; return rigStride(K.geo, pace) * bs * LIFE_CAD[pace === 1 ? 2 : pace ? 1 : 0] * (small ? 1.9 : 1); } // people are drawn larger from afar and nearer their true size close by; everything in a scene changes together
 function lifeK(kind) { const K = LF.geo[kind]; if (K && K.hw == null) { K.geo.computeBoundingBox(); const b = K.geo.boundingBox; K.hw = Math.max(-b.min.x, b.max.x); K.hl = Math.max(-b.min.z, b.max.z); K.top = b.max.y; K.bs = LS * (K.sc || 1.4) * (K.rig ? 1.4 : 1.15); if (K.keep != null) K.hl = 4.6; /* with him who stands behind */ } return K; }
-const lifeMan = K => K.host ? K.host.t === 'man' : K.rig && K.hl < 2.6 && K.top > 7 && K.top < 13; // one person on foot
+const lifeMan = K => K.host ? K.host.t === 'man' || K.host.t === 'woman' : K.rig && K.hl < 2.6 && K.top > 7 && K.top < 13; // one person on foot
 const lifePR = kind => { const K = lifeK(kind); return (lifeMan(K) ? K.host ? 2.7 : Math.min(K.hw, 1.75) : K.rig && !K.graze ? Math.max(K.hw, K.hl * .8) : Math.min(K.hw, K.hl * 1.5)) * K.bs * (K.rig ? .95 : .92); }; // personal radius at normal size
 function walkOK(x, y, pr, me, mask) {
   if (x < 4 || y < 4 || x > MAP.W - 4 || y > MAP.H - 4 || hAt(x, y) < .62 || riverD(x, y) < Math.min(pr, .5) + .12) return false;
