@@ -84,6 +84,7 @@ const anims = {};
 function startAnim(id, pts, ghost, cb) {
   let len = 0; const cum = [0]; for (let i = 1; i < pts.length; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); cum.push(len); }
   if (len < 2) { if (cb) cb(); return; }
+  if (V.hovA === id || ghost.f === G.player) $('tip').style.display = 'none'; // no tip is left where the army stood
   const dur = clamp(len / (typeof armyPace === 'function' ? armyPace() : 24) * 1000, 700, 6000); anims[id] = { pts, cum, len, t0: performance.now(), dur, ghost }; // slow enough to watch the column step out
   reqDraw(); if (cb) setTimeout(cb, dur + 30);
 }
