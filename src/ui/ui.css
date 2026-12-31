@@ -184,7 +184,7 @@
 .k .t{text-wrap:balance}
 .k-flag.tall img{height:8rem}.k-flag.flat{top:.8rem}.k-flag.flat img{-webkit-mask:none;mask:none}.k-flag.f-ili{top:.6rem}
 .k-flag.f-kal{top:.5rem;width:3.7rem;margin-left:1.2rem}.k-flag.f-kal img{height:7.3rem;object-fit:cover;object-position:0 50%;-webkit-mask:none;mask:none} /* its cloth without the three long tails: on the dark strip they look like a hole */
-.k-book .scroll{--cut:0rem;-webkit-mask:linear-gradient(#000 calc(100% - var(--cut)),#0000 0);mask:linear-gradient(#000 calc(100% - var(--cut)),#0000 0)} /* --cut: the row that would be cut in half at the foot is not drawn (pageMarks) */
+.k-book .scroll{--cut:0rem;--top:0rem;-webkit-mask:linear-gradient(#0000 var(--top),#000 0 calc(100% - var(--cut)),#0000 0);mask:linear-gradient(#0000 var(--top),#000 0 calc(100% - var(--cut)),#0000 0)} /* --cut, --top: a row that would be cut in half at the foot or at the head is not drawn (pageMarks) */
 .k-book .k-more{position:absolute;display:flex;align-items:center;gap:.6rem;height:2.6rem;font-size:2rem;font-weight:600;color:var(--act)}.k-book .k-more .ic{width:1.5rem;height:1.5rem}.k-book .k-more.end{visibility:hidden}
 /* what cannot be done now, on paper: slanted and without the line under it, never merely pale */
 :is(.k-book,.k-slip) button:disabled{opacity:1;color:var(--ink2);font-style:italic;font-weight:500}:is(.k-book,.k-slip) button:disabled b{font-weight:500}

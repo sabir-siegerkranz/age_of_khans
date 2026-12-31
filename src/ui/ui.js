@@ -44,7 +44,7 @@ const kSeal = () => `<button class="k-seal k-end" onclick="closeModal();A.endTur
 const HALL = `<div class="k-scene" style="background-image:var(--k-hall);background-size:200rem;background-position:100% 40%"></div><div class="k-shade" style="background:linear-gradient(90deg,#120a05 20%,#120a05cc 45%,#120a0500 74%),linear-gradient(#0b0603d0,#0b060300 26%,#0b060300 48%,#0b0603d8 66%,#0b0603f5)"></div>`;
 // a sheet in the middle of the screen: settings, saves, a short word. acts: [[words, deed, attributes]]
 function sheet(kind, title, html, acts, o) { modal(`<div class="k"><div class="k-shade k-veil"></div><div class="k-slip k-sheet"><div class="t">${title}</div><div class="scroll">${html}</div><div class="k-word k-sacts">${acts.map((x, i) => `<button class="act" onclick="A.mb(${i})">${x[0]}</button>`).join('')}</div></div></div>`, acts, Object.assign({ cls: 'kfull k-clear', kind }, o)); $('tip').className = 'kt'; }
-// a page longer than the paper: no row is cut in half at its foot, and under it stands a word that there is more
+// a page longer than the paper: no row is cut in half at its head or its foot, and under it stands a word that there is more
 function pageMarks() {
   const u = parseFloat(getComputedStyle(document.documentElement).fontSize);
   for (const e of document.querySelectorAll('#mbody .k-book .scroll')) {
@@ -53,7 +53,7 @@ function pageMarks() {
     m.className = 'k-more'; m.innerHTML = 'More <svg class="ic" viewBox="0 0 24 24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8l7 8 7-8"/></svg>'; m.style.left = e.offsetLeft / u + 'rem'; m.style.top = (e.offsetTop + h) / u + .2 + 'rem'; root.appendChild(m); let next = 0; m.onclick = () => e.scrollTo({ top: next, behavior: 'smooth' });
     const y0 = e.getBoundingClientRect().top - e.scrollTop, rows = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), g = document.createRange(), put = (r, k) => { if (r.height > 1) rows.push([r.top - y0 + r.height * k, r.bottom - y0 - r.height * k]); }; // k: the box of a line is taller than its letters, and the boxes of two lines overlap
     while (w.nextNode()) if (w.currentNode.textContent.trim()) { g.selectNodeContents(w.currentNode); for (const r of g.getClientRects()) put(r, .16); } for (const i of e.querySelectorAll('img')) put(i.getBoundingClientRect(), 0);
-    const foot = () => { const a = e.scrollTop, H = e.clientHeight, z = a + H; let b = z, x; while ((x = rows.find(r => r[0] < b - 1 && r[1] > b + 1))) b = x[0]; if (b < a + H * .55) b = z; next = b - .4 * u; e.style.setProperty('--cut', (z - b) / u + 'rem'); m.classList.toggle('end', z >= e.scrollHeight - 3); };
+    const foot = () => { const a = e.scrollTop, H = e.clientHeight, z = a + H; let b = z, x; while ((x = rows.find(r => r[0] < b - 1 && r[1] > b + 1))) b = x[0]; if (b < a + H * .55) b = z; next = b - .4 * u; let t = a; while ((x = rows.find(r => r[0] < t - 1 && r[1] > t + 1))) t = x[1]; if (t > a + H * .3) t = a; e.style.setProperty('--cut', (z - b) / u + 'rem'); e.style.setProperty('--top', (t - a) / u + 'rem'); m.classList.toggle('end', z >= e.scrollHeight - 3); };
     e.addEventListener('scroll', foot, { passive: true }); foot();
   }
 }
