@@ -347,26 +347,26 @@ function autoMove() { // the player's armies carry on with the orders left from 
 const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + G.chars[a.gen].n : 'Our army';
 function noteAt(m, c, army, p) { log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
 // what an event has done to our peace: the text of the event tells the story, this tells the player where he stands
-function warNews(was) {
+function warNews(was, wars) {
   const me = G.player; if (!me || !alive(me)) return ''; const now = enemiesOf(me).filter(e => e !== 'ind' && !was.includes(e)); if (!now.length) return '';
-  const till = now.map(e => G.swar[K(me, e)] || 0).filter(t => t > G.turn), al = Object.keys(G.fac).filter(f => f !== 'ind' && alive(f) && (allied(f, me) || vassalOf(f, me)) && now.some(e => !atWar(f, e) && e !== f));
-  const m = `We are now at war with ${now.map(fname).join(', ')}` + (till.length ? `. No peace can be made before ${SEASONS[Math.max(...till) % 4]} ${1748 + (Math.max(...till) >> 2)}` : '') + '.';
+  const al = Object.keys(G.fac).filter(f => f !== 'ind' && alive(f) && (allied(f, me) || vassalOf(f, me)) && now.some(e => !atWar(f, e) && e !== f));
+  const m = warText(now.map(e => { const w = wars.find(w => w.a === e || w.b === e) || { a: me, b: e }; return Object.assign(w, { till: G.swar[K(me, e)] > G.turn ? G.swar[K(me, e)] : 0 }); }));
   plog(m, 'war'); return m + (al.length ? ` ${al.map(fname).join(', ')} may be called to our side: Diplomacy, "Call them against…".` : '');
 }
 function runEvents() {
   for (const e of EVENTS) {
     if (G.ev[e.id] || e.y !== G.year || (e.s || 0) !== G.season) continue; G.ev[e.id] = 1;
     if (e.if && !e.if()) continue;
-    const was = G.player ? enemiesOf(G.player) : [], b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; eventWar = true; try { if (e.do) e.do(); } finally { eventWar = false; } relDeed = null; const wn = warNews(was), oaths = G.pend.filter(p => p.oath), n0 = (G.pend = G.pend.filter(p => !p.oath)).length, say = v => typeof v === 'function' ? v(b) : v;
+    const was = G.player ? enemiesOf(G.player) : [], b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; const wars = eventWar = []; try { if (e.do) e.do(); } finally { eventWar = null; } relDeed = null; const wn = warNews(was, wars), oaths = G.pend.filter(p => p.oath), n0 = (G.pend = G.pend.filter(p => !p.oath)).length, say = v => typeof v === 'function' ? v(b) : v;
     if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: say(e.t), x: say(e.x) });
     else if (e.t && (!e.show || e.show(b))) news(say(e.t), say(e.x), e.major !== false || !!wn, e.id);
     if (wn) { const q = G.pend[n0]; if (q) q.war = wn; else G.pend.push({ k: 'news', t: 'War!', x: wn }); }
     G.pend.push(...oaths); // first the story, then what it has done to our oath
   }
 }
-function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G.player, was = enemiesOf(me), men = () => armiesOf(me).reduce((n, a) => n + a.units.length, 0), m0 = men(), o0 = F(me).over, g0 = F(me).gold; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; eventWar = true; try { e.ch.opts[i][2](); } finally { eventWar = false; } relDeed = null; if (G.over) { G.pend = []; G.reports = []; return; } // the campaign has ended by this answer: nothing else is asked
+function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G.player, was = enemiesOf(me), men = () => armiesOf(me).reduce((n, a) => n + a.units.length, 0), m0 = men(), o0 = F(me).over, g0 = F(me).gold; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; const wars = eventWar = []; try { e.ch.opts[i][2](); } finally { eventWar = null; } relDeed = null; if (G.over) { G.pend = []; G.reports = []; return; } // the campaign has ended by this answer: nothing else is asked
   if (men() < m0) plog(`${m0 - men()} of our ${m0} companies are gone.`, 'bad'); if (F(me).over && F(me).over !== o0) plog(`${fname(F(me).over)} is now our overlord and takes 15% of our revenue.`, 'war'); if (Math.abs(F(me).gold - g0) >= 1) plog(`The treasury ${F(me).gold > g0 ? 'gains' : 'loses'} ${Math.round(Math.abs(F(me).gold - g0))} gold.`, F(me).gold > g0 ? 'good' : 'bad');
-   const wn = warNews(was); if (wn) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
+   const wn = warNews(was, wars); if (wn) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
 
 // ===================== QUESTS =====================
 function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }

@@ -525,7 +525,7 @@ function respawn(f, name, types) {
 }
 
 // ===================== DIPLOMACY STATE =====================
-let eventWar = false; // while an event of the age does its deeds: it tells of its wars itself, see warNews()
+let eventWar = null; // while an event of the age does its deeds, the list of the wars it brings the player: it tells of them itself, see warNews()
 // why a war has come to the player: w = { a: who began it, b: against whom, k: the cause, of: the third realm in it, r and rel: the odds and the relations the rival weighed, till: the season before which no peace can be made }
 const WAR_WHY = { // [he is with them, we were drawn in]; $ is the third realm
   lord: ['$ is our vassal: whoever strikes a vassal strikes the overlord.', 'An overlord answers for a vassal, and we attacked $.'], ourLord: ['They are at war with our overlord, $, and its wars are ours. When $ makes peace, so do we.', ''],
@@ -555,6 +555,7 @@ function declareWar(a, b, o) {
     if (F(a).over === b) F(a).over = null; if (F(b).over === a) oathOver(b, 'sword'); // he who breaks his own oath by war was told of it beforehand
     addRel(a, b, -40, 'War between us'); F(a).lastWar = F(b).lastWar = G.turn;
     const y = o.why || {}, told = !eventWar && (b === G.player || (a === G.player && y.k)); // a war we began ourselves needs no news
+    if (eventWar && (a === G.player || b === G.player)) eventWar.push(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0 }, y));
     if (told) tellWar(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0 }, y)); else log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
     if (b !== G.player && a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} declares war on ${fname(b)}.`, c: 'war' });
     if (!o.noCall) {
