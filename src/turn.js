@@ -287,7 +287,8 @@ function yearly() {
   scriptChars();
   for (const s of SUCC) if (s[0] === G.year && alive(s[1]) && isAI(s[1])) {
     if (s[1] === 'qaj' && s[0] === 1797) { const h = babaKhan(); if (h && evIs('qaj', RX.agha)) { F('qaj').heir = h.id; continue; } if (!h) continue; } // the Shah lives until the summer: the murder at Shusha makes the heir
-    const c = charsOf(s[1]).find(x => x.n.includes(s[2])); if (c && F(s[1]).ruler !== c.id) { F(s[1]).heir = c.id; killChar(ruler(s[1]), 'has died'); } }
+    const c = charsOf(s[1]).find(x => bare(x.n).includes(s[2])); // the man himself, not "Zurab, son of Erekle"
+    if (c && F(s[1]).ruler !== c.id) { F(s[1]).heir = c.id; killChar(ruler(s[1]), 'has died'); } }
   for (const k in G.rel) { const [a, b] = k.split('|'); if (atWar(a, b)) continue; let v = G.rel[k]; if (v > 0) { v -= 2; relFade(a, b, -2); } else if (v < 0) { v += 2; relFade(a, b, 2); } if (trading(a, b) && v < 50) { v += 3; relNote(a, b, 3, 'Trade between us'); } if (allied(a, b) && v < 80) { v += 4; relNote(a, b, 4, 'Our alliance'); } G.rel[k] = v; }
   for (const k of Object.keys(G.truce)) if (G.truce[k] <= G.turn) delete G.truce[k];
   for (const f in G.fac) {
