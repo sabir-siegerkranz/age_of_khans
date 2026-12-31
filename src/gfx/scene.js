@@ -76,6 +76,9 @@ const nearK = d => { const t = clamp((30 - d) / 20, 0, 1); return t * t * (3 - 2
 function camClear(x, y) { let top = -9; const c = OCC.cs || 8, R = 3.2; for (let j = Math.floor((y - 7) / c); j <= Math.floor((y + 7) / c); j++) for (let i = Math.floor((x - 7) / c); i <= Math.floor((x + 7) / c); i++) { const a = OCC.map && OCC.map.get(j * 4096 + i); if (!a) continue; for (const o of a) { if (!(o.k & (OK_.bld | OK_.wall))) continue; const gap = Math.hypot(o.x - x, o.y - y) - o.r; if (gap > R) continue; const h = o.k & OK_.wall ? 4.6 : typeof o.tag === 'string' && o.tag[0] === 't' ? Math.min(9, 2.6 + o.r * 2.2) : 4, t = clamp((R - gap) / R, 0, 1); top = Math.max(top, gAt(o.x, o.y) + h * t * (2 - t)); } } return top; }
 // how far a point is moved toward the sun before it is asked whether it lies in shade: off its surface and along the ray, in units of the map. It goes by the size of one dot of the shadow map (t): a fixed shift was taller than a man, and nobody threw a shadow
 const shadeShift = t => [clamp(t * 2.5, .1, .6), clamp(t * 3, .12, 1.44)];
+// the light follows the eye by whole dots of the shadow map (t): moved by parts of a dot, the edge of every shade crept along the walls as the eye went. While the eye stands the light stands
+const LIGHT_AT = new THREE.Vector3(NaN, 0, 0), _lx = new THREE.Vector3(), _ly = new THREE.Vector3(), _ld = new THREE.Vector3();
+function lightStep(x, y, z, t) { _ld.set(x, y, z).sub(LIGHT_AT); if (!(_ld.length() < 300) || LIGHT_AT.t !== t) { LIGHT_AT.t = t; return LIGHT_AT.set(x, y, z); } _lx.set(SUN_DIR.z, 0, -SUN_DIR.x).normalize(); _ly.crossVectors(SUN_DIR, _lx); const a = Math.round(_ld.dot(_lx) / t) * t, b = Math.round(_ld.dot(_ly) / t) * t; return LIGHT_AT.addScaledVector(SUN_DIR, _ld.dot(SUN_DIR)).addScaledVector(_lx, a).addScaledVector(_ly, b); }
 function camUpdate() {
   const cam = GFX.cam, d = V.dist, nr = nearK(d), p = clamp(.74 + (d - 60) / 1500 * .44, .7, 1.2) * (1 - nr) + .36 * nr, ty = hSmooth(V.tx, V.tz, 30 + d * .25) * (1 - nr) + (nr ? (hSmooth(V.tx, V.tz, 2) + 2.7) * nr : 0); V.pitch = p; V.ty = ty; // coming close it bends down from above to the height of a rider's breast
   const ex = V.tx + Math.sin(V.yaw) * Math.cos(p) * d, ez = V.tz + Math.cos(V.yaw) * Math.cos(p) * d; let ey = ty + Math.sin(p) * d;
@@ -83,7 +86,7 @@ function camUpdate() {
   const np = clamp(d * .05, .4, 1.5); if (Math.abs(np - cam.near) > .01) { cam.near = np; cam.updateProjectionMatrix(); }
   cam.position.set(ex, ey, ez); cam.lookAt(V.tx, ty, V.tz); cam.updateMatrixWorld();
   const f = GFX.scene.fog; f.near = d * 1.25 + 120; f.far = d * 4.4 + 900;
-  const sun = GFX.sun, sx = V.tx - Math.sin(V.yaw) * d * .16, sz = V.tz - Math.cos(V.yaw) * d * .16; sun.position.set(sx + SUN_DIR.x * 1200, ty + SUN_DIR.y * 1200, sz + SUN_DIR.z * 1200); sun.target.position.set(sx, ty, sz); sun.target.updateMatrixWorld();
+  const sun = GFX.sun, L = lightStep(V.tx - Math.sin(V.yaw) * d * .16, ty, V.tz - Math.cos(V.yaw) * d * .16, 2 * clamp(d * .86, 80, 1500) / sun.shadow.mapSize.x); sun.position.copy(L).addScaledVector(SUN_DIR, 1200); sun.target.position.copy(L); sun.target.updateMatrixWorld();
   if (sun.castShadow) { const s2 = clamp(d * .86, 80, 1500), sc = sun.shadow.camera; sc.left = -s2; sc.right = s2; sc.top = s2; sc.bottom = -s2; sc.near = SUN_NEAR; sc.far = SUN_FAR; sc.updateProjectionMatrix(); const [n, z] = shadeShift(2 * s2 / sun.shadow.mapSize.x); sun.shadow.normalBias = n; sun.shadow.bias = -z / (SUN_FAR - SUN_NEAR); }
 }
 function gfxResize(w, h, dprCap) {
