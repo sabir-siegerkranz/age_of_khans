@@ -88,11 +88,6 @@ function startAnim(id, pts, ghost, cb) {
   const dur = clamp(len / (typeof armyPace === 'function' ? armyPace() : 24) * 1000, 700, 6000); anims[id] = { pts, cum, len, t0: performance.now(), dur, ghost }; // slow enough to watch the column step out
   reqDraw(); if (cb) setTimeout(cb, dur + 30);
 }
-function animPos(an, now) {
-  const t = clamp((now - an.t0) / an.dur, 0, 1), d = t * an.len, c = an.cum; let i = 1; while (i < c.length - 1 && c[i] < d) i++;
-  const seg = c[i] - c[i - 1] || 1, u = (d - c[i - 1]) / seg, a = an.pts[i - 1], b = an.pts[i], i2 = Math.min(c.length - 1, i + 2), i0 = Math.max(0, i - 2), h = an.pts[i2], l = an.pts[i0];
-  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, t >= 1, Math.atan2(h[0] - l[0], h[1] - l[1])];
-}
 // ---------- drawing ----------
 function draw() {
   dirty = false; if (!G || !GFX.on || (!started && !MN.scr)) return; fogUpdate(performance.now()); /* before anything is painted, or the first picture would show the whole map */ if (mapDirty) { recolor(); mapDirty = false; }

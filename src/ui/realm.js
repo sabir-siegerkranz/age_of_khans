@@ -21,7 +21,7 @@ const upVills = p => W.P[p].vill.filter(i => !G.vill[i].d && G.vill[i].l < 3).le
 const freeSlots = p => { const s = G.prov[p], n = {}; if (s.q) n[s.q.b] = 1; for (const b of queued(p)) n[b] = 1; for (const b in s.b) n[b] = 1; return Math.max(0, slots(p) - Object.keys(n).length); };
 const SORTF = { name: p => W.P[p].name, pop: p => G.prov[p].pop, order: p => G.prov[p].order, inc: incOf, gov: p => { const g = govOf(p); return g ? cst(g, 'adm') : -1; }, q: p => G.prov[p].q ? G.prov[p].q.t : 0, slots: freeSlots, vill: upVills };
 function trouble(p) { if (G.prov[p].order >= 50) return ''; let w = null; for (const x of orderParts(p)) if (x[1] < 0 && (!w || x[1] < w[1])) w = x; if (!w) return ''; const l = w[0]; return /taxes/.test(l) ? 'taxes' : /people under/.test(l) ? 'other faith' : /Burnt/.test(l) ? 'burnt villages' : /Newly/.test(l) ? 'new conquest' : /Overext/.test(l) ? 'overextension' : /siege/.test(l) ? 'siege' : /ulema/.test(l) ? 'the ulema' : 'unrest'; }
-A.rsel = p => { RV.sel = p; RV.bey = null; RV.men = false; A.realm(); }; A.bsel = id => { RV.bey = id; RV.sel = null; RV.men = false; A.realm('prov'); };
+A.bsel = id => { RV.bey = id; RV.sel = null; RV.men = false; A.realm('prov'); };
 A.rsort = k => { if (RV.sort === k) RV.dir = -RV.dir; else { RV.sort = k; RV.dir = k === 'name' ? 1 : -1; } RV.leaf = 0; A.realm(); };
 A.mark = (p, on) => { if (on) RV.marks[p] = 1; else delete RV.marks[p]; bulkSum(); };
 A.markAll = on => { RV.marks = {}; if (on) for (const p of provsOf(G.player)) if ((FILTF[RV.filt] || FILTF[''])(p)) RV.marks[p] = 1; A.realm(); };
@@ -40,7 +40,7 @@ A.enq = (p, b) => { if (enqueue(p, b)) rr(); }; A.deq = (p, i) => { dequeue(p, i
 A.bestGov = p => { const c = bestGovernor(p); if (!c) { toast('No free man at court would do better.'); return; } setGovernor(c, p); toast(`${c.n} goes to govern ${W.P[p].name}.`); rr(); };
 A.setGov = (p, c) => { if (c === '-') { const g = G.chars[G.prov[p].gov]; if (g) freeChar(g); } else if (c) setGovernor(G.chars[c], p); rr(); };
 A.vimp = i => { improveVillage(i); mapDirty = true; rr(); }; A.vrep = i => { repairVillage(i); mapDirty = true; rr(); };
-A.build = (p, b) => { startBuild(p, b); rr(); }; A.recruit = (p, t) => { recruit(p, t); rr(); };
+A.recruit = (p, t) => { recruit(p, t); rr(); };
 A.beyNew = () => { const b = createBey(G.player, marked()); if (!b) return; RV.marks = {}; RV.bey = b.id; RV.sel = null; RV.open[b.id] = true; rr(); };
 // what a beylerbey may do when his seat is taken from him
 function beyRisk(b, o) {

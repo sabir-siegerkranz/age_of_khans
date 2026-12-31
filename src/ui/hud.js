@@ -35,7 +35,6 @@ function armySlip() {
   const as = armiesOf(G.player); return `<div class="k-slip k-alist hit"><div class="t">Armies</div>${as.map(a => { const g = a.gen && G.chars[a.gen], men = a.units.reduce((t, u) => t + u.men, 0); return `<button class="${a.id === V.army ? 'on' : ''} ${a.mp >= 6 ? '' : 'spent'}" onclick="A.selArmy('${a.id}')"><span class="k-row"><b>${a.join ? 'Recruits' : g ? esc(g.n) : 'No general'}</b><b>${bigNum(men)}</b></span><small>${a.city != null ? 'in' : 'near'} ${esc(W.P[a.p].name)}${a.join ? ', on their way' : a.dest ? ', marching' : ''}</small><u><i style="width:${clamp(a.mp / Math.max(1, armyMP(a)) * 100, 0, 100)}%"></i></u></button>`; }).join('') || '<div class="dim">We have no army in the field.</div>'}</div>`;
 }
 A.showArmies = () => { const w = $('modal').style.display === 'flex'; if (w) closeModal(); V.alist = w || !V.alist; refresh(); if (w) pump(); };
-A.alist = () => A.showArmies();
 // ---------- the strip itself, the small map, the seal ----------
 function renderTop() { const sl = document.querySelector('#top .k-letter'); $('top').innerHTML = kFrame(V.alist ? 'arm' : '', V.army && G.armies[V.army] && G.armies[V.army].f === G.player ? 'arm' : V.sel != null && G.prov[V.sel].o === G.player ? 'realm' : '') + (V.alist ? armySlip() : ''); if (sl) $('top').appendChild(sl); }
 function renderHud() {

@@ -76,7 +76,7 @@ function initInput() {
       if ($('modal').style.display === 'flex') { if (modalCloseable) { closeModal(); pump(); } return; }
       if (GOAL) { osOff(); return; } if (document.querySelector('.k-letter')) { slipOff(); return; } if (V.alist) { V.alist = false; refresh(); return; }
       if (!V.army && V.sel == null && V.vill == null && !V.path) { A.menu(); return; }
-      V.army = null; V.sel = null; V.vill = null; V.join = false; V.path = null; V.reachKey = null; refresh(); return;
+      V.army = null; V.sel = null; V.vill = null; V.path = null; V.reachKey = null; refresh(); return;
     }
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -104,6 +104,5 @@ function landClick(p, hv) {
   if (o === me || o === 'ind') { V.sel = p; refresh(); if (hv >= 0) setTimeout(() => { const e = document.querySelector('#panel .vrow.on'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); return; }
   V.sel = p; refresh(); A.diplo(o, p);
 }
-A.selVill = i => { V.vill = i; V.army = null; V.sel = W.vill[i].p; centerAt(W.vill[i].x, W.vill[i].y); refresh(); };
 A.selProv = p => { closeModal(); if (!provSeen(p)) { V.vill = V.sel = V.army = null; center(p); refresh(); toast('These lands are unknown to us.'); return; } V.vill = null; V.sel = p; V.army = null; center(p); refresh(); };
 A.desel = () => { osOff(); V.army = null; V.sel = null; V.vill = null; V.path = null; V.reachKey = null; refresh(); };
