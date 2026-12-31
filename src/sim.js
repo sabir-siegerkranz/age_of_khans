@@ -499,7 +499,7 @@ function capture(p, by, how) {
   }
   UI.hook('map');
 }
-function destroyFaction(f, by) {
+function destroyFaction(f, by, how) {
   const fs = G.fac[f]; if (!fs.alive) return; fs.alive = false;
   for (const a of armiesOf(f)) delete G.armies[a.id];
   for (const c of charsOf(f)) { c.alive = false; c.army = null; c.gov = null; }
@@ -507,14 +507,14 @@ function destroyFaction(f, by) {
   for (const d of [G.ally, G.trade, G.truce]) for (const k of Object.keys(d)) if (k.split('|').includes(f)) delete d[k];
   for (const v of vassalsOf(f)) oathOver(v, 'dead', by && by !== 'ind' ? by : null); fs.over = null;
   for (const s of G.prov) if (s.siege && s.siege.f === f) s.siege = null;
-  const m = `${fname(f)} ${many(f) ? 'are' : 'is'} no more${by && by !== 'ind' ? ' — destroyed by ' + fname(by) : ''}.`;
+  const m = `${fname(f)} ${many(f) ? 'are' : 'is'} no more${by && by !== 'ind' ? ` — ${how || 'destroyed'} by ` + fname(by) : ''}.`;
   log(m, null, 'hist'); if (f !== G.player) G.notes.push({ m, c: 'hist' });
   if (f === G.player) G.over = 'lost';
 }
 function annex(v, by, quiet) {
   if (!alive(v) || !alive(by)) return;
   for (const p of provsOf(v)) { const s = G.prov[p]; s.prevO = v; s.o = by; s.siege = null; s.conq = 6; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; }
-  destroyFaction(v, quiet ? null : by); UI.hook('map');
+  destroyFaction(v, quiet ? null : by, 'annexed'); UI.hook('map');
 }
 function transfer(name, to) { const p = pid(name), s = G.prov[p], old = s.o; if (old === to) return; for (const a of armiesAt(p)) if (a.f === old) { const fo = G.fac[old]; if (old !== 'ind' && fo.cap >= 0 && fo.cap !== p) place(a, fo.cap); else delete G.armies[a.id]; } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = old; s.o = to; s.siege = null; s.conq = 4; if (old !== 'ind' && alive(old)) { const ps = provsOf(old); if (!ps.length) destroyFaction(old, to); else if (G.fac[old].cap === p) G.fac[old].cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; } UI.hook('map'); }
 function spawnArmy(f, where, types, gen, tag) {

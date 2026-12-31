@@ -44,6 +44,8 @@ const azText = s => typeof s === 'string' ? s.replace(AZ_RX, (m, a, b) => a + AZ
   for (const e of FLAVOR) { inOurWords(e, 't'); inOurWords(e, 'x'); for (const o of e.o) { inOurWords(o, 0); inOurWords(o, 1); } }
   for (const e of CEV) { inOurWords(e, 2); inOurWords(e, 3); for (const o of e[4]) { inOurWords(o, 0); inOurWords(o, 1); } }
   for (const k in MAJ_OCC) inOurWords(MAJ_OCC[k], 1);
-  { const n = BUILD.court.n, king = ['Royal Court', "King's Palace", 'Grand Court']; Object.defineProperty(BUILD.court, 'n', { get: () => G && G.player && FACTIONS[G.player][3] === 'ge' ? king : n, enumerable: true }); }
+  const ownNames = (k, by) => { let n = BUILD[k].n; Object.defineProperty(BUILD[k], 'n', { get: () => G && G.player && by[FACTIONS[G.player][3]] || n, set: x => { n = x; }, enumerable: true, configurable: true }); }; // what a king, a governor and a pasha call their own houses
+  ownNames('court', { ge: ['Royal Court', "King's Palace", 'Grand Court'], ru: ['Chancery', "Governor's Palace", 'Grand Court'], ot: ['Divan', "Pasha's Palace", 'Grand Court'] });
+  ownNames('farm', { ge: ['Irrigation Ditches', 'Irrigation Canals', 'Great Canal'], ru: ['Irrigation Ditches', 'Irrigation Canals', 'Great Canal'] });
 })();
 if (typeof module !== 'undefined') module.exports = {};

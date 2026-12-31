@@ -72,7 +72,7 @@ const FLAVOR = [
     o: [['A feast for the whole town', '−120 gold. +6 order in every province for 2 years; +5 prestige.', () => { FV.gold(-120); FV.mod('order', 6, 8, 'A generous Novruz'); FV.pres(5); }, 120],
       ['Robes of honour for the beys', '−70 gold. Courtiers\' loyalty +10.', () => { FV.gold(-70); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 10); }, 70],
       ['Receive the gifts and give none', '+60 gold. −4 order in the capital.', () => { FV.gold(60); FV.capOrd(-4); }]] },
-  { id: 'wedding', rep: 140, if: () => { const h = FV.heir(); return h && age(h) >= 16; }, img: 'feast', t: 'A Wedding in the House', x: () => `It is time ${comma(FV.heir().n)} was married. Forty days and forty nights of toy would be remembered for a generation — and paid for by this one.`,
+  { id: 'wedding', rep: 140, if: () => { const h = FV.heir(); return h && age(h) >= 16 && age(h) < 46; }, img: 'feast', t: 'A Wedding in the House', x: () => `It is time ${comma(FV.heir().n)} was married. Forty days and forty nights of toy would be remembered for a generation — and paid for by this one.`,
     o: [['Forty days of feasting', '−300 gold. +15 prestige; +8 order everywhere for 2 years; +8 relations with every neighbour.', () => { FV.gold(-300); FV.pres(15); FV.mod('order', 8, 8, 'The great wedding'); FV.relNear(8); }, 300],
       ['A decent wedding', '−90 gold. +5 prestige.', () => { FV.gold(-90); FV.pres(5); }, 90],
       ['Marry him to a rich merchant\'s daughter', '+200 gold. −6 prestige.', () => { FV.gold(200); FV.pres(-6); }]] },

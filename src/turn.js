@@ -364,6 +364,7 @@ const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklen
 const isTiding = p => p.k === 'ev' || (p.k === 'news' && !!(p.war || p.oath || p.wars || p.t === 'War!' || (p.id && EVENTS.some(e => e.id === p.id))));
 const pendRank = p => isTiding(p) ? 0 : p.k === 'end' ? 3 : ASKS[p.k] ? 2 : 1;
 function takePend(tidings) { // takes the next window out of G.pend, or null; with `tidings` only what is to be read before the battles
+  const me = G.player; G.pend = G.pend.filter(p => p.k !== 'call' || !(atWar(me, p.ally) || friendly(me, p.foe))); // an ally whom an oath of this very season has made our enemy asks nothing more of us
   let n = -1, best = 9; G.pend.forEach((p, i) => { const r = pendRank(p); if (r < best && !(tidings && r > 0)) { best = r; n = i; } }); return n < 0 ? null : G.pend.splice(n, 1)[0];
 }
 // All who offer trade this season, in one window. Takes the other offers out of G.pend; p is the first of them. gain: gold a season the agreement would bring today
