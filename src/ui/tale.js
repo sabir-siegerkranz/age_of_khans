@@ -3,7 +3,9 @@
 // where they sit on the picture of 160 by 90: [middle, top, height, width]
 const SEATS = { khan: [80, 37.2, 19.1, 18.2], ledger: [101, 69, 17, 17], bazaar: [24.6, 49.3, 24, 22.8], ulema: [135.4, 49.6, 24, 22.8], poet: [152, 53, 29.7, 28.2], bek: [7.6, 53, 29.7, 28.2], general: [43.3, 47.4, 20.8, 19.8], heir: [118.3, 46.8, 20.5, 19.5], petition: [61.3, 34, 39.6, 16.6] };
 // a court with a hall of its own: its painting is src/img/court_<realm>.jpg and the places of its people lie beside it in court_<realm>.json; every other court sits in the hall of Karabakh
-const hallOf = f => { const H = typeof HALLS !== 'undefined' && HALLS['court_' + f], u = H && PICS['court_' + f]; return u ? { seats: H.SEATS, head: H.head, pic: `url(${u})` } : { seats: SEATS, head: {}, pic: 'var(--k-divan)' }; };
+// two who sit one before the other are told apart half way between their heads
+const apart = (S, H) => { const o = {}; for (const k in S) { let l = S[k][0] - S[k][3] / 2, r = S[k][0] + S[k][3] / 2; for (const j in S) { if (j === k || !H[j] || !H[k] || S[j][1] > S[k][1] + S[k][2] || S[j][1] + S[j][2] < S[k][1]) continue; const a = S[j][0] - S[j][3] / 2, b = S[j][0] + S[j][3] / 2, m = (H[k][0] + H[j][0]) / 2; if (a < r && b > l) { if (H[j][0] > H[k][0]) r = Math.min(r, m); else l = Math.max(l, m); } } o[k] = [(l + r) / 2, S[k][1], S[k][2], r - l]; } return o; };
+const hallOf = f => { const H = typeof HALLS !== 'undefined' && HALLS['court_' + f], u = H && PICS['court_' + f]; return u ? { own: 1, seats: apart(H.SEATS, H.head), head: H.head, pic: `url(${u})` } : { seats: SEATS, head: {}, pic: 'var(--k-divan)' }; };
 // ===================== A TALE: a picture over the whole window, the words at its right, the answers spoken by the ruler himself =====================
 const taleEnd = t => /[.!?…”"]$/.test(t) ? t : t + '.', TALE_ILL = /unrest|anger|upkeep|cost|price|theft|grudge|risk/i;
 // what an answer brings, cut into its parts: a gain is green, a loss is red, the rest is plain
