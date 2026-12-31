@@ -142,6 +142,7 @@ function buildHeights() {
     // the squares of the land are coarser than a river: wherever the ground between their corners still stands above the water inside its banks, the corners give way by the least that clears it
     for (let it = 0; it < 14; it++) (OCC.beds || []).forEach((bed, ri) => { const w = riverW(ri); for (let i = 1; i < bed.length - 1; i++) { const q = bed[i]; if (q[2] < -.3) continue; const dx = bed[i + 1][0] - bed[i - 1][0], dz = bed[i + 1][1] - bed[i - 1][1], l = Math.hypot(dx, dz) || 1; for (const e of [-.95, -.85, -.4, 0, .4, .85, .95]) { const x = q[0] - dz / l * w * e, y = q[1] + dx / l * w * e; const over = gat(x, y) - (q[2] + .16); if (over <= 0) continue;
       const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), a = fx | 0, b = fy | 0, u = fx - a, v = fy - b, k = b * hw + a, W4 = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], K4 = [k, k + 1, k + hw, k + hw + 1]; const lim = q[2] + .1, G4 = W4.map((v, c) => v * (it < 9 && roadD(K4[c] % hw * HS, (K4[c] / hw | 0) * HS) < 2.4 ? .12 : 1)); /* the corner that bears a road gives way last */ let sm = 0; for (let c = 0; c < 4; c++) if (H[K4[c]] > lim) sm += W4[c] * G4[c]; if (sm > 1e-6) for (let c = 0; c < 4; c++) if (H[K4[c]] > lim) H[K4[c]] = Math.max(.05, lim, H[K4[c]] - over * G4[c] / sm); } } }); }
+  bridgePlan();
 }
 function hAt(x, y) {
   const fx = clamp(x / HS, 0, HT.hw - 1.001), fy = clamp(y / HS, 0, HT.hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, H = HT.H, k = j * HT.hw + i;

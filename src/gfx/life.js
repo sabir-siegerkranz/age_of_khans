@@ -94,7 +94,7 @@ function seaFree(x, y, me) { if (x < 3 || y < 3 || x > MAP.W - 3 || y > MAP.H - 
 // how far to the side of the road one may walk: on a bridge no farther than its parapets, and one draws in before it
 function deckRoom(x, y) { let w = 9; for (const b of OCC.bridges || []) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy > (b[2] + 3) * (b[2] + 3)) continue; const c = Math.cos(b[4]), s = Math.sin(b[4]); if (Math.abs(dx * s + dy * c) < 1.6) w = Math.min(w, .74 + Math.max(0, Math.abs(dx * c - dy * s) - b[5] / 2) * .3); } return w; }
 // what is under a wheel or a hoof: the deck of a bridge between its parapets, else the ground
-function footAt(x, y) { for (const b of OCC.bridges || []) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy > b[2] * b[2]) continue; const c = Math.cos(b[4]), s = Math.sin(b[4]), u = dx * c - dy * s; if (Math.abs(u) <= b[5] / 2 && Math.abs(dx * s + dy * c) < 1.6) return Math.max(b[3] + .34 * Math.cos(u / b[5] * 3.1416) + b[6] * u / b[5], landAt(x, y)); } return landAt(x, y); }
+function footAt(x, y) { for (const b of OCC.bridges || []) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy > b[2] * b[2]) continue; const c = Math.cos(b[4]), s = Math.sin(b[4]), u = dx * c - dy * s; if (Math.abs(u) <= b[5] / 2 && Math.abs(dx * s + dy * c) < 1.6) return Math.max(b[3] + b[8] * Math.cos(u / b[5] * 3.1416) + b[6] * u / b[5], landAt(x, y)); } return landAt(x, y); }
 // a cart stands on its two wheels and its pair of oxen on their own ground before it; the boards go up or down with the pole between them. m.userData.team: where the pair is and how it leans
 const CART = { axle: -4, wheel: 2.45, pair: 5.3, hw: 2.2, hl: 3 };
 function lieCart(m, x, y, hd) {
