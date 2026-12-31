@@ -29,7 +29,7 @@ A.letter = (k, el) => { // the slip lies under its envelope, on whatever screen 
   root.appendChild(d);
 };
 A.putAway = k => { const x = letterList().find(q => q[0] === k); if (!x) return; (V.read || (V.read = {}))[k] = G.turn + ':' + x[3]; slipOff(); $('tip').style.display = 'none'; for (const e of document.querySelectorAll('.k-letters')) e.innerHTML = letters(); };
-window.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.k-letter,.k-letters')) slipOff(); }, true);
+window.addEventListener('resize', slipOff); window.addEventListener('pointerdown', e => { if (!e.target.closest || !e.target.closest('.k-letter,.k-letters')) slipOff(); }, true);
 // ---------- the list of armies ----------
 function armySlip() {
   const as = armiesOf(G.player); return `<div class="k-slip k-alist hit"><div class="t">Armies</div>${as.map(a => { const g = a.gen && G.chars[a.gen], men = a.units.reduce((t, u) => t + u.men, 0); return `<button class="${a.id === V.army ? 'on' : ''} ${a.mp >= 6 ? '' : 'spent'}" onclick="A.selArmy('${a.id}')"><span class="k-row"><b>${a.join ? 'Recruits' : g ? esc(g.n) : 'No general'}</b><b>${bigNum(men)}</b></span><small>${a.city != null ? 'in' : 'near'} ${esc(W.P[a.p].name)}${a.join ? ', on their way' : a.dest ? ', marching' : ''}</small><u><i style="width:${clamp(a.mp / Math.max(1, armyMP(a)) * 100, 0, 100)}%"></i></u></button>`; }).join('') || '<div class="dim">We have no army in the field.</div>'}</div>`;
