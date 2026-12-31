@@ -39,7 +39,7 @@ def veshi(M, L):
     import bpy
     from mathutils import Vector
     from hats import tube, ball, clothmat
-    from mh import lin, mesh
+    from mh import lin, mesh, sm
     dg = bpy.context.evaluated_depsgraph_get(); dg.update(); T = [o for o in M.sc.objects if o.name.split('.')[0] in ('coat', 'robe', 'shirt')]; rng = M.rng
     def grud(x, z, up=.03):   # точка на одежде спереди
         best = None
@@ -106,7 +106,11 @@ def veshi(M, L):
         ex = M.glaz; r = .205; gl = M.mat('steklo', (.9, .95, .95), .02, Transmission_Weight=1., IOR=1.02); y = -1.0
         for w in (1, -1):
             e = np.array([w * (abs(ex[0]) + .01), ex[1] - .20, M.ez - .035]); tube(M, [tuple(e + np.array([r * math.cos(a), .05 * abs(math.cos(a)) * (1 if math.cos(a) * w > 0 else 0), r * math.sin(a)])) for a in np.linspace(0, 6.2832, 49)[:-1]], .017, gold, True)
-            tube(M, [tuple(e + np.array([w * r, .05, .03])), tuple(np.array([w * .80, -.55, M.ez + .02])), tuple(np.array([w * .86, .0, M.ez + .0]))], .013, gold)
+            Q = [e + np.array([w * r, .05, .03])]   # дужка идёт по виску и заходит за верх уха
+            for y_ in np.linspace(-.95, -.28, 14):
+                z_ = M.ez + .015 + .03 * sm(-.7, -.35, np.array(y_)); hh = M.bvh.ray_cast(Vector((w * 3, y_, z_)), Vector((-w, 0, 0)))
+                if hh[0]: Q.append(np.array([w * max(abs(hh[0].x) + .016, abs(Q[-1][0]) if len(Q) > 1 else 0, abs(Q[0][0])), y_, z_]))
+            Q.append(Q[-1] + np.array([-w * .02, .10, -.10])); tube(M, [tuple(q_) for q_ in Q], .013, gold)
         e = np.array([0, ex[1] - .20, M.ez - .02]); g = abs(ex[0]) + .01 - r; tube(M, [(-g, e[1], e[2]), (-g * .5, e[1] - .05, e[2] + .06), (g * .5, e[1] - .05, e[2] + .06), (g, e[1], e[2])], .015, gold)
 
 

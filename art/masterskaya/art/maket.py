@@ -47,6 +47,12 @@ def ring(x, y, z, R, r, m, rot=(0, 0, 0), sx=1): v, f = grid(1, 1, lambda i, j: 
 h = open(H0 + 'hall.py').read(); cut = lambda s, n: re.search(r'(?ms)^def %s\(.*?(?=^\S)' % n, s).group(0)
 exec(cut(h, 'box') + cut(h, 'quad') + cut(h, 'lathe') + cut(h, 'cyl')); exec(h[h.index('wood=mat('):h.index("if mode=='hall'")])
 v_ = open(H0 + 'veshi.py').read(); exec(v_[v_.index('silver = mat('):v_.index('def curve(')]); exec(v_[v_.index('def coin('):])
+def ear(p, a, tilt, L=.55, s=1., bare=0, m=None):   # макет колоса: стебель и толстый конец
+    d = (math.cos(a) * math.cos(tilt), math.sin(a) * math.cos(tilt), math.sin(tilt)); Q = [(p[0] + d[0] * L * t, p[1] + d[1] * L * t, max(.006, p[2] + d[2] * L * t - .10 * L * t ** 3)) for t in (0, .3, .6, .8, .9, 1)]; tube(Q, [.0042 * s] * 3 + [.012 * s, .013 * s, .004 * s], m or straw)
+def locust(x, y, z, rot, s=1.):   # макет насекомого: тело и прыжковые ноги
+    r = rot if hasattr(rot, '__len__') else (0, 0, rot); c, q, e, g = math.cos(r[2]), math.sin(r[2]), math.cos(r[1]), math.sin(r[1]); T = lambda u, v, w: (x + s * ((u * e + w * g) * c - v * q), y + s * ((u * e + w * g) * q + v * c), z + s * (w * e - u * g)); b, d = mat('loc', (214, 174, 88)), mat('loc2', (178, 130, 62))
+    tube([T(-.074, 0, .026), T(-.04, 0, .03), T(.02, 0, .032), T(.05, 0, .036), T(.066, 0, .034), T(.082, 0, .032)], [s * k for k in (.004, .017, .018, .022, .018, .004)], b)
+    for k in (1, -1): tube([T(.008, k * .014, .030), T(-.020, k * .026, .044), T(-.048, k * .029, .062)], [s * .008, s * .006, s * .003], d); tube([T(-.048, k * .029, .062), T(-.060, k * .032, .030), T(-.074, k * .036, .003)], [s * .003] * 3, d)
 s_ = open(H0 + 'sobytie.py').read(); exec(s_[s_.index('CAM, TGT'):s_.index("if NAME == 'kover'")])
 globals()[NAME]()
 C = np.array(CAM); fw = np.array(TGT) - C; fw /= np.linalg.norm(fw); rt = np.cross(fw, (0, 0, 1)); rt /= np.linalg.norm(rt); up = np.cross(rt, fw); f_ = LN / 36 * W; zb = np.full((H, W), 1e9); im = np.full((H, W, 3), (16., 18, 26)); nT = 0
