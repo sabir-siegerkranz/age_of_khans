@@ -75,8 +75,8 @@ def _make(M, d):
             if d.get('folds') and name != 'shirt':   # складки у ворота лучами к плечу и заломы на рукаве
                 n1 = vnoise(p, 1.4, fseed + 21); n2 = vnoise(p, .7, fseed + 27); sh = lambda q: (1 - abs(np.sin(q))) ** 1.3
                 ray = sh(ph * 9.5 + 3.0 * n1) * sm(6.75, 6.45, z) * sm(5.2, 6.1, z) * sm(.35, .75, abs(x)) * sm(1.75, 1.25, abs(x)); slv = sh(z * 8.5 - abs(x) * 5.0 + 3.0 * n2) * sm(1.05, 1.55, abs(x)); hang = sh(x * 8.5 + 2.4 * n1 + z * 1.2) * sm(6.1, 5.6, z)
-                k_ = np.clip(.75 + .45 * vnoise(p, .8, fseed + 31), .2, 1.2) * (.6 if name == 'robe' else 1); g_ = (ray + slv + hang) * k_; f_ = f_ + g_ * .055 * d['folds']
-                me.attributes.new('skl', 'FLOAT', 'POINT').data.foreach_set('value', np.ascontiguousarray(np.clip(.76 + .80 * g_ - .75 * np.exp(-((g_ - .10) / .09) ** 2) * k_ * .55, .30, 1.5), dtype=np.float32))   # тень в ложбине, свет на гребне
+                k_ = np.clip(.75 + .45 * vnoise(p, .8, fseed + 31), .2, 1.2) * (.6 if name == 'robe' else 1); g_ = (ray + slv + hang) * k_; f_ = f_ + g_ * .085 * d['folds'] * sm(1.85, 1.45, abs(x) + .25 * sm(6.0, 6.4, z))
+                me.attributes.new('skl', 'FLOAT', 'POINT').data.foreach_set('value', np.ascontiguousarray(np.clip(.93 + .22 * g_ - .16 * np.exp(-((g_ - .10) / .09) ** 2) * k_, .6, 1.2), dtype=np.float32))   # тень в ложбине, свет на гребне
             set_co(me, p + no * f_[:, None])
         return o
 
