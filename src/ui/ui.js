@@ -1,5 +1,7 @@
 'use strict';
 // ===================== THE APPROVED LOOK: its size, its signs, the frame every big screen stands in (styles: ui.css) =====================
+// one tile of a Karabakh carpet, for an event without a painting and for the border of the curtain
+const CARPET = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48"><rect width="48" height="48" fill="#7c2320"/><path d="M24 3 45 24 24 45 3 24z" fill="#27344f" stroke="#d9a441" stroke-width="1.5"/><path d="M24 11h4v4h4v4h4v10h-4v4h-4v4h-8v-4h-4v-4h-4V19h4v-4h4v-4z" fill="#d9a441"/><path d="M24 19l5 5-5 5-5-5z" fill="#7c2320"/><path d="M0 0l7 0-7 7zM48 0h-7l7 7zM0 48h7l-7-7zM48 48h-7l7-7z" fill="#f0dfb8"/></svg>')}")`;
 // 1rem = 10px on 1600 by 900. The setting "Interface size" is one of .9, 1, 1.15, 1.3
 const userScale = () => { try { return clamp(+localStorage.getItem('kh_ui') || 1, .9, 1.3); } catch (e) { return 1; } };
 const fitUI = () => { const px = clamp(Math.min(innerWidth / 1600, innerHeight / 900), .7, 1.8) * 10 * userScale(), s = document.documentElement.style; s.fontSize = px + 'px'; s.setProperty('--min', 14 / px + 'rem'); }; // a book is as tall as the screen, so on a low window the unit goes down to .7; --min keeps the small letters at 14 points there

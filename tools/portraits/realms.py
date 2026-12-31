@@ -1,4 +1,4 @@
-# One court scene per realm: the style of its court (COURT_STYLE in src/theme.js), its own ruler with the face of his
+# One court scene per realm: the style of its court, its own ruler with the face of his
 # portrait, men of his people in an arrangement of its own, a hanging in the colour of the realm, and for the ten
 # campaign realms one detail that belongs to the place.
 import math
