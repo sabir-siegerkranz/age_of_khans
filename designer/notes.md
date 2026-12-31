@@ -10,6 +10,7 @@
   - `pohod`, карта и компас (делается): chalabi, fathali, fataliderbent, partition, rtw1, rtw2, rtw3, rpw1, rpw2, zubov, qajshusha, agha, umma, opw, War!, окно call.
   - `toy` (делается): bakumarriage, fl wedding, avar_match. `matem` (делается): karimdies, shusha97, An Empty Seat, окно beysucc.
   - `zelzele`, землетрясение (делается): tabrizquake, tab_walls, Earthquake. `ziyaret`, паломничество (делается): hajj, ard_shrine.
+  - Частые, делаются первыми: `qarabagat` (fl qarabagat), `qurban` (fl qurban), `qacaq` (fl qacaq, A Caravan Plundered, Raiders).
   - `atesh` (делается): ateshgah. `ov` (делается): hunt. `kitab` (делается): bakikhanov, dunbuli, mastura, besiki, vidadi_geo, dag_alim, pupil, New Knowledge.
 
 ## Прочитано
@@ -18,7 +19,7 @@
 
 ## Делаю сейчас
 
-ART-32: в игру взяты sulh, monety, xettat, kover (без буты), novruz, ulduz, hekim. В очереди: проба battle, dervish, пробы pohod, toy, matem, acar, atesh, kitab, ov, потом чистовые; в конце пять картин с бутой заново. Сцену видно без Blender: `art/masterskaya/art/maket.py имя`.
+ART-35: черновик шести ремёсел в очереди, код art/portraits/masters.py. ART-32: в очереди пробы коней, Qurban, качагов и исправленные battle, atesh, ov; десять проб у продакта (shots/art-32-proby.jpg).
 
 ## Сдано
 
