@@ -3,6 +3,7 @@ import sys, os
 NAME = sys.argv[1]; sys.argv = [sys.argv[0], 'ev'] + (sys.argv[2:] or ['720', '405', '6']); H0 = os.path.dirname(os.path.abspath(__file__)) + '/'; exec(open(H0 + 'veshi.py').read()); HERE = H0
 CAM, TGT, LN, FOC = (.50, -2.05, 1.22), (.40, .18, .06), 37, 2.35; WARM = ((-1.5, -1.2, 1.3), 16); COOL = 26; R = random.uniform
 def stol(a='carpet1.png', b='carpet2.png'):   # ковёр на полу, подушки в глубине
+    a, b = [q.replace('baku/carpet', 'baku/gel') for q in (a, b)]   # бута в рядах читалась как «666»: в картинах ковёр с ромбами и звёздами
     ta = imat('c1', a, .95, .18); tb = imat('c2', b, .95, .18); quad([(1.53, -1.9, -.002), (3.7, -1.9, -.002), (3.7, 4.4, -.002), (1.53, 4.4, -.002)], tb); quad([(-4, -3, -.01), (6, -3, -.01), (6, 7, -.01), (-4, 7, -.01)], mat('fl', (96, 62, 40), .7, 0, .2, 5, .2)); quad([(-2.1, -1.6, 0), (1.5, -1.6, 0), (1.5, 4.2, 0), (-2.1, 4.2, 0)], ta)
 def monety(): # обрезанные монеты: весы врут, ножницы лежат на счётной книге
     stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.4, .2, 1.5, .7, .5, velg); cyl(.8, 2.6, .2, .2, 1.4, och); tray(-.12, .28, .004, .72, bra); a, b = scales(-.20, .56, .026, .09, .92, .12)

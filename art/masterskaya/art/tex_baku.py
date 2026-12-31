@@ -19,7 +19,13 @@ def border(d, W, H, a, w, bg, cols, step, mot):
         for i in range(n + 1):
             p = round(a + w / 2 + i * s)
             for q in (a + w // 2, (H if hor else W) - 1 - a - w // 2): mot(d, p if hor else q, q if hor else p, cols[i % len(cols)])
-def carpet(o, W=240, H=384, fld=NAVY, md=MD, seed=2, meds=1):
+def romb(d, x, y, c, e, o):   # крючковатый ромб: симметричен во все стороны, на цифру и букву не похож
+    rhomb(d, x, y, 6, o); rhomb(d, x, y, 5, c); rhomb(d, x, y, 3, e); rhomb(d, x, y, 1, DK)
+    for s in (1, -1):
+        d.point([(x, y + 7 * s), (x + 7 * s, y)], fill=o)
+        for q in (1, -1): d.point([(x + q, y + 8 * s), (x + 2 * q, y + 8 * s), (x + 3 * q, y + 8 * s), (x + 4 * q, y + 7 * s), (x + 4 * q, y + 6 * s), (x + 3 * q, y + 6 * s), (x + 8 * s, y + q), (x + 8 * s, y + 2 * q), (x + 8 * s, y + 3 * q), (x + 7 * s, y + 4 * q), (x + 6 * s, y + 4 * q), (x + 6 * s, y + 3 * q)], fill=o)
+def zvezda(d, x, y, c, e, o): rhomb(d, x, y, 7, o); d.rectangle((x - 5, y - 5, x + 5, y + 5), fill=o); rhomb(d, x, y, 6, c); d.rectangle((x - 4, y - 4, x + 4, y + 4), fill=c); rhomb(d, x, y, 3, e); rhomb(d, x, y, 1, DK)
+def carpet(o, W=240, H=384, fld=NAVY, md=MD, seed=2, meds=1, gel=0):
     m = Image.new('RGB', (W, H), DK); d = ImageDraw.Draw(m); fr = lambda a, c: d.rectangle((a, a, W-1-a, H-1-a), fill=c)
     star = lambda r, e: lambda d, x, y, c: (rhomb(d, x, y, r, c), d.rectangle((x - r*6//10, y - r*6//10, x + r*6//10, y + r*6//10), fill=c), rhomb(d, x, y, r // 2, e))
     tri = lambda d, x, y, c: [d.line((x - k, y - 3 + k * 2, x + k, y - 3 + k * 2), fill=c) or d.line((x - k, y - 2 + k * 2, x + k, y - 2 + k * 2), fill=c) for k in range(4)]
@@ -28,6 +34,10 @@ def carpet(o, W=240, H=384, fld=NAVY, md=MD, seed=2, meds=1):
     for j, y in enumerate(range(54, H - 70, 22)):
         for i, x in enumerate(range(55 + (9 if j % 2 else 0), W - 66, 18)):
             c = cols[(i + j * 2) % 6]; e = IV if c != IV else MD
+            if gel:   # обрезанных знаков нет: обрывок крючка похож на букву
+                X, Y = x + 7, y + 9; u, w = min(X - 51, W - 52 - X), min(Y - 51, H - 52 - Y)
+                if u < 9 or w < 9 or meds == 1 and u + w < 76 or any(abs(X - W // 2) + abs(Y - (H / 2 + (q - (meds - 1) / 2) * 98)) < 67 or max(abs(X - W // 2), abs(Y - (H / 2 + (q - (meds - 1) / 2) * 98))) < 43 for q in range(meds)): continue
+            if gel: (zvezda if (i + j) % 2 else romb)(d, x + 7, y + 9, c, e, OC if c != OC else IV); continue
             for r, l in enumerate(BUTA):
                 for k, v in enumerate(l if (j // 1) % 2 else l[::-1]):
                     if v != '.' : d.point((x + k, y + r), fill={'1': OC if c != OC else IV, '2': c, '3': e, '4': DK}[v])
@@ -43,7 +53,7 @@ def carpet(o, W=240, H=384, fld=NAVY, md=MD, seed=2, meds=1):
                 for r, c in ((62, OC), (60, md), (46, IV), (44, TQ), (30, OC), (28, md)):
                     for k in range(r): q = (r - k) // 4 * 4; x0, y0 = 51, 51 + k; x1 = 51 + q; y0 = y0 if not sy else H - 1 - y0; d.line((x0, y0, x1, y0) if not sx else (W - 1 - x1, y0, W - 1 - x0, y0), fill=c)
     knot(m, o, W, H, seed)
-carpet('carpet1.png'); carpet('carpet2.png', 190, 460, MD, NAVY, 5, 3)
+carpet('carpet1.png'); carpet('carpet2.png', 190, 460, MD, NAVY, 5, 3); carpet('gel1.png', gel=1); carpet('gel2.png', 190, 460, MD, NAVY, 5, 3, 1)   # gel: для картин событий, без буты
 # ---- шебеке
 def shebeke(o, nx=6, ny=5, S=200):
     K = 2; s = S * K; h = s * math.sqrt(3) / 2; W, H = round(nx * s), round(ny * 2 * h); g = Image.new('RGB', (W, H), (236, 214, 160)); d = ImageDraw.Draw(g); l = Image.new('L', (W, H), 0); e = ImageDraw.Draw(l); T, B, A, C, R = (22, 132, 150), (24, 62, 168), (232, 138, 20), (246, 218, 160), (178, 18, 24)
