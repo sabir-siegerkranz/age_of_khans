@@ -130,7 +130,7 @@ def spec_of(pid):
     if rem == 'alim': [C['P'].pop(k, 0) for k in ('X:eyebrows-left-down', 'X:eyebrows-right-down', 'mouth/mouth-angles-down')]
     for k, v in NRAV[rem].items(): C['P'][k] = C['P'].get(k, 0) + v
     C['P'].update({k: 0 for k in ('X:eye-left-closure', 'X:eye-right-closure')})
-    import people as _p; hk = _p.ALIAS['hold']; C['P'][hk] = min(C['P'].get(hk, 0), .22)   # складка у носа: у стариков вспухала валиком
+    import people as _p; hk = _p.ALIAS['hold']; C['P'][hk] = 0; C['naso'] = 0; C['flush'] = .45; C['wr'] = min(C.get('wr', 1.), .9) if C['years'] > 40 else C.get('wr', 1.)   # складка у носа: у стариков вспухала валиком
     if rem == 'axund': C['brow'] = {**C.get('brow', {}), 'tilt': .06, 'z': .135, 'lift': .045}
     if rem == 'asiq': C['brow'] = {**C.get('brow', {}), 'tilt': -.01, 'z': .20, 'arch': .10, 'lift': .0}; [C['P'].update({k: .06}) for k in ('X:eye-left-slit', 'X:eye-right-slit')]
     if rem in ('alim', 'xanende'): C['brow'] = {**C.get('brow', {}), 'tilt': .0, 'z': .185, 'arch': .085}
