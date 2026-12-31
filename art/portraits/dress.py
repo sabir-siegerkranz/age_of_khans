@@ -73,11 +73,19 @@ def _make(M, d):
             pull = np.sin((abs(x) * 1.2 + z) * 9 + warp) * np.exp(-((abs(x) - 1.05) / .3) ** 2 - ((z - 5.75) / .3) ** 2)  # armpit creases
             f_ = (drape * .55 + arm * .8 + pull * (.8 if not whole else .25)) * fold
             if d.get('folds') and name != 'shirt':   # складки у ворота лучами к плечу и заломы на рукаве
-                n1 = vnoise(p, 1.4, fseed + 21); n2 = vnoise(p, .7, fseed + 27); sh = lambda q: 1 - abs(np.sin(q)) ** .55
-                ray = sh(ph * 5.2 + 2.2 * n1) * sm(6.75, 6.45, z) * sm(5.2, 6.1, z) * sm(.35, .75, abs(x)) * sm(1.75, 1.25, abs(x)); slv = sh(z * 4.4 - abs(x) * 2.6 + 2.4 * n2) * sm(1.05, 1.55, abs(x)); hang = sh(x * 4.6 + 1.6 * n1 + z * .7) * sm(6.1, 5.6, z)
-                f_ = f_ + (ray * .055 + slv * .075 + hang * .045) * d['folds'] * (.45 if name == 'robe' else 1) * (.6 + .8 * vnoise(p, .8, fseed + 31))
+                n1 = vnoise(p, 1.4, fseed + 21); n2 = vnoise(p, .7, fseed + 27); sh = lambda q: (1 - abs(np.sin(q))) ** 1.3
+                ray = sh(ph * 9.5 + 3.0 * n1) * sm(6.75, 6.45, z) * sm(5.2, 6.1, z) * sm(.35, .75, abs(x)) * sm(1.75, 1.25, abs(x)); slv = sh(z * 8.5 - abs(x) * 5.0 + 3.0 * n2) * sm(1.05, 1.55, abs(x)); hang = sh(x * 8.5 + 2.4 * n1 + z * 1.2) * sm(6.1, 5.6, z)
+                k_ = np.clip(.75 + .45 * vnoise(p, .8, fseed + 31), .2, 1.2) * (.6 if name == 'robe' else 1); g_ = (ray + slv + hang) * k_; f_ = f_ + g_ * .055 * d['folds']
+                me.attributes.new('skl', 'FLOAT', 'POINT').data.foreach_set('value', np.ascontiguousarray(np.clip(.76 + .80 * g_ - .75 * np.exp(-((g_ - .10) / .09) ** 2) * k_ * .55, .30, 1.5), dtype=np.float32))   # тень в ложбине, свет на гребне
             set_co(me, p + no * f_[:, None])
         return o
+
+    def skl(m):   # складка видна и цветом: ложбина темнее, гребень светлее
+        if not d.get('folds'): return
+        nt = m.node_tree; b = nt.nodes['Principled BSDF'].inputs['Base Color']; at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'skl'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.
+        if b.links: nt.links.new(b.links[0].from_socket, mx.inputs[6])
+        else: mx.inputs[6].default_value = b.default_value
+        nt.links.new(at.outputs['Fac'], mx.inputs[7]); nt.links.new(mx.outputs[2], b)
 
     def cut(m, kk, w0, z1, sh=0, lap=0.):
         return _cut(m, kk, w0, z1, sh, lap)
@@ -146,7 +154,7 @@ def _make(M, d):
         ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(brocade(*d['brocade'])); ti.projection = 'BOX'; ti.projection_blend = .3; tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.6, 2.6, 2.1)
         nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], ti.inputs[0]); nt.links.new(ti.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
     if neck_v or lap: cut(rm, neck_v, 0, vz, -.05, lap)
-    ro.data.materials.append(rm); tr = tree(ro)
+    skl(rm); ro.data.materials.append(rm); tr = tree(ro)
     if d.get('trim', 1) and (neck_v or lap):
         for s in (1, -1): vline(tr, lambda z: -.05 + lap * max(0, z - vz) + s * neck_v * (z - vz), vz, d.get('robe_top', 6.66), d.get('trimw', .02), gm)
     if d.get('buttons'):
@@ -167,7 +175,7 @@ def _make(M, d):
         mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[2].default_value = .25; mr.inputs[3].default_value = .06; mr.inputs[4].default_value = .3; nt.links.new(vo.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
     else:
         cm = clothmat(M, 'coat', lin(d.get('coat', '243a4d')), d.get('coat_rough', .85), 2.2, .5, .12, .45)
-    cut(cm, ck, cw0, 4.2); co.data.materials.append(cm); tc_ = tree(co)
+    skl(cm); cut(cm, ck, cw0, 4.2); co.data.materials.append(cm); tc_ = tree(co)
     if d.get('fur'): furline(tc_, lambda z: cw0 + ck * max(0, z - 4.2), 3.4, ct - .05, d['fur'], L=d.get('furlen', (.12, .25)))
     elif d.get('edge', 1):
         for s in (1, -1): vline(tc_, lambda z: s * (cw0 + ck * max(0, z - 4.2) + .03), 4.3, ct - .02, .022, gm if not d.get('edgec') else M.mat('edge', lin(d['edgec']), .6))

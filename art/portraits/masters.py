@@ -16,9 +16,9 @@ P = {   # id: (народ, лицо, лет, выражение, правки, �
  'm_dervis_1': ('az', 1, 60, 'pious', dict(weight=.15, hat=VOYLOK('b09a74', '3a5a44'), hair=boroda(1.25, DBROWN, .75, side=.24, curl=.03, head='long', hcurl=.035), dress=suk('5e4a34', '7a6a4c', 'b8a988', open=.36), pose=dict(yaw=15, cam=-2, pitch=3, roll=-3, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
  'm_dervis_2': ('az', 3, 38, 'merry', dict(weight=.3, hat=VOYLOK('d0c4a6', '8a5a2a', .9), hair=boroda(.55, BLACK, 0, side=.10, dens=.75, curl=.026, head='long', hcurl=.05), dress=suk('6a5638', '4a5240', 'c0b290', open=.36), pose=dict(yaw=-16, cam=3, pitch=2, roll=4, bot=2.75)), ('zaplaty', 'chetki', 'kyashkul')),
  'm_dervis_3': ('az', 4, 27, 'firm', dict(weight=.1, hat=VOYLOK('6a5642', 'c8b890', 1.2), hair=boroda(.40, BLACK, 0, curl=.02, head='long', hcurl=.02), dress=suk('3c4038', '8a6a44', 'c8bca0', open=.36), pose=dict(yaw=20, cam=6, pitch=-2, roll=2, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
- 'm_asiq_1': ('az', 5, 46, 'merry', dict(weight=.65, hat=R(k='papaq', h=.85, c='5a4632', fl=.12, taper=0, z=.45, tilt=-13), hair=usy(DBROWN, .15, mow=.36, tip=(.58, .10)), dress=suk('5a2a22', '26424a', gazyr='c8b890', trim='b98c3e', edgec='b98c3e'), pose=dict(yaw=-18, cam=-3, pitch=3, roll=-4, bot=2.75)), ('saz',)),
- 'm_asiq_2': ('az', 2, 28, 'merry', dict(weight=.3, hat=R(k='papaq', h=.95, c='8a7c66', fl=.10, taper=0, z=.46, tilt=-15), hair=usy(RED, 0, mow=.26, tip=(.46, .08), mothick=.9), dress=suk('2f4a3a', '7a2a24', gazyr='c8c8c0', edgec='8a8a86'), pose=dict(yaw=17, cam=0, pitch=4, roll=5, bot=2.75)), ('saz',)),
- 'm_asiq_3': ('az', 6, 66, 'proud', dict(weight=.4, hat=R(k='shaggy', c='c9c2b2', h=.85, z=.56, shag=1., fl=.03, tilt=-8), hair=boroda(.32, BROWN, .9, mow=.36, tip=(.55, -.05), mothick=1.5), dress=suk('4a4034', '5a1a1e', gazyr='b98c3e'), pose=dict(yaw=-14, cam=4, pitch=4, roll=2, bot=2.75)), ('saz',)),
+ 'm_asiq_1': ('az', 5, 46, 'merry', dict(weight=.65, hat=R(k='papaq', h=.85, c='5a4632', fl=.12, taper=0, z=.45, tilt=-13), hair=usy(DBROWN, .15, mow=.36, tip=(.60, .30)), dress=suk('5a2a22', '26424a', gazyr='c8b890', trim='b98c3e', edgec='b98c3e'), pose=dict(yaw=-18, cam=-3, pitch=3, roll=-4, bot=2.75)), ('saz',)),
+ 'm_asiq_2': ('az', 2, 28, 'merry', dict(weight=.3, hat=R(k='papaq', h=.95, c='8a7c66', fl=.10, taper=0, z=.46, tilt=-15), hair=usy(RED, 0, mow=.26, tip=(.48, .24), mothick=.9), dress=suk('2f4a3a', '7a2a24', gazyr='c8c8c0', edgec='8a8a86'), pose=dict(yaw=17, cam=0, pitch=4, roll=5, bot=2.75)), ('saz',)),
+ 'm_asiq_3': ('az', 6, 66, 'proud', dict(weight=.4, hat=R(k='shaggy', c='c9c2b2', h=.85, z=.56, shag=1., fl=.03, tilt=-8), hair=boroda(.32, BROWN, .9, mow=.36, tip=(.58, .18), mothick=1.5), dress=suk('4a4034', '5a1a1e', gazyr='b98c3e'), pose=dict(yaw=-14, cam=4, pitch=4, roll=2, bot=2.75)), ('saz',)),
  'm_xanende_1': ('az', 4, 36, 'merry', dict(weight=.45, hat=R(k='papaq', h=1.25, c='17120f', fl=.0, taper=.16, z=.44, tilt=-9), hair=usy(BLACK, 0, mow=.24, tip=(.38, .02), stubble=.15), dress=suk('1f4a52', 'c8a45a', 'e8e0cc', silk=1, buttons='c9a24a', btop=6.7, bstep=.13, bsize=.028, placket='c9a24a', trim='c9a24a', edgec='c9a24a'), pose=dict(yaw=18, cam=3, pitch=5, roll=-5, bot=2.75)), ('gaval',)),
  'm_xanende_2': ('az', 6, 23, 'pious', dict(weight=.25, hat=R(k='kulah', c='d8c890', top='5a2a5a', t=5, h=.8, hh=.55, bulk=.9, z=.43), hair=usy(DBROWN, 0, mow=.20, tip=(.31, -.02), mothick=.35, stubble=.1), dress=suk('5a2440', 'd8ccb2', 'e8e0cc', silk=1, trim='c9a24a', edgec='c9a24a', buttons='c9a24a', btop=6.7), pose=dict(yaw=-20, cam=-4, pitch=2, roll=5, bot=2.75)), ('gaval',)),
  'm_xanende_3': ('az', 1, 54, 'proud', dict(weight=.8, hat=R(k='kulah', c='7a2b2e', top='161210', t=6, h=.85, hh=.6, bulk=1., z=.42), hair=boroda(.24, BLACK, .4, mow=.32, tip=(.46, -.02)), dress=suk('3a2a4a', '8a3a22', 'e4dcc8', silk=1, trim='d8b050', edgec='d8b050', brocade=('6a2a1c', 'd8b050', '1e4854')), pose=dict(yaw=13, cam=-1, pitch=6, roll=-2, bot=2.75)), ('gaval',)),
@@ -115,7 +115,7 @@ def veshi(M, L):
 
 
 NRAV = {   # лицо ремесла: что прибавить к выражению; отрицательное закрытие открывает веки
- 'asiq': {'X:eye-left-opened-up': .10, 'X:eye-right-opened-up': .10, 'mouth/mouth-angles-up': .75, 'LR:cheek/cheek-trans-up': .6, 'X:mouth-corner-puller': .30, 'X:eyebrows-left-extern-up': .35, 'X:eyebrows-right-extern-up': .35, 'X:eyebrows-left-inner-up': .25, 'X:eyebrows-right-inner-up': .25},
+ 'asiq': {'X:eye-left-opened-up': .28, 'X:eye-right-opened-up': .28, 'mouth/mouth-angles-up': .9, 'LR:cheek/cheek-trans-up': .8, 'X:mouth-corner-puller': .5, 'X:eyebrows-left-up': .7, 'X:eyebrows-right-up': .7},
  'xanende': {'X:eyebrows-left-up': .45, 'X:eyebrows-right-up': .45, 'X:eye-left-opened-up': .12, 'X:eye-right-opened-up': .12, 'mouth/mouth-angles-down': .15, 'X:mouth-compression': .25},
  'axund': {'X:eyebrows-left-down': .75, 'X:eyebrows-right-down': .75, 'X:eye-left-opened-up': .22, 'X:eye-right-opened-up': .22, 'X:mouth-compression': .4},
  'alim': {'X:eyebrows-left-up': .55, 'X:eyebrows-right-up': .30, 'X:eye-left-opened-up': .38, 'X:eye-right-opened-up': .38},
@@ -130,7 +130,9 @@ def spec_of(pid):
     if rem == 'alim': [C['P'].pop(k, 0) for k in ('X:eyebrows-left-down', 'X:eyebrows-right-down', 'mouth/mouth-angles-down')]
     for k, v in NRAV[rem].items(): C['P'][k] = C['P'].get(k, 0) + v
     C['P'].update({k: 0 for k in ('X:eye-left-closure', 'X:eye-right-closure')})
+    import people as _p; hk = _p.ALIAS['hold']; C['P'][hk] = min(C['P'].get(hk, 0), .22)   # складка у носа: у стариков вспухала валиком
     if rem == 'axund': C['brow'] = {**C.get('brow', {}), 'tilt': .06, 'z': .135, 'lift': .045}
+    if rem == 'asiq': C['brow'] = {**C.get('brow', {}), 'tilt': -.01, 'z': .20, 'arch': .10, 'lift': .0}; [C['P'].update({k: .06}) for k in ('X:eye-left-slit', 'X:eye-right-slit')]
     if rem in ('alim', 'xanende'): C['brow'] = {**C.get('brow', {}), 'tilt': .0, 'z': .185, 'arch': .085}
     if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
     C.setdefault('soft', .5); return C, L
