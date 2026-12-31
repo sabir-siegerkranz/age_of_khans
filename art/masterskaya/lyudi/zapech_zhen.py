@@ -1,4 +1,4 @@
-"""Запечь ART-33: python zapech_zhen.py откуда.json куда.json   (откуда — host.json с ролями ART-31, после zapech.py)
+"""Запечь ART-33: python zapech_zhen.py откуда.json куда.json   (откуда — host.json с ролями ART-31, после zapech.py: git show 07e193b:art/masterskaya/lyudi/host_new.json). Потом kochevnica.py куда.json папка_игры
 man получает: вещи v_chay v_motyga v_meshok v_koromyslo v_molot (номера 6…10 после v_otrez), lapc и lape — полы сидящего (по-турецки, на краю), движения.
 zhen — отдельная модель женщины на тех же костях и движениях, цвет в вершинах: мужчинам она ничего не стоит.
   части zhen: telo (лицо, кисти, обувь; свой цвет), arx (архалыг, красится iD), yubka и yubsid — стоя и на ковре (iF), plat и chadra (iC), kant (кайма), podnos, kuvshin."""
