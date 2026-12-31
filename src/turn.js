@@ -321,7 +321,7 @@ function yearly() {
   }
   yearBook(); if (G.player && alive(G.player) && rnd() < .45) randomEvent();
 }
-const HARVEST = { sea: 'The nets came up full at $, and there was grain left over to sell to the ships. The people are content.', hill: 'On the terraces above $ the barley was cut before the first snow, and every loft is full. The people are content.', steppe: 'The rains came in time to the steppe of $: the hay is stacked, the herds are fat and the people content.', garden: 'In the gardens of $ the boughs had to be propped under the fruit. The granaries are full and the people content.' };
+const HARVEST = { sea: 'Last autumn the nets came up full at $, and there was grain left over to sell to the ships. The people are content.', hill: 'Last autumn the barley on the terraces above $ was cut before the first snow, and the lofts have lasted the winter. The people are content.', steppe: 'The rains came in time last year to the steppe of $: the hay lasted the winter, no herd went hungry and the people are content.', garden: 'Last autumn the boughs in the gardens of $ had to be propped under the fruit, and the granaries are not yet empty. The people are content.' }; // told in spring, of the year that is over
 function randomEvent() {
   const me = G.player, fs = F(me), ps = provsOf(me), p = pick(ps), s = G.prov[p], P = W.P[p], r = rnd();
   if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `${HARVEST[P.coast ? 'sea' : /[mh]/.test(P.ter) ? 'hill' : /[sd]/.test(P.ter) ? 'steppe' : 'garden'].replace('$', P.name)} +${g} gold.`); }
