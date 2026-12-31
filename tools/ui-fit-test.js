@@ -11,6 +11,9 @@ const AUDIT = `(()=>{
   while (w.nextNode()) {
     const n = w.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || /^(SCRIPT|STYLE|OPTION|SELECT)$/.test(e.tagName) || !vis(e) || e.offsetWidth === 1 && e.offsetHeight === 1) /* the last: words for the ear alone */ continue;
     const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue;
+    if (e.closest('.k-book,.k-slip') && !e.closest('.k-min,.k-seal,.k-loy')) { // on paper: no paler than 4.5 to 1. The green and the red of the approved look are told apart by hue and are not judged here
+      const lum = c => c.reduce((t, v, i) => t + [.2126, .7152, .0722][i] * ((v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), 0), paper = [201, 172, 121], v = getComputedStyle(e).color.match(/[0-9.]+/g).map(Number); let o = v[3] == null ? 1 : v[3]; for (let p = e; p; p = p.parentElement) o *= +getComputedStyle(p).opacity;
+      const c = v.slice(0, 3).map((x, i) => x * o + paper[i] * (1 - o)), k = (lum(paper) + .05) / (lum(c) + .05); if (lum(c) < lum(paper) && k < 4.5 && !['61,90,28', '150,36,15'].includes(v.slice(0, 3).join())) add('PALE ' + k.toFixed(1), e, t); }
     let b = [0, 0, innerWidth, innerHeight], scroll = false, cut = false;
     for (let p = e; p && p !== document.body; p = p.parentElement) {
       const s = getComputedStyle(p), q = p.getBoundingClientRect(), sx = /auto|scroll/.test(s.overflowX), sy = /auto|scroll/.test(s.overflowY);
