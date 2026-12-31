@@ -68,6 +68,7 @@ parts=[];b=body();parts.append(('telo',b[0],b[1],b[2],b[3],[2600,560,150]))
 q=lif();parts.append(('arx',q[0],np.array(q[1]),q[2],wh(len(q[0])),[2600,420,110]));q=baska();parts.append(('arx',q[0],tris(q[1]),q[2],wh(len(q[0])),[600,160,40]));k=strip(q,48,.22);parts.append(('kant',)+k+(gr('#a8803a',len(k[0])),[200,60,0]))
 q=yubka();parts.append(('yubka',q[0],tris(q[1]),q[2],wh(len(q[0])),[1500,360,90]));k=strip(q,60,.42);parts.append(('kant',)+k+(gr('#7a2c22',len(k[0])),[200,90,0]))
 q=kelagayi();parts.append(('plat',q[0],tris(q[1]),q[2],wh(len(q[0])),[1800,420,110]));k=strip(q,44,.34);parts.append(('plat',)+k+(gr('#8c5040',len(k[0])),[160,60,0]))
+q=konec();parts.append(('plat',q[0],tris(q[1]),q[2],wh(len(q[0])),[400,120,30]));q=araxcin();parts.append(('kant',q[0],tris(q[1]),q[2],gr('#8c2f2a',len(q[0])),[320,110,24]));q=poyas();parts.append(('kant',q[0],tris(q[1]),q[2],gr('#8f8a80',len(q[0])),[300,90,20]))
 q=chadra();parts.append(('chadra',q[0],tris(q[1]),q[2],wh(len(q[0])),[2600,520,140]))
 for n,p,f in(('podnos','tray',tray_),('kuvshin','jug',jug_)):V,T,K,b_=thing(f,p,'handR' if n=='podnos' else 'chest');parts.append((n,V,T,bone(len(V),b_),K,[700,200,50]))
 def layer(lv):
