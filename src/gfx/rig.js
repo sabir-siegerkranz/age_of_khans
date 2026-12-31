@@ -674,21 +674,12 @@ function rigLife(g) {
   rider('rider', { col: R[1], hat: 'papaq', cloak: [.25, .2, .18] }, H[0]);
   rider('bey', { pat: 'buta', col: [.55, .14, .18], hat: 'kulah', hawk: 1, cloak: [.2, .3, .5], col2: K_.red, trim: RCOL.brass }, H[3], { tack: 2 }); rider('nomad', { col: [.4, .32, .5], cul: 'st', hat: 'st', arm: 'lance', coat: 2 }, H[2]);
   caravanKinds(g);
-  def('mule', mb => rigHorse(mb, { hc: [.3, .22, .17], kind: 'donkey', tack: 1, cloth: [.5, .2, .14], trim: [.3, .16, .12], roll: 0, pack: 1 }), { gait: 2.6, sc: .5 });
-  def('donkey', mb => { rigHorse(mb, { hc: [.56, .54, .52], kind: 'donkey', tack: 1, cloth: [.6, .2, .2], trim: [.2, .22, .36], roll: 0, pack: 4 }); }, { gait: 3, sc: .43 });
-  def('ox', mb => rigHorse(mb, { hc: [.42, .3, .2], kind: 'ox' }), { gait: 2, sc: .43 });
-  def('dog', mb => rigBeast(mb, 'dog'), { gait: 5, sc: .36 }); def('sheep', mb => rigBeast(mb, 'sheep'), { gait: 5, sc: .43 }); def('sheepb', mb => rigBeast(mb, 'sheep', [.3, .24, .2]), { gait: 5, sc: .43 });
-  // the arba: two great wheels, a pair of oxen under the yoke, the carter on the shaft
+  // the arba: two great wheels; the pair of oxen, their yoke and pole and the carter are figures of the host (caravan.js: STREET_MEN)
   def('cart', mb => { const M = RG.M, wd = [.45, .33, .22]; mb.m(M.plain);
     for (const s of [-1, 1]) rigWheel(mb, s * 2.45, 2.6, -4, 2.6, .28, 12, wd); mb.m(M.plain);
     mb.limb([-2.4, 2.6, -4], [2.4, 2.6, -4], .2, .2, RCOL.wood, 6, [0, 1, 0]); mb.box(0, 3.0, -4.2, 3.9, .3, 6.4, wd, [.52, .4, .26]); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) mb.limb([s * 1.9, 3.3, -7 + i * 1.4], [s * 2.1, 5.2, -7 + i * 1.4], .08, .08, RCOL.wood, 4); for (const s of [-1, 1]) mb.limb([s * 2.1, 5.2, -7.2], [s * 2.1, 5.2, -1.2], .09, .09, RCOL.wood, 4);
     mb.m(M.cloth); [[-.95, 3.85, -6.0, 0], [.95, 3.85, -6.0, 1], [-.95, 3.85, -4.3, 2], [.95, 3.85, -4.3, 3], [0, 4.85, -5.8, 4], [.1, 4.8, -4.4, 5]].forEach(([x, y, z, i]) => { const c = [[.76, .68, .48], [.66, .57, .4], [.7, .6, .46]][i % 3], q = (t, ru, rv) => ({ c: [x + t, y + Math.abs(t) * -.12, z + (i % 2 ? .1 : -.1) * t], ru, rv, f: th => 1 + .035 * Math.cos(th * 5 + t * 4 + i) }); mb.loft([q(-1.0, .12, .15), q(-.86, .4, .6), q(-.45, .55, .8), q(.1, .58, .82), q(.55, .5, .7), q(.78, .2, .24), q(.86, .16, .18), q(1.02, .24, .32)], c, { n: 12, ref: [0, 0, 1] }); }); mb.m(M.plain); // six sacks of grain
-    mb.limb([0, 3.1, -1.2], [0, 7.45, 6.3], .17, .13, RCOL.wood, 8); mb.loft([-3.3, -3.1, -2.4, -1.9, -1.4, 0, 1.4, 1.9, 2.4, 3.1, 3.3].map(x => ({ c: [x, 7.78 - .14 * Math.cos((Math.abs(x) - 1.9) * 2.4) * (Math.abs(x) > .7 ? 1 : 0), 6.2], ru: Math.abs(x) > 3.2 ? .1 : .2 })), RCOL.wood, { n: 9, ref: [0, 1, 0] }); mb.m(M.leather); mb.loft([{ c: [-.16, 7.62, 6.2], ru: .26, rv: .3 }, { c: [.16, 7.62, 6.2], ru: .26, rv: .3 }], LEATHER, { n: 9, ref: [0, 1, 0] }); mb.m(M.plain); // the yoke lies on both necks before the withers
-    for (const s of [-1, 1]) { for (const e of [-1, 1]) mb.limb([s * 1.9 + e * .98, 7.9, 6.2], [s * 1.9 + e * .86, 5.0, 6.35], .075, .06, RCOL.wood, 6); mb.m(M.leather); mb.limb([s * 1.9 - .86, 5.05, 6.35], [s * 1.9 + .86, 5.05, 6.35], .045, .045, LEATHER, 5); mb.m(M.plain); }
-    for (const s of [-1, 1]) { mb.at(s * 1.9, 0, 3.4, 0, 1); mb.fph = s > 0 ? 0 : 1.2; rigHorse(mb, { hc: s > 0 ? [.42, .3, .2] : [.62, .56, .46], kind: 'ox' }); } mb.at(0, 0, 0); mb.fph = 0;
-    mb.anchor('seat', [0, 3.8, -2.4], { hz: 1.5, what: 'cart' }); }, { gait: 2, sc: .7, q: .7, men: STREET_MEN.cart });
-  // a flock: a dozen sheep in one geometry, each grazing and shuffling by its own phase
-  def('flockr', mb => { for (let i = 0; i < 9; i++) { mb.at((i % 2 ? 1.5 : -1.5) + ((i * 7) % 3 - 1) * .4, 0, 7 - (i >> 1) * 3.6 - (i % 2) * 1.5, ((i * 5) % 3 - 1) * .12, .9 + (i % 3) * .08); mb.fph = i * 1.3; rigBeast(mb, 'sheep', i % 4 === 3 ? [.3, .24, .2] : null); } mb.at(0, 0, 0); mb.fph = 0; }, { gait: 3, sc: .43, q: .6 });
-  def('flock', mb => { for (let i = 0; i < 11; i++) { const a = i * 2.4, d = 1.3 + Math.sqrt(i) * 2.7; mb.at(Math.cos(a) * d, 0, Math.sin(a) * d, (i * 1.7) % 6.28, .9 + (i % 3) * .08); mb.fph = i * 1.3; rigBeast(mb, 'sheep', i % 4 === 3 ? [.3, .24, .2] : null); } mb.at(0, 0, 0); mb.fph = 0; }, { gait: 3, sc: .43, q: .6, graze: 1 });
+    mb.limb([0, 3.0, -2.6], [0, 3.8, -1.0], .15, .13, RCOL.wood, 8);
+    mb.anchor('seat', [0, 3.8, -2.4], { hz: 1.5, what: 'cart' }); }, { gait: 2, sc: .7, q: .7, men: STREET_MEN.cart, long: 9.6 });
 }
 
