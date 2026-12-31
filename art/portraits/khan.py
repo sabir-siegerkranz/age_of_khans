@@ -170,7 +170,7 @@ class Man:
         tone *= 1 + np.clip(rd * fl, 0, 1)[:, None] * (np.array([1.04, .87, .85]) - 1)
         dk = .55 * gg(ex, ez - .13, .2, .07) * (.5 + age) + .28 * gg(ex, ez + .1, .22, .06) + .25 * gg(0, ez + .03, .06, .1) + np.clip(-d * 13, 0, .3)
         tone *= 1 + np.clip(dk, 0, 1)[:, None] * (np.array([.72, .62, .64]) - 1)
-        if C.get('nosok'): tone *= 1 + np.clip(C['nosok'] * gg(.36, mz + .13, .17, .20), 0, 1)[:, None] * (np.array([.70, .84, .84]) - 1)   # без красного клина между усом и бородой
+        if C.get('nosok'): tone *= 1 + np.clip(C['nosok'] * (gg(.32, mz + .25, .15, .16) + .5 * gg(.36, mz + .10, .15, .14)), 0, 1)[:, None] * (np.array([.70, .92, .94]) - 1)   # без красного клина между усом и бородой
         zone = sm(ez + .1, ez + .5, Z)[:, None] * np.array([.03, .03, -.01]) + sm(nz - .1, nz - .5, Z)[:, None] * np.array([-.03, -.01, .0]); tone *= 1 + zone * fr[:, None]
         lipz = np.clip(np.exp(-(X / .27) ** 4 - ((Z - (mz - .005)) / .08) ** 4), 0, 1) * fr; lc = np.array(C.get('lip', (.92, .74, .74))); tone *= 1 + lipz[:, None] * (lc - 1)
         tone *= (1 + .04 * vnoise(p, 2.3, 5) + .03 * vnoise(p, 9., 6))[:, None]
