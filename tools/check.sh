@@ -39,6 +39,7 @@ if [ "$1" != quick ]; then
 fi
 tail -1 $T/kh-ai.log | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; why $T/kh-ai.log; fail=1; }
 tail -1 $T/kh-flav.log | grep -q "errors 0" || { echo "EVENTS FAILED"; why $T/kh-flav.log; fail=1; }
+node test.js heirs 2 > $T/kh-heirs.log 2>&1 || { echo "A DEAD, A CAPTIVE OR A MAN WHO LEFT THE THRONE IS HEIR"; grep "A WRONG HEIR" $T/kh-heirs.log | head -3 | cut -c1-240 | grep . || why $T/kh-heirs.log; fail=1; }
 node test.js pictures > $T/kh-pictures.log 2>&1 || { echo "AN EVENT AND ITS LINE IN docs/event-pictures.md DISAGREE"; grep -vE "^world ms|^events " $T/kh-pictures.log | head -5 | cut -c1-240; fail=1; }
 [ "$(cksum < "$KH_FILE")" = "$SUM" ] || { echo "THE BUILD UNDER TEST WAS CHANGED BY SOMEBODY DURING THE CHECK: nothing is released"; fail=1; }
 [ $fail = 0 ] && [ "$1" != quick ] && cp "$KH_FILE" Khanates.html.tmp && mv Khanates.html.tmp Khanates.html && echo "released to Khanates.html"

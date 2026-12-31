@@ -14,7 +14,7 @@ const FV = {
   mod(k, v, seasons, n) { addMod(G.player, k, v, seasons, n); }, est(k, v) { estBump(k, v); },
   has(b) { const s = FV.cap(); return s ? s.b[b] || 0 : 0; }, tech: t => hasTech(G.player, t), faith: () => FACTIONS[G.player][2], cul: () => FACTIONS[G.player][3],
   coast: () => provsOf(G.player).some(p => W.P[p].coast), res: k => provsOf(G.player).some(p => W.P[p].res === k),
-  heir: () => { const h = F(G.player).heir; return h && G.chars[h] && G.chars[h].alive ? G.chars[h] : null; },
+  heir: () => { const h = F(G.player).heir; return heirFit(G.player, G.chars[h]) ? G.chars[h] : null; },
   iran: () => alive('qaj') || alive('znd') || alive('afs'), // is there anyone to call the Shah
   nbs: () => { const s = {}; for (const p of provsOf(G.player)) for (const q of W.P[p].adj) { const o = G.prov[q].o; if (o !== G.player && o !== 'ind' && alive(o) && !atWar(o, G.player)) s[o] = 1; } return Object.keys(s); }, nb: () => { const l = FV.nbs(); return l.length ? pick(l) : null; },
 };
@@ -27,7 +27,7 @@ const FLAVOR = [
       ['Give him bread and send him on', '+2 order in the capital.', () => FV.capOrd(2)],
       ['Drive the beggar out', 'The ulema approve, the poor do not: −6 order in the capital, +15 Knowledge from grateful mullahs. Ulema +6.', () => { FV.capOrd(-6); FV.know(15); FV.est('ulema', 6); }]] },
   { id: 'sufileave', rel: MUS, if: () => FV.r() && FV.r().tr.includes('mystic') && FV.heir(), img: 'dervish', t: 'The Call of the Road', x: () => `${FV.r().n} has begun to give away his robes. He speaks of leaving the divan to his heir and walking to Ərdəbil and on to Məşhəd as a simple pilgrim. The court is in dismay; the people call him a saint.`,
-    o: [['Abdicate and take the road', 'The heir rules from today. The old ruler remains at court as a holy man. +15 prestige, +10 order everywhere.', () => { const o = FV.r(), h = FV.heir(), fs = FV.fs(); fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; } if (h.bey) { const b = beyById(h.bey); if (b) b.gov = null; h.bey = null; } h.mis = null; h.guard = 0; o.role = 'court'; FV.pres(15); FV.ord(10); }],
+    o: [['Abdicate and take the road', 'The heir rules from today. The old ruler remains at court as a holy man. +15 prestige, +10 order everywhere.', () => { const o = FV.r(), h = FV.heir(), fs = FV.fs(); fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; } if (h.bey) { const b = beyById(h.bey); if (b) b.gov = null; h.bey = null; } h.mis = null; h.guard = 0; o.role = 'court'; o.left = 1; fs.heir = nextHeir(G.player); FV.pres(15); FV.ord(10); }],
       ['Stay — a ruler serves God by ruling justly', 'Loses the trait Sufi, gains Just. +5 prestige.', () => { FV.untrait(FV.r(), 'mystic'); FV.trait(FV.r(), 'just'); FV.pres(5); }],
       ['Make the pilgrimage and return', '−200 gold. −5% tax for 2 years, while others keep the seal. +12 prestige and +6 order.', () => { FV.gold(-200); FV.mod('tax', -.05, 8, 'The ruler is on pilgrimage'); FV.pres(12); FV.ord(6); }, 200]] },
   { id: 'muharram', rel: ['sh'], rep: 70, img: 'mosque', t: 'The Mourning of Məhərrəm', x: 'Aşura is near. The guilds ask leave — and money — for the processions and the şəbih, the passion play of Kərbəla. Your Sunni subjects and neighbours watch what you will do.',

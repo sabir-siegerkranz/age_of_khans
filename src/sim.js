@@ -131,14 +131,16 @@ function killChar(c, why) {
 }
 function succession(f, old) {
   if (f === G.player) reigns();
-  const fs = G.fac[f]; let cs = charsOf(f).filter(c => age(c) >= 15), h = fs.heir && G.chars[fs.heir] && G.chars[fs.heir].alive ? G.chars[fs.heir] : null;
+  const fs = G.fac[f]; let cs = charsOf(f).filter(c => age(c) >= 15 && heirFit(f, c)), h = fs.heir && heirFit(f, G.chars[fs.heir]) ? G.chars[fs.heir] : null;
+const heirFit = (f, c) => !!c && c.alive && c.f === f && c.role !== 'ruler' && !c.left && !(c.mis && c.mis.type === 'jail'); // not the dead, nor he who gave up the throne, nor a captive
+function nextHeir(f, not) { const h = charsOf(f).filter(c => c.fam && c.id !== not && heirFit(f, c)).sort((a, b) => a.born - b.born)[0]; return h ? h.id : null; }
   if (!h) { const fam = cs.filter(c => c.fam); h = (fam.length ? fam : cs).sort((a, b) => (b.cmd + b.adm + b.cun) - (a.cmd + a.adm + a.cun))[0]; }
   let crisis = false;
   if (!h) { h = mkChar(f, { fam: 1 }); crisis = true; }
   else if (!h.fam) { crisis = true; h.fam = true; }
   const own = { qaj: /Q[a-z]+$/, znd: /Z.nd$/ }[f]; if (crisis && own && !own.test(h.n)) { const s = NAMES.ir[1].find(n => own.test(n)); h.n = h.n.split(' ')[0] + ' ' + s; } // a stranger may take the throne, but it stays the throne of that house
   fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; h.mis = null; h.guard = 0; if (h.bey) { const b = beyById(h.bey); if (b) b.gov = null; h.bey = null; } if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; }
-  const nh = charsOf(f).filter(c => c.fam && c.id !== h.id).sort((a, b) => a.born - b.born)[0]; if (nh) fs.heir = nh.id;
+  fs.heir = nextHeir(f, h.id);
   if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);
   for (const c of charsOf(f)) if (!c.fam) c.loy = clamp(c.loy - (crisis ? 20 : 8) + cst(h, 'cun'), 0, 100);
   const msg = `${old ? old.n + ' is dead. ' : ''}${comma(h.n)} is the new ${titleOf(f)} of ${landName(f)}.`;
