@@ -33,9 +33,11 @@ function doMarch(a, tgt) {
 let GOAL = null; // { a, x, y (the goal on the land), rows or fore, go }
 const slipAt = (a, tgt, tb) => tb ? [tb.x, tb.y] : tgt.city != null ? [W.P[tgt.city].x, W.P[tgt.city].y] : [tgt.x, tgt.y];
 const osOff = () => { if (!GOAL) return; GOAL = null; V.path = null; reqDraw(); const e = $('oslip'); if (e) e.innerHTML = ''; };
-function osPlace(now) { // follows the goal while the map moves; to the right of it, or to the left where there is no room
+function osPlace(now) { // follows the goal while the map moves; to the right of it, or to the left where there is no room or an army stands on the right
   const e = $('oslip'); if (!GOAL || !e || !e.firstChild) return; const q = proj(GOAL.x, gAt(GOAL.x, GOAL.y), GOAL.y), s = e.firstChild; if (!q || q[0] < 0 || q[0] > innerWidth || q[1] < 0 || q[1] > innerHeight) { if (!now) osOff(); return; } // now: just opened, the eye may not have reached the place yet
-  const w = s.offsetWidth, h = s.offsetHeight, u = parseFloat(getComputedStyle(document.documentElement).fontSize), x = q[0] + 5 * u + w < innerWidth - 6 * u ? q[0] + 5 * u : q[0] - 5 * u - w; s.style.left = Math.max(u, x) + 'px'; s.style.top = clamp(q[1] - h / 2, 9 * u, innerHeight - h - 13 * u) + 'px';
+  const w = s.offsetWidth, h = s.offsetHeight, u = parseFloat(getComputedStyle(document.documentElement).fontSize), top = clamp(q[1] - h / 2, 9 * u, innerHeight - h - 13 * u), R = q[0] + 5 * u, L = R - 10 * u - w, room = R + w < innerWidth - 6 * u, hid = x => (V.hitA || []).filter(t => t[0] > x - t[2] * .5 && t[0] < x + w + t[2] * .5 && t[1] > top - t[2] * .5 && t[1] < top + h + t[2] * .5).length;
+  if (!now && GOAL.left == null) GOAL.left = L > u && hid(R) > hid(L); // chosen once: a slip that hides no army, and that does not jump from side to side
+  s.style.left = Math.max(u, room && !GOAL.left ? R : L) + 'px'; s.style.top = top + 'px';
 }
 function osShow(o, html) { GOAL = o; if (AW.open) { AW.open = ''; renderHud(); } let e = $('oslip'); if (!e) { e = document.createElement('div'); e.id = 'oslip'; e.className = 'k'; $('game').appendChild(e); } e.innerHTML = html; $('tip').style.display = 'none'; osPlace(1); reqDraw(); }
 A.os = i => { const r = GOAL && GOAL.rows[i]; if (!r) return; osOff(); r[1](); };
