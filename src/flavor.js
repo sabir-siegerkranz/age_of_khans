@@ -440,7 +440,7 @@ function flavorOk(e) {
 function flavorTick() { // at most one such scene every few seasons; a realm's own stories come first
   if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= 5 && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for more than five seasons
  
-  const ok = FLAVOR.filter(flavorOk); if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
+  const ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
 }
 const REL_WHY = { // what the others remember of each answer, when it touched them: told among the reasons for their opinion of us
@@ -458,6 +458,12 @@ const REL_WHY = { // what the others remember of each answer, when it touched th
   mirmustafa: ['We asked for the Tsar\'s protection', 'We kissed the Shah\'s firman', 'We bowed to neither Shah nor Tsar'], solomon_slaves: ['The slave trade forbidden', 'The slave trade forbidden in the royal lands', 'The slave trade allowed'], fatali_union: ['The council of khans', 'Marriages with the neighbours', 'A union by the sword feared'],
   saffron: [0, 0, 'Saffron sent to the Shah'], pasture_kal: ['Petition to the Empress', 'Russian farms burnt'],
 };
+const flavorPoor = e => { const n = e.o.filter((o, i) => !flavorNo(e.id, i)).length; return n < 2 && n < e.o.length; }; // the purse leaves no choice: the scene waits for a better day
+function askLater(p) { // the money may have gone on another window of the same season: then the scene is taken back and may come again
+  if (p.k === 'cult') { const e = CEV.find(q => q[0] === p.e), c = cultOf(G.player); if (!e || !cultPoor(e)) return false; c.used = (c.used || []).filter(x => x !== p.e); c.evT = G.turn; return true; }
+  const e = p.k === 'fl' && FLAVOR.find(x => x.id === p.id); if (!e || !flavorPoor(e)) return false;
+  delete G.fl[p.id]; G.flT = G.turn - 3; for (let i = G.log.length - 1; i >= 0 && G.log[i].t === G.turn; i--) if (G.log[i].m === e.t) { G.log.splice(i, 1); break; } return true;
+}
 function flavorNo(id, i) { // why this answer cannot be chosen now, in words; '' if it can
   const e = FLAVOR.find(x => x.id === id), o = e && e.o[i]; if (!o) return ''; return o[3] && F(G.player).gold < o[3] ? 'Not enough gold.' : o[4] ? o[4]() : '';
 }

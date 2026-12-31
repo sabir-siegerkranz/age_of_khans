@@ -53,7 +53,7 @@ function aiDiplo(f, en) {
       const sc = my / ts - 1.35 - rel(f, nb) / 120 + (nb === G.player ? [-.3, 0, .25][G.diff] : 0) + (FACTIONS[nb][2] !== FACTIONS[f][2] ? .1 : 0) + rnd() * .2;
       if (sc > bs) { bs = sc; best = nb; bts = ts; }
     }
-    if (best) { if (best === G.player && my > bts * 1.8 && !F(G.player).over && rnd() < .6) G.pend.push({ k: 'demand', from: f }); else declareWar(f, best); }
+    if (best) { if (best === G.player && my > bts * 1.8 && !F(G.player).over && rnd() < .6) G.pend.push({ k: 'demand', from: f }); else declareWar(f, best, best === G.player ? { why: { k: 'ai', r: my / bts, rel: rel(f, best), help: bts > fStr(best), faith: FACTIONS[best][2] !== FACTIONS[f][2] } } : null); }
   }
   if (G.season === 0 && rnd() < .5) for (const nb of nbs) {
     if (trading(f, nb) || embargoed(f, nb) || atWar(f, nb) || rel(f, nb) < -5) continue;
@@ -163,7 +163,7 @@ function doDiplo(type, to, arg) {
   if (type === 'war') { if ((G.truce[K(me, to)] || 0) > G.turn) { fs.pres -= 10; for (const id in G.fac) addRel(me, id, -8, 'We broke a truce'); plog('We have broken a truce. Our word is worth less now.', 'bad'); } declareWar(me, to); return { ok: 1 }; }
   if (type === 'gift') { if (fs.gold < 100) return { msg: 'Not enough gold.' }; fs.gold -= 100; addRel(me, to, rel(me, to) > 50 ? 6 : 12, 'Gifts'); return { ok: 1, msg: 'The gifts are received with pleasure.' }; }
   if (type === 'free') { (G.freed = G.freed || {})[to] = G.turn; freeVassal(to); addRel(me, to, 30, 'We gave them their freedom'); return { ok: 1 }; }
-  if (type === 'break') { const o = fs.over; fs.over = null; addRel(me, o, -40, 'We threw off their rule'); plog(`We have renounced the suzerainty of ${fname(o)}.`, 'war'); if (isAI(o) && fStr(o) > fStr(me) * .8) declareWar(o, me); return { ok: 1 }; }
+  if (type === 'break') { const o = fs.over; fs.over = null; addRel(me, o, -40, 'We threw off their rule'); plog(`We have renounced the suzerainty of ${fname(o)}.`, 'war'); if (isAI(o) && fStr(o) > fStr(me) * .8) declareWar(o, me, { why: { k: 'free' } }); return { ok: 1 }; }
   if (type === 'cancelTrade') { delete G.trade[K(me, to)]; addRel(me, to, -10, 'We ended the trade'); return { ok: 1 }; }
   if (type === 'cancelAlly') { delete G.ally[K(me, to)]; if (G.league) delete G.league[K(me, to)]; addRel(me, to, -25, 'We left the alliance'); return { ok: 1 }; }
   const cost = { marry: 150, mission: 300, pass: 100 }[type] || 0; if (fs.gold < cost) return { msg: 'Not enough gold.' };
@@ -356,15 +356,15 @@ function runEvents() {
   for (const e of EVENTS) {
     if (G.ev[e.id] || e.y !== G.year || (e.s || 0) !== G.season) continue; G.ev[e.id] = 1;
     if (e.if && !e.if()) continue;
-    const was = G.player ? enemiesOf(G.player) : [], b0 = G.pend.length, b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; if (e.do) e.do(); relDeed = null; const wn = warNews(was), n0 = G.pend.length, say = v => typeof v === 'function' ? v(b) : v;
+    const was = G.player ? enemiesOf(G.player) : [], b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; eventWar = true; try { if (e.do) e.do(); } finally { eventWar = false; } relDeed = null; const wn = warNews(was), n0 = G.pend.length, say = v => typeof v === 'function' ? v(b) : v;
     if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: say(e.t), x: say(e.x) });
     else if (e.t && (!e.show || e.show(b))) news(say(e.t), say(e.x), e.major !== false || !!wn, e.id);
-    if (wn) { const q = G.pend[n0]; if (q) { q.war = wn; const i = G.pend.findIndex(x => x.k === 'news' && x.t === 'War!'); if (i >= b0 && i < n0) G.pend.splice(i, 1); } }
+    if (wn) { const q = G.pend[n0]; if (q) q.war = wn; else G.pend.push({ k: 'news', t: 'War!', x: wn }); }
   }
 }
-function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G.player, was = enemiesOf(me), men = () => armiesOf(me).reduce((n, a) => n + a.units.length, 0), m0 = men(), o0 = F(me).over, g0 = F(me).gold; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; e.ch.opts[i][2](); relDeed = null; if (G.over) { G.pend = []; G.reports = []; return; } // the campaign has ended by this answer: nothing else is asked
+function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G.player, was = enemiesOf(me), men = () => armiesOf(me).reduce((n, a) => n + a.units.length, 0), m0 = men(), o0 = F(me).over, g0 = F(me).gold; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; eventWar = true; try { e.ch.opts[i][2](); } finally { eventWar = false; } relDeed = null; if (G.over) { G.pend = []; G.reports = []; return; } // the campaign has ended by this answer: nothing else is asked
   if (men() < m0) plog(`${m0 - men()} of our ${m0} companies are gone.`, 'bad'); if (F(me).over && F(me).over !== o0) plog(`${fname(F(me).over)} is now our overlord and takes 15% of our revenue.`, 'war'); if (Math.abs(F(me).gold - g0) >= 1) plog(`The treasury ${F(me).gold > g0 ? 'gains' : 'loses'} ${Math.round(Math.abs(F(me).gold - g0))} gold.`, F(me).gold > g0 ? 'good' : 'bad');
-   const wn = warNews(was); if (wn && !G.pend.some(x => x.k === 'news' && x.t === 'War!')) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
+   const wn = warNews(was); if (wn) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
 
 // ===================== QUESTS =====================
 function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }

@@ -96,10 +96,10 @@ function danger(me, sel) { return neighborsOf(sel).concat(neighborsOf(me)).filte
 const medFoe = (me, sel) => enemiesOf(sel).filter(e => e !== me && e !== 'ind' && !atWar(me, e) && !(G.swar[K(sel, e)] > G.turn)).sort((a, b) => rel(me, b) - rel(me, a))[0];
 function treat(type, from, to, arg) { // carries it out for anyone; returns { ok, msg }
   const A_ = answer(type, from, to, arg), fs = F(from), ts = F(to), me = from === G.player;
-  if (type === 'ultim') { if (A_.why) return { msg: A_.why }; if (A_.ok) { const g = Math.round(clamp(ts.gold * .6, 0, 600)); ts.gold -= g; fs.gold += g; fs.pres += 5; addRel(from, to, -25, 'An ultimatum'); G.truce[K(from, to)] = G.turn + 8; return { ok: 1, msg: `They bow and pay ${g} gold.` }; } declareWar(from, to); return { ok: 1, msg: 'They tore up the letter. It is war.' }; }
+  if (type === 'ultim') { if (A_.why) return { msg: A_.why }; if (A_.ok) { const g = Math.round(clamp(ts.gold * .6, 0, 600)); ts.gold -= g; fs.gold += g; fs.pres += 5; addRel(from, to, -25, 'An ultimatum'); G.truce[K(from, to)] = G.turn + 8; return { ok: 1, msg: `They bow and pay ${g} gold.` }; } declareWar(from, to, to === G.player ? { why: { k: 'refused' } } : null); return { ok: 1, msg: 'They tore up the letter. It is war.' }; }
   if (!A_.ok) return { msg: A_.why || 'They refuse.' };
   switch (type) {
-    case 'call': declareWar(to, arg, { noCall: 1 }); addRel(from, to, -4, 'Called to a war not their own'); return { ok: 1, msg: `They will ride with us against ${fname(arg)}.` };
+    case 'call': declareWar(to, arg, { noCall: 1, why: { k: 'called', of: from } }); addRel(from, to, -4, 'Called to a war not their own'); return { ok: 1, msg: `They will ride with us against ${fname(arg)}.` };
     case 'guar': gmap('guar')[kDir(from, to)] = G.turn + TRT.guar[1]; addRel(from, to, 15, 'A promise to defend them'); for (const o of neighborsOf(to)) if (o !== from && rel(o, to) < 0) addRel(from, o, -4, 'We defend their enemy'); return { ok: 1, msg: 'Whoever attacks them in the next ten years will answer to us.' };
     case 'league': G.ally[K(from, to)] = 1; gmap('league')[K(from, to)] = G.turn + TRT.league[1]; addRel(from, to, 8, 'A league sworn'); addRel(from, arg, -15, 'A league against them'); addRel(to, arg, -15, 'A league against them'); return { ok: 1, msg: `A league against ${fname(arg)} is sworn for six years.` };
     case 'loan': ts.gold -= 300; fs.gold += 300; lend(to, from); return { ok: 1, msg: '300 gold now; 45 a season for eight seasons in return.' };
@@ -118,7 +118,7 @@ const oldWar = declareWar;
 declareWar = function (a, b, o) { // treaties of protection wake up when war begins
   const k = K(a, b), was = G.war[k] !== undefined; if (!was) { for (const m of ['league', 'emb']) if (G[m]) delete G[m][k]; const bad = guards(a, b); if (G.guar) { delete G.guar[kDir(a, b)]; delete G.guar[kDir(b, a)]; } if (hostageOf(b, a) && alive(a)) { delete G.host[kDir(b, a)]; F(a).pres = Math.max(0, F(a).pres - 10); if (a === G.player) plog('Our son was in their hands. The court does not speak of it.', 'bad'); } if (bad && alive(a)) { F(a).pres = Math.max(0, F(a).pres - 12); } }
   oldWar(a, b, o); if (was || G.war[k] === undefined || (o && o.noCall)) return;
-  for (const g in G.fac) if (g !== a && g !== b && alive(g) && guards(g, b) && !atWar(g, a) && !friendly(g, a)) { if (g === G.player) { if (!G.pend.some(x => x.k === 'call' && x.ally === b)) G.pend.push({ k: 'call', ally: b, foe: a, guar: 1 }); } else if (fStr(g) + fStr(b) > fStr(a) * .8) oldWar(g, a, { noCall: 1 }); else { delete G.guar[kDir(g, b)]; F(g).pres = Math.max(0, F(g).pres - 8); } }
+  for (const g in G.fac) if (g !== a && g !== b && alive(g) && guards(g, b) && !atWar(g, a) && !friendly(g, a)) { if (g === G.player) { if (!G.pend.some(x => x.k === 'call' && x.ally === b)) G.pend.push({ k: 'call', ally: b, foe: a, guar: 1 }); } else if (fStr(g) + fStr(b) > fStr(a) * .8) oldWar(g, a, { noCall: 1, why: { k: 'guard', of: b } }); else { delete G.guar[kDir(g, b)]; F(g).pres = Math.max(0, F(g).pres - 8); } }
 };
 function aiTreat(f) { // the computer uses the same treaties, each where it pays
   if (GREAT[f] || f === 'azd' || rnd() > .09) return; const fs = F(f), nb = neighborsOf(f).filter(o => alive(o)), my = fStr(f), en = enemiesOf(f), ai = nb.filter(o => o !== G.player), r = rnd();

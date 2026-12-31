@@ -1,5 +1,4 @@
 // Diplomacy and secret work by real clicks: node tools/ui-diplo-test.js [outdir]
-process.env.KH_PORT = process.env.KH_PORT || '9450'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-9450');
 const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-diplo');
 (async () => {
   const B = await open({ w: 1366, h: 768 }); try {

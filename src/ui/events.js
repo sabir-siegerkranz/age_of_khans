@@ -40,7 +40,7 @@ function showCrisis(p) { // nobody of the blood was ready: the player may soften
     ['Seize the loudest of the doubters', '+7 order everywhere. −10 prestige. −8 loyalty at court', () => { all(7); F(me).pres = Math.max(0, F(me).pres - 10); for (const x of charsOf(me)) if (!x.fam) x.loy = Math.max(0, x.loy - 8); }], ['Let time prove him', 'Nothing more is lost, nothing is mended', null]] });
 }
 const steppeTown = p => peopleOf(p) === 'st' && !(G.prov[p].b.fort > 0);
-function showPend(p) {
+function showPend(p) { if (askLater(p)) return pump(); // nothing but one answer is within our means: it will come again
   const me = G.player;
   const env = (f, o) => tale(Object.assign({ hall: 1, face: ruler(f) ? portrait(ruler(f)) : FLAGPNG[f] || flagURL(f) }, o)), nm = f => esc(fname(f));
   if (p.k === 'fl') { const e = FLAVOR.find(x => x.id === p.id); if (!e) return pump(); const g = F(me).gold, opts = e.o.map((o, i) => [esc(o[0]), esc(o[1]), null, esc(flavorNo(p.id, i) || ''), `onclick="A.flav('${p.id}',${i},${p.n ? `'${p.n}'` : 'null'})"`]); if (e.o.every((o, i) => flavorNo(p.id, i))) opts.push([e.o.every(o => o[3] && g < o[3]) ? 'The treasury is empty. Let it pass' : 'Nothing can be done. Let it pass', '−2 prestige', null, '', 'onclick="closeModal();FV.pres(-2);after()"']); tale({ id: p.id, title: esc(p.t), text: [esc(p.x)], opts }); return; }
