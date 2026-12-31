@@ -75,7 +75,8 @@ function keeperDraw(goods, n, lv, x, y, z, th, sc, t) { const d = KEEPER.z * sc;
 const STREET_MEN = (() => { const B = HO_BIT, m = (coat, acc, hat, hh, wear, face, thing, legs) => ({ coat: new THREE.Color(coat), realm: new THREE.Color(acc), hat: HO_HAT[hat], hh, hw: 1, dye: thing, legs: legs || 0, cut: 0, rich: 0, wear, face }), C = B.beard | B.sash, at = (x, z, y, th, stand, d) => ({ x, z, y, th, K: { host: { t: 'man', go: stand, stand, d } } });
   return { chay: [at(-4.6, .6, .55, 1.57, 'sit', m(0x4a4034, 0x7d2a2a, 'papaq', .9, C, 10, 4 + HO_THING.glass)), at(4.6, .6, .55, -1.57, 'sit', m(0x5a5a34, 0xc9b27a, 'papaq', .72, C, 1, 2)), at(0, -3.8, .55, 0, 'sit', m(0x27466e, 0xd8b45a, 'turban', 1, C, 12, HO_THING.glass))],
     nard: [at(-2.9, 0, .56, 1.57, 'sit', m(0x6b4a34, 0x8c3a2a, 'papaq', .9, C, 7, 0)), at(2.9, 0, .56, -1.57, 'sit', m(0x4c5358, 0x7d2a2a, 'papaq', .72, C, 5, 2 + HO_THING.glass))],
-    smith: [at(.5, .1, 0, 0, 'udar', m(0x3c342e, 0x6b4a2a, 'papaq', .62, C, 5, HO_THING.hammer))] }; })();
+    smith: [at(.5, .1, 0, 0, 'udar', m(0x3c342e, 0x6b4a2a, 'papaq', .62, C, 5, HO_THING.hammer))],
+    weaver: [{ x: 0, z: .8, y: .1, th: 3.1416, K: { host: { t: 'woman', n: 12, go: 'weave', stand: 'weave' } } }] }; })();
 // the people of a stall or of a scene; n: which one it is of all that were put up
 function crewDraw(K, n, lv, x, y, z, th, sc, t) {
   if (K.keep != null) return keeperDraw(K.keep, n, lv, x, y, z, th, sc, t); const c = Math.cos(th), d = Math.sin(th);
