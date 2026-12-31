@@ -544,10 +544,13 @@ function warWhy(w) {
   if (R <= -15) out.push(`There is enmity between us (relations −${-R}).`); else if (n >= 1.2 && R >= 10) out.push(`Good relations (+${R}) did not hold them back.`);
   return (out.length ? out : [w.faith ? 'We are not of their faith, and they think themselves a match for us.' : 'They think themselves a match for us and mean to try it.']).join(' ');
 }
+function cutText(g) { // a truce that was still running, and why it did not hold
+  const l = g.filter(w => w.cut); return l.map(w => { const o = fname(w.a === G.player ? w.b : w.a); return ` Our truce with ${o} was to last until ${SEASONS[w.cut % 4].toLowerCase()} ${1748 + (w.cut >> 2)}${w.k === 'ai' || !w.k ? '; it is broken' : w.k === 'called' || w.k === 'ally' || w.k === 'guard' ? ', but the word given to an ally weighed more' : ', but an oath weighs more than a truce'}.`; }).join('');
+}
 function warText(l) { // the wars of one season; those with one cause are told together
   const by = {}; for (const w of l) { const mine = w.a === G.player, k = w.k === 'ai' ? w.a : [w.k, w.of, mine, w.till].join(); (by[k] = by[k] || []).push(w); }
   return Object.values(by).map(g => { const w = g[0], mine = w.a === G.player, N = g.map(x => fname(mine ? x.b : x.a)), y = warWhy(w), who = N.length < 2 ? N[0] : N.slice(0, -1).join(', ') + ' and ' + N[N.length - 1];
-    return (mine ? `We are now at war with ${who}.` : `${who} ${N.length > 1 ? 'have' : 'has'} declared war on us.`) + (y ? ' ' + y : '') + (w.till ? ` No peace can be made before ${SEASONS[w.till % 4]} ${1748 + (w.till >> 2)}.` : ''); }).join(' ');
+    return (mine ? `We are now at war with ${who}.` : `${who} ${N.length > 1 ? 'have' : 'has'} declared war on us.`) + (y ? ' ' + y : '') + cutText(g) + (w.till ? ` No peace can be made before ${SEASONS[w.till % 4]} ${1748 + (w.till >> 2)}.` : ''); }).join(' ');
 }
 function tellWar(w) { // the window of the season's wars, a line of its news and of the chronicle
   plog(warText([w]), 'war'); const q = G.pend.find(x => x.k === 'news' && x.t === 'War!' && x.wars);
@@ -556,12 +559,12 @@ function tellWar(w) { // the window of the season's wars, a line of its news and
 function declareWar(a, b, o) {
   o = o || {}; if (a === b || a === 'ind' || b === 'ind' || !alive(a) || !alive(b)) return; const k = K(a, b);
   if (G.war[k] === undefined) {
-    G.war[k] = G.turn; delete G.ally[k]; delete G.trade[k]; delete G.truce[k]; if (G.pass) delete G.pass[k];
+    const cut = G.truce[k] > G.turn ? G.truce[k] : 0; G.war[k] = G.turn; delete G.ally[k]; delete G.trade[k]; delete G.truce[k]; if (G.pass) delete G.pass[k];
     if (F(a).over === b) F(a).over = null; if (F(b).over === a) oathOver(b, 'sword'); // he who breaks his own oath by war was told of it beforehand
     addRel(a, b, -40, 'War between us'); F(a).lastWar = F(b).lastWar = G.turn;
     const y = o.why || {}, told = !eventWar && (b === G.player || (a === G.player && y.k)); // a war we began ourselves needs no news
-    if (eventWar && (a === G.player || b === G.player)) eventWar.push(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0 }, y));
-    if (told) tellWar(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0 }, y)); else log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
+    if (eventWar && (a === G.player || b === G.player)) eventWar.push(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0, cut }, y));
+    if (told) tellWar(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0, cut }, y)); else log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
     if (b !== G.player && a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} declares war on ${fname(b)}.`, c: 'war' });
     if (!o.noCall) {
       const ob = F(b).over; if (ob && ob !== a && alive(ob)) declareWar(a, ob, { noCall: 1, script: o.script, sq: o.sq, why: { k: 'lord', of: b } });
