@@ -101,7 +101,7 @@ function raiseRank(f) {
   for (const nb of neighborsOf(f)) addRel(f, nb, r === 2 ? -10 : -4, 'A neighbour grown too great'); // the neighbours grow wary
   if (r === 2) for (const o in G.fac) if (o !== f && alive(o) && o !== 'ind' && rankOf(o) === 2 && !GREAT[o]) addRel(f, o, -15, 'Two shahs under one sky'); // another shah sees a rival
   for (const v of vassalsOf(f)) addRel(f, v, -5, 'The vassals waited for gifts'); // the vassals expect gifts
-  const R = ruler(f), msg = `${R ? comma(R.n) : 'The ruler'} takes the title of ${rankNames(f)[r][1]}: ${old === fs.rname ? 'the neighbours grant the ' + old + ' its old rank again' : old + ' is henceforth the ' + fs.rname}.`;
+  const R = ruler(f), msg = `${R ? comma(R.n) : 'The ruler'} ${R && R.n.split(' ').includes(rankNames(f)[r][1]) ? 'is acknowledged as' : 'takes the title of'} ${rankNames(f)[r][1]}: ${old === fs.rname ? 'the neighbours grant the ' + old + ' its old rank again' : old + (/(Lands|Communities|Afghans)$/.test(old) ? ' are' : ' is') + ' henceforth the ' + fs.rname}.`;
   log(msg, null, 'hist'); if (f === G.player) G.pend.push({ k: 'news', t: 'A Coronation', x: msg + ' The neighbours grow wary' + (r === 2 ? ', other shahs see a rival' : '') + ', and our vassals expect gifts.' }); else if (G.player && alive(G.player) && neighborsOf(G.player).includes(f)) G.notes.push({ m: msg, c: 'hist' });
   UI.hook('diplo'); return true;
 }
@@ -187,7 +187,7 @@ function beyTick() { // every season: lost lands fall away, theft drifts, dead m
     if (b.f !== G.player || G.turn > 0) beyBuild(b);
   }
 }
-function beySon(b, old) { const f = b.f, first = (old && old.n ? old.n.split(',')[0].split(' ').slice(0, 2).join(' ') : 'the old beylerbey'); const c = mkChar(f, { n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
+function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
 function beyChief(b) { const c = mkChar(b.f, { adm: ri(3, 6), cmd: ri(3, 7), cun: ri(2, 5) }); c.loy = ri(30, 48); return c; }
 function beySuccAI(b, old) { // without a dead man there is no son to inherit
   const free = charsOf(b.f).filter(c => c.role !== 'ruler' && age(c) >= 16 && !c.army && c.gov == null && !c.bey && !c.mis).sort((x, y) => cst(y, 'adm') - cst(x, 'adm'))[0]; if (old && (rnd() < .55 || !free)) setBey(b, beySon(b, old), 'son'); else setBey(b, free || mkChar(b.f, {}), old ? 'new' : 'app'); }

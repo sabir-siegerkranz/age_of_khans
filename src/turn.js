@@ -316,7 +316,7 @@ function yearly() {
         if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.` }); delete G.armies[ar.id]; c.alive = false; }
       }
     }
-    if (r && !GREAT[f] && !/^Agha Mohammad/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + r.n.split(' ').slice(0, 2).join(' ') }); if (f === G.player) plog(`A son is born to ${r.n}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
+    if (r && !GREAT[f] && !/^Agha Mohammad/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + fatherName(r.n) }); if (f === G.player) plog(`A son is born to ${bare(r.n)}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
     if (!heirFit(f, G.chars[fs.heir])) fs.heir = nextHeir(f);
   }
   yearBook(); if (G.player && alive(G.player) && rnd() < .45) randomEvent();
@@ -407,7 +407,7 @@ function deedGone(f, c) { // the realm without which a deed can no longer be don
   for (const k of ['ally', 'winsVs', 'tradeWith', 'rel']) if (c[k]) { const o = Array.isArray(c[k]) ? c[k][0] : c[k]; if (!alive(o) && !qCheck(f, { [k]: c[k] })) return o; } return null;
 }
 function deedWhy(id) { // why a deed of ours is missed, in words; '' if it is not
-  const fs = F(G.player), q = questsFor(G.player).find(x => x[0] === id), o = fs.qGone && fs.qGone[id]; if (!q || fs.q[id] !== 'fail') return ''; return o ? fname(o) + ' is no more.' : 'The time for it ran out in ' + q[6] + '.';
+  const fs = F(G.player), q = questsFor(G.player).find(x => x[0] === id), o = fs.qGone && fs.qGone[id]; if (!q || fs.q[id] !== 'fail') return ''; return o ? fname(o) + (many(o) ? ' are' : ' is') + ' no more.' : 'The time for it ran out in ' + q[6] + '.';
 }
 function qCheck(f, c) {
   const fs = F(f);
@@ -447,7 +447,7 @@ function checkQuests() {
     const id = q[0], gone = fs.qGone && fs.qGone[id]; if (gone && alive(gone)) { delete fs.q[id]; delete fs.qGone[id]; } if (fs.q[id]) continue; // a realm that rises again opens its deed again
     if (q[5] && G.year < q[5]) continue;
     if (q[6] && G.year > q[6]) { fs.q[id] = 'fail'; plog(`Chronicle: the hour for "${q[1]}" has passed.`, 'bad'); continue; }
-    if (!qCheck(f, q[3])) { const o = deedGone(f, q[3]); if (o) { fs.q[id] = 'fail'; (fs.qGone = fs.qGone || {})[id] = o; plog(`Chronicle: "${q[1]}" can no longer be done: ${fname(o)} is no more.`, 'bad'); } continue; }
+    if (!qCheck(f, q[3])) { const o = deedGone(f, q[3]); if (o) { fs.q[id] = 'fail'; (fs.qGone = fs.qGone || {})[id] = o; plog(`Chronicle: "${q[1]}" can no longer be done: ${fname(o)} ${many(o) ? 'are' : 'is'} no more.`, 'bad'); } continue; }
     fs.q[id] = 'done'; const r = q[4] || {}, bits = [];
     if (r.gold) { fs.gold += r.gold; bits.push('+' + r.gold + ' gold'); } if (r.pres) { fs.pres += r.pres; bits.push('+' + r.pres + ' prestige'); }
     if (r.know) { if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + r.know; else fs.know += r.know; bits.push('+' + r.know + ' Knowledge'); }
