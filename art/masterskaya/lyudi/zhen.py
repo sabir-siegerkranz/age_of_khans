@@ -22,10 +22,10 @@ def hood(open_=1.,big=1.,n=44,m=22):
     return R
 def headw(V):z=V[:,2];h=ss(6.45,6.95,z);return bw(len(V),head=h,chest=1-h)
 def kelagayi(big=1.):   # платок: голова, перехват под подбородком, угол на груди и длинный угол на спине
-    H=hood(1.,big);m,n=H.shape[:2];u=np.linspace(0,1,n);f=np.radians(3)+(2*np.pi-np.radians(6))*u;c,s=np.cos(f),np.sin(f);S=[]
-    end=np.where(c>0,5.75-1.45*c**2.2,5.75-2.9*np.abs(c)**1.6)   # где кончается ткань
+    H=hood(1.,big);m,n=H.shape[:2];u=np.linspace(0,1,n);f=np.radians(3)*(1-u)+(2*np.pi+np.radians(4))*u;c,s=np.cos(f),np.sin(f);S=[]
+    end=np.where(c>0,5.05-1.15*c**2.2,5.05-2.5*np.abs(c)**1.6)   # где кончается ткань
     for t in np.linspace(0,1,10)[1:]:
-        q=t**.75;rx=1.32+1.62*q;rf=1.22+.80*q;rb=1.14+.46*q;fo=.07*t*np.sin(f*9+.6)+.05*t*np.sin(f*5+2);S.append(np.stack([(rx+fo)*s,-.32-np.where(c>0,rf+fo,rb+fo)*c,6.55+(end-6.55)*t],1))
+        q=t**.62;rx=1.32+1.13*q;rf=1.22+.74*q;rb=1.14+.42*q;fo=.07*t*np.sin(f*9+.6)+.05*t*np.sin(f*5+2);S.append(np.stack([(rx+fo)*s,-.32-np.where(c>0,rf+fo,rb+fo)*c,6.55+(end-6.55)*t],1))
     A=np.concatenate([H,np.array(S)]);V=A.reshape(-1,3);return V,grid(A),headw(V),len(H)*n
 def chadra():   # чадра: одна ткань от темени до земли, края сведены спереди и держатся изнутри
     H=hood(.92,1.04);m,n=H.shape[:2];u=np.linspace(0,1,n);f=np.radians(2.5)+(2*np.pi-np.radians(5))*u;c,s=np.cos(f),np.sin(f);T=[(6.55,1.36,1.27,1.18),(6.1,2.15,1.52,1.42),(5.5,2.72,1.85,1.62),(4.4,2.92,2.30,1.72),(3.0,2.90,2.52,1.75),(1.0,2.84,2.40,1.95),(-2,2.98,2.45,2.20),(-5,3.18,2.62,2.42),(-7.65,3.40,2.85,2.65)];S=[]
@@ -38,29 +38,31 @@ def loft(T,nz,n=48,folds=(0,0),lift=None):
     for k,zz in enumerate(z):
         rx,ry,cy=[np.interp(zz,T[o,0],T[o,j]) for j in(1,2,3)];a=folds[0]+(folds[1]-folds[0])*t[k];g=np.sin(f*13+.8*t[k])*.55+np.sin(f*8+2-.6*t[k])*.5+np.sin(f*21+1)*.2;A.append(np.stack([(rx+a*g)*np.sin(f),cy-(ry+a*g)*np.cos(f),np.full(n,zz)],1))
     return np.array(A)
+def poyas():   # пояс: серебряные бляхи на талии
+    A=loft([(2.62,1.58,1.56,-.36),(2.5,1.66,1.64,-.36),(2.12,1.68,1.66,-.36),(2.0,1.58,1.58,-.36)],7,40);V=A.reshape(-1,3);k=ss(1.4,2.4,V[:,2]);return V,grid(A),bw(len(V),root=1-k,spine=k),0
 def yubka(low=-7.55):   # широкая юбка сборками от пояса до земли
-    A=loft([(2.15,1.62,1.55,-.35),(1.2,1.95,1.85,-.35),(.2,2.35,2.15,-.33),(-3,2.90,2.55,-.28),(low,3.38,2.95,-.22)],20,60,(.03,.17));V=A.reshape(-1,3);t=ss(1.5,-7,V[:,2]);side=np.clip(.5+V[:,0]/6.5,0,1);l=.42*t;return V,grid(A),bw(len(V),root=1-l,thighL=l*side,thighR=l*(1-side)),0
-def baska():   # короткие полы архалыга поверх юбки
-    A=loft([(2.2,1.76,1.70,-.36),(1.6,1.88,1.82,-.36),(.55,2.48,2.36,-.34)],7,48,(.0,.07));V=A.reshape(-1,3);k=ss(1.4,2.4,V[:,2]);return V,grid(A),bw(len(V),root=1-k,spine=k),0
+    A=loft([(2.15,1.40,1.38,-.35),(1.2,1.72,1.68,-.35),(.2,2.35,2.15,-.33),(-3,2.90,2.55,-.28),(low,3.38,2.95,-.22)],20,60,(.03,.17));V=A.reshape(-1,3);t=ss(1.5,-7,V[:,2]);side=np.clip(.5+V[:,0]/6.5,0,1);l=.42*t;return V,grid(A),bw(len(V),root=1-l,thighL=l*side,thighR=l*(1-side)),0
+def baska():   # короткие полы архалыга поверх юбки, верх уходит под пояс
+    A=loft([(2.45,1.38,1.36,-.36),(1.75,1.62,1.62,-.36),(.45,2.44,2.32,-.34)],7,48,(.0,.07));V=A.reshape(-1,3);k=ss(1.4,2.4,V[:,2]);return V,grid(A),bw(len(V),root=1-k,spine=k),0
 def kant(V,F,W,i0,n,w=.26,out=.05):pass
 def lif():   # верх архалыга: кафтан мужчины выше пояса, уже в плечах, с грудью и талией
-    co=part==0;T=I_[co[I_[:,0]]];T=T[(P_[T][:,:,2]>1.55).any(1)&~(P_[T][:,:,2]<1.2).any(1)];u,inv=np.unique(T,return_inverse=True);V=P_[u].copy();x,y,z=V.T;ax=np.abs(x);arm_=ss(1.55,2.3,ax)
-    V[:,0]=x*(1-.15*(1-arm_)*np.exp(-((z-2.6)/1.0)**2))-np.sign(x)*(.30*arm_)*ss(1.5,2.6,ax);bu=np.exp(-((ax-.72)/.55)**2-((z-4.35)/.62)**2)*(y<-.6);V[:,1]-=.42*bu;V[:,1]*=1-.10*(1-arm_)*np.exp(-((z-2.6)/1.0)**2)
+    co=part==0;T=I_[co[I_[:,0]]];T=T[(P_[T][:,:,2]>1.35).any(1)&~(P_[T][:,:,2]<.9).any(1)];u,inv=np.unique(T,return_inverse=True);V=P_[u].copy();x,y,z=V.T;ax=np.abs(x);arm_=ss(1.55,2.3,ax)
+    V[:,0]=x*(1-.17*(1-arm_)*np.exp(-((z-2.3)/1.1)**2));bu=np.exp(-((ax-.72)/.55)**2-((z-4.35)/.62)**2)*(y<-.6);V[:,1]-=.42*bu;V[:,1]*=1-.13*(1-arm_)*np.exp(-((z-2.3)/1.1)**2)
     return V,inv.reshape(-1,3).tolist(),MAN['W'][u],0,MAN['U'][u]
 # ---------- сидя: ткань поверх ног, система таза
 def lap_cross():   # по-турецки: пола лежит на коленях и расходится по полу
     n,m=56,14;f=np.linspace(0,2*np.pi,n);c,s=np.cos(f),np.sin(f);fr=ss(-.55,.35,c);A=[]
-    out=np.interp(np.degrees(np.minimum(f,2*np.pi-f)),[0,25,60,85,115,180],[4.35,4.75,5.05,4.1,2.6,2.15])
+    out=np.interp(np.degrees(np.minimum(f,2*np.pi-f)),[0,25,60,85,115,180],[5.2,5.5,5.75,4.6,2.8,2.2])
     for k in range(m):
-        t=k/(m-1);r0=1.80;r=r0+(out-r0)*t**(.80);lapz=np.interp(t,[0,.12,.35,.62,.80,.93,1],[1.75,1.35,1.02,.98,.55,-.45,-1.0]);backz=1.75-2.75*t;z=lapz*fr+backz*(1-fr);kn=np.exp(-((np.minimum(f,2*np.pi-f)-1.05)/.38)**2)*np.exp(-((t-.66)/.2)**2)*.42;fo=(.10*np.sin(f*17+1)+.08*np.sin(f*9+t*3))*t;A.append(np.stack([r*s*(1+fo*.10),-.38-r*c*(1+fo*.10),z+kn+fo*.55*(1-abs(2*t-1))*fr],1))
+        t=k/(m-1);r0=1.80;r=r0+(out-r0)*t**(.80);lapz=np.interp(t,[0,.12,.35,.62,.80,.93,1],[1.75,1.55,1.50,1.45,1.15,.25,-1.05]);backz=1.75-2.75*t;z=lapz*fr+backz*(1-fr);kn=np.exp(-((np.minimum(f,2*np.pi-f)-1.05)/.38)**2)*np.exp(-((t-.66)/.2)**2)*.62;fo=(.10*np.sin(f*17+1)+.08*np.sin(f*9+t*3))*t;A.append(np.stack([r*s*(1+fo*.10),-.38-r*c*(1+fo*.10),z+kn+fo*.55*(1-abs(2*t-1))*fr],1))
     A=np.array(A);V=A.reshape(-1,3);return V,grid(A),bw(len(V),root=np.ones(len(V))),0
 def lap_edge(low=-2.3):   # на краю: пола лежит на бёдрах и свисает с колен
-    n,m=29,18;U=np.linspace(-1,1,n);t=np.linspace(0,1,m);y,z=sm([(0,-1.70,1.95),(.14,-2.5,2.02),(.42,-4.2,1.98),(.55,-5.02,1.42),(.68,-5.22,.30),(1,-5.10,low)],t);A=[]
+    n,m=29,18;U=np.linspace(-1,1,n);t=np.linspace(0,1,m);y,z=sm([(0,-1.70,1.95),(.14,-2.5,2.25),(.42,-4.3,2.32),(.55,-5.25,1.75),(.68,-5.50,.45),(1,-5.35,low)],t);A=[]
     ty,tz=np.gradient(y),np.gradient(z);l=np.hypot(ty,tz);ny,nz=tz/l,-ty/l
     for j in range(m):
-        hw=np.interp(t[j],[0,.14,.42,1],[1.55,2.0,2.35,2.45]);d=np.maximum(0,np.abs(U)-.62)/.38;dep=d**1.35*np.interp(t[j],[0,.42,.7,1],[1.5,1.95,1.7,1.4]);x=np.sign(U)*np.minimum(np.abs(U)/.72,1)**.9*hw;fo=(.09*np.sin(U*15+1)+.06*np.sin(U*8+t[j]*2))*np.interp(t[j],[0,.4,1],[.2,.5,1.6]);valley=.28*np.exp(-(U/.22)**2)*np.interp(t[j],[0,.2,.5,1],[0,.9,1,.5]);q=-dep+fo-valley;A.append(np.stack([x,y[j]+ny[j]*q,z[j]+nz[j]*q],1))
-    A=np.array(A);V=A.reshape(-1,3);F=grid(A);f=np.linspace(np.radians(78),np.radians(282),25);B=[]
-    for zz,r in((2.05,1.74),(1.2,1.98),(.35,2.35),(.02,2.5)):B.append(np.stack([r*np.sin(f),-.35-r*.86*np.cos(f),np.full(25,zz)],1))
+        hw=np.interp(t[j],[0,.14,.42,1],[1.55,2.0,2.35,2.45]);d=np.maximum(0,np.abs(U)-.62)/.38;dep=d**1.35*np.interp(t[j],[0,.42,.7,1],[1.5,1.95,1.7,1.4]);x=np.sign(U)*np.minimum(np.abs(U)/.72,1)**.9*hw;fo=(.09*np.sin(U*15+1)+.06*np.sin(U*8+t[j]*2))*np.interp(t[j],[0,.4,1],[.2,.5,1.6]);valley=.18*np.exp(-(U/.22)**2)*np.interp(t[j],[0,.2,.5,1],[0,.9,1,.5]);q=-dep+fo-valley;A.append(np.stack([x,y[j]+ny[j]*q,z[j]+nz[j]*q],1))
+    A=np.array(A);V=A.reshape(-1,3);F=grid(A);f=np.linspace(np.radians(97),np.radians(263),25);B=[]
+    for zz,r in((2.05,1.70),(1.2,1.84),(.45,2.0),(.05,2.08)):B.append(np.stack([r*np.sin(f),-.35-r*.86*np.cos(f),np.full(25,zz)],1))
     B=np.array(B);return np.r_[V,B.reshape(-1,3)],F+[tuple(len(V)+i for i in q) for q in grid(B)],bw(len(V)+B.shape[0]*25,root=np.ones(len(V)+B.shape[0]*25)),0
 # ---------- позы
 def aim(a,b):
@@ -68,9 +70,9 @@ def aim(a,b):
 POSE.update({
  'tray': dict(L=(-.45,-2.75,-2.35),R=(-.45,-2.75,-2.35),mv={},turn=3,nod=2),                       # несёт поднос
  'jug':  dict(L=(.35,-.5,-4.2),R=(.55,-1.15,.95),mv={},turn=6),                                     # кувшин на плече
- 'mesh': dict(L=(-.55,-1.25,.35),R=(-.35,-1.45,.30),mv={},turn=6,bend=24,nod=4),                       # мешок за спиной
- 'koro': dict(L=(1.75,-1.0,.25),R=(1.75,-1.0,.25),mv={},turn=3,nod=2),                              # коромысло на плечах
- 'udar': dict(L=(-.6,-2.5,-2.7),R=(-.55,-2.35,-.55),mv=dict(R=(.35,.95,2.15)),turn=4,bend=16,nod=9), # кузнец бьёт молотом
+ 'mesh': dict(L=(-1.7,-1.75,-.55),R=(.05,-1.45,.05),mv={},turn=6,bend=24,nod=4),                       # мешок за спиной
+ 'koro': dict(L=(2.1,-.75,1.25),R=(2.1,-.75,1.25),mv={},turn=3,nod=2),                              # коромысло на плечах
+ 'udar': dict(L=(-.35,-2.6,-2.6),R=(.25,-2.35,-.75),mv=dict(R=(.35,.95,2.15)),turn=4,bend=16,nod=9), # кузнец бьёт молотом
  'moty': dict(L=(-.55,-2.75,-2.1),R=(-.95,-2.15,-.9),mv=dict(L=(0,-.15,.85),R=(0,.1,1.05)),turn=5,bend=26,nod=8),
  'sit':  dict(L=(.55,-2.35,-3.35),R=(-.35,-2.7,-2.15),mv=dict(R=(.1,.2,.45)),turn=14,nod=4,seat='cross',pole=(1.,.5,-.6)),
  'edge': dict(L=(.0,-2.75,-3.05),R=(-.1,-2.85,-3.0),mv={},turn=-10,nod=3,seat='edge',pole=(1.,.6,-.6)),
@@ -84,7 +86,7 @@ def pose(t,name):
         if st=='cross':rot['foot'+L]=Rax(X,30)
     M=S.fk(rot)
     for L,s in(('L',1),('R',-1)):base=M[ix['clav'+L]];s0=base[:3,:3]@T0('uarm'+L)+base[:3,3];arm(rot,L,s0+np.array(q[L])*[s,1,1]+np.array(q['mv'].get(L,(0,0,0)))*[s,1,1]*b,np.array(q['pole'])*[s,1,1],base)
-    M=S.fk(rot);M[:,2,3]+=(-7.12 if st=='cross' else ground(M));M[ix['gun']]=np.eye(4);return M
+    M=S.fk(rot);M[:,2,3]+=(-6.98 if st=='cross' else ground(M));M[ix['gun']]=np.eye(4);return M
 # ---------- вещи
 def at(M,V,b):return (M[ix[b]][:3,:3]@np.asarray(V,float).T).T+M[ix[b]][:3,3]+[0,0,8.15]
 def lathe_(pts,x,y,z,m,n=20,name='tok'):
@@ -97,8 +99,12 @@ def tray_(M):
     return o
 def jug_(M):   # медный сехенг на плече
     c=at(M,[(-2.25,-.25,6.35)],'chest')[0];pts=[(0,-.1),(.55,-.1),(.95,.35),(1.1,1.0),(.9,1.6),(.42,2.05),(.34,2.5),(.5,2.85),(.42,2.85),(.28,2.4),(0,2.3)];o=lathe_(pts,0,0,0,med(),24);o.rotation_euler=(math.radians(-6),math.radians(-20),0);o.location=c;h=tube([(.95,0,1.2),(1.35,0,1.8),(1.05,0,2.5),(.45,0,2.65)],.10,med());h.parent=o;return [o]
-def sack_(M):   # мешок зерна на спине, горловина в руках
-    c=at(M,[(.1,2.55,3.7)],'chest')[0];m=pm('meshok','#9a8458',.95,0,9,.3,.7,.1,.2);nk=(hand(M,'L')+hand(M,'R'))/2;top=at(M,[(0,1.5,6.35)],'chest')[0];return [soft(c[0],c[1],c[2]-.1,3.1,2.3,3.9,m,(-.18,.05,0),cr=.8,ns=.5,st=.2),tube([(c[0],c[1]-.2,c[2]+1.6),(top[0],top[1],top[2]),(nk[0]+.05,nk[1]+.9,nk[2]+.6),tuple(nk+[0,-.1,.05])],.34,m)]
+def sack_(M):   # мешок зерна на спине наискось, горловина через правое плечо, в руках
+    m=pm('meshok','#9a8458',.95,0,9,.3,.7,.1,.2);h=hand(M,'R');g=at(M,[(.9,2.9,2.0),(.55,2.75,3.6),(.0,2.35,5.2),(-.75,1.25,6.45),(-1.35,-.35,6.35)],'chest');g=np.r_[g,[h+[0,-.05,.25]],[h+[.1,-.45,-.35]]];T=np.linspace(0,1,len(g));t=np.linspace(0,1,22);from scipy.interpolate import PchipInterpolator as Pc;c=np.stack([Pc(T,g[:,k])(t) for k in range(3)],1);R=np.interp(t,[0,.04,.15,.33,.5,.62,.75,.86,.9,1],[.2,1.35,1.95,2.0,1.6,.95,.55,.34,.30,.55]);d=np.gradient(c,axis=0);d/=np.linalg.norm(d,axis=1)[:,None];V=[];n=22
+    for k in range(len(t)):
+        a=np.cross(d[k],[0,1,.2]);a/=np.linalg.norm(a);b=np.cross(d[k],a)
+        for i in range(n):f=2*np.pi*i/n;w=1+.05*np.sin(f*5+k*.6)+.04*np.sin(f*3-k*.9);V.append(c[k]+R[k]*w*(a*np.cos(f)*1.08+b*np.sin(f)*.80))
+    F=[(k*n+i,k*n+(i+1)%n,(k+1)*n+(i+1)%n,(k+1)*n+i) for k in range(len(t)-1) for i in range(n)]+[tuple(range(n))[::-1]];return [bare('meshok',V,F,[m])]
 def yoke_(M):
     w=wood_();a=at(M,[(-6.2,-.35,6.35),(-3.4,.1,6.95),(0,.35,7.0),(3.4,.1,6.95),(6.2,-.35,6.35)],'chest');o=[tube([tuple(p) for p in a],.17,w)];bk=pm('vedro','#6e4a2a',.8,0,5,.3,.4);ob_=pm('obruch','#3a3632',.5,1,6,.2,.2);vd=pm('voda','#2c4a50',.15,0,2,.1,.1)
     for p in(a[0],a[-1]):
@@ -121,22 +127,35 @@ def piece(M,q,m,name,tall=1.):
     V,F,W=q[:3];o=bare(name,skin(M,W,V)*[1,1,tall],F,[m]);return o
 def band(M,V,W,idx,m,w=.24,up=1,tall=1.):   # ровная кайма: полоса вдоль ряда вершин края
     P=skin(M,W[idx],V[idx]);Q=skin(M,W[idx-up],V[idx-up]);d=Q-P;d/=np.linalg.norm(d,axis=1)[:,None]+1e-9;t=np.gradient(P,axis=0);n=np.cross(t,d);n/=np.linalg.norm(n,axis=1)[:,None]+1e-9;c=P.mean(0);s=np.sign(((P-c)*n).sum(1).mean()) or 1;n=n*s;A=np.stack([P-d*.03-n*.03,P-d*.03+n*.05,P+d*w+n*.05]);return bare('kant',(A.reshape(-1,3)*[1,1,tall]).tolist(),grid(A),[m])
+def lico():   # рисунок мужчины, на лице закрашена борода и усы, губы мягкие
+    if hasattr(lico,'a'):return lico.a
+    a=MAN['ta'].copy();h,w=a.shape[:2];hd=part==pn.index('head');T=I_[hd[I_[:,0]]];sk=np.array([.80,.58,.44])
+    for t in T:
+        q=np.stack([MAN['U'][t][:,0]*w,(1-MAN['U'][t][:,1])*h],1);x0,y0=np.maximum(q.min(0).astype(int)-2,0);x1,y1=q.max(0).astype(int)+3;X_,Y_=np.meshgrid(np.arange(x0,min(x1,w)),np.arange(y0,min(y1,h)));d=(q[1,1]-q[2,1])*(q[0,0]-q[2,0])+(q[2,0]-q[1,0])*(q[0,1]-q[2,1])
+        if abs(d)<1e-9:continue
+        u=((q[1,1]-q[2,1])*(X_-q[2,0])+(q[2,0]-q[1,0])*(Y_-q[2,1]))/d;v=((q[2,1]-q[0,1])*(X_-q[2,0])+(q[0,0]-q[2,0])*(Y_-q[2,1]))/d;k=1-u-v;e=-.35;ok=(u>e)&(v>e)&(k>e);p=u[...,None]*P_[t[0]]+v[...,None]*P_[t[1]]+k[...,None]*P_[t[2]];z=p[...,2];x=abs(p[...,0]);y=p[...,1]
+        c=a[y0:y0+X_.shape[0],x0:x0+X_.shape[1]];low=ok&(z<7.78);l=c.mean(2,keepdims=True);n=sk*(.90+.16*np.clip(l,0,.6));lip=np.exp(-(x/.24)**2-((z-7.42)/.065)**2)*(y<-1.2);n=n*(1-lip[...,None])+np.array([.66,.30,.26])*lip[...,None];c[low]=n[low];up=ok&~low;c[up]=(c[up]*[1.10,1.09,1.08]).clip(0,1)
+    lico.a=a;return a
+def zh_mat():   # лицо, кисти, обувь
+    if 'zhkozha' in D.materials:return D.materials['zhkozha']
+    return tmat('zhkozha',SR(lico()),'man')
 def woman(M,face=2,dress='#6e2f2a',coat_='#2f4a52',shawl='#c7b189',edge='#8c3a2a',kind='plat',young=0,big=1.):
     keep=['head','bootL','bootR']+(['handL','handR','undL','undR'] if kind=='plat' else []);mm=dict(MAN);P=MAN['P'].copy();hd=part==pn.index('head');z=P[:,2]
     if young:k=ss(6.7,7.3,z[hd])[:,None]*.10;P[hd]+=(P[hd]-[0,-.35,7.2])*k
     j=np.exp(-(((z[hd]-7.35)/.35)**2))*(P[hd,1]<-.4);P[hd,1]+=j*.12;P[hd,0]*=1-j*.10   # подбородок мягче
     if kind=='plat':
-        for s_,L in((1,'L'),(-1,'R')):q=np.isin(part,[pn.index('hand'+L),pn.index('und'+L)]);P[q,0]-=.30*s_
-    I=I_[np.isin(part[I_[:,0]],[pn.index(k) for k in keep])];s,h=SKIN[face];base=coat(coat_,edge,s,h,1);o=mesh_obj('zh',skin(M,MAN['W'],P),I,MAN['U'],[base],np.zeros(len(I),int));O=[o];sh=pm('zs'+shawl,shawl,.6,0,7,.16,.25,.04,.55);eg=pm('ze'+edge,edge,.8,0,9,.2,.3,.04,.4)
+        pass
+    I=I_[np.isin(part[I_[:,0]],[pn.index(k) for k in keep])];s,h=SKIN[face];base=coat(coat_,edge,s,h,1);o=mesh_obj('zh',skin(M,MAN['W'],P),I,MAN['U'],[base],np.zeros(len(I),int));o.data.materials[0]=zh_mat();O=[o];sh=pm('zs'+shawl,shawl,.6,0,7,.16,.25,.04,.55);eg=pm('ze'+edge,edge,.8,0,9,.2,.3,.04,.4)
     if kind=='chadra':
         q=chadra();O.append(piece(M,q,sh,'chadra'));n=44;return O
     q=lif();O.append(mesh_obj('lif',skin(M,q[2],q[0]),np.array(q[1]),q[4],[base],np.zeros(len(q[1]),int)));dr=cloth_mat(dress,edge)
     q=yubka();O.append(piece(M,q,dr,'yubka'));N=len(q[0]);O.append(band(M,q[0],q[2],np.arange(N-60,N),eg,.42,60))
     q=baska();O.append(piece(M,q,pm('zb'+coat_,coat_,.88,0,8,.22,.35,.05,.5),'baska'));N=len(q[0]);O.append(band(M,q[0],q[2],np.arange(N-48,N),pm('zg','#a8803a',.6,.3,9,.2,.3),.22,48))
+    q=poyas();O.append(piece(M,q,pm('serebro','#8f8a80',.35,.9,14,.3,.4,.05),'poyas'))
     q=kelagayi(big);O.append(piece(M,q,sh,'plat'));N=len(q[0]);O.append(band(M,q[0],q[2],np.arange(N-44,N),eg,.34,44));return O
 def sitter(M,kind,**k):
-    c=k['coatc'];lib_low=dict(k);O=[man(M,**k)];o=O[0];q={'cross':lap_cross,'edge':lap_edge}[kind]();m=cloth_mat(c,k.get('acc','#8a6a3a'));O.append(piece(M,q,m,'lap'));return O
-Z={   # имя: (поза, рост, вещи, как одеть)
+    c=k['coatc'];sv=MAN['I'];MAN['I']=sv[~((part[sv[:,0]]==0)&(P_[sv][:,:,2]<1.6).all(1))];O=[man(M,**k)];MAN['I']=sv;o=O[0];q={'cross':lap_cross,'edge':lap_edge}[kind]();m=cloth_mat(c,k.get('acc','#8a6a3a'));O.append(piece(M,q,m,'lap'));return O
+KTO={   # имя: (поза, рост, вещи, как одеть)
  'plat_podnos':('tray',.93,[tray_],lambda M:woman(M,2)),
  'plat_kuvshin':('jug',.92,[jug_],lambda M:woman(M,4,dress='#3f5a4a',coat_='#7a4a24',shawl='#a34a34',edge='#d0b070')),
  'chadra':('belt',.92,[],lambda M:woman(M,2,kind='chadra',shawl='#2c3547')),
@@ -148,11 +167,11 @@ Z={   # имя: (поза, рост, вещи, как одеть)
  'voda':('koro',.98,[yoke_],lambda M:[man(M,4,coatc='#4c5a5c',acc='#8a7a55',hatc='#6a5a46',hatk=.7,arms=0,gaz=0,hair=3,sash='#5b4a30',skirt=.66)]),
  'kuznec':('udar',1.03,[hammer_],lambda M:[man(M,5,coatc='#3c342e',acc='#6b4a2a',hatc='#241c16',hatk=.62,arms=0,gaz=0,hair=0,sash='#5b3a24',skirt=.7)]),
 }
-def figure(n,t=0):p,h,th,f=Z[n];M=pose(t,p);return f(lift(M))+[o for g in th for o in g(M)],h
+def figure(n,t=0):p,h,th,f=KTO[n];M=pose(t,p);return f(lift(M))+[o for g in th for o in g(M)],h
 if __name__=='__main__':
-    W,H,SM=map(int,sys.argv[1:4]);N=sys.argv[4].split(',') if len(sys.argv)>4 else list(Z);reset();st=12.5;row=5 if len(N)>6 else len(N)
+    W,H,SM=map(int,sys.argv[1:4]);N=sys.argv[4].split(',') if len(sys.argv)>4 else list(KTO);reset();st=12.5;row=5 if len(N)>6 else len(N)
     for i,n in enumerate(N):
         O,h=figure(n,.25 if n!='kuznec' else .30);r=i//row;group(O,(i%row-(row-1)/2)*st+r*2,-r*22,.42 if i%2 else .12,0,h)
-        if n=='kray':b=pm('skamya','#6e5236',.8,0,4,.3,.4);x=(i%row-(row-1)/2)*st+r*2;q=soft(x+.6,-r*22+1.2,4.0,6.5,3.6,8.1,b,(0,0,.42),cr=.2,ns=.2,st=.05)
+        if n=='kray':b=pm('skamya','#6e5236',.8,0,4,.3,.4);x=(i%row-(row-1)/2)*st+r*2;bpy.ops.mesh.primitive_cube_add(size=1,location=(x+.7,-r*22+1.3,4.0),rotation=(0,0,.42));q=bpy.context.object;q.scale=(8,3.4,7.9);q.data.materials.append(b)
     g=pm('ground','#7d6743',1,0,.12,.18,.7,.6);bpy.ops.mesh.primitive_plane_add(size=1600);link(bpy.context.object,g);sun((.80,.62,-.60),6.2,(1,.70,.42));area((40,-170,80),(0,0,10),150000,80,(.55,.68,1));sky((.17,.16,.17),1)
     w=row*st+4;d=w*1.9;shoot(HERE+'zhen.png',W,H,SM,(0,-d-8,20+d*.24),(0,-9 if len(N)>row else 0,7.5),36*1.9*.92,.35)
