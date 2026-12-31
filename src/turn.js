@@ -285,7 +285,9 @@ function revolt(p) {
 }
 function yearly() {
   scriptChars();
-  for (const s of SUCC) if (s[0] === G.year && alive(s[1]) && isAI(s[1])) { const c = charsOf(s[1]).find(x => x.n.includes(s[2])); if (c && F(s[1]).ruler !== c.id) { F(s[1]).heir = c.id; killChar(ruler(s[1]), 'has died'); } }
+  for (const s of SUCC) if (s[0] === G.year && alive(s[1]) && isAI(s[1])) {
+    if (s[1] === 'qaj' && s[0] === 1797) { const h = babaKhan(); if (h && evIs('qaj', RX.agha)) { F('qaj').heir = h.id; continue; } if (!h) continue; } // the Shah lives until the summer: the murder at Shusha makes the heir
+    const c = charsOf(s[1]).find(x => x.n.includes(s[2])); if (c && F(s[1]).ruler !== c.id) { F(s[1]).heir = c.id; killChar(ruler(s[1]), 'has died'); } }
   for (const k in G.rel) { const [a, b] = k.split('|'); if (atWar(a, b)) continue; let v = G.rel[k]; if (v > 0) { v -= 2; relFade(a, b, -2); } else if (v < 0) { v += 2; relFade(a, b, 2); } if (trading(a, b) && v < 50) { v += 3; relNote(a, b, 3, 'Trade between us'); } if (allied(a, b) && v < 80) { v += 4; relNote(a, b, 4, 'Our alliance'); } G.rel[k] = v; }
   for (const k of Object.keys(G.truce)) if (G.truce[k] <= G.turn) delete G.truce[k];
   for (const f in G.fac) {
@@ -357,7 +359,7 @@ function runEvents() {
   for (const e of EVENTS) {
     if (G.ev[e.id] || e.y !== G.year || (e.s || 0) !== G.season) continue; G.ev[e.id] = 1;
     if (e.if && !e.if()) continue;
-    const was = G.player ? enemiesOf(G.player) : [], b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; const wars = eventWar = []; try { if (e.do) e.do(); } finally { eventWar = null; } relDeed = null; const wn = warNews(was, wars), oaths = G.pend.filter(p => p.oath), n0 = (G.pend = G.pend.filter(p => !p.oath)).length, say = v => typeof v === 'function' ? v(b) : v;
+    const was = G.player ? enemiesOf(G.player) : [], b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; const wars = eventWar = []; try { if (e.do) e.do(b); } finally { eventWar = null; } relDeed = null; const wn = warNews(was, wars), oaths = G.pend.filter(p => p.oath), n0 = (G.pend = G.pend.filter(p => !p.oath)).length, say = v => typeof v === 'function' ? v(b) : v;
     if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: say(e.t), x: say(e.x) });
     else if (e.t && (!e.show || e.show(b))) news(say(e.t), say(e.x), e.major !== false || !!wn, e.id);
     if (wn) { const q = G.pend[n0]; if (q) q.war = wn; else G.pend.push({ k: 'news', t: 'War!', x: wn }); }
