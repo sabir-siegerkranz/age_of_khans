@@ -7,7 +7,7 @@ function taleWorth(t) {
   return cut.map(x => { const y = x.replace(/\s*\([^)]*\)/g, ''), m = /^[+−-]/.exec(y) || /\s[+−-]\d/.exec(y), up = m && m[0].includes('+'), ill = TALE_ILL.test(x); return `<span class="${!m ? '' : up !== ill ? 'good' : 'bad'}">${x}</span>`; }).join('');
 }
 const taleSay = t => /^[“"]/.test(t) ? t : `“${taleEnd(t)}”`;
-const talePic = o => (typeof PICS !== 'undefined' && (PICS['ev_' + o.id] || PICS['ev_' + o.pic])) || (o.hall ? 'hall' : ''); // only paintings of our own workshop, ev_*; where there is none, a carpet
+const talePic = o => (typeof PICS !== 'undefined' && (PICS['ev_' + o.id] || PICS['ev_' + o.pic])) || (o.hall ? 'hall' : typeof PICS !== 'undefined' && PICS.ev_kover || ''); // only paintings of our own workshop, ev_*; where there is none, a painted carpet (ev_kover), and until that is ready a woven pattern in the dark
 // o: { id, pic: the picture it may share with others, face: a portrait, place, title, tone, text: [html], warn, more: html under the text, opts: [[words, what it brings, deed, why not, attributes of the button]] }
 function tale(o, how) {
   const u = talePic(o), long = o.title.length > 34 ? ' lng' : '', seat = F(G.player).cap >= 0 ? W.P[F(G.player).cap].name : landName(G.player), opts = o.opts && o.opts.length ? o.opts : [['Go on', '', null]];
