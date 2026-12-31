@@ -142,6 +142,8 @@ img.port.click:hover{border-color:#ffe866}
 .call span{font-size:11.5px;color:#b3a58c}
 .call button{padding:3px 8px}
 #menu{position:fixed;inset:0;z-index:20;pointer-events:none;background:#1b1612}
+#menu.scr-main,#menu.scr-pick{background:none} /* showMenu: 'scr-' + the page */
+.scr-main:before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,11,6,.93) 0,rgba(18,11,6,.8) 27%,rgba(18,11,6,.18) 52%,transparent 70%);pointer-events:none}
 #menu>*{pointer-events:auto}
 #game.inmenu>:not(canvas){display:none!important}
 #game.inmenu #map,#game.inmenu #ovl{top:0;height:100%}
