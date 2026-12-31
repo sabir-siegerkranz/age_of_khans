@@ -27,7 +27,7 @@ P = {   # id: (народ, лицо, лет, выражение, правки, �
  'm_xettat_2': ('az', 1, 27, 'firm', dict(weight=.15, hat=R(k='skull', top='5a1a1e', band='b98c3e', h=1.05, z=.45), hair=boroda(.16, BLACK, 0, side=.07, mow=.22, mothick=.6), dress=suk('4a5038', 'd0c4a0', 'e4dcc8'), pose=dict(yaw=-17, cam=2, pitch=-3, roll=-3, bot=2.75)), ('kalam_uho', 'list')),
  'm_xettat_3': ('az', 3, 63, 'pious', dict(weight=.4, hat=R(k='turban', c='e0d6bc', top='6d1f1f', t=8, bulk=.85, hh=.8, z=.42), hair=boroda(.7, BLACK, .85, kind='chin', chinw=.32, side=.06, dens=.55), dress=suk('5a3a2a', '7a8068', 'd8ccb2'), pose=dict(yaw=14, cam=-3, pitch=-5, roll=2, bot=2.75)), ('kalam', 'list')),
  'm_alim_1': ('az', 5, 62, 'sly', dict(weight=.6, hat=CHALMA('c8bca0', 9, 1.05, '24364a', .95), hair=boroda(.55, DBROWN, .8, side=.17), dress=suk('24364a', '6a5a48', 'e4dcc8', fur='3a2a1e', furlen=(.10, .22)), pose=dict(yaw=-12, cam=4, pitch=-4, roll=-2, bot=2.45)), ('ochki',)),
- 'm_alim_2': ('az', 2, 37, 'firm', dict(weight=.2, hat=R(k='skull', top='1c1917', band=None, h=1.1, z=.45), hair=boroda(.34, BROWN, 0, side=.10), dress=suk('3a3a44', 'c8bca0', 'e8e4d8'), pose=dict(yaw=18, cam=2, pitch=-3, roll=2, bot=2.45)), ('ochki',)),
+ 'm_alim_2': ('az', 2, 37, 'firm', dict(weight=.2, hat=R(k='turban', c='3a4658', top='7a2b2e', t=6, bulk=.65, hh=.75, z=.42), hair=boroda(.34, BROWN, 0, side=.10), dress=suk('3a3a44', 'c8bca0', 'e8e4d8'), pose=dict(yaw=18, cam=2, pitch=-3, roll=2, bot=2.45)), ('ochki',)),
  'm_alim_3': ('az', 1, 72, 'tired', dict(weight=.1, hat=R(k='turban', c='d8ccb2', top='4a2a5a', t=8, bulk=.95, hh=.85, z=.42), hair=boroda(.95, BLACK, 1., side=.18, curl=.026), dress=suk('4a2a3a', '8a8068', 'e4dcc8', fur='5a4a3a', furlen=(.10, .22)), pose=dict(yaw=-16, cam=-2, pitch=-2, roll=3, bot=2.45)), ('ochki',)),
 }
 
@@ -69,7 +69,7 @@ def veshi(M, L):
             pr = [(-.05, .07), (-.20, .30), (-.40, .62), (-.16, .74), (.10, .76), (.36, .66), (.18, .30), (.05, .07)]; V = [tuple(c + d * u + q * w * v * .82 + np.array([0, y, 0])) for y in (-.03, .03) for u, v in pr]; m = len(pr); o, _ = mesh('lez', np.array(V), [list(range(m)), list(range(m, 2 * m))[::-1]] + [[i, (i + 1) % m, m + (i + 1) % m, m + i] for i in range(m)]); o.data.materials.append(stal); [setattr(p, 'use_smooth', False) for p in o.data.polygons]
         ball(M, tuple(b), .11, gold, (1, 1, 1), None); tube(M, [tuple(c - d * .10), tuple(c + d * .10)], .10, gold, rigid=None)
     if 'kyashkul' in L:   # чаша на цепи у груди
-        c = np.array([-s * .92, -1.75, 5.30]); n, m = 40, 12; V = []; F = []; ks = M.mat('kesh', lin('2a1810'), .25, Coat_Weight=.5)
+        c = np.array([-s * .92, -1.75, 5.80]); n, m = 40, 12; V = []; F = []; ks = M.mat('kesh', lin('2a1810'), .25, Coat_Weight=.5)
         for i in range(m + 1):
             t = i / m; r = math.sin(math.pi / 2 * min(1, t * 1.02))
             for j in range(n): a = 2 * math.pi * j / n; k = 1 + .25 * max(0, math.cos(a)) ** 8 + .25 * max(0, -math.cos(a)) ** 8; V.append(tuple(c + np.array([.62 * r * math.cos(a) * k, .30 * r * math.sin(a), -.42 * math.cos(math.pi / 2 * t) + .16 * abs(math.cos(a)) ** 6 * t])))
