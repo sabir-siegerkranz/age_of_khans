@@ -331,7 +331,7 @@ function motionEnd() {
   for (const k in AUD.clock) { const c = AUD.clock[k]; if (c[0] >= 12 && c[1] / c[0] > .9) out.push({ t: 'in-step-like-clockwork', x: +c[2].px.toFixed(1), y: +c[2].py.toFixed(1), s: c[2].kind, v: +(c[1] / c[0]).toFixed(2) }); }
   // a beast with nobody to answer for it; work out of season
   for (const e of LF.list) { if (e.ghost || e.px == null) continue; if (beast(e.kind) && e.m.visible && !(e.kind === 'cart') && !LF.list.some(o => o !== e && o.K.rig && (human(o) || (o.K.geo.userData.an || []).some(a => a.k === 'hip')) && Math.hypot(o.px - e.px, o.py - e.py) < 14 && (o.pt === e.pt || (e.vill && o.vill === e.vill) || (e.town != null && o.town === e.town)))) out.push({ t: 'animal-without-keeper', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 0 });
-    if (G.season === 3 && (e.work || (/^flock8?$/.test(e.kind) && e.vill))) out.push({ t: 'out-of-season', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 3 }); }
+    if (G.season === 3 && e.m.visible && (e.work || /^(chay|nard|weaver)$/.test(e.kind) || (/^flock8?$/.test(e.kind) && e.vill))) out.push({ t: 'out-of-season', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 3 }); }
   return out;
 }
 // an army is exactly three figures, whatever the distance
