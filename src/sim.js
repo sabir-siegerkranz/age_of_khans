@@ -208,8 +208,14 @@ function armyMP(a) {
   return Math.round(mp * (G.season === 3 && !natV(a.f, 'winter') ? .85 : 1));
 }
 function destroyArmy(a, why) {
-  const g = a.gen && G.chars[a.gen]; if (g) { g.army = null; if (why === 'captured' && rnd() < .4) killChar(g, 'was captured and put to death'); }
+  const g = a.gen && G.chars[a.gen], dead = g && why === 'captured' && rnd() < .4; if (g) g.army = null;
+  if (a.f === G.player) armyGone(a, why, g, dead); if (dead) killChar(g, 'was captured and put to death');
   delete G.armies[a.id];
+}
+function armyGone(a, why, g, dead) { // an army of ours is gone though men of it are still alive: how many, where, and what has become of the general
+  const n = a.units.reduce((s, u) => s + Math.max(0, Math.round(u.men)), 0); if (!n) return; const at = W.P[a.p].name;
+  const who = n === 1 ? 'One man of ours has' : n + ' of our men have';
+  plog(who + (why === 'captured' ? ` laid down ${n === 1 ? 'his' : 'their'} arms at ${at}: there was no way of retreat.` : ` scattered near ${at}: too few to be an army any longer.`) + (g && !dead ? ` ${g.n} got away and is back at court.` : ''), 'bad');
 }
 function mergeArmies(p, f) {
   const as = armiesAt(p).filter(a => a.f === f && !a.tag && !a.join); if (as.length < 2) return;

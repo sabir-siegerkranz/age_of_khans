@@ -248,7 +248,7 @@ function endTurn() {
     }
     if (s.o === a.f && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + Math.ceil((a.city != null ? 10 + (s.b.barracks || 0) * 5 : 5) * (ownPeople(a.f, a.p) ? 1 : .5))); // among a foreign people the gaps close slowly
     else if (friendly(s.o, a.f) && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + 4);
-    a.units = a.units.filter(u => u.men >= 12); if (!a.units.length) { destroyArmy(a); continue; }
+    { const left = a.units; a.units = left.filter(u => u.men >= 12); if (!a.units.length) { a.units = left; destroyArmy(a); continue; } }
   }
   for (let i = 0; i < G.vill.length; i++) { const st = G.vill[i]; if (st.d > 0 && G.prov[W.vill[i].p].rd !== G.turn) st.d--; } // burnt villages are rebuilt once the enemy is gone
   for (const id in G.chars) { const c = G.chars[id]; if (c.alive && c.mis && --c.mis.t <= 0) resolveMission(c); }
