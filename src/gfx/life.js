@@ -1,7 +1,6 @@
 'use strict';
 // ===================== THE LIVING LAND: people, caravans, herds =====================
 // Every creature is a small group: a body and separate limbs that swing as it walks.
-const CIVC = { robe: [[.52, .38, .26], [.3, .34, .46], [.46, .24, .2], [.34, .4, .3], [.62, .56, .44], [.25, .25, .28], [.5, .42, .2], [.4, .3, .36]], dress: [[.62, .18, .2], [.2, .36, .52], [.72, .56, .2], [.32, .5, .36], [.55, .3, .5], [.75, .4, .25]], horse: [[.36, .24, .15], [.2, .15, .12], [.5, .33, .18], [.62, .58, .52], [.3, .2, .14]] };
 // ---- the furniture of the street
 const UP = { u: [1, 0, 0], v: [0, 0, 1] };
 // a vessel turned on the wheel: prof is a list of [height, radius]
@@ -17,7 +16,7 @@ function basket(mb, x, y, z, r, col, fruit, sd) { const M = RG.M; mb.m(M.stripe)
 function awning(mb, x0, x1, yb, yf, zb, zf, col) { const n = 10, m = 5, P = (i, j) => { const u = i / n, v = j / m; return [x0 + (x1 - x0) * u, yb + (yf - yb) * v - .42 * Math.sin(u * 3.1416) * Math.sin(v * 2.9) - .1 * v, zb + (zf - zb) * v]; }; mb.m(RG.M.stripe); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const A = P(i, j), B = P(i + 1, j), C = P(i + 1, j + 1), D = P(i, j + 1); mb.quad(A, D, C, B, col); const dn = q => [q[0], q[1] - .05, q[2]]; mb.quad(dn(A), dn(B), dn(C), dn(D), shade(col, .72)); }
   for (let i = 0; i < n; i++) { const A = P(i, m), B = P(i + 1, m), mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2 - .75, z = A[2] + .03, c = i % 2 ? col : shade(col, 1.25), a1 = [A[0], A[1] - .45, z], b1 = [B[0], B[1] - .45, z], t = [mx, my, z + .04]; mb.quad(a1, b1, [B[0], B[1], z], [A[0], A[1], z], c); mb.tri(a1, t, b1, c); const k = q => [q[0], q[1], q[2] - .05]; mb.quad(k([A[0], A[1], z]), k([B[0], B[1], z]), k(b1), k(a1), shade(c, .72)); mb.tri(k(b1), k(t), k(a1), shade(c, .72)); } mb.m(RG.M.plain); }
 function lifeGeos() {
-  const g = {}, R = CIVC.robe, D = CIVC.dress, def = (k, body, parts, o) => { g[k] = Object.assign({ geo: body.geo(), parts: parts || [] }, o || {}); };
+  const g = {}, def = (k, body, parts, o) => { g[k] = Object.assign({ geo: body.geo(), parts: parts || [] }, o || {}); };
   {     let mb = new MB(); const M = RG.M; mb.m(M.plain); mb.box(0, 0, 0, 15, .42, 12, K_.woodL); mb.m(M.cloth); mb.box(0, .42, 0, 14.6, .08, 11.6, [.2, .12, .2]); mb.m(M.rug); mb.box(0, .5, 0, 13.4, .05, 10.4, [.5, .1, .12]); mb.m(M.plain); mb.anchor('floor', [0, .6, 0], { r: 9 }); mb.at(0, .5, 0);
     { // the samovar on its tray, glasses in saucers, a bowl of sugar; bolsters to lean on
       const br = [.78, .58, .24]; mb.m(M.metal); turned(mb, 0, .58, .6, [[0, 1.25], [.05, 1.32], [.09, 1.32], [.07, 1.2]], [.6, .44, .2], 18); turned(mb, 0, .66, .6, [[0, .52], [.12, .55], [.18, .4], [.34, .24], [.5, .3], [.62, .5], [.9, .7], [1.3, .78], [1.65, .74], [1.85, .6], [1.92, .64], [1.98, .64], [2.02, .5], [2.2, .36], [2.3, .2], [2.62, .2], [2.66, .27], [2.72, .27]], br, 16); mb.limb([0, 1.3, 1.25], [0, 1.3, 1.62], .07, .06, br, 6); mb.limb([0, 1.42, 1.5], [0, 1.6, 1.5], .03, .08, br, 5); for (const q of [-1, 1]) { mb.limb([q * .7, 2.2, .6], [q * 1.02, 2.25, .6], .05, .05, br, 5); mb.limb([q * 1.02, 2.25, .6], [q * .98, 1.85, .6], .06, .06, K_.dark, 5); mb.limb([q * .98, 1.85, .6], [q * .72, 1.8, .6], .05, .05, br, 5); }
