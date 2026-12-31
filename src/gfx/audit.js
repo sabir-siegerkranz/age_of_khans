@@ -170,6 +170,24 @@ function auditHeld() {
       if (lo[1] < -.3 || lo[1] > .6 || Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) > 6) { out.push({ t: 'staff-lies-across', x: 0, y: 0, s: k + ' ' + clip + ' ' + f, v: +Math.hypot(hi[0] - lo[0], hi[2] - lo[2]).toFixed(1) }); break; } } }
   return out;
 }
+// the keeper of a stall stands behind his boards: no part of him is in the counter, the goods, the hanging cloths or the awning, and neighbours are not twins
+function auditKeepers() {
+  const out = [], D = HOST.man, un = hostNums, F = un(D.anim, Float32Array), P = un(D.pos, Float32Array), S = un(D.si, Uint8Array), W = un(D.sw, Uint8Array), Q = un(D.part, Uint8Array), nm = D.names, k = CVN.K / (LS * .53 * 1.4), C = .3, cell = (x, z) => Math.round(x / C) * 1000 + Math.round(z / C);
+  for (const key in LF.geo) { const goods = LF.geo[key].keep; if (goods == null) continue; const G3 = LF.geo[key].geo, V3 = G3.attributes.position, I = G3.index, wares = {}, high = {}, H = keeperKind(goods, 0).host, thing = nm.indexOf('polas') + Math.floor(H.d.dye / 10), first = nm.indexOf('pola');
+    const put = (x, y, z) => { const c = cell(x, z); if (y < 5.6) wares[c] = Math.max(wares[c] == null ? -9 : wares[c], y); else high[c] = Math.min(high[c] == null ? 99 : high[c], y); }, n = I ? I.count : V3.count; // what lies on the boards has a height at every place, what hangs has a lowest point
+    for (let t = 0; t < n; t += 3) { const v = [0, 1, 2].map(j => { const i = I ? I.getX(t + j) : t + j; return [V3.getX(i), V3.getY(i), V3.getZ(i)]; }), m = Math.min(12, Math.max(1, Math.ceil(Math.max(...[[0, 1], [1, 2], [0, 2]].map(([a, b]) => Math.hypot(...v[a].map((q, i) => q - v[b][i])))) / .25))); for (let a = 0; a <= m; a++) for (let b = 0; a + b <= m; b++) { const c = m - a - b; put(...[0, 1, 2].map(i => (v[0][i] * a + v[1][i] * b + v[2][i] * c) / m)); } }
+    let bad = 0, at = ''; for (let f = 0; f < D.nf; f += 4) for (let i = 0; i < Q.length; i++) { const q = Q[i]; if (q > first && (q !== thing || !H.d.dye || H.d.dye < 10) || /^(burka|stock|barrel|bands|sheath|silver|hilt|sab|gaz|tricorn|shako|stcap|epaul|belts)/.test(nm[q]) || nm[q] === (H.d.hat ? 'papaq' : 'turban')) continue; const p = [0, 0, 0]; for (let j = 0; j < 4; j++) { const w = W[i * 4 + j] / 255; if (!w) continue; const o = ((D.clips.indexOf(H.stand) * D.nf + f) * D.nb + S[i * 4 + j]) * 12; for (let a = 0; a < 3; a++) p[a] += w * (F[o + a * 4] * P[i * 3] + F[o + a * 4 + 1] * P[i * 3 + 1] + F[o + a * 4 + 2] * P[i * 3 + 2] + F[o + a * 4 + 3]); }
+      const x = p[0] * k, y = p[1] * k, z = p[2] * k + KEEPER.z, c = cell(x, z); if (wares[c] > y || high[c] < y) { bad++; at = nm[q] + ' ' + [x, y, z].map(v => v.toFixed(1)).join(); } }
+    if (bad) out.push({ t: 'keeper-cuts-stall', x: 0, y: 0, s: key + ' ' + at, v: bad }); }
+  for (let n = 0; n < 60; n++) { const a = keeperKind(0, n).host.d, b = keeperKind(1, n + 1).host.d; if (a.face === b.face || a.coat.equals(b.coat)) { out.push({ t: 'keepers-alike', x: 0, y: 0, s: 'stall ' + n, v: a.face }); break; } }
+  return out;
+}
+// the folk about a town do not run together into one dark stain: of those one meets there on foot at least a third wear light or warm coats, and no two kinds the same one
+function auditCoats() {
+  const out = [], K = ['sentry', 'noker', 'shepherd', 'elder', 'dervish', 'mullah', 'seyid', 'boy', 'boy2'], C = K.map(k => { const h = CV_MEN[k].coat.getHex(); return [h >> 16, h >> 8 & 255, h & 255]; }), bright = C.filter(c => c[0] * .3 + c[1] * .59 + c[2] * .11 > 118 || c[0] - c[2] > 70).length;
+  if (bright < K.length / 3) out.push({ t: 'townsfolk-all-dark', x: 0, y: 0, s: 'light or warm coats of ' + K.length, v: bright });
+  C.forEach((a, i) => C.forEach((b, j) => { const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (j > i && d < 20) out.push({ t: 'coats-alike', x: 0, y: 0, s: K[i] + ' ' + K[j], v: +d.toFixed() }); })); return out;
+}
 // an army on the march turns no faster than half a circle in a second, whatever the bend and wherever it faced, and comes where it was sent
 function auditMarch() {
   const out = [], sharp = [[[0, 0], [20, 0], [20, 20], [0, 20]], [[0, 0], [30, 0], [2, 3]], [[0, 0], [0, 6], [6, 6], [6, 0], [12, 0]]];
@@ -191,7 +209,7 @@ function auditTrio3() {
 function auditWoods() { const A = PR.treeAll || [], n = {}, out = []; for (let o = 0; o < A.length; o += 8) { const k = TREE_KINDS[A[o + 7] >> 3], r = A[o + 4] / A[o + 3], N = n[k] || (n[k] = [0, 0, 0]); N[r < .92 ? 0 : r < 1.1 ? 1 : 2]++; } for (const k in n) { const t = n[k][0] + n[k][1] + n[k][2]; if (t > 200) n[k].forEach((v, i) => { if (v < t * .1) out.push({ t: 'trees-of-one-height', x: 0, y: 0, s: k + ' ' + ['young', 'grown', 'old'][i], v: +(v / t).toFixed(2) }); }); } return out; }
 // sizes that must agree: a man against his horse, a sheep against a man (world sizes at each kind's own scale)
 function auditRigs() {
-  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditHeld(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
+  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditHeld(), ...auditKeepers(), ...auditCoats(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
   const top = (g, k) => { const p = g.attributes.position, b = g.attributes.aB; let m = -1e9; for (let i = 0; i < p.count; i++) if (Math.round(b.getX(i)) === k && p.getY(i) > m) m = p.getY(i); return m; };
   for (const k in LF.geo) { const K = lifeK(k), g = K.geo; if (!g.attributes.aB) continue; for (const v of auditRigGeo(k, g, K.rig ? K.bs : 0)) out.push(v); if (!K.rig || /flock/.test(k)) continue; const hip = top(g, B.thigh), leg = top(g, B.hleg), mounted = (g.userData.an || []).some(a => a.k === 'hip'); if (hip > 0 && leg < 0) H[k] = [/boy|girl|child/.test(k) ? 'child' : 'man', hip * K.bs]; else if (leg > 0 && !mounted && !/cart/.test(k)) H[k] = [/camel/.test(k) ? 'camel' : /donkey/.test(k) ? 'donkey' : /mule/.test(k) ? 'mule' : /sheep|goat/.test(k) ? 'sheep' : /dog/.test(k) ? 'dog' : /ox/.test(k) ? 'ox' : 'horse', leg * K.bs]; }
   const men = Object.values(H).filter(v => v[0] === 'man').map(v => v[1]).sort((a, b) => a - b), sh = men[men.length >> 1] || 1; // a man's hip height: the yardstick (a beast is measured to the top of its legs)
