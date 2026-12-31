@@ -264,6 +264,7 @@ function endTurn() {
   cultTick(); intrigueTick();
   if (G.player && alive(G.player)) { estTick(); checkQuests(); flavorTick(); }
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
+  for (const p of G.pend) if (p.oath) p.x = oathText(p.oath); // the season may have brought a peace since
   estSettle();
 }
 function reinforce(f) {
@@ -356,10 +357,11 @@ function runEvents() {
   for (const e of EVENTS) {
     if (G.ev[e.id] || e.y !== G.year || (e.s || 0) !== G.season) continue; G.ev[e.id] = 1;
     if (e.if && !e.if()) continue;
-    const was = G.player ? enemiesOf(G.player) : [], b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; eventWar = true; try { if (e.do) e.do(); } finally { eventWar = false; } relDeed = null; const wn = warNews(was), n0 = G.pend.length, say = v => typeof v === 'function' ? v(b) : v;
+    const was = G.player ? enemiesOf(G.player) : [], b = e.pre ? e.pre() : null; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; eventWar = true; try { if (e.do) e.do(); } finally { eventWar = false; } relDeed = null; const wn = warNews(was), oaths = G.pend.filter(p => p.oath), n0 = (G.pend = G.pend.filter(p => !p.oath)).length, say = v => typeof v === 'function' ? v(b) : v;
     if (e.ch && G.player && alive(G.player) && e.ch.who()) G.pend.push({ k: 'ev', id: e.id, t: say(e.t), x: say(e.x) });
     else if (e.t && (!e.show || e.show(b))) news(say(e.t), say(e.x), e.major !== false || !!wn, e.id);
     if (wn) { const q = G.pend[n0]; if (q) q.war = wn; else G.pend.push({ k: 'news', t: 'War!', x: wn }); }
+    G.pend.push(...oaths); // first the story, then what it has done to our oath
   }
 }
 function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G.player, was = enemiesOf(me), men = () => armiesOf(me).reduce((n, a) => n + a.units.length, 0), m0 = men(), o0 = F(me).over, g0 = F(me).gold; relDeed = typeof e.t === 'string' ? e.t : 'Events of the age'; eventWar = true; try { e.ch.opts[i][2](); } finally { eventWar = false; } relDeed = null; if (G.over) { G.pend = []; G.reports = []; return; } // the campaign has ended by this answer: nothing else is asked

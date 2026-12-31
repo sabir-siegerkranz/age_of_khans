@@ -407,6 +407,24 @@ function warsByHand(show){const x=vm.runInContext('('+warCases+')',ctx)();for(co
 function wars(ns,list){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=list.length?list:['gaz','qub','ili','jar','tal','nax','bak','kai','der','sha'],S={wars:0,own:0,told:0,story:0,poor:0,quiet:0,s:0},K={},X={};let bad=warsByHand(true);
   for(let s=1;s<=ns;s++)for(const f of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+warsProbe+')('+JSON.stringify(f)+','+(s*13)+'))',ctx));for(const k in S)S[k]+=x.R[k];for(const k in x.R.kinds)K[k]=(K[k]||0)+x.R.kinds[k];Object.assign(X,x.R.texts);bad+=x.bad.length;for(const b of x.bad)console.log('WAR NEWS WRONG',b);}
   for(const k in X)console.log('  ',k,'×'+K[k],'|',X[k]);bad+=S.poor;console.log('wars that came',S.wars,'told',S.told,'of them in events',S.story,'| begun by us',S.own,'| scenes with one answer',S.poor,'| quiet seasons',S.quiet,'of',S.s,(100*S.quiet/S.s).toFixed(1)+'%','| faults',bad);return bad;}
+// what the game keeps silent about: node test.js silence [seeds]. Small realms and vassals live through the years; every change in their affairs must be spoken of in the news of that season
+function silenceProbe(me,lord,seed,n){
+  newGame(me,1,seed);G.pend=[];if(lord&&wouldAccept('protect',me,lord)===1)doDiplo('protect',lord);const bad=[],R={},strip=h=>String(h).replace(/<[^>]*>/g,' ').replace(/\s+/g,' '),note=(k,ok,m)=>{const r=R[k]=R[k]||[0,0];r[0]++;if(!ok){r[1]++;if(bad.length<4)bad.push(me+' '+seed+' '+dateStr()+' '+k+': '+m);}};
+  const l=x=>Object.keys(G.fac).filter(o=>o!=='ind'&&o!==me&&x(o)),look=()=>({over:F(me).over?[F(me).over]:[],vassal:vassalsOf(me),war:l(o=>alive(o)&&atWar(me,o)),ally:l(o=>alive(o)&&allied(me,o)),embargo:l(o=>alive(o)&&embargoed(me,o)),oursHeld:l(o=>alive(o)&&hostageOf(o,me)),theirsHeld:l(o=>alive(o)&&hostageOf(me,o)),guard:l(o=>alive(o)&&(guards(o,me)||guards(me,o)))});
+  const real=destroyArmy;let gone=[];destroyArmy=(a,w)=>{const c=a.gen&&G.chars[a.gen];const h=a.f===me&&{m:menOf(a),p:W.P[a.p].name,g:c&&c.n};const r=real(a,w);if(h&&h.m)gone.push(h);return r;};
+  try{for(let i=0;i<n&&!G.over;i++){F(me).gold=Math.max(F(me).gold,300);const A=look();gone=[];
+    for(const a of armiesOf(me)){const e=enemiesOf(me).find(o=>o!=='ind');if(e&&i%2){const c=provsOf(e).find(p=>W.P[p].adj.some(q=>G.prov[q].o===me));if(c!=null)marchTo(a,{city:c});}}
+    if(!armiesOf(me).length&&F(me).cap>=0)recruit(F(me).cap,'levy');const before=G.notes||[];endTurn();if(G.over||!alive(me))break;const B=look(),said=before.concat(G.notes).map(x=>strip(x.m)).concat(G.pend.map(p=>strip((p.t||'')+' '+(p.x||'')+' '+(p.war||'')))),has=(x,rx)=>said.some(s=>s.includes(x)&&(!rx||rx.test(s)));
+    for(const k in A)for(const[o,s]of A[k].filter(o=>!B[k].includes(o)).map(o=>[o,'-']).concat(B[k].filter(o=>!A[k].includes(o)).map(o=>[o,'+']))){const x=fname(o);if((k==='over'&&s==='+')||(k==='guard'&&s==='+')||/Held$/.test(k)&&s==='+')continue;
+      const rx=k==='over'?/oath|overlord/i:k==='vassal'?/vassal|no more/i:null;note(k+s,has(x,rx),x+' | '+said.filter(s=>s.includes(x)).join(' # ').slice(0,200));if(k==='over'&&!G.pend.some(p=>p.oath&&p.x.includes(x)&&/15%/.test(p.x)&&!/undefined|null|\$|%[^ ]|  /.test(p.x.replace('15%',''))))note('oath window',false,x);}
+    for(const h of gone)note('army',has(h.p,/laid down|scattered|went home/)&&has(String(h.m)),h.m+' at '+h.p+' '+(h.g||''));
+    for(const p of G.pend){if(p.k==='peace'&&p.from)makePeace(me,p.from,12);if(p.k==='ev'){const e=EVENTS.find(x=>x.id===p.id);evChoose(p.id,seed%e.ch.opts.length);}}G.pend=[];G.reports=[];}
+  }finally{destroyArmy=real;}
+  return{R,bad};
+}
+function silence(ns){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=[['gan','kar'],['gan','geo'],['shk','geo'],['nax','eri'],['tal','ard'],['der','qub'],['ili',''],['kai',''],['bak','qub'],['mar','']],S={};let bad=0;
+  for(let s=1;s<=ns;s++)for(const[f,o]of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+silenceProbe+')('+JSON.stringify(f)+','+JSON.stringify(o)+','+(s*31)+',200))',ctx));for(const k in x.R){const r=S[k]=S[k]||[0,0];r[0]+=x.R[k][0];r[1]+=x.R[k][1];bad+=x.R[k][1];}for(const b of x.bad)console.log('SILENT',b);}
+  console.log('changes and how many were passed over in silence',Object.keys(S).map(k=>k+' '+S[k].join('/')).join(', '),'| faults',bad);return bad;}
 // the warning before the blow: node test.js threats [realm …]. Before every season the towns that threats() names are written down, after it the towns that fell; asking must change nothing, and it may see no more than the fog shows
 function threatsProbe(list,n){
   const oc=capture,tot={seasons:0,fell:0,told:0,surprise:0,named:0,first:0,firstFell:0,faults:[]};let L=[];capture=function(p,by){if(G.prov[p].o===G.player&&by!=='ind')L.push([p,by]);return oc.apply(null,arguments);};
@@ -516,6 +534,7 @@ else if(mode==='battles'){process.exitCode=battles(+process.argv[3]||6,+process.
 else if(mode==='chances'){process.exitCode=chances(+process.argv[3]||6,+process.argv[4]||300,+process.argv[5]||4)?1:0;}
 else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
+else if(mode==='silence'){process.exitCode=silence(process.argv[3]===undefined?2:+process.argv[3])?1:0;}
 else if(mode==='wars'){process.exitCode=wars(process.argv[3]===undefined?2:+process.argv[3],process.argv.slice(4))?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
 else if(mode==='deeds'){process.exitCode=deeds()?1:0;}

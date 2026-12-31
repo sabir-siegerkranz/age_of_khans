@@ -499,7 +499,7 @@ function destroyFaction(f, by) {
   for (const c of charsOf(f)) { c.alive = false; c.army = null; c.gov = null; }
   for (const k of Object.keys(G.war)) if (k.split('|').includes(f)) { delete G.war[k]; delete G.swar[k]; }
   for (const d of [G.ally, G.trade, G.truce]) for (const k of Object.keys(d)) if (k.split('|').includes(f)) delete d[k];
-  for (const v of vassalsOf(f)) G.fac[v].over = null; fs.over = null;
+  for (const v of vassalsOf(f)) oathOver(v, 'dead', by && by !== 'ind' ? by : null); fs.over = null;
   for (const s of G.prov) if (s.siege && s.siege.f === f) s.siege = null;
   const m = `${fname(f)} is no more${by && by !== 'ind' ? ' — destroyed by ' + fname(by) : ''}.`;
   log(m, null, 'hist'); if (f !== G.player) G.notes.push({ m, c: 'hist' });
@@ -552,7 +552,7 @@ function declareWar(a, b, o) {
   o = o || {}; if (a === b || a === 'ind' || b === 'ind' || !alive(a) || !alive(b)) return; const k = K(a, b);
   if (G.war[k] === undefined) {
     G.war[k] = G.turn; delete G.ally[k]; delete G.trade[k]; delete G.truce[k]; if (G.pass) delete G.pass[k];
-    if (F(a).over === b) F(a).over = null; if (F(b).over === a) F(b).over = null;
+    if (F(a).over === b) F(a).over = null; if (F(b).over === a) oathOver(b, 'sword'); // he who breaks his own oath by war was told of it beforehand
     addRel(a, b, -40, 'War between us'); F(a).lastWar = F(b).lastWar = G.turn;
     const y = o.why || {}, told = !eventWar && (b === G.player || (a === G.player && y.k)); // a war we began ourselves needs no news
     if (told) tellWar(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0 }, y)); else log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
@@ -585,8 +585,23 @@ function makePeace(a, b, truce) {
   for (const [o, e] of [[a, b], [b, a]]) for (const v of vassalsOf(o)) makePeace(v, e, truce);
   UI.hook('diplo');
 }
+// ---------- an oath that has ended is told to him who was bound by it: why, and what changes ----------
+const OATH_WHY = { // $ is the overlord, % the realm that had a hand in it
+  dead: ['$ is no more, and our oath died with it.', '$ is no more, destroyed by %, and our oath died with it.'], bowed: ['', '$ has itself sworn an oath to %, and he who serves a master can be no one\'s overlord.'],
+  sword: ['$, to whom we were sworn, has gone to war with us, and the oath is void.', ''], left: ['The men of $ have gone home, and our oath with them.', ''], split: ['The house of $ is at war with itself, and has let its vassals go.', ''], freed: ['$ has released us from our oath.', ''],
+};
+function oathText(w) {
+  const me = G.player, foes = enemiesOf(me).filter(e => e !== 'ind').map(fname), l = foes.length < 2 ? foes.join('') : foes.slice(0, -1).join(', ') + ' and ' + foes[foes.length - 1];
+  return OATH_WHY[w.k][w.by ? 1 : 0].replace(/\$/g, w.n).replace(/%/g, w.by ? fname(w.by) : '') + ' We are our own masters: the 15% of our revenue that went to them stays with us. But they no longer protect us or share their knowledge.' + (l ? ` We are still at war with ${l}, and no one will make that peace for us now.` : '');
+}
+function oathOver(v, k, by) {
+  const o = F(v).over; if (!o) return; F(v).over = null; if (v !== G.player || !k || !alive(v)) return;
+  const w = { k, n: fname(o), by: by || null }, x = oathText(w); log(x, v, 'hist'); G.pend.push({ k: 'news', t: 'Our Oath Is Ended', x, oath: w });
+}
+function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x }); }
 function setVassal(v, o) {
-  if (!alive(v) || !alive(o) || v === o) return; makePeace(v, o, 8); for (const x of vassalsOf(v)) F(x).over = null;
+  if (!alive(v) || !alive(o) || v === o) return; makePeace(v, o, 8); for (const x of vassalsOf(v)) oathOver(x, x === o ? '' : 'bowed', o);
+  const was = F(v).over; if (was === G.player && o !== was && alive(was)) oathLost(v, o); if (v === G.player && was && was !== o && alive(was)) plog(`Our oath to ${fname(was)} is at an end: we have another overlord now.`);
   if (F(o).over === v) F(o).over = null;
   F(v).over = o; delete G.ally[K(v, o)]; addRel(v, o, 15, 'The oath of a vassal');
   log(`${fname(v)} becomes a vassal of ${fname(o)}.`, null, 'hist');
@@ -596,7 +611,7 @@ function setVassal(v, o) {
   for (const id in G.fac) if (alive(id) && id !== 'ind' && atWar(v, id) && !atWar(o, id) && id !== o) makePeace(v, id, 8);
   UI.hook('diplo');
 }
-function freeVassal(v) { if (F(v).over) { log(`${fname(v)} is free of ${fname(F(v).over)}.`, null, 'hist'); F(v).over = null; } }
+function freeVassal(v) { if (F(v).over) { log(`${fname(v)} is free of ${fname(F(v).over)}.`, null, 'hist'); oathOver(v, 'freed'); } }
 
 // ===================== ECONOMY =====================
 function adminCap(f) { if (GREAT[f]) return 999; const fs = F(f), r = ruler(f), cs = G.prov[fs.cap] ? (G.prov[fs.cap].b.court || 0) : 0; return 7 + (fs.tech.divan ? 2 : 0) + (fs.tech.naibs ? 5 : 0) + (fs.tech.reform ? 6 : 0) + cs * 2 + advLvl(f, 'a_adm') * 2 + (r ? Math.floor(cst(r, 'adm') / 2) : 0) + [0, 1, 5][rankOf(f)] + natV(f, 'cap') + (f !== G.player ? 6 : 0); }
