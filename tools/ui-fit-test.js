@@ -23,7 +23,7 @@ const AUDIT = `(()=>{
     }
     if (cut) continue;
     if (!scroll && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)) { add('OFF THE SCREEN', e, t); continue; }
-    for (const c of g.getClientRects()) if (c.width > 2 && c.height > 2 && c.bottom > b[1] && c.top < b[3] && c.right > b[0] && c.left < b[2]) { const top = Math.max(c.top, b[1]), bottom = Math.min(c.bottom, b[3]); rects.push([{ left: c.left, right: c.right, top, bottom, height: bottom - top }, e, t, n]); } // only the part that is seen
+    for (const c of g.getClientRects()) if (c.width > 2 && c.height > 2 && c.bottom > b[1] && c.top < b[3] && c.right > b[0] && c.left < b[2]) { const top = Math.max(c.top, b[1]), bottom = Math.min(c.bottom, b[3]); rects.push([{ left: c.left, right: c.right, top, bottom, height: c.height }, e, t, n]); } // only the part that is seen, against the height of the whole line
   }
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const [a, e, t, n] = rects[i], [c, f, u, m] = rects[j]; if (n === m || e.closest('#tip,#toast') || f.closest('#tip,#toast')) continue;
     const x = Math.min(a.right, c.right) - Math.max(a.left, c.left), y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (x > 3 && y > Math.min(a.height, c.height) * .45) add('OVERLAP with "' + u.slice(0, 24) + '"', e, t); }
