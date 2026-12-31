@@ -50,10 +50,10 @@ void main() {
   }
   c += texture2D(tB, vUv).rgb * uGlow; if (ffar > 0.) c = fogOver(c, fwp, ffar);
   c = aces(c);
-  float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.2);
+  float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.05);
   c *= mix(vec3(.93, .97, 1.06), uTone, smoothstep(.08, .7, l));
   c = c * c * (3. - 2. * c) * .35 + c * .65;
-  vec2 q = vUv - .5; c *= 1. - dot(q, q) * .3;
+  vec2 q = vUv - .5; c *= 1. - dot(q, q) * .45;
   c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
   gl_FragColor = vec4(c + (h2(vUv * 913. + uT) - .5) / 255., 1.);
 }`, { tS: { value: null }, tB: { value: null }, tZ: { value: null }, tN: { value: POST.nz.texture }, uInv: { value: new THREE.Matrix4() }, uCam: { value: new THREE.Vector3() }, uSun: { value: SUN_DIR.clone() }, uHaze: { value: new THREE.Vector3(.62, .7, .8) }, uTone: { value: new THREE.Vector3(1.05, 1, .93) }, uFogT: { value: null }, uFogS: { value: new THREE.Vector2(1, 1) }, uFogOn: { value: 0 }, uT: { value: 0 }, uCloud: { value: .5 }, uHz: { value: 1 }, uExp: { value: 1.22 }, uGlow: { value: .55 }, uDepth: { value: 1 }, uPx: { value: new THREE.Vector2() } });

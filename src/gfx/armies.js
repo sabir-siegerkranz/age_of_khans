@@ -86,5 +86,5 @@ function updateArmies(now) {
   }
   for (const id in anims) if (!G.armies[id]) { const an = anims[id], p = animPos(an, now); if (p[2] || !an.ghost) { delete anims[id]; continue; } place(id, { f: an.ghost.f, units: an.ghost.units || [], gen: an.ghost.gen }, p[0], p[1], p[3], true); }
   for (const id in AR.g) if (!seen[id]) { AR.scene.remove(AR.g[id]); delete AR.g[id]; }
-  hostEnd();
+  hostEnd(1);
 }

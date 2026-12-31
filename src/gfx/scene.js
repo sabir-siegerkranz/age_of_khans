@@ -10,6 +10,12 @@ const NOISE = { t: null, glsl2: name => `float ${name}(vec2 p) { vec2 i = floor(
   glsl3: name => `float ${name}(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); ivec2 o = ivec2(i.xy) + ivec2(37, 17) * int(i.z); vec4 q = mix(texelFetch(tNoise, o & 255, 0), texelFetch(tNoise, (o + ivec2(37, 17)) & 255, 0), f.z); return mix(mix(q.r, q.g, f.x), mix(q.b, q.a, f.x), f.y); }\n` };
 // What the card itself has drawn once and for all is lost when the browser takes the card away (a laptop asleep, a driver started anew): pictures and models are sent to it again by themselves, such a table must be drawn again, and what we changed in the painter itself must be changed again
 function drawnOnce(r, draw) { draw(); r.domElement.addEventListener('webglcontextrestored', () => { draw(); reqDraw(); }); }
+// The cold gleam of the sky along the shaded edge of men, horses and camels (#8fa6d0, a quarter): it parts a figure from the ground behind it. Goes before the light is written out, in any lit material
+const RIM_GLSL = k => `
+#if NUM_DIR_LIGHTS > 0 && NUM_HEMI_LIGHTS > 0
+      { vec3 rn = normalize(normal); float rv = 1.0 - clamp(abs(dot(rn, normalize(vViewPosition))), 0.0, 1.0); float sky = dot(hemisphereLights[0].skyColor, vec3(0.333)) * 0.77; outgoingLight += vec3(0.275, 0.381, 0.631) * (0.25 * min(sky, 1.0) * smoothstep(0.42, 0.95, rv) * smoothstep(0.25, -0.35, dot(rn, directionalLights[0].direction)) * (${k})); }
+#endif
+`;
 function noiseTable(r) {
   const half = !!r.getContext().getExtension('EXT_color_buffer_float'), T = new THREE.WebGLRenderTarget(256, 256, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
   const m = new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'float h(vec2 p) { p = mod(p, 256.); return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } void main() { vec2 p = floor(gl_FragCoord.xy); gl_FragColor = vec4(h(p), h(p + vec2(1., 0.)), h(p + vec2(0., 1.)), h(p + 1.)); }', depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending }), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), s = new THREE.Scene(); q.frustumCulled = false; s.add(q);
@@ -98,7 +104,7 @@ function shadowLOD() {
 function houseLOD() { const lv = V.dist > 220 ? 1 : 0; if (lv === GFX.hl) return; GFX.hl = lv; if (CT.fins) CT.fins.visible = lv === 0; }
 function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; }
 function gfxRender(now) {
-  if (!GFX.on) return; dayUpdate(now); camUpdate(); LIT.copy(GFX.sun.position).sub(GFX.sun.target.position).normalize(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
+  if (!GFX.on) return; dayUpdate(now); camUpdate(); LIT.copy(GFX.sun.position).sub(GFX.sun.target.position).normalize(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); caravanDraw(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
   landOrder(); farLOD(); houseLOD(); housesCull(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
   postRender(now);
 }
