@@ -36,7 +36,7 @@ Not painted yet; until then the carpet:
 |---|---|---|---|
 | ev | azad | Azad Khan the Afghan | carpet |
 | ev | chalabi | The Kings March on Şəki / Georgia Marches on Şəki | carpet |
-| ev | qajshusha | The Qacar before Şuşa | carpet |
+| ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | carpet |
 | ev | khresili | The Ottomans Invade Imereti | carpet |
 | ev | fathali | Fətəli xan Əfşar Invades / Urmiya Invades Qarabağ | carpet |
 | ev | karim | Karim Khan, Vakil of the People / The Zands, Masters of Iran | carpet |
@@ -228,6 +228,8 @@ Not painted yet; until then the carpet:
 | news | War! | War! | carpet |
 | news | New Knowledge | New Knowledge | carpet |
 | news | Betrayal! | Betrayal! | carpet |
+| news | Our Oath Is Ended | Our Oath Is Ended | carpet |
+| news | A Vassal Has Left Us | A Vassal Has Left Us | carpet |
 | news | A Bountiful Harvest | A Bountiful Harvest | carpet |
 | news | Plague | Plague | hekim |
 | news | A Rich Caravan | A Rich Caravan | multan |
