@@ -490,7 +490,7 @@ function capture(p, by, how) {
   if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10, 'Towns taken by the sword'); }
   log(`${fname(by)} has taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
   if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
-  if (old === G.player) plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad');
+  if (old === G.player && by !== 'ind') plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad'); // a rising has its own word: "Rebels have seized"
   if (old !== 'ind' && G.fac[old].alive) {
     const fo = G.fac[old], ps = provsOf(old);
     if (!ps.length) destroyFaction(old, by);
