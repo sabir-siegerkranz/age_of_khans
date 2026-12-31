@@ -16,4 +16,5 @@ s=s.replace("vE.y < 1.5 ? vec3(17.","mod(vE.y, 10.) < 1.5 ? vec3(17.").replace("
 r(": vec3(.16, .2, .34)) * (.75 + lm * 1.2); }",": vec3(.16, .2, .34)) * (.75 + lm * 1.2); }\n        if (legc > 3.5 && (${fis('bootL', 'bootR')})) { float wr = fract(vOb.y * .62 + atan(vOb.x - sign(vOb.x) * 1.3, vOb.z) * .16); diffuseColor.rgb = mix(vec3(.50, .42, .29) * (.8 + lm * 1.5), vec3(.09, .05, .03), smoothstep(.74, .80, wr) * smoothstep(1., .94, wr)); } // wool wrappings with a thong")
 r("if (legc > .5) diffuseColor","if (legc > .5 && legc < 3.5) diffuseColor")
 r("if (${is('beard', 'locks')}) gone = !hoBit(wr, 1.);","if (${is('beard', 'locks')}) gone = !hoBit(wr, 1.); if (${is('stache')}) gone = hoBit(wr, 256.); /* a boy */")
+r("(hm * vec4(p, 1.)).xyz * iD.w)","(hm * vec4(p, 1.)).xyz * iD.w${man ? ' * (gone ? 0. : 1.)' : ''})")   # спрятанное сжать в точку уже после костей: иначе стоячая пола всадника тянется полосой по спине
 open(p,'w').write(s)

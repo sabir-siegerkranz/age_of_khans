@@ -61,5 +61,5 @@ def build(L,lv):   # L: словарь слоя; lv 0 — полный
     print('слой',lv,'граней',len(I),'вершин',len(P))
 full={k:m[k] for k in('pos','nor','idx','si','sw','part','col')};build(full,0)
 for i,L in enumerate(m['lod']):build(L,i+1)
-m.update(full);J['roli']={n:dict(face=f,clip={'gun':'mi'}.get(p,p),tall=h,items=[{'cloth':'v_shtuka','aba':'v_otrez','bundle':'v_uzel','crook':'v_kryuk','staff':'v_posoh'}[g.__name__] for g in th],**{k:v for k,v in k_.items()}) for n,(f,p,h,th,k_) in ROLES.items()}
+m.update(full);J['roli']={n:dict(face=f,clip={'gun':'mi','halter':'sl'}.get(p,p),tall=h,items=[{'cloth':'v_shtuka','aba':'v_otrez','bundle':'v_uzel','crook':'v_kryuk','staff':'v_posoh'}[g.__name__] for g in th],**{k:v for k,v in k_.items()}) for n,(f,p,h,th,k_) in ROLES.items()}
 json.dump(J,open(TO,'w'),separators=(',',':'));print('ГОТОВО',os.path.getsize(TO)//1024,'КБ было',os.path.getsize(IN)//1024)
