@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Чистовой зал кусками: четыре рендера по отдельности, потом склейка. Запуск: HALL=hall_baku.py GAME=папка_игры zsh art/kuski.sh имя [проходов] [очередь]
-cd ${0:a:h}/../lyudi/dvor; n=$1; s=${2:-48}; q=(${=3}); y=~/khanates-blender/bin/python
+cd ${0:a:h}/../lyudi/dvor; n=$1; s=${2:-48}; q=(${@:3}); y=~/khanates-blender/bin/python
 i=0; for c in 0,.48,.52,1 .48,.48,1,1 0,0,.52,.52 .48,0,1,.52; do i=$((i+1)); [ -f $n-$i.png ] || $q nice $y -B divan.py 1920 1080 $s $n-$i.png $c > $n-$i.log 2>&1; done
 $y - $n <<'P'
 import sys, numpy as np; from PIL import Image

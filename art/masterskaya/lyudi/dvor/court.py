@@ -14,6 +14,14 @@ def solid(o,t):s=o.modifiers.new('w','SOLIDIFY');s.thickness=t;s.offset=-1;retur
 AGE=lambda eth,a,wt='averageweight':{k:v for k,v in {**{f'macrodetails/{e}-male-young':w*(1-a) for e,w in eth.items()},**{f'macrodetails/{e}-male-old':w*a for e,w in eth.items()},f'macrodetails/universal-male-young-averagemuscle-{wt}':1-a,f'macrodetails/universal-male-old-averagemuscle-{wt}':a}.items() if v}
 CA={'caucasian':1.};CZ={'caucasian':.86,'asian':.14}
 TAN=dict(skin='c0906e',skinred='a85a44',skindark='6e4732',lip='8f4a41');DARK=dict(skin='a87858',skinred='944c38',skindark='583826',lip='7f4038');FAIR=dict(skin='d2a587',skinred='bb6650',skindark='8a5d47',lip='a05a50')
+def boot(V,F,fw):   # мягкий сапог: пальцы сглажены в один нос, сверху толщина кожи
+    n=len(V);nb=[set() for _ in range(n)]
+    for f in F:
+        for a,b_ in zip(f,f[1:]+f[:1]):nb[a].add(b_);nb[b_].add(a)
+    V=V.copy();P=V.copy();w=np.clip(fw*1.3,0,1)
+    for k in range(60):
+        A=np.array([V[list(q)].mean(0) if q else V[i] for i,q in enumerate(nb)]);V=V+(A-V)*(w*(.6 if k%2==0 else -.42 if k<40 else .3))[:,None]
+    N=vnorm(V,F);return V+N*(.10+.07*w)[:,None]
 def spec(n):
     papaq=lambda c,h=.95,fl=.10:dict(k='papaq',h=h,c=c,fl=fl,n=20000,z=.33);turb=lambda c,top,t=10,**k:dict(k='turban',c=c,top=top,t=t,**k)
     S={
@@ -50,7 +58,9 @@ def build(n,fast=0):
     PB=b.skin(M,b.V,W)
     for L in 'LR':
         e,w=b.H('lowerarm01.'+L),b.H('wrist.'+L);t=((b.V-e)@(w-e))/((w-e)@(w-e));lw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('lowerarm','wrist','finger','metac'))]].sum(1);fs=[b.F[i] for i in b.bf if all(lw[v]>.6 and t[v]>.55 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};add(smooth_mod(mobj('hand',PB[u],[[m[v] for v in f] for f in fs]),2),hs)
-        fw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe','lowerleg'))]].sum(1);fs=[b.F[i] for i in b.bf if all(fw[v]>.6 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};vn=vnorm(PB,[b.F[i] for i in b.bf]);x=smooth_mod(mobj('boot',PB[u]+vn[u]*.06,[[m[v] for v in f] for f in fs]),1);lm=PS.mat('leather'+n,lin(C.get('boot','3a2417')),.5);add(x,lm);x.hide_render=leg=='cross'   # the skirts cover them
+        fw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe','lowerleg'))]].sum(1);fs=[b.F[i] for i in b.bf if all(fw[v]>.6 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};vn=vnorm(PB,[b.F[i] for i in b.bf]);FB=PB[u]+vn[u]*.06
+        if leg=='stand':FB=boot(PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u])
+        x=smooth_mod(mobj('boot',FB,[[m[v] for v in f] for f in fs]),1);lm=PS.mat('leather'+n,lin(C.get('boot','3a2417')),.5);add(x,lm);x.hide_render=leg=='cross'   # the skirts cover them
     # ---- the coat above the belt
     A=o['topA'];R=A[:,:3];x=R[:,0];front=R[:,1]<-.25;gz=C.get('gaz',0);zv=zw+(1.15 if gz else 2.05);k=.30 if gz else .42;w0=.0
     sd=np.where(front,np.abs(x-.0)-(w0+k*np.maximum(0,R[:,2]-zv)),1.);sd=np.where((R[:,2]<=zv)|(~front),1,sd);sdc=np.where(front,np.abs(x)-k*np.maximum(-.05,R[:,2]-zv),1)

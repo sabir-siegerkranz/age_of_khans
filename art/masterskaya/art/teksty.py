@@ -33,4 +33,17 @@ open(H + 'tx_chert.html', 'w').write(page(1240, 1000, '<svg width=1240 height=10
 lat = lambda w, h, b, css='': f"<!doctype html><meta charset=utf-8><style>*{{box-sizing:border-box}}body{{margin:0;width:{w}px;height:{h}px;background:#e6d3a4;font-family:'Snell Roundhand','Apple Chancery',cursive;color:#1c120a;overflow:hidden}}p{{margin:0}}{css}</style>{b}"
 open(H + 'tx_dogovor.html', 'w').write(lat(1200, 876, '<h1>Договоръ</h1><p>Дозволяется россійскому купцу поставить на берегу анбаръ для желѣза, сукна и сахару, и торгъ вести вольный, пошлину же платить въ ханскую казну по сту рублей въ годъ.</p><p class=e>Астраханскій купецъ</p>', "h1{font-size:92px;text-align:center;margin:44px 0 20px;font-weight:700}p{font-size:50px;line-height:1.55;padding:0 90px}.e{text-align:left;margin-top:34px;font-style:italic}"))
 open(H + 'tx_gramota.html', 'w').write(lat(1300, 943, '<div class=r><h1>Божіею милостію</h1><h2>Императоръ и Самодержецъ Всероссійскій</h2><p>Жалуемъ вѣрнаго владѣтеля чиномъ генерала и жалованьемъ серебромъ по шести тысячъ рублей на годъ, да шубою собольею.</p></div>', "body{background:#ead9ae}.r{position:absolute;inset:34px;border:12px solid #b8862f;outline:4px solid #7a1c14;outline-offset:-26px;text-align:center;padding:46px 70px}h1{font-size:92px;margin:0;color:#7a1c14}h2{font-size:58px;margin:8px 0 26px}p{font-size:50px;line-height:1.5}"))
-print(' '.join(f'{H}{n}.html,{H}{n}.png,{w},{h}' for n, w, h in (('tx_fuzuli', 1400, 940), ('tx_hesab', 1400, 1030), ('tx_mektub', 1200, 860), ('tx_hekim', 1400, 1030), ('tx_ulduz', 1100, 1034), ('tx_niello', 1200, 200), ('tx_niello_e', 900, 640), ('tx_chert', 1240, 1000), ('tx_dogovor', 1200, 876), ('tx_gramota', 1300, 943))))
+# мирный договор: слева по-русски, справа арабским письмом. Крупно только начало, оно известно точно; ниже мелкие строки, их не прочесть
+import random; random.seed(7)
+def pero(w, n, h, rtl=0):   # строка беглого пера без слов
+    o = ''
+    for k in range(n):
+        x = 0; y = h * (k + .6); d = f'M0 {y:.0f}'; end = w * (.62 if k == n - 1 else 1)
+        while x < end - 26:
+            for _ in range(random.randint(3, 8)): a = random.uniform(5, 13); u = random.choice((9, 9, 10, 24, -14)); d += f' q{a / 2:.1f} {-u} {a:.1f} 0'; x += a
+            g = random.uniform(9, 16); x += g; d += f' m{g:.1f} 0'
+        o += f'<path d="{d}" />'
+    return f'<svg width={w} height={int(n * h + h)} fill=none stroke="#2a1a10" stroke-width=2.6 stroke-linecap=round style="{"transform:scaleX(-1)" if rtl else ""}">{o}</svg>'
+muhr = '<svg width=130 height=96 style="position:absolute;bottom:50px;right:120px"><ellipse cx=65 cy=48 rx=58 ry=40 fill="#241810" opacity=.86 /><g stroke="#e6d3a4" stroke-width=4 fill=none><path d="M24 40q20-22 40 0t40 0M28 58q18-18 36 0t36 0M46 26q18 10 38 0" /></g></svg>'
+open(H + 'tx_sulh.html', 'w').write(lat(1400, 966, f'<div class=a><h1>Во имя всемогущаго Бога</h1>{pero(500, 11, 48)}</div><div class=b><h2>بسم الله الرحمن الرحيم</h2>{pero(500, 10, 48, 1)}{muhr}</div>', "@font-face{font-family:N;src:local('Noto Nastaliq Urdu')}body{border:0}.a,.b{position:absolute;top:56px;bottom:56px;width:590px;padding:26px 40px;border:5px solid #8c2420;outline:4px solid #b8862f;outline-offset:6px}.a{left:70px}.b{right:70px;direction:rtl}h1{font-size:46px;margin:8px 0 26px;text-align:center;font-weight:700;white-space:nowrap}h2{font:400 46px/110px N,serif;margin:0 0 8px;text-align:center}"))
+print(' '.join(f'{H}{n}.html,{H}{n}.png,{w},{h}' for n, w, h in (('tx_fuzuli', 1400, 940), ('tx_hesab', 1400, 1030), ('tx_mektub', 1200, 860), ('tx_hekim', 1400, 1030), ('tx_ulduz', 1100, 1034), ('tx_niello', 1200, 200), ('tx_niello_e', 900, 640), ('tx_chert', 1240, 1000), ('tx_dogovor', 1200, 876), ('tx_gramota', 1300, 943), ('tx_sulh', 1400, 966))))

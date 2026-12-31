@@ -1,5 +1,5 @@
-"""Пола чохи у всадника. Стоячая пола в седле торчит колоколом, поэтому у всадника своя: разрезана спереди и сзади, упала тканью на бёдра, седло и круп.
-python poly.py            -> data/poly.npz: какие вершины man (часть coat, ниже пояса) куда легли; координаты покоя для кости root, вес 1
+"""Пола чохи у всадника. Стоячая пола в седле торчит колоколом, поэтому у всадника своя: разрезана спереди и сзади, лежит на бёдрах, кайма ровная.
+python poly.py            -> data/poly.npz: сетка левой половины, система кости root
 python poly.py show W H s -> poly.png: было и стало рядом, спереди и сбоку"""
 from lib import *
 import bmesh
@@ -24,121 +24,62 @@ def skirt():   # нижняя часть кафтана: сварена по м�
     from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
     F=np.array(F);n=len(pos);e=np.r_[F[:,:2],F[:,1:]];l=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)),directed=False)[1];F=F[l[F[:,0]]==np.bincount(l).argmax()].tolist()
     return np.array(pos),F,[sorted(set(w)) for w in who]
-def glad(V,base,F,*col):   # разгладить: внутри — среднее соседей, край — ровной линией вдоль края; потом вытолкнуть из ног и седла
+# Пять линий ткани от пояса до низа, левая половина (x>0), система кости root у всадника. Правая — зеркало.
+LIN=[[(.03,-1.95,1.75),(.40,-2.30,.85),(1.10,-2.80,.42),(1.85,-3.28,.00),(2.40,-3.42,-.9),(2.62,-3.32,-2.1),(2.75,-3.20,-3.3)],
+ [(1.05,-1.68,1.75),(1.55,-2.02,1.05),(2.30,-2.62,.58),(3.15,-3.25,.02),(3.75,-3.45,-1.0),(3.92,-3.35,-2.2),(3.98,-3.28,-3.42)],
+ [(1.72,-.45,1.75),(2.12,-.55,1.05),(2.85,-1.02,.38),(3.80,-1.65,-.35),(4.42,-2.00,-1.3),(4.58,-2.02,-2.4),(4.62,-2.05,-3.5)],
+ [(1.18,.80,1.75),(1.70,.90,.85),(2.35,.75,-.15),(3.05,.25,-1.0),(3.62,-.35,-1.8),(3.98,-.75,-2.6),(4.12,-.90,-3.45)],
+ [(.03,1.10,1.75),(.45,1.42,.75),(1.20,1.42,-.25),(2.00,1.20,-1.15),(2.62,.75,-1.95),(2.98,.35,-2.7),(3.12,.15,-3.35)]]
+NU,NT=21,13
+def catm(P,t):   # гладкая линия через точки, t 0..1
+    P=np.asarray(P,float);n=len(P)-1;t=np.asarray(t)*n;i=np.clip(t.astype(int),0,n-1);f=(t-i).reshape((-1,)+(1,)*(P.ndim-1));Q=np.concatenate([2*P[:1]-P[1:2],P,2*P[-1:]-P[-2:-1]]);a,b,c,d=(Q[i+k] for k in range(4));return .5*(2*b+(c-a)*f+(2*a-5*b+4*c-d)*f**2+(3*b-a-3*c+d)*f**3)
+def sim():   # ткань по линиям, складки книзу, потом вытолкнуть из ног, седла и коня и чуть разгладить
     from mathutils.bvhtree import BVHTree
-    F=np.array(F);n=len(V);E={}
-    for f in F:
-        for a,b in((f[0],f[1]),(f[1],f[2]),(f[2],f[0])):k=(min(a,b),max(a,b));E[k]=E.get(k,0)+1
-    nb=[[] for _ in range(n)];bd=[[] for _ in range(n)]
-    for (a,b),c in E.items():
-        nb[a].append(b);nb[b].append(a)
-        if c==1:bd[a].append(b);bd[b].append(a)
-    free=base[:,2]<TOP-.7;dg=bpy.context.evaluated_depsgraph_get();T=[]
-    for o in col:e=o.evaluated_get(dg);T.append((BVHTree.FromPolygons([tuple((o.matrix_world@v.co)/K_) for v in e.data.vertices],[tuple(p.vertices) for p in e.data.polygons])))
-    V=V.copy()
-    for it in range(26):
-        W=V.copy()
-        for i in range(n):
-            if not free[i] or not nb[i]:continue
-            q=bd[i] if len(bd[i])==2 else nb[i] if not bd[i] else None
-            if q:W[i]=V[i]*.45+V[q].mean(0)*.55
-        # объём не терять: обратный шаг слабее
-        if it%2:
-            for i in range(n):
-                q=bd[i] if len(bd[i])==2 else nb[i] if not bd[i] else None
-                if free[i] and q and not bd[i]:W[i]=W[i]+(W[i]-W[q].mean(0))*.30
-        V=W
-        if it%3==2 or it>22:
-            for i in range(n):
-                if not free[i]:continue
-                for t in T:
-                    c,nn,_,d=t.find_nearest(Vector(V[i]))
-                    if c is None or d>1.2:continue
-                    s_=(Vector(V[i])-c).dot(nn)
-                    if s_<.30:V[i]=np.array(c+nn*.30)
-            for f in F:
-                if not free[f].all():continue
-                m_=V[f].mean(0)
-                for t in T:
-                    c,nn,_,d=t.find_nearest(Vector(m_))
-                    if c is None or d>1.2:continue
-                    s_=(Vector(m_)-c).dot(nn)
-                    if s_<.22:V[f]+=np.array(nn)*(.22-s_)
-    return V
-def sim():
-    reset();sc=bpy.context.scene;R=ride(0);R[ix['gun']]=np.eye(4);pos,F,who=skirt();N=95;KF=(1,14,28,42)
-    b=bmesh.new();ly=b.verts.layers.int.new('src');vs=[b.verts.new(p) for p in pos];[v.__setitem__(ly,i+1) for i,v in enumerate(vs)]
-    for f in F:
-        try:b.faces.new([vs[i] for i in f])
-        except ValueError:pass
-    bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=(0,0,0),plane_no=(1,0,0),dist=.02);b.edges.ensure_lookup_table();e=[x for x in b.edges if all(abs(v.co.x)<.03 and v.co.z<CUT for v in x.verts)];print('разрез',len(e),'рёбер');bmesh.ops.split_edges(b,edges=e)
-    b.verts.ensure_lookup_table();b.faces.ensure_lookup_table();side=b.verts.layers.int.new('side')
-    for v in b.verts:v[side]=int(np.sign(np.mean([f.calc_center_median().x for f in v.link_faces]))) if v.link_faces else 0
-    base=np.array([v.co[:] for v in b.verts]);src=np.array([v[ly]-1 for v in b.verts]);sd=np.array([v[side] for v in b.verts]);fc=np.array([[v.index for v in f.verts] for f in b.faces if len(f.verts)==3]);bmesh.ops.triangulate(b,faces=[f for f in b.faces if len(f.verts)>3]);b.verts.index_update();fc=np.array([[v.index for v in f.verts] for f in b.faces]);n0=len(b.verts)
-    for v in b.verts:
-        if abs(v.co.x)<.03 and v.co.z<CUT:v.co.x+=v[side]*.04
-    bmesh.ops.subdivide_edges(b,edges=b.edges[:],cuts=1,use_grid_fill=True);me=D.meshes.new('sk');b.verts.index_update();b.to_mesh(me);P0=np.array([v.co[:] for v in b.verts]);b.free();o=D.objects.new('sk',me);sc.collection.objects.link(o)
-    me.vertices.foreach_set('co',(P0*K_).ravel());top=ss(TOP-.5,TOP,P0[:,2]);g=o.vertex_groups.new(name='pin');[g.add([i],float(w),'REPLACE') for i,w in enumerate(top) if w>0]
-    def keys(ob_,fr):   # fr: [(кадр, вершины)]
-        ob_.shape_key_add(name='B')
-        for f_,V in fr:
-            k=ob_.shape_key_add(name=str(f_));k.data.foreach_set('co',(V*K_).ravel())
-        for j,(f_,V) in enumerate(fr):
-            k=ob_.data.shape_keys.key_blocks[str(f_)]
-            for i,(g_,_) in enumerate(fr):k.value=1. if i==j else 0.;k.keyframe_insert('value',frame=g_)
-    A=[slerp(R,t) for t in (0,.33,.67,1)];rt=ix['root'];keys(o,[(f_,(M[rt][:3,:3]@P0.T).T+M[rt][:3,3]) for f_,M in zip(KF,A)])
-    I=MAN['I'];lg=np.isin(MAN['part'][I[:,0]],[nm.index(x) for x in('legL','legR','bootL','bootR')]);u,inv=np.unique(I[lg],return_inverse=True);L=mesh_obj('legs',MAN['P'][u]*K_,inv.reshape(-1,3),None,[],np.zeros(lg.sum(),int));keys(L,[(f_,skin(M,MAN['W'][u],MAN['P'][u])) for f_,M in zip(KF,A)])
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24,ring_count=16,radius=1);hp=bpy.context.object;hp.scale=(1.62*K_,1.25*K_,1.5*K_);hp.location=(0,.05*K_,.4*K_)   # таз: у модели его под кафтаном нет
-    hm=HRS['names'];HV=skin(hidle[0],HRS['W'],HRS['P']);Ti=np.linalg.inv(seat([np.eye(4)],hidle[0])[0]);HV=(Ti[:3,:3]@HV.T).T+Ti[:3,3];I=HRS['I'];I=I[np.isin(HRS['part'][I[:,0]],[hm.index(x) for x in('hbody','saddle','scloth')])];u,inv=np.unique(I,return_inverse=True);h=mesh_obj('h',HV[u]*K_,inv.reshape(-1,3),None,[],np.zeros(len(I),int));h.location.z=-1.1;h.keyframe_insert('location',frame=22);h.location.z=0;h.keyframe_insert('location',frame=46)
-    for q,t in((L,.006),(hp,.004),(h,.006)):m=q.modifiers.new('c','COLLISION');q.collision.thickness_outer=t;q.collision.cloth_friction=60;q.collision.damping=.5
-    m=o.modifiers.new('cl','CLOTH');s=m.settings;s.quality=14;s.mass=.6;s.tension_stiffness=30;s.compression_stiffness=30;s.shear_stiffness=12;s.bending_stiffness=.7;s.air_damping=1.5;s.vertex_group_mass='pin';s.pin_stiffness=1;c=m.collision_settings;c.collision_quality=5;c.distance_min=.006;c.use_self_collision=True;c.self_distance_min=.005;m.point_cache.frame_end=N;sc.frame_end=N
-    for f_ in range(1,N+1):sc.frame_set(f_)
-    V=np.array([v.co[:] for v in o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.vertices])/K_;L_=fc[(sd[fc]<0).any(1)&(base[fc][:,:,0].mean(1)<0)];V=glad(V[:n0],base,L_,L,h,hp);M=np.linalg.inv(R[rt]);rest=(M[:3,:3]@V.T).T+M[:3,3];mir=np.array([-1,1,1]);fc=np.r_[L_,L_[:,::-1]+n0];rest=np.r_[rest,rest*mir];base=np.r_[base,base*mir];V=np.r_[V,V*mir];src=np.r_[src,src];sd=np.r_[sd,-sd];n0*=2
-    from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
-    e_=np.r_[fc[:,:2],fc[:,1:]];l=connected_components(coo_matrix((np.ones(len(e_)),(e_[:,0],e_[:,1])),(n0,n0)),directed=False)[1];u_=np.unique(l[fc[:,0]],return_counts=True);ok=u_[0][np.argsort(-u_[1])[:2]];fc=fc[np.isin(l[fc[:,0]],ok)];V=np.where(np.isin(l,ok)[:,None],V,0)
-    np.savez(OUT,rest=rest,base=base,src=src,side=sd,F=fc,who=np.array([who[s_][0] if s_>=0 else -1 for s_ in src]),posed=V);print('ГОТОВО пола',V.min(0).round(2),V.max(0).round(2),'вершин',n0,'граней',len(fc))
+    reset();R=ride(0);M=np.linalg.inv(R[ix['root']]);rf=lambda V:(M[:3,:3]@V.T).T+M[:3,3];u=np.linspace(0,1,NU);t=np.linspace(0,1,NT)
+    G=np.stack([catm(l,t) for l in LIN]);G=catm(G,u);uu,tt=np.meshgrid(u,t,indexing='ij');G+=((.15*np.sin(uu*23+.6+tt*1.6)+.07*np.sin(uu*41+1-tt))*ss(.25,1,tt))[...,None]*np.stack([np.sin(uu*np.pi),np.cos(uu*np.pi)*-1,0*uu],-1);G0=G.copy()
+    I=MAN['I'];T=[]
+    lg=np.isin(MAN['part'][I[:,0]],[nm.index(x) for x in('legL','bootL')]);T.append((BVHTree.FromPolygons(rf(skin(R,MAN['W'],MAN['P'])).tolist(),I[lg].tolist()),.17))
+    hm=HRS['names'];HV=skin(hidle[0],HRS['W'],HRS['P']);Ti=np.linalg.inv(seat([np.eye(4)],hidle[0])[0]);HV=rf((Ti[:3,:3]@HV.T).T+Ti[:3,3]);I=HRS['I'];T.append((BVHTree.FromPolygons(HV.tolist(),I[np.isin(HRS['part'][I[:,0]],[hm.index(x) for x in('hbody','saddle','scloth')])].tolist()),.14))
+    for it in range(14):
+        for a in range(NU):
+            for b in range(2,NT):
+                for tr,g in T:
+                    c,n,_,d=tr.find_nearest(Vector(G[a,b]))
+                    if c is not None and d<1.3 and (Vector(G[a,b])-c).dot(n)<g:G[a,b]=np.array(c+n*g)
+        if it<13:
+            D_=G-G0;E_=np.pad(D_,((1,1),(1,1),(0,0)),'edge');A=(E_[:-2,1:-1]+E_[2:,1:-1]+E_[1:-1,:-2]+E_[1:-1,2:])/4;D_[:,2:]=np.maximum(np.abs(D_),0)[:,2:]*np.sign(D_[:,2:])*.35+A[:,2:]*.65;G=G0+D_
+    np.savez(OUT,G=G);print('ГОТОВО пола',G.reshape(-1,3).min(0).round(2),G.reshape(-1,3).max(0).round(2),'сдвиг',np.abs(G-G0).max().round(2))
 _p=[None]
-def lib_kb():
-    import lib;k=np.asarray(lib.kb);k=k[...,0] if k.ndim==3 else k;return k
+def uvspot():   # гладкое место сукна (квадрат) и точка каймы на развёртке кафтана
+    import lib;g=lambda a:np.asarray(a)[...,0] if np.asarray(a).ndim==3 else np.asarray(a)
+    kb,kc,lm=g(lib.kb),g(lib.kc),g(lib.lm);N=len(kb);I=MAN['I'];t=I[co[I[:,0]]];cen=MAN['U'][t].mean(1);px=np.clip(np.stack([(1-cen[:,1])*N,cen[:,0]*N],1).astype(int),0,N-1);w=kb[px[:,0],px[:,1]]*np.minimum(lm[px[:,0],px[:,1]],.45);a=cen[w.argmax()]
+    q=[];r=24
+    for (y,x),c in zip(px,cen):
+        if r<y<N-r and r<x<N-r:
+            c_=kc[y-r:y+r,x-r:x+r];q.append((c_.min()-kb[y-r:y+r,x-r:x+r].max()-lm[y-r:y+r,x-r:x+r].std()*3-abs(lm[y-r:y+r,x-r:x+r].mean()-.38),*c))
+    q=max(q);print('кайма',w.max().round(2),'сукно',np.round(q[0],2));return np.array(q[1:]),2*r/N*.9,a
 def ride_coat(mm):   # man, у которого пола заменена посадочной: новые вершины в конце, часть coat, вес у root
     if _p[0] is None:
-        z=np.load(OUT);base,rest,F=z['base'],z['rest'],z['F'];P=mm['P'];I=mm['I'];low=co[I[:,0]]&(P[I][:,:,2]<2.6).all(1);old=I[low];tr=cKDTree(P[co]);ci=np.where(co)[0]
-        # uv: у каждого нового угла свой остров — берём его из старой грани того же места
-        cen=cKDTree(P[old].mean(1));V=[];U=[];W=[];T=[];mp_={}
-        kba=lib_kb();uvs=mm['U'][old].mean(1);acc=mm['U'][np.unique(I[co[I[:,0]]])];ua_=[(kba[int((1-u[1])*len(kba))%len(kba),int(u[0]*len(kba))%len(kba)],tuple(u)) for u in np.r_[acc,uvs]];ua_=np.array(max(ua_)[1]);print('кайма',max(ua_),kba.shape)
-        pr=base.copy();pr[:,2]=np.maximum(pr[:,2],-2.9);fr=(base[:,2]<.75)&(np.abs(base[:,0])<.8)&(base[:,1]<0);pr[fr,0]=np.where(base[fr,0]<0,-.8,.8);real=base;base=pr
-        for f in F:
-            if np.linalg.norm(np.cross(base[f[1]]-base[f[0]],base[f[2]]-base[f[0]]))<1e-4:base_f=real[f]
-            else:base_f=base[f]
-            c=base_f.mean(0);d,q=cen.query(c,k=4);best=None
-            for j in np.atleast_1d(q):
-                a,b_,e=P[old[j]];M2=np.stack([b_-a,e-a,np.cross(b_-a,e-a)],1)
-                try:w=np.linalg.solve(M2,(base_f-a).T).T
-                except np.linalg.LinAlgError:continue
-                bad=np.maximum(0,-w[:,:2]).sum()+np.maximum(0,w[:,:2].sum(1)-1).sum()+abs(w[:,2]).sum()
-                if best is None or bad<best[0]:best=(bad,j,w)
-            bad,j,w=best;ua=mm['U'][old[j]];t=[]
-            for k,v in enumerate(f):
-                uv=ua[0]+(ua[1]-ua[0])*w[k,0]+(ua[2]-ua[0])*w[k,1];key=(int(v),*np.round(uv,3))
-                if key not in mp_:mp_[key]=len(P)+len(V);V.append(rest[v]);U.append(uv);wt=np.zeros(mm['W'].shape[1]);s_=float(ss(TOP-.6,TOP+.3,base[v][2]));wt[ix['root']]=1-s_;o_=ci[tr.query(base[v])[1]];wt+=mm['W'][o_]*s_;W.append(wt);V[-1]=rest[v]*(1-s_)+base[v]*s_
-                t.append(mp_[key])
-            T.append(t)
-        base=real;E={};nr=np.zeros_like(rest);inn=np.zeros_like(rest);cnt=np.zeros(len(rest))   # полоса каймы вдоль нижнего края
-        for f in F:
-            x=np.cross(rest[f[1]]-rest[f[0]],rest[f[2]]-rest[f[0]]);nr[f]+=x
-            for a,b_,c in((f[0],f[1],f[2]),(f[1],f[2],f[0]),(f[2],f[0],f[1])):k=(min(a,b_),max(a,b_));E.setdefault(k,[]).append((a,b_,c))
-        ed=[v[0] for v in E.values() if len(v)==1 and base[v[0][0]][2]<.6 and base[v[0][1]][2]<.6 and (max(base[v[0][0]][2],base[v[0][1]][2])<-3 or base[v[0][0]][1]<0)]
-        for a,b_,c in ed:
-            t=rest[b_]-rest[a];t=t/(np.linalg.norm(t)+1e-9);d=rest[c]-rest[a];d=d-t*(d@t);d=d/(np.linalg.norm(d)+1e-9)
-            for v in(a,b_):inn[v]+=d;cnt[v]+=1
-        nr/=np.linalg.norm(nr,axis=1)[:,None]+1e-9;inn/=np.linalg.norm(inn,axis=1)[:,None]+1e-9;id_={}
-        for a,b_,c in ed:
-            for v in(a,b_):
-                if v not in id_:
-                    id_[v]=len(P)+len(V);w_=np.zeros(mm['W'].shape[1]);w_[ix['root']]=1
-                    for q in(rest[v]-inn[v]*.04-nr[v]*.05,rest[v]-inn[v]*.04+nr[v]*.09,rest[v]+inn[v]*.34+nr[v]*.09):V.append(q);U.append(ua_);W.append(w_)
-            i,j=id_[a],id_[b_];T+=[[i,j,j+1],[i,j+1,i+1],[i+1,j+1,j+2],[i+1,j+2,i+2]]
-        n=len(V);_p[0]=dict(mm,P=np.r_[P,V],U=np.r_[mm['U'],U],W=np.r_[mm['W'],W],part=np.r_[mm['part'],np.full(n,nm.index('coat'),mm['part'].dtype)],I=np.r_[I[~low],T]);print('вершин добавлено',n)
+        G=np.load(OUT)['G'];P=mm['P'];I=mm['I'];low=co[I[:,0]]&(P[I][:,:,2]<2.05).all(1);tr=cKDTree(P[co]);ci=np.where(co)[0];C,sz,A=uvspot();V=[];U=[];W=[];T=[];tm_=[];n0=len(P);root=np.zeros(mm['W'].shape[1]);root[ix['root']]=1
+        dn=np.gradient(G,axis=1);du=np.gradient(G,axis=0);nr=np.cross(dn,du);nr/=np.linalg.norm(nr,axis=2)[...,None]+1e-9
+        if (nr[NU//2,NT//2]@[1,0,0])<0:nr=-nr
+        for sx in(1,-1):
+            f=np.array([sx,1,1]);o=n0+len(V);fl=lambda t:t if sx>0 else t[::-1]
+            for a in range(NU):
+                for b in range(NT):
+                    v=G[a,b]*f;k=max(0,1-b/2);V.append(v);tm_.append(0);U.append(C+(np.array([a/(NU-1),b/(NT-1)])-.5)*sz);W.append(root*(1-k)+(mm['W'][ci[tr.query(v)[1]]]*k if k else 0))
+            q=lambda a,b:o+a*NT+b
+            for a in range(NU-1):
+                for b in range(NT-1):T+=[fl([q(a,b),q(a,b+1),q(a+1,b+1)]),fl([q(a,b),q(a+1,b+1),q(a+1,b)])]
+            # кайма: полоса по переднему краю и по низу
+            wd=.30;path=[(0,b) for b in range(1,NT)]+[(a,NT-1) for a in range(1,NU)]
+            for m,(a,b) in enumerate(path):
+                ia=du[a,b]/np.linalg.norm(du[a,b]);ib=-dn[a,b]/np.linalg.norm(dn[a,b]);inn=(ia if m<NT-2 else ib if m>NT-2 else ia+ib);e=(ib*0 if m<NT-2 else 0);g=G[a,b];N_=nr[a,b]
+                for x in(g-inn*.03-N_*.05,g-inn*.03+N_*.07,g+inn*wd+N_*.07):V.append(x*f);tm_.append(1);U.append(A);W.append(root)
+                if m:h=n0+len(V)-6;T+=[fl(z) for z in([h,h+3,h+4],[h,h+4,h+1],[h+1,h+4,h+5],[h+1,h+5,h+2])]
+        T=np.array(T);V=np.array(V);x=np.cross(V[T[0,1]-n0]-V[T[0,0]-n0],V[T[0,2]-n0]-V[T[0,0]-n0])
+        if x@nr[0,0]<0:T=T[:,::-1]
+        n=len(V);_p[0]=dict(mm,kaima=np.array(tm_,bool),P=np.r_[P,V],U=np.r_[mm['U'],U],W=np.r_[mm['W'],W],part=np.r_[mm['part'],np.full(n,nm.index('coat'),mm['part'].dtype)],I=np.r_[I[~low],T]);print('вершин добавлено',n,'граней',len(T))
     return _p[0]
 if __name__=='__main__':
     if sys.argv[1:2]!=['show']:sim();sys.exit()
