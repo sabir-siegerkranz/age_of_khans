@@ -84,15 +84,18 @@ function lifeD2(o, x, y) { let dx = x - o.px, dy = y - o.py; if (o.half) { const
 // someone already standing (or bound for) here?
 function crowded(x, y, pr, me) { for (const o of LF.list) { if (o === me || o.fly || o.sail || o.still || o.px == null) continue; let rr = pr + o.prNow; if (lifeD2(o, x, y) < rr * rr) return o; if (o.tx != null) { rr = pr + o.prNow; if ((o.tx - x) * (o.tx - x) + (o.ty - y) * (o.ty - y) < rr * rr * .6) return o; } } return null; }
 // a four-legged thing or a cart lies on the ground by the four corners of its body and its middle: the slope is taken over its whole length, and what a bent ground leaves over is shared alike between the ends and the middle, so that no foot hangs in the air
-function lieOn(m, x, y, hd, hw, hl, h) {
-  hw = Math.max(.15, hw); const c = Math.cos(hd), s = Math.sin(hd), at = (a, b) => Math.max(0, hAt(x + a * hw * c + b * hl * s, y - a * hw * s + b * hl * c)), A = at(1, 1), B = at(-1, 1), C = at(1, -1), D = at(-1, -1), mid = (A + B + C + D) / 4, tw = Math.abs(A + D - B - C) / 4;
+function lieOn(m, x, y, hd, hw, hl, h, on) {
+  hw = Math.max(.15, hw); const c = Math.cos(hd), s = Math.sin(hd), at = (a, b) => (on || landAt)(x + a * hw * c + b * hl * s, y - a * hw * s + b * hl * c), A = at(1, 1), B = at(-1, 1), C = at(1, -1), D = at(-1, -1), mid = (A + B + C + D) / 4, tw = Math.abs(A + D - B - C) / 4;
   m.rotation.x = Math.atan((C + D - A - B) / (4 * hl)); m.rotation.z = Math.atan((A + C - B - D) / (4 * hw)); m.position.y = (Math.max(mid + tw, h) + Math.min(mid - tw, h)) / 2;
 }
+const landAt = (x, y) => Math.max(0, hAt(x, y)); // the ground, or the water over it
+// what is under a wheel or a hoof: the deck of a bridge between its parapets, else the ground
+function footAt(x, y) { for (const b of OCC.bridges || []) { const dx = x - b[0], dy = y - b[1]; if (dx * dx + dy * dy > b[2] * b[2]) continue; const c = Math.cos(b[4]), s = Math.sin(b[4]), u = dx * c - dy * s; if (Math.abs(u) <= b[5] / 2 && Math.abs(dx * s + dy * c) < 1.6) return Math.max(b[3] + .34 * Math.cos(u / b[5] * 3.1416) + b[6] * u / b[5], landAt(x, y)); } return landAt(x, y); }
 // a cart stands on its two wheels and its pair of oxen on their own ground before it; the boards go up or down with the pole between them. m.userData.team: where the pair is and how it leans
 const CART = { axle: -4, wheel: 2.45, pair: 5.3, hw: 2.2, hl: 3 };
 function lieCart(m, x, y, hd) {
-  const s = m.scale.x, c = Math.cos(hd), d = Math.sin(hd), T = m.userData.team || (m.userData.team = { position: new THREE.Vector3(), rotation: new THREE.Euler(0, 0, 0, 'YXZ') }), at = (a, b) => { const X = x + (a * c + b * d) * s, Y = y + (b * c - a * d) * s; return bridgeAt(X, Y) || Math.max(0, hAt(X, Y)); }, X = x + CART.pair * d * s, Y = y + CART.pair * c * s, brd = bridgeAt(X, Y);
-  T.position.set(X, at(0, CART.pair), Y); T.rotation.set(0, hd, 0); if (!brd) lieOn(T, X, Y, hd, CART.hw * s, CART.hl * s, T.position.y);
+  const s = m.scale.x, c = Math.cos(hd), d = Math.sin(hd), T = m.userData.team || (m.userData.team = { position: new THREE.Vector3(), rotation: new THREE.Euler(0, 0, 0, 'YXZ') }), at = (a, b) => { const X = x + (a * c + b * d) * s, Y = y + (b * c - a * d) * s; return footAt(X, Y); }, X = x + CART.pair * d * s, Y = y + CART.pair * c * s;
+  T.position.set(X, at(0, CART.pair), Y); T.rotation.set(0, hd, 0); lieOn(T, X, Y, hd, CART.hw * s, CART.hl * s, T.position.y, footAt);
   const R = at(CART.wheel, CART.axle), L = at(-CART.wheel, CART.axle), A = (R + L) / 2, k = (T.position.y - A) / (CART.pair - CART.axle); m.rotation.x = -Math.atan(k / s); m.rotation.z = Math.atan((R - L) / (2 * CART.wheel * s)); m.position.y = A - k * CART.axle;
 }
 // how much farther than the road itself he goes who walks lt to the right of it: on the outer side of a bend more, on the inner less
