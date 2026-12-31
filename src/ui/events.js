@@ -39,7 +39,6 @@ function showCrisis(p) { // nobody of the blood was ready: the player may soften
   tale({ title: 'A disputed succession', hall: 1, face: c && portrait(c), text: [esc(p.x)], warn: 'There was no grown heir of the blood. Order has fallen by 20 in every province, and the courtiers trust the new ruler less.', opts: [['Open the treasury to the elders', `−${n} gold. +12 order everywhere`, () => { if (F(me).gold < n) return; F(me).gold -= n; all(12); plog('The elders have sworn to the new ruler.', 'good'); }, g < n ? `${n} gold are needed` : ''],
     ['Seize the loudest of the doubters', '+7 order everywhere. −10 prestige. −8 loyalty at court', () => { all(7); F(me).pres = Math.max(0, F(me).pres - 10); for (const x of charsOf(me)) if (!x.fam) x.loy = Math.max(0, x.loy - 8); }], ['Let time prove him', 'Nothing more is lost, nothing is mended', null]] });
 }
-const optP = (t, d) => `<p class="opt"><b>${t}</b><br>${d}</p>`; // what an answer brings, told above the buttons
 const steppeTown = p => peopleOf(p) === 'st' && !(G.prov[p].b.fort > 0);
 function showPend(p) {
   const me = G.player;
