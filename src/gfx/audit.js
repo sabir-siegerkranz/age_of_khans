@@ -22,7 +22,7 @@ function auditLife() {
     if (!e.rp && !e.graze && treeHit(e.px, e.py, .22)) add('figure-in-tree', e, e.kind, 1);
     // on the ground: the model's foot against the land under its four corners
     const y0 = e.m.position.y, rx = e.m.rotation.x, rz = e.m.rotation.z, ca = Math.cos(B.a), sa = Math.sin(B.a), man = lifeMan(e.K), fk = man ? .15 : 1; let worst = Math.abs(y0 - gh);
-    for (const q of [[B.hw * fk, B.hl * fk], [-B.hw * fk, B.hl * fk], [B.hw * fk, -B.hl * fk], [-B.hw * fk, -B.hl * fk]]) { let wx, wy, py; if (e.graze && e.kind === 'flock') { wx = e.px + q[0]; wy = e.py + q[1]; py = y0 + q[0] * Math.tan(-rz) + q[1] * Math.tan(rx); } else { wx = e.px + q[0] * ca + q[1] * sa; wy = e.py - q[0] * sa + q[1] * ca; py = y0 - q[1] * Math.tan(rx) + q[0] * Math.tan(rz); } const d = Math.abs(py - Math.max(0, hAt(wx, wy))); if (d > worst) worst = d; }
+    for (const q of [[B.hw * fk, B.hl * fk], [-B.hw * fk, B.hl * fk], [B.hw * fk, -B.hl * fk], [-B.hw * fk, -B.hl * fk]]) { let wx, wy, py; if (e.graze && /^flock8?$/.test(e.kind)) { wx = e.px + q[0]; wy = e.py + q[1]; py = y0 + q[0] * Math.tan(-rz) + q[1] * Math.tan(rx); } else { wx = e.px + q[0] * ca + q[1] * sa; wy = e.py - q[0] * sa + q[1] * ca; py = y0 - q[1] * Math.tan(rx) + q[0] * Math.tan(rz); } const d = Math.abs(py - Math.max(0, hAt(wx, wy))); if (d > worst) worst = d; }
     if (worst > Math.max(e.graze ? .16 : e.four ? .15 : .12, H * (e.four ? .14 : .09))) add('off-ground', e, e.kind, worst);
   }
   for (let i = 0; i < bx.length; i++) for (let j = i + 1; j < bx.length; j++) { const A = bx[i], B = bx[j]; if (A.e.fly || B.e.fly || A.e.sail || B.e.sail) continue; const pen = audBoxHit(A, B); if (pen > Math.min(A.hw, B.hw) * .55 + .03) add('figures-overlap', A.e, A.e.kind + '+' + B.e.kind + (A.e.pt || B.e.pt ? ' [party ' + (A.e.pt ? A.e.pt.id + ' road ' + A.e.rp.i + ' back ' + A.e.back.toFixed(1) : '-') + ' / ' + (B.e.pt ? B.e.pt.id + ' road ' + B.e.rp.i + ' back ' + B.e.back.toFixed(1) : '-') + ']' : ''), pen); }
@@ -119,7 +119,7 @@ function auditRigGeo(name, g, bs) {
   const out = [], add = (t, v) => out.push({ t, x: 0, y: 0, s: name, v: +(+v).toFixed(2) }), p = g.attributes.position, b = g.attributes.aB; if (!b) return out;
   const T = {}, V = {}; for (let i = 0; i < p.count; i++) { const k = Math.round(b.getX(i)), x = p.getX(i), y = p.getY(i), z = p.getZ(i), o = T[k] || (T[k] = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9, n: 0 }); (V[k] || (V[k] = [])).push(x, y, z); o.x0 = Math.min(o.x0, x); o.x1 = Math.max(o.x1, x); o.y0 = Math.min(o.y0, y); o.y1 = Math.max(o.y1, y); o.z0 = Math.min(o.z0, z); o.z1 = Math.max(o.z1, z); o.n++; }
   const col = (k, f) => { const a = V[k] || [], r = []; for (let i = 0; i < a.length; i += 3) if (f(a[i], a[i + 1], a[i + 2])) r.push([a[i], a[i + 1], a[i + 2]]); return r; }, B = RG.T;
-  if (/^(flock|flockr)$/.test(name)) return out; // many beasts in one model: judged as a flock on the ground
+  if (/^flock[8r]?$/.test(name)) return out; // many beasts in one model: judged as a flock on the ground
   // whoever sits, sits on something made for it: a saddle, a bench, a floor — and at the right height
   const an = g.userData.an || [], seats = an.filter(a => a.k === 'seat'), floors = an.filter(a => a.k === 'floor');
   for (const h of an) { if (h.k !== 'hip') continue; let best = null, bd = 1e9; for (const q of seats) { const d = Math.hypot(q.p[0] - h.p[0], q.p[2] - h.p[2]); if (d < bd) { bd = d; best = q; } }
@@ -321,7 +321,7 @@ function motionEnd() {
   for (const k in AUD.clock) { const c = AUD.clock[k]; if (c[0] >= 12 && c[1] / c[0] > .9) out.push({ t: 'in-step-like-clockwork', x: +c[2].px.toFixed(1), y: +c[2].py.toFixed(1), s: c[2].kind, v: +(c[1] / c[0]).toFixed(2) }); }
   // a beast with nobody to answer for it; work out of season
   for (const e of LF.list) { if (e.ghost || e.px == null) continue; if (beast(e.kind) && e.m.visible && !(e.kind === 'cart') && !LF.list.some(o => o !== e && o.K.rig && (human(o) || (o.K.geo.userData.an || []).some(a => a.k === 'hip')) && Math.hypot(o.px - e.px, o.py - e.py) < 14 && (o.pt === e.pt || (e.vill && o.vill === e.vill) || (e.town != null && o.town === e.town)))) out.push({ t: 'animal-without-keeper', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 0 });
-    if (G.season === 3 && (e.work || (e.kind === 'flock' && e.vill))) out.push({ t: 'out-of-season', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 3 }); }
+    if (G.season === 3 && (e.work || (/^flock8?$/.test(e.kind) && e.vill))) out.push({ t: 'out-of-season', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 3 }); }
   return out;
 }
 // an army is exactly three figures, whatever the distance
