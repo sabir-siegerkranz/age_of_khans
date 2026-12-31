@@ -525,21 +525,44 @@ function respawn(f, name, types) {
 }
 
 // ===================== DIPLOMACY STATE =====================
+let eventWar = false; // while an event of the age does its deeds: it tells of its wars itself, see warNews()
+// why a war has come to the player: w = { a: who began it, b: against whom, k: the cause, of: the third realm in it, r and rel: the odds and the relations the rival weighed, till: the season before which no peace can be made }
+const WAR_WHY = { // [he is with them, we were drawn in]; $ is the third realm
+  lord: ['$ is our vassal: whoever strikes a vassal strikes the overlord.', 'An overlord answers for a vassal, and we attacked $.'], ourLord: ['They are at war with our overlord, $, and its wars are ours. When $ makes peace, so do we.', ''],
+  bound: ['A vassal follows the overlord, $.', 'Our overlord, $, has gone to war, and its wars are ours. When $ makes peace, so do we.'], theirs: ['', 'A vassal stands with the overlord, $, whom we attacked.'],
+  ally: ['Their ally, $, whom we attacked, has called on them.', ''], guard: ['They have sworn to protect $, whom we attacked.', ''], called: ['Their ally, $, has called them against us.', ''],
+  sworn: ['They have sworn an oath to $, and the wars of $ are theirs.', 'We have sworn an oath to $, and its wars are ours. When $ makes peace, so do we.'], refused: ['We refused to bow to them.', ''], free: ['We threw off their rule.', ''],
+};
+function warWhy(w) {
+  const mine = w.a === G.player; if (w.k !== 'ai') return ((WAR_WHY[w.k] || [])[mine ? 1 : 0] || '').replace(/\$/g, w.of ? fname(w.of) : '');
+  const out = [], n = Math.floor(w.r * 10) / 10, R = Math.round(w.rel); if (n >= 1.2) out.push(`They are ${n} times as strong as we are${w.help ? ', even with the help we could hope for' : ''}.`);
+  if (R <= -15) out.push(`There is enmity between us (relations −${-R}).`); else if (n >= 1.2 && R >= 10) out.push(`Good relations (+${R}) did not hold them back.`);
+  return (out.length ? out : [w.faith ? 'We are not of their faith, and they think themselves a match for us.' : 'They think themselves a match for us and mean to try it.']).join(' ');
+}
+function warText(l) { // the wars of one season; those with one cause are told together
+  const by = {}; for (const w of l) { const mine = w.a === G.player, k = w.k === 'ai' ? w.a : [w.k, w.of, mine, w.till].join(); (by[k] = by[k] || []).push(w); }
+  return Object.values(by).map(g => { const w = g[0], mine = w.a === G.player, N = g.map(x => fname(mine ? x.b : x.a)), y = warWhy(w), who = N.length < 2 ? N[0] : N.slice(0, -1).join(', ') + ' and ' + N[N.length - 1];
+    return (mine ? `We are now at war with ${who}.` : `${who} ${N.length > 1 ? 'have' : 'has'} declared war on us.`) + (y ? ' ' + y : '') + (w.till ? ` No peace can be made before ${SEASONS[w.till % 4]} ${1748 + (w.till >> 2)}.` : ''); }).join(' ');
+}
+function tellWar(w) { // the window of the season's wars, a line of its news and of the chronicle
+  plog(warText([w]), 'war'); const q = G.pend.find(x => x.k === 'news' && x.t === 'War!' && x.wars);
+  if (q) { q.wars.push(w); q.x = warText(q.wars); } else G.pend.push({ k: 'news', t: 'War!', x: warText([w]), wars: [w] });
+}
 function declareWar(a, b, o) {
   o = o || {}; if (a === b || a === 'ind' || b === 'ind' || !alive(a) || !alive(b)) return; const k = K(a, b);
   if (G.war[k] === undefined) {
     G.war[k] = G.turn; delete G.ally[k]; delete G.trade[k]; delete G.truce[k]; if (G.pass) delete G.pass[k];
     if (F(a).over === b) F(a).over = null; if (F(b).over === a) F(b).over = null;
     addRel(a, b, -40, 'War between us'); F(a).lastWar = F(b).lastWar = G.turn;
-    log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
-    if (b === G.player) { const w = G.pend.find(x => x.k === 'news' && x.t === 'War!'); if (w) w.x += ` ${fname(a)} marches with them.`; else G.pend.push({ k: 'news', t: 'War!', x: `${fname(a)} has declared war on us.` }); }
-    else if (a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} declares war on ${fname(b)}.`, c: 'war' });
+    const y = o.why || {}, told = !eventWar && (b === G.player || (a === G.player && y.k)); // a war we began ourselves needs no news
+    if (told) tellWar(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0 }, y)); else log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
+    if (b !== G.player && a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} declares war on ${fname(b)}.`, c: 'war' });
     if (!o.noCall) {
-      const ob = F(b).over; if (ob && ob !== a && alive(ob)) declareWar(a, ob, { noCall: 1, script: o.script, sq: o.sq });
-      for (const v of vassalsOf(b)) if (v !== a) declareWar(a, v, { noCall: 1, script: o.script, sq: o.sq });
-      for (const v of vassalsOf(a)) if (v !== b) declareWar(v, b, { noCall: 1, script: o.script, sq: o.sq });
+      const ob = F(b).over; if (ob && ob !== a && alive(ob)) declareWar(a, ob, { noCall: 1, script: o.script, sq: o.sq, why: { k: 'lord', of: b } });
+      for (const v of vassalsOf(b)) if (v !== a) declareWar(a, v, { noCall: 1, script: o.script, sq: o.sq, why: { k: v === G.player ? 'ourLord' : 'theirs', of: b } });
+      for (const v of vassalsOf(a)) if (v !== b) declareWar(v, b, { noCall: 1, script: o.script, sq: o.sq, why: { k: 'bound', of: a } });
       for (const id in G.fac) if (alive(id) && id !== a && id !== b && allied(id, b) && !friendly(id, a)) {
-        if (id === G.player) G.pend.push({ k: 'call', ally: b, foe: a }); else if (rel(id, b) > 15 && !GREAT[id]) declareWar(id, a, { noCall: 1 });
+        if (id === G.player) G.pend.push({ k: 'call', ally: b, foe: a }); else if (rel(id, b) > 15 && !GREAT[id]) declareWar(id, a, { noCall: 1, why: { k: 'ally', of: b } });
       }
     }
     UI.hook('diplo');
@@ -569,7 +592,7 @@ function setVassal(v, o) {
   log(`${fname(v)} becomes a vassal of ${fname(o)}.`, null, 'hist');
   if (o === G.player) plog(`${fname(v)} is now our vassal.`, 'good');
   // inherit the overlord's wars
-  for (const id in G.fac) if (alive(id) && atWar(o, id) && id !== 'ind' && id !== v) declareWar(v, id, { noCall: 1, script: G.swar[K(o, id)] });
+  for (const id in G.fac) if (alive(id) && atWar(o, id) && id !== 'ind' && id !== v) declareWar(v, id, { noCall: 1, script: G.swar[K(o, id)], why: { k: 'sworn', of: o } });
   for (const id in G.fac) if (alive(id) && id !== 'ind' && atWar(v, id) && !atWar(o, id) && id !== o) makePeace(v, id, 8);
   UI.hook('diplo');
 }
