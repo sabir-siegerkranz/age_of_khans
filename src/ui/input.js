@@ -39,7 +39,7 @@ function initInput() {
     const s = G.prov[p];
     tip.innerHTML = `<b>${hc >= 0 ? W.P[p].name : 'District of ' + W.P[p].name}</b><br>${fl(s.o)}<br>${TER_NAME[W.P[p].ter]}, ${RES[W.P[p].res][0]}<br>${bigNum(r0(s.pop) * 1000)} people${s.b.fort ? ', ' + BUILD.fort.n[s.b.fort - 1] : ''}${razedShare(p) ? '<br><span class="bad">Villages burnt</span>' : ''}${s.siege ? '<br><span class="bad">Besieged by ' + esc(fname(s.siege.f)) + '</span>' : ''}${V.path && V.path.seasons > 1 ? '<br><span class="dim">' + V.path.seasons + ' seasons\' march</span>' : ''}${ar && ar.f === me ? '' : '<br><span class="dim">Click: ' + (s.o === me ? 'manage this province' : s.o === 'ind' ? 'look at this district' : 'diplomacy with ' + esc(fname(s.o))) + '</span>'}`;
   });
-  cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; if (V.hov !== -1) { V.hov = -1; reqDraw(); } });
+  cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; lastCell = -1; if (V.hov !== -1 || V.path && !GOAL) { V.hov = -1; if (!GOAL) V.path = null; reqDraw(); } }); // a road is drawn only while he points at it, or while the slip of its goal is open
   cv.addEventListener('pointerup', e => {
     const d = drag; drag = null; if (!d || moved || !G || G.over) return; const [sx, sy] = sxy(e), me = G.player;
     if (!started) { if (MN.scr === 'pick') { const wp = pickGround(sx, sy), p = wp ? provAt(wp[0], wp[1]) : -1, o = p >= 0 ? G.prov[p].o : 'ind'; if (o !== 'ind' && !NONPLAY[o]) A.pick(o); } return; }
