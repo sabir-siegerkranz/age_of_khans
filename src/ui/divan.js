@@ -1,7 +1,5 @@
 'use strict';
 // ===================== THE DIVAN: the hall where the people of the realm sit; each of them opens what he answers for =====================
-// where they sit on the picture of 160 by 90: [middle, top, height, width]
-const SEATS = { khan: [80, 37.2, 19.1, 18.2], ledger: [101, 69, 17, 17], bazaar: [24.6, 49.3, 24, 22.8], ulema: [135.4, 49.6, 24, 22.8], poet: [152, 53, 29.7, 28.2], bek: [7.6, 53, 29.7, 28.2], general: [43.3, 47.4, 20.8, 19.8], heir: [118.3, 46.8, 20.5, 19.5], petition: [61.3, 34, 39.6, 16.6] };
 const moodOf = v => v < 20 ? 'Seething' : v < 35 ? 'Discontented' : v < 50 ? 'Patient' : v < 70 ? 'Content' : 'Devoted', moodCls = v => v < 40 ? 'bad' : 'good';
 const DTABS = [['divan', 'The divan'], ['fin', 'Treasury'], ['prov', 'Provinces'], ['est', 'Estates'], ['off', 'Offices']];
 A.dtab = k => k === 'est' ? A.court('est') : A.realm(k, k === 'prov' ? '' : null);
@@ -46,8 +44,8 @@ function counsel() {
 }
 function divanScreen(fresh) {
   const c = counsel();
-  big('realm', `<div class="k-cover"><div class="k-scene" style="background-image:var(--k-divan)"></div></div><div class="k-shade" style="background:linear-gradient(#0b0603d8 0,#0b060366 15%,#0b060300 28%,#0b060300 74%,#0b0603e0 96%)"></div>
-  <div class="k-cover">${divanPeople().map(x => { const s = SEATS[x.k]; return `<button class="k-who sh ${x.on ? 'on' : ''}" data-who="${x.k}" style="left:${s[0] / 1.6}%;top:${s[1] / .9}%;height:${s[2] / .9}%;width:${s[3] / 1.6}%" onclick="${x.go}"><span><i class="t">${esc(x.t)}</i><small>${x.n}</small>${x.s ? `<b class="${x.c}">${x.s}</b>` : ''}</span></button>`; }).join('')}</div>
+  const hall = hallOf(G.player); big('realm', `<div class="k-cover"><div class="k-scene" style="background-image:${hall.pic}"></div></div><div class="k-shade" style="background:linear-gradient(#0b0603d8 0,#0b060366 15%,#0b060300 28%,#0b060300 74%,#0b0603e0 96%)"></div>
+  <div class="k-cover">${divanPeople().map(x => { const s = hall.seats[x.k], hd = hall.head[x.k]; return `<button class="k-who sh ${x.on ? 'on' : ''}" data-who="${x.k}" style="left:${s[0] / 1.6}%;top:${s[1] / .9}%;height:${s[2] / .9}%;width:${s[3] / 1.6}%" onclick="${x.go}"><span ${hd ? `style="left:${(hd[0] - s[0]) / s[3] * 100 + 50}%"` : ''}><i class="t">${esc(x.t)}</i><small>${x.n}</small>${x.s ? `<b class="${x.c}">${x.s}</b>` : ''}</span></button>`; }).join('')}</div>
   ${kFrame('realm')}${kTabs(DTABS, 'divan', 'A.dtab')}${c ? `<button class="k-min sayer hit" style="position:absolute;left:4rem;bottom:2.6rem;width:8rem" onclick="A.char('${c[1].id}','court')" data-tipf="char:${c[1].id}" aria-label="${esc(c[1].n)}"><img src="${portrait(c[1])}" alt=""></button><div class="k-say t sh" style="left:14rem">${quoted(c[2])}<small>${esc(c[1].n)}${c[1] === treasurer() ? ', treasurer' : ', ' + postOf(c[1])}</small></div>` : ''}${kSeal()}`, fresh); seatNames();
 }
 // a name over a man at the edge of the hall is moved in, so that all of it is on the screen
