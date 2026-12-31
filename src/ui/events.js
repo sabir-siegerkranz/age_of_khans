@@ -82,7 +82,7 @@ function showOver(fin) {
   const acts = G.over ? [['Main menu', end]] : [['Keep playing', null], ['Main menu', end]];
   modal(`<div class="k fresh">${HALL}<div class="k-book k-over"><div class="l"><h2>${head[0]}</h2><div class="scroll"><p>${head[1]}</p><h3 class="t">${rank}</h3><p class="dim">${esc(fname(me))}, ${bigNum(sc)} points</p>${cell(nProv(me), G.over === 'pension' ? 'Provinces given up' : G.over === 'exodus' ? 'Provinces left behind' : 'Provinces')}${cell(vassalsOf(me).length, 'Vassals')}${cell(st.wins, 'Battles won')}${cell(st.taken || 0, 'Towns taken')}${cell(Object.keys(fs.tech).length, 'Arts mastered')}${cell(q, 'Deeds of the Chronicle')}${G.over === 'lost' ? lastTowns() : ''}</div></div>
   <div class="r"><div class="scroll">${maps}<h3 class="t">The house</h3><div class="k-house">${R.slice(-8).map((x, i, a) => { const c = G.chars[x.c]; return `<div>${c ? kMin(portrait(c)) : ''}<b>${esc(x.n)}</b><small>${x.y || 'before'}–${a[i + 1] ? a[i + 1].y : G.over === 'lost' ? G.year : ''}</small></div>`; }).join('')}</div>
-  ${(G.hist || []).length > 2 ? yearCharts() : ''}${W_.length ? `<h3 class="t">What remains</h3><p>${W_.slice(-14).map(w => `${esc(w.n)} by ${esc(w.by)} (${w.y})`).join('; ')}.</p>` : ''}</div></div></div>
+  ${(G.hist || []).length > 2 ? yearsPage(1) : ''}${W_.length ? `<h3 class="t">What remains</h3><p>${W_.slice(-14).map(w => `${esc(w.n)} by ${esc(w.by)} (${w.y})`).join('; ')}.</p>` : ''}</div></div></div>
   <div class="k-ends sh">${acts.map((x, i) => `<button class="btn" onclick="A.mb(${i})">${x[0]}</button>`).join('')}</div></div>`, acts, { force: 1, cls: 'kfull', kind: 'over' }); $('tip').className = 'kt';
 }
 // our lands picked out on a small map: as they were in 1748, or as they are
