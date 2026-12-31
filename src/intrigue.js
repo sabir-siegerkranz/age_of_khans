@@ -131,11 +131,17 @@ function aiTreat(f) { // the computer uses the same treaties, each where it pays
   else if (r < .86 && !en.length && fs.lastWar < G.turn - 8) { const o = ai.find(x => !friendly(f, x) && rel(f, x) < 0 && (G.truce[K(f, x)] || 0) <= G.turn && answer('ultim', f, x).ok); if (o) treat('ultim', f, o); } // the weak pay and are left alone for two years
   else if (fs.gold > 500) { for (const o of ai) { const p = tradeable(o, f).filter(q => provPrice(q) < fs.gold - 150 && answer('buy', f, o, q).ok)[0]; if (p != null) { treat('buy', f, o, p); break; } } }
 }
+function termOver(m, k) { // a term that has run out is told to him whom it concerned: a blockade, a promise of defence, a hostage
+  const me = G.player, [a, b] = k.split(/[|>]/); if (!me || (a !== me && b !== me) || !alive(a) || !alive(b)) return; const o = a === me ? b : a, n = fname(o);
+  if (m === 'emb') plog(`The roads between us and ${n} are open again. The merchants wait for a new agreement on trade.`, 'good');
+  else if (m === 'guar') plog(a === me ? `Our promise to defend ${n} has run its term.` : `${n}'s promise to defend us has run its term.`, a === me ? '' : 'bad');
+  else if (m === 'host') plog(a === me ? `The hostage from ${n} has gone home to his father. Nothing holds back their armies now.` : `Our son has come home from ${n}, where he was held as a hostage.`, a === me ? 'bad' : 'good');
+}
 function intrigueTick() {
   for (const f in G.fac) if (alive(f) && f !== 'ind' && f !== G.player && G.turn > 4) { aiSpy(f); aiTreat(f); }
   for (const id in G.chars) { const c = G.chars[id]; if (c.alive && c.mis && c.mis.until && c.mis.until <= G.turn) c.mis = null; }
   if (G.net) for (const k of Object.keys(G.net)) { const [f, t] = k.split('>'); if (!alive(f) || !alive(t)) delete G.net[k]; else if (!netMan(f, t)) netAdd(f, t, -1.2); }
-  for (const m of ['guar', 'host', 'emb', 'intel']) if (G[m]) for (const k of Object.keys(G[m])) if (G[m][k] <= G.turn) delete G[m][k];
+  for (const m of ['guar', 'host', 'emb', 'intel']) if (G[m]) for (const k of Object.keys(G[m])) if (G[m][k] <= G.turn) { delete G[m][k]; termOver(m, k); }
   if (G.league) for (const k of Object.keys(G.league)) if (G.league[k] <= G.turn) { delete G.league[k]; const [a, b] = k.split('|'); if (rel(a, b) < 40) delete G.ally[k]; if (k.split('|').includes(G.player)) plog(`The league with ${fname(a === G.player ? b : a)} has run its term${allied(a, b) ? ' and has become an alliance' : ''}.`); }
   if (G.loans && G.loans.l) for (const x of G.loans.l.slice()) { if (!alive(x.c) || !alive(x.d) || --x.n < 0) { G.loans.l.splice(G.loans.l.indexOf(x), 1); continue; } if (atWar(x.c, x.d)) { x.n++; continue; } // a war delays a debt, it does not forgive it
     if (F(x.d).gold < x.v && x.d !== G.player && rnd() < .3) { addRel(x.c, x.d, -6, 'A debt unpaid'); x.n++; continue; } F(x.d).gold -= x.v; F(x.c).gold += x.v; if (x.n === 0 && (x.c === G.player || x.d === G.player)) plog(x.d === G.player ? `Our debt to ${fname(x.c)} is paid.` : `${fname(x.d)} has paid its debt.`, 'good'); }
