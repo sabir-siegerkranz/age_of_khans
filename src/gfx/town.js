@@ -123,6 +123,15 @@ function wallReach(p, x, y) { const w = CT.wp && CT.wp[p]; return w ? wallAt(w, 
 function wallMax(p) { const w = CT.wp && CT.wp[p]; return w ? Math.max(...w.map(q => Math.hypot(q[0], q[1]))) * OS : (CT.R[p] || 4); }
 // where the ray from the middle of the town at the bearing a meets the wall
 function wallAt(pts, a) { const dx = Math.cos(a), dz = Math.sin(a); for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length], ex = B[0] - A[0], ez = B[1] - A[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(A[0] * dz - A[1] * dx) / den, x = A[0] + ex * u, z = A[1] + ez * u; if (u >= 0 && u <= 1 && x * dx + z * dz > 0) return Math.hypot(x, z); } return Math.hypot(pts[0][0], pts[0][1]); }
+// one merlon: a slab w wide and h high with a head drawn in to a blunt point, a loophole through it, a cap paler than the wall. (ux, uz) is the way the wall runs, its outer face looks to (-uz, ux)
+function merlon(mb, x, y, z, ux, uz, w, h, t, col, cap) {
+  if (GFX.q === 0) { const n = Math.abs(ux) > .7 ? [w, t] : [t, w]; return mb.box(x, y, z, n[0], h * .8, n[1], col, cap); }
+  y -= .04; // its foot stands in the wall, not on it
+  const F = [[-w / 2, 0], [w / 2, 0], [w / 2, h * .58], [w * .3, h * .86], [0, h], [-w * .3, h * .86], [-w / 2, h * .58]], at = (q, v) => [x + ux * q[0] - uz * v, y + q[1], z + uz * q[0] + ux * v], a = F.map(q => at(q, t / 2)), b = F.map(q => at(q, -t / 2)), s = w * .07;
+  for (let k = 1; k < 6; k++) { mb.tri(a[0], a[k], a[k + 1], col); mb.tri(b[0], b[k + 1], b[k], col); }
+  for (let k = 1; k < 7; k++) { const e = (k + 1) % 7; mb.quad(a[k], b[k], b[e], a[e], k === 1 || k === 6 ? col : cap); }
+  mb.quad(at([-s, h * .2], t / 2 + .012), at([s, h * .2], t / 2 + .012), at([s, h * .56], t / 2 + .012), at([-s, h * .56], t / 2 + .012), K_.dark);
+}
 function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
   if (st === 'yurt') { // no walls on the steppe: a wattle fence against wolves and wind, open wherever a road comes in
     const n = Math.round(R * 6.283 / 1.15), P = i => { const a = i / n * 6.2832; return [ox + Math.cos(a) * R, oz + Math.sin(a) * R, a]; }, open = a => (gates || [1.5708]).some(g => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) * R < 1.9);
@@ -140,9 +149,9 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
       const m = Math.max(3, Math.floor(L / .62)); for (let k = 0; k < m; k++) { const px = -L / 2 + (k + .5) * L / m; if (gs.some(g => Math.abs(g - px) < 1.9)) continue; mb.box(px, h, t1 * .55, .3, .8 + (k % 3) * .05, .24, k % 2 ? K_.woodL : K_.wood); mb.pyr(px, h + .8 + (k % 3) * .05, t1 * .55, .3, .24, .26, K_.woodL); } }
     else { // a curtain that leans back from a wider foot, with a walk and a parapet on top
       const t0 = th * .72, t1 = th * .5; for (const q of [-1, 1]) mb.quad([-L / 2, 0, q * t0], [L / 2, 0, q * t0], [L / 2, h, q * t1], [-L / 2, h, q * t1], q > 0 ? col : cd); mb.box(0, h - .02, 0, L, .04, t1 * 2, cd);
-      mb.box(0, h, t1 - .085, L, .34, .2, col, cd); const m = Math.max(2, Math.floor(L / 1.1)); for (let k = 0; k < m; k++) mb.box(-L / 2 + (k + .5) * L / m, h + .34, t1 - .085, L / m * .52, .4, .2, col, cl);
+      mb.box(0, h, t1 - .085, L, .34, .2, col, cd); const m = Math.max(2, Math.floor(L / 1.1)); for (let k = 0; k < m; k++) merlon(mb, -L / 2 + (k + .5) * L / m, h + .34, t1 - .085, 1, 0, L / m * .62, .56, .18, col, cl); mb.box(0, h + .3, t1 - .085, L, .05, .27, cl);
       for (let k = 1; k < Math.floor(L / 3); k++) mb.box(-L / 2 + k * 3, h * .45, t0 * .86 + .02, .12, h * .22, .05, K_.dark); }
-    for (const gs0 of gs) { mb.at(ox + mx + (b[0] - a[0]) / L * gs0, oy, oz + mz + (b[1] - a[1]) / L * gs0, ang); const gC = rus ? K_.white : col, gL = rus ? shade(K_.white, 1.04) : cl, gD = rus ? K_.green : cd, gh = h + 1.9 + gs.indexOf(gs0) * .013, gw = 3.4; mb.box(0, 0, 0, gw, gh, th + 1.0, gL, gD); mb.box(0, gh, 0, gw + .3, .2, th + 1.2, gD); for (let k = 0; k < 4; k++) mb.box(-gw / 2 + .45 + k * (gw - .9) / 3, gh + .2, th / 2 + .35, .5, .45, .25, gC);
+    for (const gs0 of gs) { mb.at(ox + mx + (b[0] - a[0]) / L * gs0, oy, oz + mz + (b[1] - a[1]) / L * gs0, ang); const gC = rus ? K_.white : col, gL = rus ? shade(K_.white, 1.04) : cl, gD = rus ? K_.green : cd, gh = h + 1.9 + gs.indexOf(gs0) * .013, gw = 3.4; mb.box(0, 0, 0, gw, gh, th + 1.0, gL, gD); mb.box(0, gh, 0, gw + .3, .2, th + 1.2, gD); for (let k = 0; k < 4; k++) if (rus) mb.box(-gw / 2 + .45 + k * (gw - .9) / 3, gh + .2, th / 2 + .35, .5, .45, .25, gC); else merlon(mb, -gw / 2 + .45 + k * (gw - .9) / 3, gh + .2, th / 2 + .35, 1, 0, .6, .6, .25, gC, gL);
       const zf = th / 2 + .51, aw = 1.7, ah = h * 1.15 + .5, N = 6; mb.box(0, 0, zf, aw, ah * .6, .04, K_.dark); for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, w0 = aw / 2 * Math.cos(u0 * 1.5708), w1 = aw / 2 * Math.cos(u1 * 1.5708), y0 = ah * (.6 + .4 * Math.sin(u0 * 1.5708)), y1 = ah * (.6 + .4 * Math.sin(u1 * 1.5708)); mb.quad([-w0, y0, zf + .02], [w0, y0, zf + .02], [w1, y1, zf + .02], [-w1, y1, zf + .02], K_.dark); }
       for (const q of [-1, 1]) { mb.box(q * aw * .24, 0, zf + .03, aw * .44, ah * .58, .03, K_.wood); for (let k = 0; k < 3; k++) mb.box(q * aw * .24, .25 + k * ah * .18, zf + .05, aw * .4, .05, .02, K_.dark); mb.cyl(q * (gw / 2 + .2), 0, th / 2 + .2, .75, gh + .9, 10, gC, .62); mb.cyl(q * (gw / 2 + .2), gh + .9, th / 2 + .2, .78, .12, 10, gD, .78); for (let k = 0; k < 6; k++) mb.box(q * (gw / 2 + .2) + Math.cos(k * 1.047) * .62, gh + 1.02, th / 2 + .2 + Math.sin(k * 1.047) * .62, .26, .34, .26, gC); } }
     mb.at(0, 0, 0);
@@ -151,7 +160,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
       mb.cyl(tx, oy, tz, tr * 1.18, th2 * .3, 9, cd, tr); mb.cyl(tx, oy + th2 * .3, tz, tr, th2 * .7, 9, col, tr * .9); mb.cyl(tx, oy + th2, tz, tr * 1.04, .14, 9, cd, tr * 1.04);
       for (let k = 0; k < 3; k++) { const an = k * 2.09 + i; mb.box(tx + Math.cos(an) * tr * .95, oy + th2 * .55, tz + Math.sin(an) * tr * .95, .14, .42, .14, K_.dark); }
       if (st === 'geo' || st === 'ott') mb.cone(tx, oy + th2 + .14, tz, tr * 1.2, 1.7, 12, st === 'geo' ? K_.tile : K_.lead);
-      else for (let k = 0; k < 8; k++) mb.box(tx + Math.cos(k * .7854) * tr * .84, oy + th2 + .14, tz + Math.sin(k * .7854) * tr * .84, .34, .42, .34, col, cl); }
+      else for (let k = 0; k < 8; k++) { const c = Math.cos(k * .7854), s = Math.sin(k * .7854); merlon(mb, tx + c * tr * .92, oy + th2 + .14, tz + s * tr * .92, s, -c, tr * .5, .58, .18, col, cl); } }
   }
 }
 // ---------- the surface of built things: plaster that is not one flat colour, courses of brick, tiles on a roof ----------

@@ -16,25 +16,29 @@ if [ "$1" != quick ]; then echo "== T4 opening time and memory =="; node tools/l
 if [ "$1" != quick ]; then echo "== T4 a low flight across the map: no freeze on coming close, towns let go behind, armies in their places =="; node tools/fly.js > $T/kh-fly.log 2>&1 || { sleep 10; node tools/fly.js > $T/kh-fly.log 2>&1 || fail=1; }; tail -2 $T/kh-fly.log; fi
 # why a step failed: the first three lines of its log that name a fault, or its last three if none does
 why() { local L; L=$(grep -E '^ *"?(AN? |NO |THE )?[A-Z]{3,}[A-Z ]*|Error|NaN|undefined' "$1" | grep -vE '^ *"?(STILL|LEVELS) |NaN count 0|^ *at |^OVER|^GAME ' | head -3); [ -n "$L" ] || L=$(tail -3 "$1"); [ -n "$L" ] || L="the tool printed nothing"; echo "$L" | cut -c1-240 | sed 's/^ */  /'; echo "  (whole log: $1)"; }
-# the simulation and the two inspector tours do not depend on one another nor on the clock: they run side by side, each tour in a Chrome of its own
-sim() { node test.js ai 5 > $T/kh-ai.log 2>&1; node test.js flav > $T/kh-flav.log 2>&1; }
-levels() { node tools/eval.js "(()=>{const a=auditLevels(9);return ['LEVELS '+(a.length?'FAULTS ':'CLEAN ')+a.length].concat(a.slice(0,12).map(x=>x.t+' '+x.s+' '+x.v))})()" > $T/kh-levels.log 2>&1; }
+# what needs no Chrome runs beside all the rest; the browser steps that do not depend on one another nor on the clock run side by side, three Chromes at once
+ai() { node test.js ai 5 > $T/kh-ai.log 2>&1; }
+flav() { node test.js flav $1 > $T/kh-flav.log 2>&1; }
 # the browser may take the graphics card away and give it back: the map must come back as it was
 lost() { node tools/lost.js "$T/kh-lost" > $T/kh-lost.log 2>&1; }
-tour() { node tools/inspect.js --noshots --seed $1 --out "$T/kh-inspect-$1" > $T/kh-inspect-$1.log 2>&1; }
+# the second tour ends with every building at every level: the world is already there
+tour() { node tools/inspect.js --noshots --seed $1 $([ $1 = 2 ] && echo --levels) --out "$T/kh-inspect-$1" > $T/kh-inspect-$1.log 2>&1; }
+ends() { node tools/ui-end-test.js "$T/kh-ui" > $T/kh-end.log 2>&1; }
+mkdir -p "$T/kh-ui"
 if [ "$1" = quick ]; then
-  sim & levels & { node tools/eval.js "(()=>{const a=auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes());return ['STILL '+(a.length?'FAULTS ':'CLEAN ')+a.length].concat(a.slice(0,3).map(q=>q.t+': '+q.s+' '+q.v+' at '+q.x+','+q.y))})()" > $T/kh-still.log 2>&1; grep -q "STILL CLEAN 0" $T/kh-still.log || { echo "STILL WORLD HAS FAULTS"; grep -q "STILL FAULTS" $T/kh-still.log && grep -E "STILL FAULTS|: " $T/kh-still.log | head -4 | cut -c1-240 || why $T/kh-still.log; fail=1; }; }; wait
+  LV=$T/kh-still.log; ai & flav & { node tools/eval.js "(()=>{const a=auditStatic().concat(auditScene(),auditArmies(),auditRigs(),auditMeshes());return ['STILL '+(a.length?'FAULTS ':'CLEAN ')+a.length].concat(a.slice(0,3).map(q=>q.t+': '+q.s+' '+q.v+' at '+q.x+','+q.y),(b=>['LEVELS '+(b.length?'FAULTS ':'CLEAN ')+b.length].concat(b.slice(0,12).map(x=>'  '+x.t+' '+x.s+' '+x.v)))(auditLevels(9)))})()" > $T/kh-still.log 2>&1; grep -q "STILL CLEAN 0" $T/kh-still.log || { echo "STILL WORLD HAS FAULTS"; grep -q "STILL FAULTS" $T/kh-still.log && grep -E "STILL FAULTS|: " $T/kh-still.log | head -4 | cut -c1-240 || why $T/kh-still.log; fail=1; }; }; wait
 else echo "== T5 simulation, T1 T7 T8 T9 inspector (towns, villages, roads; seeds 1 and 2), side by side =="; free=$(memory_pressure 2>/dev/null | sed -n 's/.*free percentage: \([0-9]*\)%.*/\1/p')
-  if [ "${free:-50}" -lt 30 ]; then echo "  (only $free% of memory is free: one after another, so as not to choke the machine)"; sim; levels; lost; tour 1; tour 2; else sim & levels & lost & tour 1 & tour 2 & wait; fi
+  if [ "${free:-50}" -lt 30 ]; then echo "  (only $free% of memory is free: one after another, so as not to choke the machine)"; ai; flav all; lost; tour 1; tour 2; S=; else ai & S=$!; flav & S="$S $!"; lost & B=$!; tour 1 & B="$B $!"; tour 2 & wait $B $!; fi; LV=$T/kh-inspect-2.log
   grep -q "LOST AND FOUND OK" $T/kh-lost.log || { echo "  (the map after the loss of the graphics card: once more, alone)"; lost; grep -q "LOST AND FOUND OK" $T/kh-lost.log || { echo "THE MAP DOES NOT COME BACK AFTER THE LOSS OF THE GRAPHICS CARD"; cat $T/kh-lost.log; fail=1; }; }
-  for seed in 1 2; do grep -q "INSPECT FAILED" $T/kh-inspect-$seed.log && { echo "  (the tool itself failed for seed $seed, not the game: once more)"; tour $seed; }; tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; tail -20 $T/kh-inspect-$seed.log | cut -c1-240; fail=1; }; done
+  for seed in 1 2; do grep -q "INSPECT FAILED" $T/kh-inspect-$seed.log && { echo "  (the tool itself failed for seed $seed, not the game: once more)"; tour $seed; }; tail -3 $T/kh-inspect-$seed.log | grep -q "CLEAN: 0 faults" || { echo "INSPECTOR FOUND FAULTS, seed $seed (full log: $T/kh-inspect-$seed.log)"; grep -E "^ +[a-z-]+ → |^JS ERRORS|^FAULTS" $T/kh-inspect-$seed.log | head -8 | cut -c1-400 | grep . || why $T/kh-inspect-$seed.log; fail=1; }; done
 fi
-echo "== T9 every building at every level =="; grep -q "LEVELS CLEAN" $T/kh-levels.log || { echo "BUILDINGS OF SOME LEVEL HAVE FAULTS"; cat $T/kh-levels.log; fail=1; }
+echo "== T9 every building at every level =="; grep -q "LEVELS CLEAN 0" $LV || { echo "BUILDINGS OF SOME LEVEL HAVE FAULTS"; grep -A12 "LEVELS FAULTS" $LV | cut -c1-240 || why $LV; fail=1; }
+if [ "$1" != quick ]; then
+  echo "== T3 T4 interface, in real time =="; if [ -n "$S" ]; then ends & S="$S $!"; else ends; fi; node tools/ui-test.js "$T/kh-ui" --noend > $T/kh-ui.log 2>&1; grep -E "frame rate|UI TEST" $T/kh-ui.log; grep -q "UI TEST CLEAN" $T/kh-ui.log || { echo "INTERFACE FAILED"; why $T/kh-ui.log; fail=1; }
+  wait $S; grep -q "END TEST CLEAN" $T/kh-end.log || { echo "  (the end of a house: once more, alone)"; ends; grep -q "END TEST CLEAN" $T/kh-end.log || { echo "THE END OF A HOUSE IS TOLD WRONG"; grep FAIL $T/kh-end.log | head -3 | cut -c1-240 | grep . || why $T/kh-end.log; fail=1; }; }
+fi
 tail -1 $T/kh-ai.log | grep -q "NaN count 0" || { echo "SIMULATION FAILED"; why $T/kh-ai.log; fail=1; }
 tail -1 $T/kh-flav.log | grep -q "errors 0" || { echo "EVENTS FAILED"; why $T/kh-flav.log; fail=1; }
-if [ "$1" != quick ]; then
-  echo "== T3 T4 interface, in real time =="; node tools/ui-test.js "$T/kh-ui" > $T/kh-ui.log 2>&1; grep -E "frame rate|UI TEST" $T/kh-ui.log; grep -q "UI TEST CLEAN" $T/kh-ui.log || { echo "INTERFACE FAILED"; why $T/kh-ui.log; fail=1; }
-fi
 [ "$(cksum < "$KH_FILE")" = "$SUM" ] || { echo "THE BUILD UNDER TEST WAS CHANGED BY SOMEBODY DURING THE CHECK: nothing is released"; fail=1; }
 [ $fail = 0 ] && [ "$1" != quick ] && cp "$KH_FILE" Khanates.html.tmp && mv Khanates.html.tmp Khanates.html && echo "released to Khanates.html"
 [ $fail = 0 ] && echo "ALL CLEAN" || echo "NOT CLEAN"; exit $fail
