@@ -19,7 +19,7 @@
 
 ## Делаю сейчас
 
-ART-35: черновик шести ремёсел в очереди, код art/portraits/masters.py. ART-32: в очереди пробы коней, Qurban, качагов и исправленные battle, atesh, ov; десять проб у продакта (shots/art-32-proby.jpg).
+ART-35: шесть ремёсел показаны (shots/art-35-chernovik.jpg), считаются черновики ещё двенадцати лиц. ART-32: пробы коней и огня, затем чистовые: acar, toy, matem, pohod, zelzele, ziyaret, qurban, qacaq, battle, ov; книга ждёт снимка новой страницы. В игре новые: xalca, sarancha.
 
 ## Сдано
 
