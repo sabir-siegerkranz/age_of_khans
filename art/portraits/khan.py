@@ -131,7 +131,7 @@ class Man:
         ok = ~np.isnan(prof); zz, prof = zz[ok], prof[ok]; fit = np.polyval(np.polyfit(zz, prof, 2), zz); mz = zz[np.argmax((prof - fit) * ((zz < nz - .2) & (zz > nz - .45)))]
         chin = md[md[:, 1] < md[md[:, 2] < mz - .2][:, 1].min() + .25][:, 2].min() if (md[:, 2] < mz - .2).any() else nz - .7
         chin = float(np.clip(chin, mz - .62, mz - .3))
-        self.ez, self.ex, self.nz, self.mz, self.chin, self.nt = ez, ex, nz, mz, chin, nt_
+        self.ez, self.ex, self.nz, self.mz, self.chin, self.nt = ez, ex, nz, mz, chin, nt_; self.glaz = ec[1]
         age = C.get('age', .5); X = abs(p[:, 0]); Z = p[:, 2]; fr = (p[:, 1] < -.7); d = np.zeros(n)
 
         # ---- wrinkles: soft folds in the relief, deeper with age

@@ -1,0 +1,131 @@
+"""ART-35. Пришлые мастера двора: шесть ремёсел, по три лица. Наряд, голова и вещь каждого ремесла свои.
+KHAN_WS=../ws python masters.py m_dervis_1 [lo] -> ws/out/<id>.jpg ; карточки и manifest: masters.py --card [ids]"""
+import sys, os, time, hashlib, math, json
+import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); TX = os.path.join(HERE, '..', 'masterskaya', 'art')
+BLACK, DBROWN, BROWN, RED = '0f0b09', '1c120d', '3a2214', '4a2612'
+R = lambda **k: dict(_replace=True, **k)
+def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.0, robe_top=6.76, shirt_top=6.7, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.45), **k})
+def boroda(l, c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=l, side=.14, mo=1, mow=.28, tip=(.40, -.18), mothick=1., curl=.018, dens=1., cheek=0., grey=g), **k}
+def usy(c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=0, side=0, mo=1, mow=.30, tip=(.50, .06), mothick=1.3, curl=.008, stubble=.35, dens=1., grey=g), **k}
+VOYLOK = lambda c, wrap, h=1.05, t=2: R(k='kulah', c=wrap, top=c, t=t, h=h, hh=.28, bulk=.55, z=.44, tilt=-9)   # войлочный колпак дервиша
+CHALMA = lambda c='e8e2d4', t=11, b=1.45, top='e0d8c8', hh=1.15: R(k='turban', c=c, top=top, t=t, bulk=b, hh=hh, z=.42)
+P = {   # id: (народ, лицо, лет, выражение, правки, вещи)
+ 'm_dervis_1': ('az', 1, 60, 'pious', dict(weight=.15, hat=VOYLOK('b09a74', '3a5a44'), hair=boroda(1.25, DBROWN, .75, side=.24, curl=.03, head='long', hcurl=.035), dress=suk('5e4a34', '7a6a4c', 'b8a988', open=.36), pose=dict(yaw=15, cam=-2, pitch=3, roll=-3, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
+ 'm_dervis_2': ('az', 3, 38, 'merry', dict(weight=.3, hat=VOYLOK('d0c4a6', '8a5a2a', .9), hair=boroda(.55, BLACK, 0, side=.10, dens=.75, curl=.026, head='long', hcurl=.05), dress=suk('6a5638', '4a5240', 'c0b290', open=.36), pose=dict(yaw=-16, cam=3, pitch=2, roll=4, bot=2.75)), ('zaplaty', 'chetki', 'kyashkul')),
+ 'm_dervis_3': ('az', 4, 27, 'firm', dict(weight=.1, hat=VOYLOK('6a5642', 'c8b890', 1.2), hair=boroda(.40, BLACK, 0, curl=.02, head='long', hcurl=.02), dress=suk('3c4038', '8a6a44', 'c8bca0', open=.36), pose=dict(yaw=20, cam=6, pitch=-2, roll=2, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
+ 'm_asiq_1': ('az', 5, 46, 'merry', dict(weight=.65, hat=R(k='papaq', h=.85, c='5a4632', fl=.12, taper=0, z=.45, tilt=-13), hair=usy(DBROWN, .15, mow=.36, tip=(.58, .10)), dress=suk('5a2a22', '26424a', gazyr='c8b890', trim='b98c3e', edgec='b98c3e'), pose=dict(yaw=-18, cam=-3, pitch=3, roll=-4, bot=2.75)), ('saz',)),
+ 'm_asiq_2': ('az', 2, 28, 'merry', dict(weight=.3, hat=R(k='papaq', h=.95, c='8a7c66', fl=.10, taper=0, z=.46, tilt=-15), hair=usy(RED, 0, mow=.26, tip=(.46, .08), mothick=.9), dress=suk('2f4a3a', '7a2a24', gazyr='c8c8c0', edgec='8a8a86'), pose=dict(yaw=17, cam=0, pitch=4, roll=5, bot=2.75)), ('saz',)),
+ 'm_asiq_3': ('az', 6, 66, 'proud', dict(weight=.4, hat=R(k='shaggy', c='c9c2b2', h=.85, z=.56, shag=1., fl=.03, tilt=-8), hair=boroda(.32, BROWN, .9, mow=.36, tip=(.55, -.05), mothick=1.5), dress=suk('4a4034', '5a1a1e', gazyr='b98c3e'), pose=dict(yaw=-14, cam=4, pitch=4, roll=2, bot=2.75)), ('saz',)),
+ 'm_xanende_1': ('az', 4, 36, 'merry', dict(weight=.45, hat=R(k='papaq', h=1.25, c='17120f', fl=.0, taper=.16, z=.44, tilt=-9), hair=usy(BLACK, 0, mow=.24, tip=(.38, .02), stubble=.15), dress=suk('1f4a52', 'c8a45a', 'e8e0cc', silk=1, buttons='c9a24a', btop=6.7, bstep=.13, bsize=.028, placket='c9a24a', trim='c9a24a', edgec='c9a24a'), pose=dict(yaw=18, cam=3, pitch=5, roll=-5, bot=2.75)), ('gaval',)),
+ 'm_xanende_2': ('az', 6, 23, 'pious', dict(weight=.25, hat=R(k='kulah', c='d8c890', top='5a2a5a', t=5, h=.8, hh=.55, bulk=.9, z=.43), hair=usy(DBROWN, 0, mow=.20, tip=(.31, -.02), mothick=.35, stubble=.1), dress=suk('5a2440', 'd8ccb2', 'e8e0cc', silk=1, trim='c9a24a', edgec='c9a24a', buttons='c9a24a', btop=6.7), pose=dict(yaw=-20, cam=-4, pitch=2, roll=5, bot=2.75)), ('gaval',)),
+ 'm_xanende_3': ('az', 1, 54, 'proud', dict(weight=.8, hat=R(k='kulah', c='7a2b2e', top='161210', t=6, h=.85, hh=.6, bulk=1., z=.42), hair=boroda(.24, BLACK, .4, mow=.32, tip=(.46, -.02)), dress=suk('3a2a4a', '8a3a22', 'e4dcc8', silk=1, trim='d8b050', edgec='d8b050', brocade=('6a2a1c', 'd8b050', '1e4854')), pose=dict(yaw=13, cam=-1, pitch=6, roll=-2, bot=2.75)), ('gaval',)),
+ 'm_axund_1': ('az', 2, 68, 'pious', dict(weight=.35, hat=CHALMA(), hair=boroda(1.05, BROWN, .97, side=.22, curl=.022), dress=suk('2a2622', 'd0c6ae', 'e8e4d8', open=.50), pose=dict(yaw=-13, cam=2, pitch=-4, roll=0, bot=2.45)), ('chetki',)),
+ 'm_axund_2': ('az', 4, 50, 'firm', dict(weight=.55, hat=CHALMA('e4dcc8', 12, 1.55), hair=boroda(.75, BLACK, .35, side=.2), dress=suk('4a3c2c', '8a8068', 'e4dcc8', open=.50), pose=dict(yaw=17, cam=0, pitch=1, roll=2, bot=2.45)), ()),
+ 'm_axund_3': ('az', 5, 43, 'tired', dict(weight=.85, hat=CHALMA('2a4a38', 11, 1.4, '1c2a22'), hair=boroda(.62, DBROWN, .1, side=.18), dress=suk('26302c', 'cfc6b0', 'e8e4d8', open=.50), pose=dict(yaw=-18, cam=-3, pitch=-2, roll=-2, bot=2.45)), ('chetki',)),
+ 'm_xettat_1': ('az', 6, 42, 'tired', dict(weight=.25, hat=R(k='turban', c='cfc3a6', top='2a4a34', t=7, bulk=.7, hh=.75, z=.42), hair=boroda(.30, DBROWN, .1, side=.10), dress=suk('3a4a5a', 'b8a478', 'e4dcc8'), pose=dict(yaw=16, cam=0, pitch=-4, roll=3, bot=2.75)), ('kalam', 'list')),
+ 'm_xettat_2': ('az', 1, 27, 'firm', dict(weight=.15, hat=R(k='skull', top='5a1a1e', band='b98c3e', h=1.05, z=.45), hair=boroda(.16, BLACK, 0, side=.07, mow=.22, mothick=.6), dress=suk('4a5038', 'd0c4a0', 'e4dcc8'), pose=dict(yaw=-17, cam=2, pitch=-3, roll=-3, bot=2.75)), ('kalam_uho', 'list')),
+ 'm_xettat_3': ('az', 3, 63, 'pious', dict(weight=.4, hat=R(k='turban', c='e0d6bc', top='6d1f1f', t=8, bulk=.85, hh=.8, z=.42), hair=boroda(.7, BLACK, .85, kind='chin', chinw=.32, side=.06, dens=.55), dress=suk('5a3a2a', '7a8068', 'd8ccb2'), pose=dict(yaw=14, cam=-3, pitch=-5, roll=2, bot=2.75)), ('kalam', 'list')),
+ 'm_alim_1': ('az', 5, 62, 'sly', dict(weight=.6, hat=CHALMA('c8bca0', 9, 1.05, '24364a', .95), hair=boroda(.55, DBROWN, .8, side=.17), dress=suk('24364a', '6a5a48', 'e4dcc8', fur='3a2a1e', furlen=(.10, .22)), pose=dict(yaw=-12, cam=4, pitch=-4, roll=-2, bot=2.45)), ('ochki',)),
+ 'm_alim_2': ('az', 2, 37, 'firm', dict(weight=.2, hat=R(k='skull', top='1c1917', band=None, h=1.1, z=.45), hair=boroda(.34, BROWN, 0, side=.10), dress=suk('3a3a44', 'c8bca0', 'e8e4d8'), pose=dict(yaw=18, cam=2, pitch=-3, roll=2, bot=2.45)), ('ochki',)),
+ 'm_alim_3': ('az', 1, 72, 'tired', dict(weight=.1, hat=R(k='turban', c='d8ccb2', top='4a2a5a', t=8, bulk=.95, hh=.85, z=.42), hair=boroda(.95, BLACK, 1., side=.18, curl=.026), dress=suk('4a2a3a', '8a8068', 'e4dcc8', fur='5a4a3a', furlen=(.10, .22)), pose=dict(yaw=-16, cam=-2, pitch=-2, roll=3, bot=2.45)), ('ochki',)),
+}
+
+
+def veshi(M, L):
+    """Вещи мастера в пространстве фигуры: глаза на z=M.ez, камера со стороны -y."""
+    import bpy
+    from mathutils import Vector
+    from hats import tube, ball, clothmat
+    from mh import lin, mesh
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); T = [o for o in M.sc.objects if o.name.split('.')[0] in ('coat', 'robe', 'shirt')]; rng = M.rng
+    def grud(x, z, up=.03):   # точка на одежде спереди
+        best = None
+        for o in T:
+            h = o.evaluated_get(dg).ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
+            if h[0] and (best is None or h[1].y < best[0].y): best = (h[1], h[2])
+        return None if best is None else np.array(best[0]) + np.array(best[1]) * up
+    wood = M.mat('orekh', lin('6a3a1c'), .32, Coat_Weight=.4); svet = M.mat('tut', lin('b07a40'), .38, Coat_Weight=.3); gold = M.mat('lat', lin('b88a3a'), .32, Metallic=.9); kost = M.mat('kost', lin('d8ccb0'), .4); stal = M.mat('stal', lin('a8a8a2'), .3, Metallic=.95); str_ = M.mat('struna', lin('c8b890'), .3, Metallic=.8)
+    s = 1 if M.C['pose']['yaw'] > 0 else -1; line = lambda a, b, n=2: [tuple(np.array(a) + (np.array(b) - np.array(a)) * i / (n - 1)) for i in range(n)]
+    if 'saz' in L:   # саз за спиной: гриф над плечом, ремень через грудь
+        a = np.array([s * .95, 1.05, 4.9]); b = np.array([s * 2.05, .75, 9.0]); d = (b - a) / np.linalg.norm(b - a); n = np.array([0, -1., 0]); n -= d * (n @ d); n /= np.linalg.norm(n); q = np.cross(d, n); at = lambda t, u=0, v=0: tuple(a + d * t + n * v + q * u); LN = np.linalg.norm(b - a)
+        tube(M, [at(0), at(LN - .75)], .105, wood, rigid=None); tube(M, [at(LN - .8), at(LN + .05)], .12, wood, radii=[1, .85], rigid=None)
+        for t in np.linspace(.5, LN - .9, 13): tube(M, [at(t, -.11, .02), at(t, -.06, .10), at(t, .06, .10), at(t, .11, .02)], .012, kost, rigid=None)
+        for u in (-.055, -.02, .02, .055): tube(M, [at(0, u, .15), at(LN - .75, u * .8, .125)], .0055, str_, rigid=None)
+        for i, t in enumerate(np.linspace(LN - .66, LN - .06, 4)):
+            for w in (1, -1): tube(M, [at(t + .05 * (w > 0), w * .08, .02), at(t + .05 * (w > 0), w * .30, .02)], .026, svet, radii=[.8, 1.1], rigid=None); ball(M, at(t + .05 * (w > 0), w * .33, .02), .052, kost, (1, 1, 1), None)
+        rm = clothmat(M, 'rem', lin('3a2216'), .6, 14, .2, .02, .1); Q = [p for p in (grud(s * (1.15 - 2.3 * t), 6.32 - 1.55 * t, .05) for t in np.linspace(0, 1, 40)) if p is not None]
+        for o_ in (-.07, 0, .07): tube(M, [tuple(p + np.array([o_ * .6, 0, o_ * .8])) for p in Q], .045, rm, rigid=None)
+        for p in Q[4::7]: ball(M, tuple(p + np.array([0, -.05, 0])), .045, stal, (1, .5, 1), None)
+    if 'gaval' in L:   # гавал у плеча, низ уходит за край листа
+        c = np.array([s * 1.12, -1.62, 5.58]); ang = -s * .42; ex = np.array([math.cos(ang), math.sin(ang), 0]); ez = np.array([s * .10, 0, 1.]); ny = np.cross(ex, ez); r = 1.02; o3 = lambda a, k=1., v=0: tuple(c + (ex * math.cos(a) + ez * math.sin(a)) * r * k + ny * v); A = [i / 96 * 2 * math.pi for i in range(96)]
+        sk = M.mat('kozh', lin('d2ba8c'), .6, Subsurface_Weight=.15); V = [tuple(c + ny * .0)] + [o3(a, k, .0) for k in (.5, .97) for a in A]; F = [[0, 1 + i, 1 + (i + 1) % 96] for i in range(96)] + [[1 + i, 97 + i, 97 + (i + 1) % 96, 1 + (i + 1) % 96] for i in range(96)]; o, _ = mesh('gav', np.array(V), F); o.data.materials.append(sk)
+        nt = sk.node_tree; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6; mx = nt.nodes.new('ShaderNodeValToRGB'); mx.color_ramp.elements[0].color = (*lin('a8834e'), 1); mx.color_ramp.elements[1].color = (*lin('dcc89c'), 1); mx.color_ramp.elements[0].position = .32; mx.color_ramp.elements[1].position = .66; nt.links.new(nz.outputs[0], mx.inputs[0]); nt.links.new(mx.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
+        for v in (.0, .10, .20): tube(M, [o3(a, 1.0, -v * (1 if ny[1] < 0 else -1)) for a in A], .062, wood, True, rigid=None)
+        for i in range(48): a = i / 48 * 2 * math.pi; ball(M, o3(a, 1.035, 0), .022, kost, (1, 1, 1), None)
+    if 'tabarzin' in L:   # топорик на длинной рукояти за плечом
+        a = np.array([-s * 1.25, .95, 4.8]); b = np.array([-s * 1.95, .70, 8.75]); d = (b - a) / np.linalg.norm(b - a); q = np.cross(d, np.array([0, -1., 0])); tube(M, [tuple(a), tuple(b)], .075, wood, rigid=None); c = b - d * .42
+        for w in (1, -1):
+            pr = [(-.05, .07), (-.20, .30), (-.40, .62), (-.16, .74), (.10, .76), (.36, .66), (.18, .30), (.05, .07)]; V = [tuple(c + d * u + q * w * v * .82 + np.array([0, y, 0])) for y in (-.03, .03) for u, v in pr]; m = len(pr); o, _ = mesh('lez', np.array(V), [list(range(m)), list(range(m, 2 * m))[::-1]] + [[i, (i + 1) % m, m + (i + 1) % m, m + i] for i in range(m)]); o.data.materials.append(stal); [setattr(p, 'use_smooth', False) for p in o.data.polygons]
+        ball(M, tuple(b), .11, gold, (1, 1, 1), None); tube(M, [tuple(c - d * .10), tuple(c + d * .10)], .10, gold, rigid=None)
+    if 'kyashkul' in L:   # чаша на цепи у груди
+        c = np.array([-s * .92, -1.75, 5.30]); n, m = 40, 12; V = []; F = []; ks = M.mat('kesh', lin('2a1810'), .25, Coat_Weight=.5)
+        for i in range(m + 1):
+            t = i / m; r = math.sin(math.pi / 2 * min(1, t * 1.02))
+            for j in range(n): a = 2 * math.pi * j / n; k = 1 + .25 * max(0, math.cos(a)) ** 8 + .25 * max(0, -math.cos(a)) ** 8; V.append(tuple(c + np.array([.62 * r * math.cos(a) * k, .30 * r * math.sin(a), -.42 * math.cos(math.pi / 2 * t) + .16 * abs(math.cos(a)) ** 6 * t])))
+        F = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(m) for j in range(n)]; o, _ = mesh('kash', np.array(V), F, sub=1); o.data.materials.append(ks); q = o.modifiers.new('so', 'SOLIDIFY'); q.thickness = .04
+        for e in (1, -1):
+            A0 = c + np.array([e * .74, 0, .14]); B0 = np.array([-s * .92 + e * .25, -.7, 6.75]); K = 22
+            for i in range(K): p = A0 + (B0 - A0) * i / K; u = i % 2; tube(M, [tuple(p + np.array([.035 * math.cos(a) * (1 - u), .035 * math.cos(a) * u, .055 * math.sin(a)])) for a in np.linspace(0, 6.28, 12)[:-1]], .011, gold, True, rigid=None)
+    if 'chetki' in L:   # крупные чётки на груди
+        am = M.mat('bus', lin('5a2614'), .28, Coat_Weight=.4); lo = 5.62 if 'zaplaty' in L else 5.75; Q = []
+        for t in np.linspace(-1, 1, 160): p = grud(.78 * math.sin(t * math.pi / 2) * (1 - .15 * (1 - abs(t))), 6.62 - (6.62 - lo) * math.cos(t * math.pi / 2) ** .85, .06); Q += [p] if p is not None else []
+        last = None
+        for p in Q:
+            if last is None or np.linalg.norm(p - last) > .118: ball(M, tuple(p), .062, am, (1, 1, 1), None); last = p
+    if 'zaplaty' in L:   # заплаты хирки со стежками
+        for k, (x, z, w, h, c) in enumerate(((s * 1.05, 6.02, .30, .24, '7a3a26'), (-s * 1.25, 5.62, .26, .28, '3a4a4c'), (s * 1.55, 5.45, .28, .22, 'a08a5c'), (-s * .72, 5.42, .22, .22, '8a6a3a'))):
+            n = 9; G = [[grud(x + (i / n - .5) * w * 2 * (1 + .06 * math.sin(j * 2 + k)), z + (j / n - .5) * h * 2 * (1 + .06 * math.sin(i * 2 + k)), .022) for i in range(n + 1)] for j in range(n + 1)]
+            if any(p is None for r_ in G for p in r_): continue
+            o, _ = mesh('zapl', np.array([p for r_ in G for p in r_]), [[j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i] for j in range(n) for i in range(n)], sub=1); o.data.materials.append(clothmat(M, 'zp%d' % k, lin(c), .95, 9, .5, .04, .4)); nit = M.mat('nit', lin('d8ccb0'), .8); E = [G[0][i] for i in range(n + 1)] + [G[j][n] for j in range(n + 1)] + [G[n][n - i] for i in range(n + 1)] + [G[n - j][0] for j in range(n + 1)]
+            for p in E[::1]: tube(M, [tuple(p + np.array([-.018, -.02, -.022])), tuple(p + np.array([.018, -.02, .022]))], .008, nit, rigid=None)
+    if 'kalam' in L or 'kalam_uho' in L:   # тростниковое перо: в складке чалмы или за ухом
+        x = s * -.88; a, b = ((x * .98, -.75, M.ez + .52), (x * 1.18, .35, M.ez + 1.30)) if 'kalam' in L else ((x * .93, -1.12, M.ez + .06), (x * 1.10, .55, M.ez + .42)); L_ = np.array(b) - np.array(a)
+        tube(M, [tuple(np.array(a) + L_ * t) for t in (0, .10, .11, 1)], .040, svet, radii=[.12, .75, 1, 1], rigid=True); tube(M, [tuple(np.array(a) + L_ * t) for t in (0, .06)], .041, M.mat('cher', lin('0c0a0a'), .3), radii=[.14, .5], rigid=True)
+    if 'list' in L:   # лист насталика в нижнем углу
+        c = np.array([-s * .95, -1.80, 5.32]); w, h = .82, .62; ang = s * .22; rl = s * .10; V = []; U = []; n = 16
+        for j in range(n + 1):
+            for i in range(n + 1): u, v = i / n, j / n; X = (u - .5) * 2 * w; Z = (v - .5) * 2 * h; Y = .10 * math.sin(u * 3.1) + .05 * (v - .5) ** 2; X, Z = X * math.cos(rl) - Z * math.sin(rl), X * math.sin(rl) + Z * math.cos(rl); V.append((c[0] + X * math.cos(ang) - Y * math.sin(ang), c[1] + X * math.sin(ang) + Y * math.cos(ang), c[2] + Z)); U.append((u, v))
+        me = bpy.data.meshes.new('list'); me.from_pydata(V, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]); ul = me.uv_layers.new()
+        for l in me.loops: ul.data[l.index].uv = U[l.vertex_index]
+        o = bpy.data.objects.new('list', me); M.sc.collection.objects.link(o); m = M.mat('bum', lin('e4d8b8'), .7); nt = m.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TX, 'tx_fuzuli.png')); nt.links.new(t.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(m); [setattr(p, 'use_smooth', True) for p in me.polygons]
+    if 'ochki' in L:   # круглые очки в медной оправе
+        import mh
+        ex = M.glaz; r = .205; gl = M.mat('steklo', (.9, .95, .95), .02, Transmission_Weight=1., IOR=1.02); y = -1.0
+        for w in (1, -1):
+            e = np.array([w * (abs(ex[0]) + .01), ex[1] - .20, M.ez - .035]); tube(M, [tuple(e + np.array([r * math.cos(a), .05 * abs(math.cos(a)) * (1 if math.cos(a) * w > 0 else 0), r * math.sin(a)])) for a in np.linspace(0, 6.2832, 49)[:-1]], .017, gold, True)
+            tube(M, [tuple(e + np.array([w * r, .05, .03])), tuple(np.array([w * .80, -.55, M.ez + .02])), tuple(np.array([w * .86, .0, M.ez + .0]))], .013, gold)
+        e = np.array([0, ex[1] - .20, M.ez - .02]); g = abs(ex[0]) + .01 - r; tube(M, [(-g, e[1], e[2]), (-g * .5, e[1] - .05, e[2] + .06), (g * .5, e[1] - .05, e[2] + .06), (g, e[1], e[2])], .015, gold)
+
+
+def spec_of(pid):
+    from people import spec
+    pe, face, y, ex, ov, L = P[pid]; ov = dict(ov); C = spec(pid, pe, face, y, 'poet', ex, idn=6, idw=(.35, .8), **ov); C['v4'] = 1
+    if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
+    C.setdefault('soft', .5); return C, L
+
+
+if __name__ == '__main__':
+    from mh import WS
+    if sys.argv[1] == '--card':
+        import post; from PIL import Image
+        D = os.path.join(HERE, '..', '..', 'src', 'img', 'por'); mf = os.path.join(D, 'manifest.json'); E = json.load(open(mf))
+        for pid in sys.argv[2:] or P:
+            f = f'{WS}/out/{pid}.jpg'
+            if not os.path.exists(f): continue
+            p = os.path.join(D, pid + '.jpg'); post.save_card(Image.open(f), p, (400, 500), 85); E = [m for m in E if m['id'] != pid] + [dict(id=pid, people=P[pid][0], face=P[pid][1], age=P[pid][2], role=pid.split('_')[1], expr=P[pid][3], ruler=None, name=None)]; print(pid, os.path.getsize(p) // 1024, 'KB')
+        json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
+    import khan, post
+    from mh import eyes
+    pid = sys.argv[1]; lo = 'lo' in sys.argv; C, L = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'
+    M = khan.Man(C, seed).build(); veshi(M, L); fc = M.shoot(png, *((360, 450, 24) if lo else (640, 800, 72))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
