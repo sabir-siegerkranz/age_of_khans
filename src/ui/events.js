@@ -12,9 +12,10 @@ function pump() {
   const now = performance.now(); let wait = 0; for (const k in anims) { const left = anims[k].t0 + anims[k].dur - now; if (left <= 0) delete anims[k]; else wait = Math.max(wait, left); } // a march is over when its time is over, drawn or not
   if (wait) { if (G.reports.length || G.pend.length || G.over) { clearTimeout(pump.t); pump.t = setTimeout(pump, Math.min(wait, 700) + 20); } return; } // wait for the armies to finish marching, then try again
   if (G.over === 'lost') { showOver(); return; } // a fallen house has no court to move and no envoys to answer: only its end is left to tell, now and whenever the save is opened
+  const first = takePend(true); if (first) { showPend(first); return; } // the news of a war is read before its battles
   const small = G.reports.filter(isSmall); if (small.length > 1) { G.reports = G.reports.filter(r => !isSmall(r)); showLosses(small); return; } // towns held only by their watch: one window for all
   if (G.reports.length) { showReport(G.reports.shift()); return; }
-  if (G.pend.length) { showPend(G.pend.shift()); return; }
+  if (G.pend.length) { showPend(takePend()); return; }
   if (G.over) showOver();
 }
 function sideHtml(S, won) {
@@ -44,8 +45,8 @@ let OFFERS = null; // { l: [{ f, gain, rel }], said: { realm: 1 yes, 2 no } }
 function showOffers(p) { const l = tradeOffers(p); if (!l.length) return pump(); OFFERS = { l, said: {} }; offersDraw(); }
 function offersDraw(how) {
   const { l, said } = OFFERS, left = l.filter(x => !said[x.f]).map(x => x.f), all = left.length === l.length;
-  tale({ hall: 1, title: l.length === 1 ? `A proposal from ${esc(fname(l[0].f))}` : 'Offers of trade', text: [`${l.length === 1 ? 'They ask' : `${numWord(l.length)[0].toUpperCase() + numWord(l.length).slice(1)} realms ask`} that caravans pass freely between our lands.`],
-    more: `<div class="k-offers">${l.map(x => { const r = ruler(x.f); return `<div class="k-offer"><span class="k-min"><img src="${r ? portrait(r) : FLAGPNG[x.f] || flagURL(x.f)}" alt=""></span><div><b class="t">${esc(fname(x.f))}</b><small><span class="good">${sgn(x.gain, 1)} gold a season</span>, relations ${sgn(x.rel)}</small></div>${said[x.f] ? `<span class="${said[x.f] === 1 ? 'good' : 'dim'}">${said[x.f] === 1 ? 'They may pass' : 'Not now'}</span>` : l.length === 1 ? '' : `<button class="btn" onclick="A.offer('${x.f}',1)">Let them pass</button><button class="btn" onclick="A.offer('${x.f}',2)">Not now</button>`}</div>`; }).join('')}</div>`,
+  tale({ hall: 1, face: l.length > 1 ? '' : ruler(l[0].f) ? portrait(ruler(l[0].f)) : FLAGPNG[l[0].f] || flagURL(l[0].f), title: l.length === 1 ? `A proposal from ${esc(fname(l[0].f))}` : 'Offers of trade', text: [`${l.length === 1 ? 'They ask' : `${numWord(l.length)[0].toUpperCase() + numWord(l.length).slice(1)} realms ask`} that caravans pass freely between our lands.`],
+    more: `<div class="k-offers">${l.map(x => { const r = ruler(x.f); return `<div class="k-offer">${l.length === 1 ? '' : `<span class="k-min"><img src="${r ? portrait(r) : FLAGPNG[x.f] || flagURL(x.f)}" alt=""></span>`}<div><b class="t">${esc(fname(x.f))}</b><small><span class="good">${sgn(x.gain, 1)} gold a season</span>, relations ${sgn(x.rel)}</small></div>${said[x.f] ? `<span class="${said[x.f] === 1 ? 'good' : 'dim'}">${said[x.f] === 1 ? 'They may pass' : 'Not now'}</span>` : l.length === 1 ? '' : `<button class="btn" onclick="A.offer('${x.f}',1)">Let them pass</button><button class="btn" onclick="A.offer('${x.f}',2)">Not now</button>`}</div>`; }).join('')}</div>`,
     opts: [[l.length === 1 ? 'Let the caravans pass' : all ? 'Let them all pass' : 'Let the rest pass', `Income from trade every season. +5 relations${l.length === 1 ? '' : ' with each'}`, () => tradeAccept(left)], [l.length === 1 ? 'Not now' : all ? 'Not now, to all of them' : 'Not now, to the rest', 'Nothing changes between us', null]] }, how);
 }
 A.offer = (f, v) => { if (!OFFERS || OFFERS.said[f]) return; OFFERS.said[f] = v; if (v === 1) tradeAccept([f]); if (OFFERS.l.some(x => !OFFERS.said[x.f])) offersDraw({ fresh: 0 }); else A.mb(1); };
