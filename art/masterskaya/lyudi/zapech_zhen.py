@@ -14,7 +14,7 @@ def walk(t,name):   # шаг ног прежний, руки держат нош
         base=M[ix['clav'+L]];s0=base[:3,:3]@T0('uarm'+L)+base[:3,3];arm(rot,L,s0+np.array(q[L])*[s,1,1],np.array(q.get('pole',(.8,1,-.4)))*[s,1,1],base)
     M=S.fk(rot);M[:,2,3]+=ground(M);M[ix['gun']]=np.eye(4);return M
 row=lambda M:np.array([(C@k@C.T)[:3].ravel() for k in lift(M)]);an=DEC(m['anim'],np.float32).reshape(-1,m['nf'],m['nb'],12)
-CL=[('sit',pose),('edge',pose),('moty',pose),('udar',pose),('tray',pose),('jug',pose),('mesh',pose),('koro',pose)]+[('h_'+n,lambda t,k,n=n:walk(t,n)) for n in('tray','jug','mesh','koro')]
+CL=[('sit',pose),('edge',pose),('moty',pose),('udar',pose),('tray',pose),('jug',pose),('mesh',pose),('koro',pose)]+[('h_'+n,lambda t,k,n=n:walk(t,n)) for n in('tray','jug','mesh','koro','belt')]
 ANG={'udar':lambda t:.25+(.5-abs(t-.62)/.62 if t<.62 else .5-(t-.62)/.38)*1.}   # молот: вверх долго, вниз быстро
 m['anim']=enc(np.concatenate([an]+[np.array([row(f(ANG[n](i/m['nf']) if n in ANG else i/m['nf'],n)) for i in range(m['nf'])])[None] for n,f in CL]).astype(np.float32));m['clips']+=[n for n,_ in CL]
 def tri_of(o):
@@ -80,8 +80,14 @@ def layer(lv):
     print('zhen слой',lv,'граней',sum(map(len,o['idx'])),'вершин',len(P));return r
 Zh=layer(0);Zh.update(names=ZN,lod=[layer(1),layer(2)]);J['zhen']=Zh
 J['roli'].update({
- 'zh_plat':dict(kind='zhen',vid=0,tall=.93,clip='belt',go='mc',arx='#2f4a52',yubka='#6e2f2a',plat='#c7b189'),'zh_podnos':dict(kind='zhen',vid=0,veshch=1,tall=.93,clip='tray',go='h_tray',arx='#2f4a52',yubka='#6e2f2a',plat='#c7b189'),
- 'zh_kuvshin':dict(kind='zhen',vid=0,veshch=2,tall=.92,clip='jug',go='h_jug',arx='#7a4a24',yubka='#3f5a4a',plat='#a34a34'),'zh_chadra':dict(kind='zhen',vid=1,tall=.92,clip='belt',go='mc',plat='#2c3547'),
- 'devochka':dict(kind='zhen',vid=0,tall=.66,clip='belt',go='mc',arx='#6e2f3a',yubka='#8a5a24',plat='#b9a36e'),
- 'chay':dict(clip='sit',item=6,lap='lapc'),'kray':dict(clip='edge',lap='lape'),'motyga':dict(clip='moty',item=7),'nosilshik':dict(clip='mesh',go='h_mesh',item=8),'vodonos':dict(clip='koro',go='h_koro',item=9),'kuznec':dict(clip='udar',item=10)})
+ 'zh_plat':dict(kind='zhen',vid=0,tall=.93,clip='belt',go='h_belt',arx='#2f4a52',yubka='#6e2f2a',plat='#c7b189'),'zh_podnos':dict(kind='zhen',vid=0,veshch=1,tall=.93,clip='tray',go='h_tray',arx='#2f4a52',yubka='#6e2f2a',plat='#c7b189'),
+ 'zh_kuvshin':dict(kind='zhen',vid=0,veshch=2,tall=.92,clip='jug',go='h_jug',arx='#7a4a24',yubka='#3f5a4a',plat='#a34a34'),'zh_chadra':dict(kind='zhen',vid=1,tall=.92,clip='belt',go='h_belt',plat='#2c3547'),
+ 'devochka':dict(kind='zhen',vid=0,tall=.66,clip='belt',go='h_belt',arx='#6e2f3a',yubka='#8a5a24',plat='#b9a36e'),
+ # одежда та же, что в KTO
+ 'chay':dict(clip='sit',item=6,face=1,tall=.98,coatc='#4a4034',acc='#8a6a3a',hatc='#2a2019',hatk=.9,arms=0,gaz=0,hair=2,sash='#7d2a2a',legs=0),
+ 'kray':dict(clip='edge',item=0,face=4,tall=.98,coatc='#50564a',acc='#8a7a55',hatc='#4a3826',hatk=.8,arms=0,gaz=0,hair=4,sash='#5b4a30'),
+ 'motyga':dict(clip='moty',item=7,face=3,tall=.98,coatc='#7a6a52',acc='#8a7a55',hatc='#5b5247',hatk=.7,arms=0,gaz=0,hair=2,sash='#5b4a30',skirt=.62,legs=4),
+ 'nosilshik':dict(clip='mesh',go='h_mesh',item=8,face=0,tall=1.0,coatc='#5b4a38',acc='#8a7a55',hatc='#3a2c20',hatk=.7,arms=0,gaz=0,hair=1,sash='#7a3a2a',skirt=.66,legs=4),
+ 'vodonos':dict(clip='koro',go='h_koro',item=9,face=4,tall=.98,coatc='#4c5a5c',acc='#8a7a55',hatc='#6a5a46',hatk=.7,arms=0,gaz=0,hair=3,sash='#5b4a30',skirt=.66),
+ 'kuznec':dict(clip='udar',item=10,face=5,tall=1.03,coatc='#3c342e',acc='#6b4a2a',hatc='#241c16',hatk=.62,arms=0,gaz=0,hair=0,sash='#5b3a24',skirt=.7)})
 json.dump(J,open(TO,'w'),separators=(',',':'));print('ГОТОВО',os.path.getsize(TO)//1024,'КБ было',os.path.getsize(IN)//1024)
