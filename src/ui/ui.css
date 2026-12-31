@@ -190,7 +190,7 @@
 :is(.k-book,.k-slip) button:disabled{opacity:1;color:var(--ink);font-style:italic;font-weight:500}:is(.k-book,.k-slip) button:disabled b{font-weight:500}
 /* small words one has to read in order to decide are in full ink: prizes, terms, costs, reasons. The brown ink stays for captions, heads of columns and second lines, as in the approved look */
 .k-book :is(.k-deed .dim,.k-tdet .dim,.k-call small,.k-art:not(.known) small:not(.bad),.dim.tell),.k-slip .k-call small{color:var(--ink)}
-:is(.k-book,.k-slip,#tip.kt) :is(small,span,b,td,i):is(.good,.bad),:is(.k-book,.k-slip) small :is(.good,.bad){font-weight:600}
+:is(.k-book,.k-slip,#tip.kt) :is(small,b,i):is(.good,.bad),:is(.k-book,.k-slip) small :is(.good,.bad){font-weight:600}
 .k-in{display:inline-block;vertical-align:-.16em;margin-right:.25em}.k-book :is(.k-in,.k-more) svg.ic{color:inherit;stroke:currentColor}.k-in .ic{width:1.15em;height:1.15em;stroke-width:1.9}
 .k-chron .k-deed{font-size:2.1rem}.k-chron .k-deed p{font-size:inherit}
 .k-who.hush:not(:hover) span{opacity:0}
