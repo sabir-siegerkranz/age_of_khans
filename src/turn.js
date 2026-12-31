@@ -276,6 +276,18 @@ function gatherNotes() {
   one('built', l => `Completed this season: ${andList(l.map(x => `${x[0]} in ${x[1]}`))}.`);
   one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!`; });
 }
+// In a season of loss (our capital or a town taken, a battle lost) small tidings do not open windows: they go into the news of the season
+const SMALL_NEWS = /^(New Knowledge: |A Work Is Finished$|The Roads Are Shut$|A Bountiful Harvest$)/;
+const hardSeason = () => G.pend.some(p => p.k === 'capital') || G.reports.some(r => (r.win === 'A' ? r.D : r.A).f === G.player) || G.notes.some(x => /^We have lost /.test(x.m));
+function quietNews() {
+  if (!G.player || !alive(G.player) || !hardSeason()) return;
+  G.pend = G.pend.filter(p => {
+    if (p.k !== 'news' || !SMALL_NEWS.test(p.t)) return true;
+    const art = /^New Knowledge: (.*)$/.exec(p.t), told = art && G.notes.find(x => x.m.startsWith(`We have mastered <b>${art[1]}</b>.`)), idle = art && !F(G.player).res ? ' The scribes sit idle: give them something to learn.' : '';
+    if (told) told.m += idle; else G.notes.push({ m: `<b>${p.t}.</b> ${p.x}${idle}`, c: p.t === 'The Roads Are Shut' ? 'bad' : 'good' });
+    return false;
+  });
+}
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;
   const cap = f === 'rus' ? 24 + (G.year - 1748) / 3 : 26; if (n >= cap || fs.cap < 0 || G.prov[fs.cap].o !== f || G.prov[fs.cap].siege) return;
