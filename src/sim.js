@@ -214,8 +214,7 @@ function destroyArmy(a, why) {
 }
 function armyGone(a, why, g, dead) { // an army of ours is gone though men of it are still alive: how many, where, and what has become of the general
   const n = a.units.reduce((s, u) => s + Math.max(0, Math.round(u.men)), 0); if (!n) return; const at = W.P[a.p].name;
-  const who = n === 1 ? 'One man of ours has' : n + ' of our men have';
-  plog(who + (why === 'captured' ? ` laid down ${n === 1 ? 'his' : 'their'} arms at ${at}: there was no way of retreat.` : ` scattered near ${at}: too few to be an army any longer.`) + (g && !dead ? ` ${g.n} got away and is back at court.` : ''), 'bad');
+  plog((why === 'captured' ? `${n === 1 ? 'The last man of our army has laid down his' : n + ' of our men have laid down their'} arms at ${at}: there was no way of retreat.` : `The last ${n === 1 ? 'man' : n + ' men'} of our army near ${at} went home: too few to be an army any longer.`) + (g && !dead ? ` ${g.n} got away and is back at court.` : ''), 'bad');
 }
 function mergeArmies(p, f) {
   const as = armiesAt(p).filter(a => a.f === f && !a.tag && !a.join); if (as.length < 2) return;
