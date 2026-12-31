@@ -206,16 +206,6 @@ img.port.click:hover{border-color:#ffe866}
 #curtain i img{width:24px;height:24px}
 @keyframes weave{to{transform:translateX(-24px)}}
 @media (prefers-reduced-motion:reduce){.splash i b,#curtain i b,.splash.wait u s{animation:none}}
-.yrs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
-.yrs figure{margin:0;min-width:0}
-.yrs figcaption{display:flex;justify-content:space-between;font-size:14px;color:#4d3d29}
-.yrs figcaption b{font-size:16px;color:#2a1d12}
-.yrs svg{display:block;width:100%;height:92px;background:#f9f1dd;border:1px solid #dcc9a0}
-.yrs .base{stroke:#cbb684;stroke-width:1}
-.yrs .ln{fill:none;stroke:var(--g1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.yrs circle{fill:var(--g1);stroke:#f9f1dd;stroke-width:2}
-.yrs rect{fill:transparent}
-.yrs rect:hover{fill:rgba(60,35,15,.12)}
 .deeds{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .deed{display:flex;flex-direction:column;background:#f9f1dd;border:1px solid #c8ae7c;border-top:3px solid var(--g1);padding:9px 14px 10px}
 .deed header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
