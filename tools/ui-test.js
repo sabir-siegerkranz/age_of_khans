@@ -33,9 +33,14 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   await click(gx, gy); let a2 = await army(); log('left click on ground: moved?', (a2.x !== a0.x || a2.y !== a0.y) + ', selection now ' + a2.sel);
   await click(a0.sx, a0.sy); await sleep(200);
   await mouse('mouseMoved', gx, gy); await sleep(400); log('path preview', await ev(`!!V.path`));
-  await click(gx, gy, 'right'); await sleep(260);
-  const mv = await ev(`(()=>{const a=Object.values(G.armies).find(a=>a.f===G.player),U=AR.g[a.id].userData;return 'anim '+!!anims[a.id]+' mv '+U.mv.toFixed(2)+' figures '+U.trio.length+' dust '+DUST.sp.filter(s=>s.visible).length;})()`); log('during march', mv); log('march animates', /anim true/.test(mv)); await shot('04_march_a'); await sleep(400); await shot('04_march_b');
-  await sleep(3500); let a3 = await army(); log('right click marched', (Math.hypot(a3.x - a0.x, a3.y - a0.y)).toFixed(1) + ' units, mp ' + Math.round(a0.mp) + '→' + Math.round(a3.mp)); await shot('05_arrived');
+  // the page itself writes down every frame where the army is drawn, so a slow machine cannot hide the march: it is judged by the places between its beginning and its end
+  await ev(`(()=>{const id=${JSON.stringify(a0.id)},R=window.__march={at:[],an:null,n:0,mv:0,figures:0,dust:0},go=now=>{const p=AR.pos[id],an=anims[id],g=AR.g[id],U=g&&g.userData;if(an&&!R.an)R.an=[an.t0,an.dur];if(R.an&&now<R.an[0]+R.an[1])R.n++;if(p){const l=R.at[R.at.length-1];if(!l||Math.hypot(p[0]-l[0],p[2]-l[1])>.02)R.at.push([p[0],p[2]]);}if(U){R.mv=Math.max(R.mv,U.mv);R.figures=U.trio.length;}R.dust=Math.max(R.dust,DUST.sp.filter(s=>s.visible).length);R.busy=!!an||!!(AR.march&&AR.march[id]);if(!R.stop)requestAnimationFrame(go);};requestAnimationFrame(go);return 0;})()`);
+  await click(gx, gy, 'right'); await sleep(260); await shot('04_march_a'); await sleep(400); await shot('04_march_b');
+  await sleep(500); for (let i = 0; i < 60 && await ev('__march.busy'); i++) await sleep(250); await sleep(300);
+  const M = JSON.parse(await ev(`(__march.stop=1,JSON.stringify(__march))`)), E = M.at[M.at.length - 1] || [0, 0], far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) > .5, way = M.at.filter(p => far(p, M.at[0]) && far(p, E)).length;
+  log('during march', `places on the way ${way}, frames in its time ${M.n}, mv ${M.mv.toFixed(2)}, figures ${M.figures}, dust ${M.dust}`);
+  log('march animates', way >= 2 || (M.an && M.n < 4 ? 'not judged, the machine drew only ' + M.n + ' frames in its time' : false));
+  let a3 = await army(); log('right click marched', (Math.hypot(a3.x - a0.x, a3.y - a0.y)).toFixed(1) + ' units, mp ' + Math.round(a0.mp) + '→' + Math.round(a3.mp)); log('the army has left its place', a3.x !== a0.x || a3.y !== a0.y); await shot('05_arrived');
   // --- camera: wheel zoom, drag pan, keyboard
   const d0 = await ev('V.dist'); await mouse('mouseWheel', 700, 400, { deltaX: 0, deltaY: -400 }); await sleep(700); const d1 = await ev('V.dist'); log('wheel zoom', Math.round(d0) + '→' + Math.round(d1));
   const t0 = await ev('V.tx+","+V.tz'); await mouse('mouseMoved', 600, 400); await mouse('mousePressed', 600, 400, { button: 'left', buttons: 1, clickCount: 1 }); for (let i = 1; i <= 8; i++) { await mouse('mouseMoved', 600 + i * 20, 400 + i * 10, { button: 'left', buttons: 1 }); await sleep(20); } await mouse('mouseReleased', 760, 480, { button: 'left' }); await sleep(400); log('drag pan', t0 + ' → ' + await ev('V.tx.toFixed(0)+","+V.tz.toFixed(0)'));

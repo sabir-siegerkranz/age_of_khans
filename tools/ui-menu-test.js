@@ -1,5 +1,4 @@
 // The main menu and the choice of a realm: node tools/ui-menu-test.js [outdir]
-process.env.KH_PORT = process.env.KH_PORT || '9448'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-9448');
 const { open } = require('./cdp'), path = require('path'), OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-menu');
 (async () => {
   const B = await open({ w: 1366, h: 768 }); try {

@@ -1,6 +1,4 @@
 // Screenshots of the interface: node tools/shot.js OUT.jpg "<js run in the page>" [fac=kar] [w=1366] [h=768] [menu=1 to stay in the main menu] [wait=600]
-// Uses its own Chrome port and profile, so it can run beside the map agent's tools.
-process.env.KH_PORT = process.env.KH_PORT || '9444'; process.env.KH_PROFILE = process.env.KH_PROFILE || require('path').join(require('os').tmpdir(), 'kh-ui-profile');
 const { open } = require('./cdp');
 const a = Object.fromEntries(process.argv.slice(4).map(x => { const i = x.indexOf('='); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 1)]; }));
 (async () => {
