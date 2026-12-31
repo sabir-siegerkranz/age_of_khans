@@ -96,6 +96,9 @@ function aiArmies(f, en) {
   for (const a of armiesOf(f)) for (let st = 0; st < 3; st++) { if (!G.armies[a.id] || a.mp < 8) break; if (!aiMove(a, en, raid)) break; }
   const seen = {}; for (const a of armiesOf(f)) if (a.city != null && !seen[a.city]) { seen[a.city] = 1; if (!hostileTo(f, a.city) || (G.prov[a.city].siege && G.prov[a.city].siege.f === f)) mergeArmies(a.city, f); }
 }
+function stormMind(c, f) { // will the host under these walls storm them, or wait for hunger: 2 it storms, 1 it may, 0 it waits
+  const all = armiesAt(c).filter(b => b.f === f).reduce((t, b) => t + aStr(b), 0), need = defStr(c, f); return all > need * 1.7 ? 2 : all > need * 1.2 && siegeNeed(c) - G.prov[c].siege.t > 3 ? 1 : 0;
+}
 function aiMove(a, en, raid) {
   const f = a.f, c = a.city, my = aStr(a), fs = F(f);
   if (!a.units.length) { destroyArmy(a); return false; }
@@ -103,8 +106,7 @@ function aiMove(a, en, raid) {
     const s = G.prov[c];
     if (s.siege && s.siege.f === f) {
       if (!atWar(f, s.o)) s.siege = null; else {
-        const all = armiesAt(c).filter(b => b.f === f).reduce((t, b) => t + aStr(b), 0), need = defStr(c, f);
-        if (all > need * 1.7 || (all > need * 1.2 && siegeNeed(c) - s.siege.t > 3 && rnd() < .25)) assault(c); return false;
+        const m = stormMind(c, f); if (m === 2 || (m === 1 && rnd() < .25)) assault(c); return false;
       }
     }
     if (besiegedInside(a)) { const bes = armiesAt(c).filter(b => b.f === s.siege.f).reduce((t, b) => t + aStr(b), 0), ins = armiesAt(c).filter(b => b.f === f).reduce((t, b) => t + aStr(b), 0); if (ins > bes * 1.15) sally(c); return false; }
@@ -140,6 +142,7 @@ function aiMove(a, en, raid) {
   return !!r.moved && a.mp >= 8 && next !== best;
 }
 function dipBonus(from) { const r = ruler(from); return (hasTech(from, 'marry') ? 10 : 0) + (r ? cst(r, 'cun') : 0) + natV(from, 'dip'); }
+const bound = k => `Too much is staked on this war: there will be no peace before ${SEASONS[G.swar[k] % 4]} ${1748 + (G.swar[k] >> 2)}.`; // a war of the great events has its own end
 function wouldAccept(type, from, to, arg) {
   const r = rel(from, to) + dipBonus(from) + (G.majdip && G.majdip.t > G.turn && from === G.player && G.majdip.f.includes(to) ? 15 : 0), a = fStr(from), b = fStr(to), k = K(from, to), sw = G.swar[k] > G.turn;
   const mine = G.ws[from + '>' + to] || 0, theirs = G.ws[to + '>' + from] || 0, wage = G.war[k] !== undefined ? G.turn - G.war[k] : 0;
@@ -147,9 +150,9 @@ function wouldAccept(type, from, to, arg) {
   switch (type) {
     case 'trade': return r >= -5 ? 1 : 'They do not trust us enough (relations too low).';
     case 'ally': if (GREAT[to]) return 'Great powers take protectorates, not allies.'; return r >= 50 || (r >= 30 && enemiesOf(from).some(e => atWar(to, e))) ? 1 : 'Relations are not warm enough (50 needed, or 30 with a common enemy).';
-    case 'peace': if (sw) return 'This war will only end with the great treaty.'; return wage >= 3 && (b < a * 1.3 || mine >= theirs || wage > 16) ? 1 : wage < 3 ? 'The war has only begun: they will not talk for its first three seasons.' : 'They believe they are winning.';
-    case 'tribute': if (sw) return 'This war will only end with the great treaty.'; return mine - theirs >= 8 + arg / 40 && F(to).gold >= arg ? 1 : 'We have not beaten them badly enough.';
-    case 'subdue': if (GREAT[to]) return 'An empire does not kneel.'; if (sw) return 'This war will only end with the great treaty.'; return (b < a * .4 && mine - theirs >= 12) || nProv(to) <= 1 ? 1 : `They are not yet broken. We must be two and a half times stronger (now ${(a / Math.max(1, b)).toFixed(1)}) and 12 ahead in the war (now ${Math.round(mine - theirs)}), or leave them a single province.`;
+    case 'peace': if (sw) return bound(k); return wage >= 3 && (b < a * 1.3 || mine >= theirs || wage > 16) ? 1 : wage < 3 ? 'The war has only begun: they will not talk for its first three seasons.' : 'They believe they are winning.';
+    case 'tribute': if (sw) return bound(k); return mine - theirs >= 8 + arg / 40 && F(to).gold >= arg ? 1 : 'We have not beaten them badly enough.';
+    case 'subdue': if (GREAT[to]) return 'An empire does not kneel.'; if (sw) return bound(k); return (b < a * .4 && mine - theirs >= 12) || nProv(to) <= 1 ? 1 : `They are not yet broken. We must be two and a half times stronger (now ${(a / Math.max(1, b)).toFixed(1)}) and 12 ahead in the war (now ${Math.round(mine - theirs)}), or leave them a single province.`;
     case 'vassalize': if (GREAT[to] || F(to).over) return 'Impossible.'; return (b < a * .3 && r >= 25) || b < a * .15 ? 1 : 'They see no reason to bow to us.';
     case 'protect': if (F(from).over) return 'We already have an overlord.'; return b > a * 1.2 || GREAT[to] ? (r >= -30 || atWar(from, to) ? 1 : 'They despise us.') : 'They are too weak to protect anyone.';
     case 'pass': return r >= (GREAT[to] ? 40 : 20) ? 1 : 'Relations of ' + (GREAT[to] ? 40 : 20) + ' or more are needed.';
@@ -222,7 +225,7 @@ function endTurn() {
     if (s.siege) {
       const sf = s.siege.f; if (!armiesAt(p).some(a => a.f === sf) || !atWar(sf, f)) s.siege = null;
       else { s.siege.t++; s.pop = siegeLoss(s.pop); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); countAgain(); }
-        else if (sf === G.player || f === G.player) { const n = siegeNeed(p) - s.siege.t; noteAt(`${sf === G.player ? 'The siege of ' + P.name + ' goes on' : P.name + ' is under siege by ' + fname(sf)}: ${pick(sf === G.player ? ['bread is dear inside', 'the wells are watched', 'deserters come over the wall by night', 'the garrison eats its horses'] : ['the gates hold', 'bread is counted out by the loaf', 'the watch looks for our banners on the road'])}. ${n} season${n > 1 ? 's' : ''} more and the gates open.`, sf === G.player ? '' : 'bad', null, p); } }
+        else if (sf === G.player || f === G.player) { const n = siegeNeed(p) - s.siege.t; noteAt(`${sf === G.player ? 'The siege of ' + P.name + ' goes on' : P.name + ' is under siege by ' + fname(sf)}: ${pick(sf === G.player ? ['bread is dear inside', 'the wells are watched', 'deserters come over the wall by night', 'the garrison eats its horses'] : ['the gates hold', 'bread is counted out by the loaf', 'the watch looks for our banners on the road'])}. ${sf !== G.player && stormMind(p, sf) === 2 ? 'They are strong enough to storm it and will not wait for hunger: without help they will be over the walls this season' : `${n} season${n > 1 ? 's' : ''} more and the gates open${sf !== G.player && stormMind(p, sf) ? ', if they do not storm it first' : ''}`}.`, sf === G.player ? '' : 'bad', null, p); } }
     }
     if (s.o === 'ind') { s.order = 60; continue; }
     const fs = F(s.o);

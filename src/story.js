@@ -51,11 +51,11 @@ const EVENTS = [
       return (two ? 'Teimuraz and Erekle of Georgia march' : evMan('geo', RX.erekle, 'King Erekle') + ' of Georgia marches') + (led.length ? ' with the men of ' + evLands(led) : '') + ' against ' + evMan('shk', RX.chalabi, 'Haji Chalabi') + ' of Sheki, ' + (F('shk').over ? 'sworn to ' + (F('shk').over === me() ? 'us' : landName(F('shk').over)) + '.' : 'who refuses every master.') + (own.length ? ' ' + evLands(own) + evS(own, ' is', ' are') + ' already at war with him.' : led.length ? '' : ' No khan has joined them.') + (F('shk').over && atWar('geo', F('shk').over) ? F('shk').over === me() ? ' The war is ours as well.' : ' ' + landName(F('shk').over) + ' stands by its vassal.' : '') + (alive('jar') && !atWar('jar', 'shk') ? ' Jar and Dagestani' : ' Dagestani') + ' volunteers flock to his banner.';
     },
     do() { declareWar('geo', 'shk', { script: yt(1753, 2) }); const a = mkArmy('shk', F('shk').cap, rep('high', 4)); a.units.forEach(u => u.xp = 2); mergeArmies(F('shk').cap, 'shk'); } },
-  { id: 'qajshusha', y: 1757, s: 1, if: () => AIa('qaj') && alive('kar'), show: () => atWar('qaj', 'kar'), t: 'The Qajar before Shusha', x: () => evMan('qaj', RX.qajmh, 'Muhammad Hasan Khan Qajar') + ', claimant to all Iran, crosses the Aras to bring the new khanate of Karabakh to heel.',
+  { id: 'qajshusha', y: 1757, s: 1, if: () => AIa('qaj') && alive('kar'), show: () => atWar('qaj', 'kar'), t: () => owns('kar', 'Shusha') ? 'The Qajar before Shusha' : 'The Qajar Crosses the Aras', x: () => evMan('qaj', RX.qajmh, 'Muhammad Hasan Khan Qajar') + ', claimant to all Iran, crosses the Aras to bring the new khanate of Karabakh to heel.',
     do() { declareWar('qaj', 'kar', { script: yt(1758, 3), sq: 1 }); invade('qaj', 'kar', PERS_HOST.slice(0, 10), ['Qajar Sardar', 7, ['cavm']], yt(1758, 3)); } },
   { id: 'khresili', y: 1757, s: 3, if: () => alive('ime') && alive('ott'), show: () => atWar('ott', 'ime'), t: 'The Ottomans Invade Imereti', x: () => 'The Pasha of Akhaltsikhe marches to punish ' + evMan('ime', RX.solomon, 'young King Solomon') + ', who has dared to forbid the slave trade. The armies will meet at Khresili.', major: false,
     do() { declareWar('ott', 'ime', { script: yt(1758, 3), sq: 1 }); invade('ott', 'ime', ['jan', 'jan', 'levend', 'levend', 'levend', 'sipahi', 'sipahi'], ['Pasha of Akhaltsikhe', 5], yt(1758, 3)); } },
-  { id: 'fathali', y: 1759, s: 1, if: () => AIa('urm') && alive('kar'), show: () => atWar('urm', 'kar'), t: () => evIs('urm', RX.urmfat) ? 'Fath-Ali Khan Afshar Invades' : 'Urmia Invades Karabakh', x: () => evMan('urm', RX.urmfat, 'Fath-Ali Khan Afshar') + ' of Urmia, who means to rule all southern Azerbaijan, demands the submission of Karabakh and sends his host against Shusha.',
+  { id: 'fathali', y: 1759, s: 1, if: () => AIa('urm') && alive('kar'), show: () => atWar('urm', 'kar'), t: () => evIs('urm', RX.urmfat) ? 'Fath-Ali Khan Afshar Invades' : 'Urmia Invades Karabakh', x: () => evMan('urm', RX.urmfat, 'Fath-Ali Khan Afshar') + ' of Urmia, who means to rule all southern Azerbaijan, demands the submission of Karabakh and sends his host against ' + W.P[F('kar').cap].name + '.',
     do() { declareWar('urm', 'kar', { script: yt(1761, 1), sq: 1 }); invade('urm', 'kar', ['elat', 'elat', 'elat', 'elat', 'tuf', 'tuf', 'zam', 'levy', 'levy', 'noker'], ["Fath-Ali Khan's Vanguard", 7], yt(1761, 1)); } },
   { id: 'karim', y: 1760, s: 0, if: () => AIa('znd'), pre: () => ({ k: evIs('znd', RX.karim), qaj: AIa('qaj'), afs: alive('afs') }), t: b => b.k ? 'Karim Khan, Vakil of the People' : 'The Zands, Masters of Iran', x: b => (b.k ? 'Karim Khan Zand has' : 'The Zands have') + (alive('qaj') && F('qaj').over !== 'znd' ? ' outlasted every rival but one: the Qajars still hold out.' : ' outlasted every rival.') + (b.qaj && F('qaj').over === 'znd' ? ' The khan of the Qajars is dead and his tribe has sworn obedience.' : '') + (b.afs && !alive('afs') ? ' The Afsharid remnant is swept away.' : '') + (b.k ? ' He takes no royal title — only "Deputy of the People" — and rules from Shiraz.' : ' Their word is law from Shiraz to the edge of the northern provinces.'),
     do() { if (AIa('afs')) annex('afs', 'znd', true); if (AIa('qaj')) { killChar(ruler('qaj'), 'was killed fleeing the Zands'); setVassal('qaj', 'znd'); } F('znd').gold += 500; },
@@ -173,7 +173,7 @@ const QUESTS_ALL = [
   ['g_guns', 'Thunder of the Topkhana', 'Field your own cannon: learn the Gun Foundry.', { tech: 'foundry' }, { pres: 15, unit: ['top', 1] }],
   ['g_neworder', 'A New Order', 'Raise regiments in the European manner: learn the New Order Army.', { tech: 'nizam' }, { pres: 30, unit: ['sarbaz', 2] }],
   ['g_trade', 'Crossroads of Caravans', 'Hold trade agreements with six states.', { trade: 6 }, { gold: 250, pres: 10 }],
-  ['g_1813', 'Gulistan Ignored', 'Be independent, with ten provinces, when the Treaty of Gulistan is signed.', { flag: 'gulistan', indep: 1, n: 10 }, { pres: 40 }],
+  ['g_1813', 'Gulistan Ignored', 'Be independent, with ten provinces, when the Treaty of Gulistan is signed.', { flag: 'gulistan', indep: 1, n: 10 }, { pres: 40 }, 0, 1813],
   ['g_1830', 'Still Standing', 'Reach 1830 as an independent ruler.', { year: 1830, indep: 1 }, { pres: 60 }],
 ];
 const QUESTS = {
@@ -182,7 +182,7 @@ const QUESTS = {
     ['k2', 'Panahabadi', 'Strike silver coin in the name of Panahabad.', { b: ['Shusha', 'mint', 1] }, { pres: 12, gold: 150 }],
     ['k3', 'The Five Melikdoms', 'The Armenian meliks of Khamsa must be the khan\'s men. Hold Khachen, Dizak and Gulistan, and guarantee their faith (Tolerance of Faiths).', { own: ['Khachen', 'Dizak', 'Gulistan'], tech: 'toler' }, { order: 10, pres: 15 }],
     ['k4', 'Lord of Both Banks', 'Ibrahim Khalil made Ganja, Nakhchivan and Karadagh do his bidding. Make each your vassal — or take their capitals.', { sub: ['gan', 'nax', 'qdg'] }, { gold: 400, pres: 30 }],
-    ['k5', 'Thirty-Three Days', 'When the Shah comes, do not submit — and still hold Shusha when he lies dead.', { flag: 'shushaHeld' }, { pres: 50, trait: 'defend' }, 1795],
+    ['k5', 'Thirty-Three Days', 'When the Shah comes, do not submit — and still hold Shusha when he lies dead.', { flag: 'shushaHeld' }, { pres: 50, trait: 'defend' }, 1795, 1797],
     ['k6', "Vagif's Divan", 'A court worthy of the vizier-poet: build the Grand Court at Shusha.', { b: ['Shusha', 'court', 3] }, { know: 80, pres: 20 }],
     ['k7', 'The Khanate Endures', 'In 1830, rule an independent Karabakh of fourteen provinces from Shusha.', { year: 1830, indep: 1, own: ['Shusha'], n: 14 }, { pres: 100 }],
   ],
@@ -225,7 +225,7 @@ const QUESTS = {
     ['e2', 'Lekianoba Ended', 'End the Lezgin raids: make Jar-Balakan your vassal or take Jar.', { sub: ['jar'] }, { pres: 25, gold: 200 }],
     ['e3', 'The Khans Pay Tribute', 'Make Ganja and Erivan your vassals, or take their capitals.', { sub: ['gan', 'eri'] }, { gold: 400, pres: 30 }],
     ['e4', 'Aspindza', 'Defeat an Ottoman army in battle.', { winsVs: ['ott', 1] }, { pres: 30, trait: 'vict' }],
-    ['e5', 'Krtsanisi Reversed', 'Do not submit to the Shah, and hold Tiflis when he dies.', { flag: 'tiflisHeld' }, { pres: 60 }, 1795],
+    ['e5', 'Krtsanisi Reversed', 'Do not submit to the Shah, and hold Tiflis when he dies.', { flag: 'tiflisHeld' }, { pres: 60 }, 1795, 1797],
     ['e6', 'All Georgia', 'Hold Tiflis, Kutaisi and Akhaltsikhe.', { own: ['Tiflis', 'Kutaisi', 'Akhaltsikhe'] }, { pres: 60, gold: 300 }],
     ['e7', 'Neither Shah nor Tsar', 'In 1830, an independent Georgian king still reigns in Tiflis.', { year: 1830, indep: 1, own: ['Tiflis'] }, { pres: 120 }],
   ],
@@ -405,7 +405,7 @@ const QUESTS = {
   kal: [
     ['kl1', 'The Khan\'s Urga', 'Build a School of Tsanid for your lamas.', { b: ['*', 'school', 2] }, { pres: 15, know: 30 }],
     ['kl2', 'Guardians of the Tsar\'s Steppe', 'Defeat the Nogai in battle and reach relations of 50 with Russia.', { winsVs: ['nog', 1], rel: ['rus', 50] }, { gold: 300, pres: 20 }],
-    ['kl3', 'The Khanate that Stayed', 'Choose to remain on the Volga — and still rule seven provinces in 1800.', { flag: 'kalStay', year: 1800, n: 7 }, { pres: 100 }],
+    ['kl3', 'The Khanate that Stayed', 'Choose to remain on the Volga — and still rule seven provinces in 1800.', { flag: 'kalStay', year: 1800, n: 7 }, { pres: 100 }, 0, 1800],
   ],
   adl: [
     ['ad1', 'The Walis of Senna', 'Build the Khan\'s Palace at Sanandaj.', { b: ['Sanandaj', 'court', 2] }, { pres: 20 }],
