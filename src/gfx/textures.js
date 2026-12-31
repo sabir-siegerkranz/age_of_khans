@@ -116,21 +116,6 @@ function flagCanvas(f) {
   flagPaint(f); return TX['f_' + f];
 }
 function flagTexture(f) { if (TX['t_' + f]) return TX['t_' + f]; const t = new THREE.CanvasTexture(flagCanvas(f)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; TX['t_' + f] = t; return t; }
-// ---------- unit cards for the army panel ----------
-function unitCard(type, f) {
-  const T = UNITS[type], key = 'u_' + type + f; if (TX[key]) return TX[key];
-  const c = mkCanvas(88, 112), x = c.getContext('2d'), col = FACTIONS[f][1];
-  const g = x.createLinearGradient(0, 0, 0, 112); g.addColorStop(0, '#d9c9a0'); g.addColorStop(1, '#a8926a'); x.fillStyle = g; x.fillRect(0, 0, 88, 112);
-  x.fillStyle = col; x.globalAlpha = .55; x.fillRect(0, 78, 88, 34); x.globalAlpha = 1; x.fillStyle = 'rgba(60,45,25,.25)'; x.fillRect(0, 76, 88, 3);
-  x.lineCap = 'round'; x.lineJoin = 'round'; const dark = '#2a2018', skin = '#d9b48c';
-  const man = (mx, my, s, hat) => { x.fillStyle = dark; x.fillRect(mx - 5 * s, my + 22 * s, 4 * s, 16 * s); x.fillRect(mx + 1 * s, my + 22 * s, 4 * s, 16 * s); x.fillStyle = col; x.beginPath(); x.moveTo(mx - 7 * s, my + 26 * s); x.lineTo(mx - 5 * s, my); x.lineTo(mx + 5 * s, my); x.lineTo(mx + 7 * s, my + 26 * s); x.closePath(); x.fill(); x.strokeStyle = dark; x.lineWidth = 1; x.stroke(); x.fillStyle = skin; x.beginPath(); x.arc(mx, my - 5 * s, 5 * s, 0, 7); x.fill(); x.fillStyle = hat; x.beginPath(); x.ellipse(mx, my - 9 * s, 6 * s, 5 * s, 0, Math.PI, 0); x.fill(); x.fillRect(mx - 6 * s, my - 10 * s, 12 * s, 3 * s); };
-  const hat = /line|gren|jager|dragoon|cossack|fart/.test(type) ? '#161616' : /jan|sipahi|levend|nizam|ocan/.test(type) ? '#b8302a' : /levy|tuf|jaz|zam|top/.test(type) ? '#e9e2d2' : '#2a2420';
-  if (T.c === 'inf') { man(44, 38, 1.5, hat); x.strokeStyle = '#3a2a1a'; x.lineWidth = 3; x.beginPath(); x.moveTo(56, 78); x.lineTo(62, 12); x.stroke(); if (T.f >= 5) { x.strokeStyle = '#888'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(62, 12); x.lineTo(63, 2); x.stroke(); } else { x.fillStyle = '#aaa'; x.beginPath(); x.moveTo(62, 2); x.lineTo(58, 14); x.lineTo(66, 14); x.fill(); } }
-  else if (T.c === 'cav') { x.fillStyle = '#5b3d26'; x.beginPath(); x.ellipse(42, 68, 26, 12, 0, 0, 7); x.fill(); x.fillRect(20, 72, 5, 26); x.fillRect(32, 74, 5, 26); x.fillRect(50, 74, 5, 26); x.fillRect(60, 72, 5, 26); x.beginPath(); x.moveTo(60, 62); x.lineTo(74, 36); x.lineTo(82, 44); x.lineTo(70, 70); x.fill(); x.beginPath(); x.ellipse(79, 40, 8, 5, .5, 0, 7); x.fill(); man(40, 30, 1.25, hat); x.strokeStyle = '#3a2a1a'; x.lineWidth = 2; x.beginPath(); x.moveTo(52, 60); x.lineTo(60, 4); x.stroke(); }
-  else { x.fillStyle = '#3a2a1a'; x.beginPath(); x.arc(34, 84, 17, 0, 7); x.fill(); x.fillStyle = '#b8a070'; x.beginPath(); x.arc(34, 84, 12, 0, 7); x.fill(); x.strokeStyle = '#3a2a1a'; x.lineWidth = 2; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(34, 84); x.lineTo(34 + Math.cos(i * 1.047) * 15, 84 + Math.sin(i * 1.047) * 15); x.stroke(); } x.strokeStyle = type === 'zam' ? '#7a5a36' : '#3c3c38'; x.lineWidth = 10; x.beginPath(); x.moveTo(22, 78); x.lineTo(78, 52); x.stroke(); x.strokeStyle = '#6b5a34'; x.lineWidth = 3; x.beginPath(); x.moveTo(72, 50); x.lineTo(80, 56); x.stroke(); }
-  x.strokeStyle = '#2a2018'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, 85, 109);
-  return TX[key] = c.toDataURL();
-}
 // ---------- character portraits ----------
 function portrait(c) {
   const a = c._age != null ? c._age : age(c), key = 'p_' + c.id + '|' + (a > 66 ? 4 : a > 56 ? 3 : a > 54 ? 2 : a > 44 ? 1 : 0) + '|' + (c.role === 'ruler' ? 1 : 0) + '|' + (c.army ? 1 : 0) + '|' + (c.tr || []).join('') + '|' + (GFX.on ? 1 : 0); if (TX[key]) return TX[key];
