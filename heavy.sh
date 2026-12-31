@@ -9,16 +9,17 @@
 #   ALONE=1 bash ../khanates-team/heavy.sh node tools/perf.js
 B="${TMPDIR:-/tmp}"; B="${B%/}/khanates-heavy"; mine=(); said=""; Q="$B-q"; [ -n "$LIGHT" ] && Q="$B-ql"; [ -n "$ALONE" ] && Q="$B-qa"; mkdir -p "$Q"; T="$Q/$(date +%s)-$$"
 free() { [ -d "$1" ] && rm -f "$1/pid" "$1/what" && rmdir "$1" 2>/dev/null; }
+drop() { [ "$(cat "$1/pid" 2>/dev/null)" = "$$" ] && free "$1"; } # отдаём только своё: бронь мог уже взять следующий
 dead() { local p; p=$(cat "$1/pid" 2>/dev/null); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; } # хозяин умер, место осталось занятым
 take() { mkdir "$1" 2>/dev/null || { dead "$1" && mv "$1" "$1.old.$$" 2>/dev/null && free "$1.old.$$"; mkdir "$1" 2>/dev/null; } || return 1; echo $$ > "$1/pid"; echo "$(basename "$PWD"): ${CMD:0:160}" > "$1/what"; mine+=("$1"); }
 first() { local t; for t in "$Q"/*; do [ "$t" = "$T" ] && return 0; if kill -0 "${t##*-}" 2>/dev/null; then return 1; fi; rm -f "$t"; done; return 0; } # билеты лежат по времени; билет умершего убираем
 quiet() { local d; for d in "$B-alone" "$B-want"; do [ ! -d "$d" ] || dead "$d" || return 1; done; } # никто не меряет скорость и не заждался своей очереди мерить
-whole() { local d got=(); for d in "$B" "$B-2" "$B-light"; do if take "$d"; then got+=("$d"); else for d in "${got[@]}"; do free "$d"; done; mine=(); [ -n "$want" ] && mine=("$B-want"); return 1; fi; done; } # вся машина сразу или ничего
+whole() { local d got=(); for d in "$B" "$B-2" "$B-light"; do if take "$d"; then got+=("$d"); else for d in "${got[@]}"; do drop "$d"; done; mine=(); [ -n "$want" ] && mine=("$B-want"); return 1; fi; done; } # вся машина сразу или ничего
 wait_msg() { [ -z "$said" ] && { echo "жду очередь: $(cat "$B/what" "$B-2/what" 2>/dev/null | tr '\n' ';')"; said=1; }; sleep 2; }
-trap 'rm -f "$T"; for d in "${mine[@]}"; do free "$d"; done' EXIT; trap 'exit 130' INT TERM; CMD="$*"; touch "$T"
+trap 'rm -f "$T"; for d in "${mine[@]}"; do drop "$d"; done' EXIT; trap 'exit 130' INT TERM; CMD="$*"; touch "$T"
 until first; do wait_msg; done
 if [ -n "$ALONE" ]; then
-  want=""; t0=$SECONDS; until whole; do [ -z "$want" ] && [ $((SECONDS-t0)) -ge "${WANT_AFTER:-1800}" ] && take "$B-want" && want=1; wait_msg; done; until take "$B-alone"; do wait_msg; done; [ -n "$want" ] && free "$B-want"
+  want=""; t0=$SECONDS; until whole; do [ "$(cat "$B-want/pid" 2>/dev/null)" = "$$" ] || want=""; [ -z "$want" ] && [ $((SECONDS-t0)) -ge "${WANT_AFTER:-1800}" ] && take "$B-want" && want=1; wait_msg; done; until take "$B-alone"; do wait_msg; done; [ -n "$want" ] && drop "$B-want"
 elif [ -n "$LIGHT" ]; then until quiet && take "$B-light"; do wait_msg; done
 else until quiet && { take "$B" || take "$B-2"; }; do wait_msg; done; fi
 rm -f "$T"
