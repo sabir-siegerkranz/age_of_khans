@@ -128,7 +128,7 @@ function treeMaterial(kind, hi) {
       .replace('#include <project_vertex>', '#include <project_vertex>\n ' + cull);
     sh.fragmentShader = 'uniform sampler2D tLeaf, tTwig; varying vec2 vCuv; uniform float uAut, uSnow, uSpr; varying float vLeaf, vNy, vSeed; varying vec3 vLp;\n  uniform sampler2D tNoise;\n ' + NOISE.glsl3('tN') + sh.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n { vec3 lc = diffuseColor.rgb; if (vCuv.x > -0.5) { ' + 'vec4 lt = ' + (dec ? 'uSnow > 0.5 ? texture2D(tTwig, vec2(vCuv.x * 2., vCuv.y)) : ' : '') + 'texture2D(tLeaf, vCuv); if (lt.a < ' + (dec ? '0.42 - 0.2 * uSnow' : '0.42') + ') discard; lc *= 0.55 + 0.85 * lt.r / max(lt.a, 0.3); } float dn = tN(vLp * 5.5 + vSeed * 31.), dn2 = tN(vLp * 13. + vSeed * 17.);\n' +
-        '  { float hu = fract(vSeed * 9.77), gl = dot(lc, vec3(.3, .6, .1)); vec3 gr = mix(vec3(gl), lc, .72) * mix(vec3(1.16, 1., .74), vec3(.84, .98, 1.16), hu) * (.86 + .26 * fract(vSeed * 5.41)); lc = mix(lc, gr, vLeaf); } // no two trees of a wood are of one green\n' +
+        '  { float hu = step(.45, fract(vSeed * 9.77)) * .8 + .2 * fract(vSeed * 3.71), gl = dot(lc, vec3(.3, .6, .1)); vec3 gr = mix(vec3(gl), lc, .72) * mix(vec3(1.24, 1.1, .74), vec3(.76, .88, 1.02), hu) * (.92 + .16 * fract(vSeed * 5.41)); lc = mix(lc, gr, vLeaf); } // two shades of every kind, a warm light one and a cool dark one, and no two trees quite the same\n' +
         (dec ? '  float turn = step(.14, fract(vSeed * 3.17)) * uAut * vLeaf; vec3 au = mix(mix(vec3(.46, .31, .07), vec3(.36, .33, .09), step(.72, fract(vSeed * 2.93))), vec3(.36, .12, .05), smoothstep(.35, .95, fract(vSeed * 7.31) + (dn - .5) * .5)); lc = mix(lc, au * (.55 + dot(lc, vec3(2.2))), turn);\n  float blo = uSpr * vLeaf * step(fract(vSeed * 5.13), ' + (kind === 'broad' ? '.17' : '0.') + ') * smoothstep(.42, .56, tN(vLp * 8. + vSeed * 7.) * .6 + dn2 * .4); lc = mix(lc, mix(vec3(.86, .5, .56), vec3(.88, .8, .78), step(.5, fract(vSeed * 11.7))) * (.7 + dn * .5), blo);\n  float bare = uSnow * vLeaf; if (bare > .5 && vCuv.x < -0.5 && ' + (hi ? 'true' : 'dn2 * .6 + dn * .4 < .5') + ') discard; lc = mix(lc, vec3(.13, .1, .085) * (.7 + dn), bare);\n' : '') +
         '  if (vLeaf < .5) { float bk = tN(vec3(vLp.x * 16., vLp.y * 2.2, vLp.z * 16.) + vSeed * 5.), bk2 = tN(vec3(vLp.x * 5., vLp.y * 9., vLp.z * 5.)); lc *= .62 + .62 * bk + .22 * bk2; } else { float lf = tN(vLp * 26. + vSeed * 9.); lc *= .86 + .3 * lf; lc += vec3(.05, .07, .01) * smoothstep(.72, .95, lf) * (1. - uSnow); }\n  lc *= 1. + (dn * .65 + dn2 * .35 - .5) * .62 * vLeaf; lc = mix(lc, vec3(.8, .84, .9), uSnow * smoothstep(' + (dec ? '.2, .7' : '.5, .85') + ', vNy + (dn - .5) * .5) * (vLeaf * ' + (dec ? '(vCuv.x > -0.5 ? .36 : .55)' : '.7') + ' + .1)); diffuseColor.rgb = lc; }');
   };
@@ -139,6 +139,7 @@ function treeMaterial(kind, hi) {
   d.customProgramCacheKey = () => 'treed' + (hi ? 1 : 0) + (dec ? 1 : 0);
   m.userData.depth = d; return m;
 }
+const TREE_AGES = [[.6, .7], [.94, .96], [1.24, 1]]; // young, grown, old: height and girth. None is broader than before, so no crown reaches where it did not
 const TREE_CAP = 1700, TREE_PAD = 46, TREE_B = 64;
 // far shapes for the whole map and the pool of close-up ones; cells: 'kind|gx|gz' -> [x, y, z, scale, turn, tint, ...]
 function buildTrees(scene, cells) {
@@ -148,7 +149,7 @@ function buildTrees(scene, cells) {
   for (const k in cells) {
     const a = cells[k], n = a.length / 6, type = k.split('|')[0], ti = TREE_KINDS.indexOf(type), im = new THREE.InstancedMesh(geos.lo[type], PR.mats[type], n), nv = geos.hi[type].length;
     for (let i = 0; i < n; i++) {
-      const o = i * 6, id = all.length / 8, v = ((a[o] * 7.3 + a[o + 2] * 3.1) | 0) % nv, sy = a[o + 3] * (.9 + (i % 5) * .05);
+      const o = i * 6, id = all.length / 8, v = ((a[o] * 7.3 + a[o + 2] * 3.1) | 0) % nv, ag = ((a[o] * 5.7 + a[o + 2] * 11.3) | 0) % 10, H = ag < 3 ? TREE_AGES[0] : ag < 8 ? TREE_AGES[1] : TREE_AGES[2], sy = a[o + 3] * H[0] * (.96 + (i % 5) * .02); a[o + 3] *= H[1];
       Pv.set(a[o], a[o + 1], a[o + 2]); Q.setFromAxisAngle(up, a[o + 4]); S.set(a[o + 3], sy, a[o + 3]); M.compose(Pv, Q, S); im.setMatrixAt(i, M); col.setRGB(a[o + 5], a[o + 5] * (.94 + (i % 3) * .04), a[o + 5] * .92); im.setColorAt(i, col);
       all.push(a[o], a[o + 1], a[o + 2], a[o + 3], sy, a[o + 4], a[o + 5] * (.94 + (i % 3) * .04), ti * 8 + v);
       const b = ((a[o] / TREE_B) | 0) + ((a[o + 2] / TREE_B) | 0) * 1000; let L = bk.get(b); if (!L) bk.set(b, L = []); L.push(id);

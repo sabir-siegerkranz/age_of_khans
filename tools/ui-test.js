@@ -1,5 +1,5 @@
 // T3. Drives the real page with real mouse, wheel and key events, in real time: menu → orders → every window → seasons → save → reload → continue.
-//   node tools/ui-test.js [outdir]
+//   node tools/ui-test.js [outdir] [--noend]
 const fs = require('fs'), path = require('path'), { open } = require('./cdp');
 const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-ui'); fs.mkdirSync(OUT, { recursive: true });
 (async () => {
@@ -9,11 +9,11 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   const clickSel = async (sel, nth) => { const p = await ev(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(sel)})].filter(e=>e.offsetParent!==null)[${nth || 0}];if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`); if (!p) return false; await click(p[0], p[1]); return true; };
   const clickText = async (tag, text) => { const p = await ev(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(tag)})].filter(e=>e.offsetParent!==null&&(e.textContent.trim()||e.getAttribute('aria-label')||'').startsWith(${JSON.stringify(text)}))[0];if(!e)return null;const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];})()`); if (!p) return false; await click(p[0], p[1]); return true; };
   const out = [], log = (k, v) => { out.push(k + ': ' + v); console.log(k + ': ' + v); };
-  await ev('localStorage.clear();0'); await cdp('Page.reload'); await sleep(1500); for (let i = 0; i < 120 && !(await ev(`document.querySelectorAll('#menu img').length`) > 0); i++) await sleep(250); await sleep(500); // the menu itself is waited for: on a busy machine the world takes longer to build
+  if (await ev(`Object.keys(localStorage).some(k=>!/^kh_(boot|enter)$/.test(k))`)) { await ev('localStorage.clear();0'); await cdp('Page.reload'); await sleep(1500); } /* a profile that has played before */ for (let i = 0; i < 120 && !(await ev(`[...document.querySelectorAll('#menu button')].some(e=>e.offsetParent!==null&&e.textContent.trim().startsWith('New game'))`)); i++) await sleep(250); await sleep(500); // the menu itself is waited for: on a busy machine the world takes longer to build
   await ev(`window.__errs=[];window.addEventListener('error',e=>window.__errs.push(e.message+' @'+e.lineno));window.addEventListener('unhandledrejection',e=>window.__errs.push('rej '+e.reason));0`);
   await shot('01_menu');
   // --- menu: pick Şirvan by its banner, begin
-  log('menu flags', await ev(`document.querySelectorAll('#menu img').length`));
+  log('menu buttons', await ev(`document.querySelectorAll('#menu button').length||false`));
   log('new game', await clickText('#menu button', 'New game')); await sleep(1900); log('all realms', await clickText('#menu button', 'All')); await sleep(200); await ev(`[...document.querySelectorAll('.rrow')].find(e=>e.textContent.startsWith('Şirvan')).scrollIntoView();0`);
   log('pick Şirvan', await clickText('#menu button', 'Şirvan'));
   await sleep(300); log('picked', await ev('pickF'));
@@ -72,7 +72,7 @@ const OUT = process.argv[2] || require('path').join(require('os').tmpdir(), 'kh-
   // --- reload and continue from the autosave through the real button
   await ev('window.__old=1'); await cdp('Page.reload'); /* wait for the new page: the old one may still show a news window with a Continue button of its own */ for (let i = 0; i < 80; i++) { await sleep(500); try { if (await ev(`!window.__old&&document.readyState==='complete'&&typeof A==='object'&&!!Array.from(document.querySelectorAll('button')).find(b=>/^Continue/.test(b.textContent.trim()))`)) break; } catch (e) { } } { /* the menu may still shift while its letters and pictures load: click only when the button has stood still for a second (30.12.2026: a click went past it) */ let was = '', n = 0; for (let i = 0; i < 60 && n < 4; i++) { await sleep(250); const at = JSON.stringify(await ev(`(()=>{const b=Array.from(document.querySelectorAll('button')).find(b=>/^Continue/.test(b.textContent.trim()));if(!b)return null;const r=b.getBoundingClientRect();return [r.left|0,r.top|0,document.fonts.status]})()`)); n = at === was ? n + 1 : 0; was = at; } } log('continue button', await clickText('button', 'Continue')); for (let i = 0; i < 60; i++) { await sleep(500); try { if (await ev('typeof started!=="undefined"&&started&&!!G&&GFX.on')) break; } catch (e) { } } await sleep(800); log('continued at', await ev('started+" turn "+G.turn+" "+dateStr()')); await shot('10_continued');
   const ERRS = (await ev('window.__errs') || []).concat(B.errs);
-  await B.close(); const end = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'ui-end-test.js'), OUT], { encoding: 'utf8' }).stdout; log('the end of a house', /END TEST CLEAN/.test(end) || end.replace(/\n/g, '; ') + ': false'); /* in a Chrome of its own */
+  await B.close(); if (!process.argv.includes('--noend')) { const end = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'ui-end-test.js'), OUT], { encoding: 'utf8' }).stdout; log('the end of a house', /END TEST CLEAN/.test(end) || end.replace(/\n/g, '; ') + ': false'); } /* in a Chrome of its own; tools/check.sh runs it by itself, beside the inspector */
   const errs = ERRS, bad = out.filter(l => /: (false|null|undefined)$/.test(l) || /: EXC/.test(l));
   fs.writeFileSync(path.join(OUT, 'report.txt'), out.join('\n'));
   console.log(errs.length || bad.length ? `UI TEST: ${errs.length} JS errors, ${bad.length} failed steps: ` + bad.join(' | ') : 'UI TEST CLEAN: 0 JS errors, all steps done'); process.exit(errs.length || bad.length ? 1 : 0);
