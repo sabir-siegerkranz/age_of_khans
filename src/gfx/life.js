@@ -63,7 +63,7 @@ function lifeGeos() {
     const wing = sd => { const w = new MB(), p0 = [0, 0, .32], p0b = [0, 0, -.3], p1 = [sd * 1.1, .05, .22], p1b = [sd * 1.1, .03, -.42], p2 = [sd * 2.1, .08, -.05], p2b = [sd * 2.05, .06, -.55]; for (const fl of [0, 1]) { const q = (a, b, c, d, col) => fl ? w.quad(d, c, b, a, col) : w.quad(a, b, c, d, col); q(p0, p1, p1b, p0b, br); q(p1, p2, p2b, p1b, lt); q([0, 0, -.3], [sd * 1.1, .02, -.42], [sd * 1.05, .01, -.62], [sd * .05, 0, -.5], dk); q([sd * 1.1, .02, -.42], [sd * 2.05, .05, -.55], [sd * 1.95, .04, -.75], [sd * 1.05, .01, -.62], dk); } for (let k = 0; k < 5; k++) { const z0 = -.05 - k * .13, A = [sd * 2.05, .07, z0], B = [sd * 2.05, .06, z0 - .11], C = [sd * (2.6 - k * .07), .1, z0 - .12 - k * .05]; w.tri(A, B, C, dk); w.tri(C, B, A, dk); } return w.geo(); };
     for (let k = -2; k <= 2; k++) { m.tri([k * .06, 0, -.55], [k * .06 + .06, 0, -.55], [k * .2, -.02, -1.05], k % 2 ? dk : br); m.tri([k * .2, -.02, -1.05], [k * .06 + .06, 0, -.55], [k * .06, 0, -.55], k % 2 ? dk : br); }
     def('eagle', m, [{ geo: wing(1), x: .15, y: .03, z: 0, ph: 0, amp: .22, ax: 'z', flap: 1 }, { geo: wing(-1), x: -.15, y: .03, z: 0, ph: Math.PI, amp: .22, ax: 'z', flap: -1 }], { sc: 1.15 }); }
-  { const m = new MB(); boatHull(m, { sail: 1, c: [.14, .36, .4] }); m.at(0, -.02, -1.95, 0, .15); figSet(411); RG.q = .7; rigCiv(m, { col: [.3, .34, .46], hat: 'araq', carry: 'staff' }); RG.q = 1; m.at(0, 0, 0); def('boat', m, [], { sc: 1.4 }); }
+  { const m = new MB(); boatHull(m, { sail: 1, c: [.14, .36, .4] }); def('boat', m, [], { sc: 1.4, men: STREET_MEN.boat }); }
   rigLife(g);
   return g;
 }

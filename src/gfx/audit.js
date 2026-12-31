@@ -171,6 +171,15 @@ function auditHeld() {
       if (lo[1] < -.3 || lo[1] > .6 || Math.hypot(hi[0] - lo[0], hi[2] - lo[2]) > 6) { out.push({ t: 'staff-lies-across', x: 0, y: 0, s: k + ' ' + clip + ' ' + f, v: +Math.hypot(hi[0] - lo[0], hi[2] - lo[2]).toFixed(1) }); break; } } }
   return out;
 }
+// who sits on the edge of boards has his legs before them, not through them
+function auditSitters() {
+  const out = [], D = HOST.man, F = hostNums(D.anim, Float32Array), P = hostNums(D.pos, Float32Array), S = hostNums(D.si, Uint8Array), W = hostNums(D.sw, Uint8Array), Q = hostNums(D.part, Uint8Array);
+  for (const key in LF.geo) for (const p of LF.geo[key].men || []) { const B = p.board, row = D.clips.indexOf(p.K.host.stand); if (!B || row < 0) continue; const k = CVN.K / lifeK(key).bs * (p.k || 1); let bad = 0, at = '';
+    for (let f = 0; f < D.nf; f += 4) for (let i = 0; i < Q.length; i++) { if (!/^(leg|boot)/.test(D.names[Q[i]])) continue; const v = [0, 0, 0]; for (let j = 0; j < 4; j++) { const w = W[i * 4 + j] / 255, o = ((row * D.nf + f) * D.nb + S[i * 4 + j]) * 12; if (w) for (let a = 0; a < 3; a++) v[a] += w * (F[o + a * 4] * P[i * 3] + F[o + a * 4 + 1] * P[i * 3 + 1] + F[o + a * 4 + 2] * P[i * 3 + 2] + F[o + a * 4 + 3]); }
+      const x = v[0] * k + p.x, y = v[1] * k + p.y, z = v[2] * k + p.z; if (x > B[0] && x < B[1] && y > B[2] && y < B[3] - .05 && z > B[4] && z < B[5]) { bad++; at = [x, y, z].map(q => q.toFixed(1)).join(); } }
+    if (bad) out.push({ t: 'legs-through-the-boards', x: 0, y: 0, s: key + ' ' + at, v: bad }); }
+  return out;
+}
 // the keeper of a stall stands behind his boards: no part of him is in the counter, the goods, the hanging cloths or the awning, and neighbours are not twins
 function auditKeepers() {
   const out = [], D = HOST.man, un = hostNums, F = un(D.anim, Float32Array), P = un(D.pos, Float32Array), S = un(D.si, Uint8Array), W = un(D.sw, Uint8Array), Q = un(D.part, Uint8Array), nm = D.names, k = CVN.K / (LS * .53 * 1.4), C = .3, cell = (x, z) => Math.round(x / C) * 1000 + Math.round(z / C);
@@ -216,7 +225,7 @@ function auditTrio3() {
 function auditWoods() { const A = PR.treeAll || [], n = {}, out = []; for (let o = 0; o < A.length; o += 8) { const k = TREE_KINDS[A[o + 7] >> 3], r = A[o + 4] / A[o + 3], N = n[k] || (n[k] = [0, 0, 0]); N[r < .92 ? 0 : r < 1.1 ? 1 : 2]++; } for (const k in n) { const t = n[k][0] + n[k][1] + n[k][2]; if (t > 200) n[k].forEach((v, i) => { if (v < t * .1) out.push({ t: 'trees-of-one-height', x: 0, y: 0, s: k + ' ' + ['young', 'grown', 'old'][i], v: +(v / t).toFixed(2) }); }); } return out; }
 // sizes that must agree: a man against his horse, a sheep against a man (world sizes at each kind's own scale)
 function auditRigs() {
-  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditHeld(), ...auditKeepers(), ...auditCoats(), ...auditRuts(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
+  const out = []; LF.geo = LF.geo || lifeGeos(); out.push(...auditHost(HOST), ...auditCaravan(), ...auditHeld(), ...auditKeepers(), ...auditSitters(), ...auditCoats(), ...auditRuts(), ...auditMarch(), ...auditWoods(), ...auditTrio3(), ...auditFields()); const B = RG.T, H = {};
   const top = (g, k) => { const p = g.attributes.position, b = g.attributes.aB; let m = -1e9; for (let i = 0; i < p.count; i++) if (Math.round(b.getX(i)) === k && p.getY(i) > m) m = p.getY(i); return m; };
   for (const k in LF.geo) { const K = lifeK(k), g = K.geo; if (!g.attributes.aB) continue; for (const v of auditRigGeo(k, g, K.rig ? K.bs : 0)) out.push(v); if (!K.rig || /flock/.test(k)) continue; const hip = top(g, B.thigh), leg = top(g, B.hleg), mounted = (g.userData.an || []).some(a => a.k === 'hip'); if (hip > 0 && leg < 0) H[k] = [/boy|girl|child/.test(k) ? 'child' : 'man', hip * K.bs]; else if (leg > 0 && !mounted && !/cart/.test(k)) H[k] = [/camel/.test(k) ? 'camel' : /donkey/.test(k) ? 'donkey' : /mule/.test(k) ? 'mule' : /sheep|goat/.test(k) ? 'sheep' : /dog/.test(k) ? 'dog' : /ox/.test(k) ? 'ox' : 'horse', leg * K.bs]; }
   const men = Object.values(H).filter(v => v[0] === 'man').map(v => v[1]).sort((a, b) => a - b), sh = men[men.length >> 1] || 1; // a man's hip height: the yardstick (a beast is measured to the top of its legs)
