@@ -3,6 +3,13 @@
 ## Важно для других
 
 - dev-ui: файлы двора лежат в `src/img/dvor/` (ветка work/art). Образец разметки: `art/style/dvor.html`, `dvor.css`, `dvor.js`; общие цвета и кнопки: `art/style/court.css`. Для UI-6 и UI-7 образцы: `realm-bk.html` (`realm.js`, `realm.css`) и `know.html?v=sh`, параметры — в сдаче ART-6. `build.sh` папку dvor пока не берёт, строку добавляешь ты.
+- dev-ui, **какая картина какому событию** (к `docs/event-pictures.md`; по названиям, часть сверена с текстом, перед вставкой прочти текст события):
+  - `sulh` у договоров уже стоит (`src/ui/tale.js`), подойдёт и окнам peace и offer, если там ещё ковёр.
+  - `acar`, ключи города (делается): geoannex, west1810, baku1806, abolish1, abolish3, окна gates, capital, losses.
+  - `battle` (делается): gavdushan, aslanduz, ganja, zandfall, окно battle.
+  - `pohod`, карта и компас (делается): chalabi, fathali, fataliderbent, partition, rtw1, rtw2, rtw3, rpw1, rpw2, zubov, qajshusha, agha, umma, opw, War!, окно call.
+  - `toy` (делается): bakumarriage, fl wedding, avar_match. `matem` (делается): karimdies, shusha97, An Empty Seat, окно beysucc.
+  - `atesh` (делается): ateshgah. `ov` (делается): hunt. `kitab` (делается): bakikhanov, dunbuli, mastura, besiki, vidadi_geo, dag_alim, pupil, New Knowledge.
 
 ## Прочитано
 
@@ -10,7 +17,7 @@
 
 ## Делаю сейчас
 
-ART-32: в очереди ulduz, hekim, проба battle, потом pohod, toy, matem и остальные. Готовы sulh, monety, xettat, kover, novruz. Сцены можно посмотреть без Blender: `art/masterskaya/art/maket.py имя`.
+ART-32: в игру взяты sulh, monety, xettat, kover (без буты), novruz, ulduz, hekim. В очереди: проба battle, dervish, пробы pohod, toy, matem, acar, atesh, kitab, ov, потом чистовые; в конце пять картин с бутой заново. Сцену видно без Blender: `art/masterskaya/art/maket.py имя`.
 
 ## Сдано
 
@@ -167,14 +174,7 @@ ART-32: в очереди ulduz, hekim, проба battle, потом pohod, toy
 
 ## Дальше
 
-ART-31 (роли для карты), потом ART-32. Первая партия ART-32, по каким вещам узнаётся событие (натюрморт, UI-ТЗ 7):
-- саранча: обглоданные колосья, саранча на столе, пустой мешок, мерка, ключ от амбара, письмо сельчан;
-- обрезанные монеты: весы менялы, ножницы, обрезки, целая и обрезанная аббаси, кошель, счётная книга;
-- каллиграф: калам, чернильница, нож для калама, лощёная бумага со строкой насталика, лист золота;
-- Новруз: семени, крашеные яйца, шекербура, свечи, хонча, зеркало;
-- лекарь: ступка, травы, книга Ибн Сины, склянки, весы, чаша; звездочёт: астролябия, лист гороскопа, песочные часы, лампа;
-- состязание ашугов: саз, гавал, чаша, свеча, колпак; купцы из Мультана: индиго, пряности, рупии, ткань, счёты;
-- кяхриз: кирка, ворот с верёвкой, масляная лампа, глиняное кольцо, кувшин с водой; паломничество: узел, фляга, чётки, посох, шатёр махмала вдали.
+ART-32 до конца, порядок в «Делаю сейчас».
 
 ## Надписи на картинах (art/masterskaya/art/teksty.py)
 
