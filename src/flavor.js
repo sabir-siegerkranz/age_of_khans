@@ -72,11 +72,11 @@ const FLAVOR = [
     o: [['A feast for the whole town', '−120 gold. +6 order in every province for 2 years; +5 prestige.', () => { FV.gold(-120); FV.mod('order', 6, 8, 'A generous Novruz'); FV.pres(5); }, 120],
       ['Robes of honour for the beys', '−70 gold. Courtiers\' loyalty +10.', () => { FV.gold(-70); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 10); }, 70],
       ['Receive the gifts and give none', '+60 gold. −4 order in the capital.', () => { FV.gold(60); FV.capOrd(-4); }]] },
-  { id: 'wedding', rep: 140, if: () => { const h = FV.heir(); return h && age(h) >= 16; }, img: 'feast', t: 'A Wedding in the House', x: () => `It is time ${FV.heir().n} was married. Forty days and forty nights of toy would be remembered for a generation — and paid for by this one.`,
+  { id: 'wedding', rep: 140, if: () => { const h = FV.heir(); return h && age(h) >= 16 && age(h) < 46; }, img: 'feast', t: 'A Wedding in the House', x: () => `It is time ${comma(FV.heir().n)} was married. Forty days and forty nights of toy would be remembered for a generation — and paid for by this one.`,
     o: [['Forty days of feasting', '−300 gold. +15 prestige; +8 order everywhere for 2 years; +8 relations with every neighbour.', () => { FV.gold(-300); FV.pres(15); FV.mod('order', 8, 8, 'The great wedding'); FV.relNear(8); }, 300],
       ['A decent wedding', '−90 gold. +5 prestige.', () => { FV.gold(-90); FV.pres(5); }, 90],
       ['Marry him to a rich merchant\'s daughter', '+200 gold. −6 prestige.', () => { FV.gold(200); FV.pres(-6); }]] },
-  { id: 'hunt', rep: 80, if: () => !!FV.nb(), img: 'hunt', t: 'The Great Hunt', x: function () { this._n = FV.nb(); return `The djeyran are running on the plain and the falcons are in feather. Custom says a ruler invites his neighbour to the şikar — ${fname(this._n)} would surely come.`; },
+  { id: 'hunt', rep: 80, if: () => !!FV.nb(), img: 'hunt', t: 'The Great Hunt', x: function () { this._n = FV.nb(); return `The djeyran are running on the plain and the falcons are in feather. Custom says a ruler invites his neighbour to the şikar — ${fname(this._n)} ${rel(G.player, this._n) < 0 ? 'would not come gladly, but such an invitation is hard to refuse' : 'would surely come'}.`; },
     o: [['Invite them', '−60 gold. +15 relations with them; a chance the ruler becomes a Great Hunter.', function () { FV.gold(-60); FV.rel(this._n, 15); if (rnd() < .5) FV.trait(FV.r(), 'hunter'); }, 60],
       ['Hunt with your own beys', '−20 gold. Courtiers\' loyalty +6.', () => { FV.gold(-20); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 6); }, 20],
       ['There is no time for games', 'Nothing happens.', () => { }]] },
@@ -414,7 +414,7 @@ const FLAVOR = [
     o: [['Lead the prayer', 'Ulema +8; +4 order everywhere for 2 years. The harvest is lost all the same: −6% tax for 1 year.', () => { FV.est('ulema', 8); FV.mod('order', 4, 8, 'The khan prayed with his people'); if (rnd() < .5) FV.mod('tax', -.06, 4, 'A dry year'); else plog('On the third day the rain came.', 'good'); }],
       ['Buy grain', '−160 gold. No hunger this year; Bazaar +4.', () => { FV.gold(-160); FV.est('bazaar', 4); }, 160],
       ['Both', '−160 gold. Ulema +8; +6 order everywhere for 2 years.', () => { FV.gold(-160); FV.est('ulema', 8); FV.mod('order', 6, 8, 'Prayer and grain'); }, 160]] },
-  { id: 'inoculation', rep: 0, if: () => G.year >= 1760, img: 'plague', t: 'The Çiçək Woman', x: 'Smallpox is in the villages. An old Circassian woman says that in her mountains they scratch a child\'s arm with matter from a mild case, and the child never takes the sickness after. The mullahs call it tempting God; the physician says he has seen it work.',
+  { id: 'inoculation', rep: 0, if: () => G.year >= 1760, img: 'plague', t: 'The Çiçək Woman', x: 'Smallpox is in the villages. An old Circassian woman says that in her mountains they scratch a child\'s arm with matter from a mild case, and the child never takes the sickness after. The men of religion call it tempting God; the physician says he has seen it work.',
     o: [['Have the court\'s children done first, then the towns', 'Population grows 30% faster for 12 years. Ulema −10; +6 prestige.', () => { FV.mod('growth', .3, 48, 'Children marked against the smallpox'); FV.est('ulema', -10); FV.pres(6); }],
       ['Allow it to those who wish', 'Population grows 12% faster for 12 years.', () => FV.mod('growth', .12, 48, 'Some children marked against the smallpox')],
       ['Forbid it', 'Ulema +8. Growth halves for 2 years as the sickness runs its course.', () => { FV.est('ulema', 8); FV.mod('growth', -.5, 8, 'The smallpox'); }]] },
@@ -468,3 +468,12 @@ function flavorNo(id, i) { // why this answer cannot be chosen now, in words; ''
   const e = FLAVOR.find(x => x.id === id), o = e && e.o[i]; if (!o) return ''; return o[3] && F(G.player).gold < o[3] ? 'Not enough gold.' : o[4] ? o[4]() : '';
 }
 function flavorChoose(id, i, n) { const e = FLAVOR.find(x => x.id === id); if (!e || e.o[i][4] && e.o[i][4]()) return; e._n = n; const o = e.o[i]; relDeed = REL_WHY[id] && REL_WHY[id][i] || e.t; o[2].call(e); relDeed = null; plog(`<b>${e.t}.</b> ${o[0]}.`, 'hist'); UI.hook('map'); }
+// the scenes are written for a khan and his mosque; a Christian king and a Kalmyk khan hear them in the words of their own house
+function ours(s) {
+  if (typeof s !== 'string' || !G || !G.player || !FACTIONS[G.player]) return s; const me = G.player, cul = FACTIONS[me][3], church = estName(me, 'ulema'); if (church === EST.ulema.n && cul !== 'ge') return s;
+  const men = church === 'The Lamas' ? 'lamas' : 'priests', Men = men[0].toUpperCase() + men.slice(1), house = church.replace('The ', '');
+  s = s.replace(/[Uu]lema(?= [+−])/g, house).replace(/The ulema(?= )/g, 'The ' + men).replace(/the ulema\b/g, 'the ' + men).replace(/\bUlema\b/g, Men);
+  if (cul === 'ge') s = s.replace(/\b(the|a|A) khan\b/g, '$1 king').replace(/your khanate/g, 'your kingdom');
+  return me === 'geo' ? s.replace(/ with (Russia and Georgia|Georgia and Russia)/g, ' with Russia') : s;
+}
+function inOurWords(o, k) { let v = o[k]; Object.defineProperty(o, k, { get: () => typeof v === 'function' ? function (...a) { return ours(v.apply(this, a)); } : ours(v), set: x => { v = x; }, enumerable: true, configurable: true }); }

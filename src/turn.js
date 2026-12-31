@@ -215,7 +215,7 @@ function endTurn() {
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind') continue;
     const inc = income(f); fs.gold += inc.net; for (const b of beysOf(f)) { const R = inc.rows[b.id]; if (R) { b.fund += R.kept; b.sentY += R.sent; b.stolenY = (b.stolenY || 0) + R.lost; } }
-    if (fs.gold < -150) { const as = armiesOf(f).filter(a => a.units.length); if (as.length) { const a = pick(as); a.units.splice(ri(0, a.units.length - 1), 1); if (f === G.player) plog('Unpaid soldiers are deserting!', 'bad'); } fs.gold = Math.max(fs.gold, -400); }
+    if (fs.gold < -150) { const as = armiesOf(f).filter(a => a.units.length); if (as.length) { const a = pick(as), u = a.units.splice(ri(0, a.units.length - 1), 1)[0]; if (f === G.player) plog(`Unpaid soldiers desert: ${u.men} of our men near ${W.P[a.p].name} have gone home. We owe ${Math.round(-fs.gold)} gold, and more will go until the debt is under 150.`, 'bad'); } fs.gold = Math.max(fs.gold, -400); }
     const kr = knowRate(f);
     if (fs.res && !fs.tech[fs.res]) { fs.tp[fs.res] = (fs.tp[fs.res] || 0) + kr * techSpeed(f, fs.res); checkTech(f, fs.res); } else { fs.res = null; fs.know = Math.min(80, fs.know + kr); }
   }
@@ -229,7 +229,7 @@ function endTurn() {
     }
     if (s.o === 'ind') { s.order = 60; continue; }
     const fs = F(s.o);
-    const late = s.q && !s.siege ? overload(s.o) : 0; if (s.q && !s.siege && !(late > 0 && rnd() < Math.min(.5, late * .04)) && --s.q.t <= 0) { s.b[s.q.b] = (s.b[s.q.b] || 0) + 1; fs.pres += 1; if (s.o === G.player) plog(`${BUILD[s.q.b].n[s.b[s.q.b] - 1]} completed in ${P.name}.`, 'good'); s.q = null; }
+    const late = s.q && !s.siege ? overload(s.o) : 0; if (s.q && !s.siege && !(late > 0 && rnd() < Math.min(.5, late * .04)) && --s.q.t <= 0) { s.b[s.q.b] = (s.b[s.q.b] || 0) + 1; fs.pres += 1; if (s.o === G.player) plog(`${builtName(s.q.b, s.b[s.q.b], p)} completed in ${P.name}.`, 'good'); s.q = null; }
     if (!s.q && s.qq) queueNext(p);
     const cap = popCap(p);
     if (s.order > 35 && !s.siege && s.pop < cap && s.o !== 'ind') s.pop += s.pop * growthParts(p).rate; else if (s.order > 35 && !s.siege && s.pop < cap) s.pop += s.pop * .004;
@@ -258,7 +258,7 @@ function endTurn() {
   // date
   G.turn++; G.season = G.turn % 4; G.year = 1748 + (G.turn >> 2);
   for (const id in G.armies) G.armies[id].mp = armyMP(G.armies[id]);
-  for (const k of Object.keys(G.swar)) if (G.swar[k] <= G.turn) { const [a, b] = k.split('|'); delete G.swar[k]; if (alive(a) && alive(b)) makePeace(a, b, 20); }
+  peaceTold(() => { for (const k of Object.keys(G.swar)) if (G.swar[k] <= G.turn) { const [a, b] = k.split('|'); delete G.swar[k]; if (alive(a) && alive(b)) makePeace(a, b, 20); } }, 'the great war has run its course');
   for (const f in G.fac) if (G.fac[f].alive && f !== 'ind' && !nProv(f) && !armiesOf(f).length) destroyFaction(f);
   for (const f in G.fac) if (f !== 'ind') goHome(f);
   if (G.season === 0) yearly();
@@ -303,7 +303,7 @@ function yearly() {
     for (const c of cs) {
       const a = age(c); fs.pres += presMan(c);
       if (GREAT[f] && c.role === 'ruler') continue;
-      const dc = a < 50 ? .004 : a < 60 ? .03 : a < 70 ? .07 : .16; if (a >= 16 && rnd() < dc) { killChar(c, 'has died of ' + pick(['a fever', 'old age', 'an illness', 'a fall from his horse'])); continue; }
+      const dc = a < 50 ? .004 : a < 60 ? .03 : a < 70 ? .07 : .16; if (a >= 16 && rnd() < dc) { killChar(c, 'has died of ' + pick(['a fever', a < 55 ? 'a chill caught on the road' : 'old age', 'an illness', a < 12 ? 'the smallpox' : 'a fall from his horse'])); continue; }
       if (c.gov != null && rnd() < .15 && c.adm < 9) c.adm++;
       if (!c.fam && c.role !== 'ruler' && r) {
         const tgt = loyAim(c, null, r); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
@@ -320,8 +320,8 @@ function randomEvent() {
   if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `The granaries are full and the people content. +${g} gold.`); }
   else if (r < .38) { const k = fs.tech.medic ? .92 : .84; s.pop = Math.max(1, s.pop * k); s.order -= 8; news('Plague', `Sickness has come to ${P.name} with the caravans. Many have died.`); }
   else if (r < .52) { let m = 0; for (const q of ps) m += G.prov[q].b.market || 0; const g = 30 + m * 18; fs.gold += g; news('A Rich Caravan', `Merchants from Hind and Rum paid heavy dues in our bazaars. +${g} gold.`); }
-  else if (r < .62) { const bs = Object.keys(s.b).filter(b => b !== 'court'); if (bs.length) { const b = pick(bs); s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; s.pop *= .95; news('Earthquake', `The earth shook at ${P.name}. The ${BUILD[b].n[0]} lies in ruins.`); } }
-  else if (r < .74) { fs.tp; const g = 25; if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + g; else fs.know += g; news('A Wandering Scholar', `A learned man from ${pick(['Isfahan', 'Istanbul', 'Najaf', 'Bukhara', 'Tiflis', 'Astrakhan'])} has settled at court. +${g} Knowledge.`); }
+  else if (r < .62) { const bs = Object.keys(s.b).filter(b => b !== 'court'); if (bs.length) { const b = pick(bs); s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; s.pop *= .95; { const was = builtName(b, (s.b[b] || 0) + 1, p); news('Earthquake', `The earth shook at ${P.name}. The ${was} ${/s$/.test(was) ? 'lie' : 'lies'} in ruins.`); }; } }
+  else if (r < .74) { fs.tp; const g = 25; if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + g; else fs.know += g; news('A Wandering Scholar', `A learned man from ${pick(['Isfahan', 'Istanbul', 'Najaf', 'Bukhara', owns(me, 'Tiflis') ? 'Echmiadzin' : 'Tiflis', owns(me, 'Astrakhan') ? 'Kazan' : 'Astrakhan'])} has settled at court. +${g} Knowledge.`); }
   else if (r < .86) { if (!(s.b.fort > 0) && fs.cap !== p) { const g = Math.min(Math.max(0, fs.gold), Math.round(s.pop * 5)); fs.gold -= g; s.pop *= .96; s.order -= 6; news('Raiders', `Horsemen swept through ${P.name}, carrying off cattle and captives (-${g} gold). Walls would have stopped them.`); } }
   else { s.order = Math.max(0, s.order - 18); news('Blood Feud', `Two clans of ${P.name} are at each other's throats. Order suffers.`); }
 }
@@ -364,6 +364,7 @@ const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklen
 const isTiding = p => p.k === 'ev' || (p.k === 'news' && !!(p.war || p.oath || p.wars || p.t === 'War!' || (p.id && EVENTS.some(e => e.id === p.id))));
 const pendRank = p => isTiding(p) ? 0 : p.k === 'end' ? 3 : ASKS[p.k] ? 2 : 1;
 function takePend(tidings) { // takes the next window out of G.pend, or null; with `tidings` only what is to be read before the battles
+  const me = G.player; G.pend = G.pend.filter(p => p.k !== 'call' || !(atWar(me, p.ally) || friendly(me, p.foe))); // an ally whom an oath of this very season has made our enemy asks nothing more of us
   let n = -1, best = 9; G.pend.forEach((p, i) => { const r = pendRank(p); if (r < best && !(tidings && r > 0)) { best = r; n = i; } }); return n < 0 ? null : G.pend.splice(n, 1)[0];
 }
 // All who offer trade this season, in one window. Takes the other offers out of G.pend; p is the first of them. gain: gold a season the agreement would bring today
