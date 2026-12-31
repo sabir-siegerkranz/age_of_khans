@@ -194,9 +194,13 @@ function drawCloths(list, far, u) {
   for (const [id, a, x, y0] of list) {
     const on = id === V.army, name = (on || id === V.hovA) && a.gen && G.chars[a.gen] ? G.chars[a.gen].n : '', men = a.units.reduce((t, n) => t + n.men, 0), know = a.f === me || knowsOf(me, a.f), f = a.f === me ? 'own' : !me || a.f === 'ind' ? 'neu' : atWar(a.f, me) ? 'foe' : allied(a.f, me) || vassalOf(a.f, me) || vassalOf(me, a.f) ? 'ally' : 'neu';
     const key = [f, on, a.f === me && a.mp < 6, far, name, know ? men : Math.round(men / 50) * 50, u].join('|'); let c = CL.by[id]; if (!c) { c = CL.by[id] = { e: document.createElement('div'), key: '', at: '' }; CL.box.appendChild(c.e); }
-    if (c.key !== key) { c.key = key; c.e.className = `k-cloth ${f}${on ? ' on' : ''}${a.f === me && a.mp < 6 ? ' spent' : ''}${far ? ' far' + far : ''}`; c.e.innerHTML = far > 1 ? '' : `${name ? `<div class="t">${esc(name)}</div>` : ''}${know ? bigNum(men) : '~' + bigNum(Math.max(50, Math.round(men / 50) * 50))}`; c.w = c.e.offsetWidth; c.h = c.e.offsetHeight; }
-    let y = y0; for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
-    laid.push([x, y, c.w, c.h]); V.plA.push([[x - c.w / 2, y - c.h, x + c.w / 2, y + 6 * u], id]); const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; if (c.at !== at) { c.at = at; c.e.style.transform = at; } if (c.off) { c.off = 0; c.e.style.display = ''; } seen[id] = 1;
+    if (c.key !== key) { c.key = key; c.e.className = `k-cloth ${f}${on ? ' on' : ''}${a.f === me && a.mp < 6 ? ' spent' : ''}${far ? ' far' + far : ''}`; c.e.innerHTML = far > 1 ? '' : `${name ? `<div class="t">${esc(name)}</div>` : ''}${know ? bigNum(men) : '~' + bigNum(Math.max(50, Math.round(men / 50) * 50))}`; c.w = 0; }
+    seen[id] = 1; if (c.off) { c.off = 0; c.e.style.display = ''; }
+  }
+  for (const [id] of list) { const c = CL.by[id]; if (!c.w) { c.w = c.e.offsetWidth; c.h = c.e.offsetHeight; } } // measured only when all are written, so that the page is laid out once
+  for (const [id, , x, y0] of list) {
+    const c = CL.by[id]; let y = y0; for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
+    laid.push([x, y, c.w, c.h]); V.plA.push([[x - c.w / 2, y - c.h, x + c.w / 2, y + 6 * u], id]); const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; if (c.at !== at) { c.at = at; c.e.style.transform = at; }
   }
   for (const id in CL.by) if (!seen[id]) { const c = CL.by[id]; if (!G.armies[id]) { c.e.remove(); delete CL.by[id]; } else if (!c.off) { c.off = 1; c.e.style.display = 'none'; } }
 }
