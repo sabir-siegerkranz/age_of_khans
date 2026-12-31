@@ -8,7 +8,7 @@ def uicss(): # the approved look: its pictures become variables, so that a pictu
     v=''.join('--k-%s:%s;'%(f.rsplit('.',1)[0],d('img/'+f,m[f.rsplit('.',1)[1]])) for f in sorted(os.listdir('src/ui/img')) if f.rsplit('.',1)[-1] in m)
     s=re.sub(r'url\(img/([\w-]+)\.\w+\)',r'var(--k-\1)',s); return ':root{'+v+'}'+re.sub(r'url\((fonts/[\w.-]+)\)',lambda x:d(x.group(1),'font/woff2'),s)
 css=open('src/style.css').read()+open('src/ui/dvor.css').read()+open('src/ui/know.css').read()+uicss()
-js='\n'.join(open('src/%s.js'%f).read() for f in ['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az','gfx/heights','gfx/occ','gfx/textures','gfx/terrain','gfx/cities','gfx/trees','gfx/props','gfx/host','gfx/armies','gfx/extra','vnames','gfx/rig','gfx/town','gfx/life','gfx/audit','gfx/day','gfx/fog','gfx/post','gfx/scene','art','portrait','faces','theme','ui/core','ui/ui','ui/map','ui/orders','ui/input','ui/top','ui/hud','ui/town','ui/events','ui/tale','ui/works','ui/saves','ui/city','ui/realm','ui/ledger','ui/lands','ui/army','ui/dvor','ui/court','ui/divan','ui/album','ui/diplo','ui/tech','ui/chron','ui/menu'])
+js='\n'.join(open('src/%s.js'%f).read() for f in ['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az','gfx/heights','gfx/occ','gfx/textures','gfx/terrain','gfx/cities','gfx/trees','gfx/props','gfx/host','gfx/armies','gfx/extra','vnames','gfx/rig','gfx/town','gfx/life','gfx/caravan','gfx/audit','gfx/day','gfx/fog','gfx/post','gfx/scene','art','portrait','faces','theme','ui/core','ui/ui','ui/map','ui/orders','ui/input','ui/top','ui/hud','ui/town','ui/events','ui/tale','ui/works','ui/saves','ui/city','ui/realm','ui/ledger','ui/lands','ui/army','ui/dvor','ui/court','ui/divan','ui/album','ui/diplo','ui/tech','ui/chron','ui/menu'])
 js=js.replace("if (typeof module !== 'undefined') module.exports = {};","")
 import os,base64,json
 # the frame and the letters of the older windows
@@ -20,7 +20,7 @@ flags={f[:-4]:'data:image/'+('png' if f.endswith('.png') else 'jpeg')+';base64,'
 pd='src/img/por'; pman=[m for m in json.load(open(pd+'/manifest.json')) if os.path.exists(pd+'/'+m['id']+'.jpg')] if os.path.exists(pd+'/manifest.json') else []
 por={m['id']:'data:image/jpeg;base64,'+base64.b64encode(open(pd+'/'+m['id']+'.jpg','rb').read()).decode() for m in pman}
 js='const PORM = '+json.dumps(pman)+';\nconst POR = '+json.dumps(por)+';\n'+js
-js='const HOST = '+open('src/model/host.json').read()+';\n'+js
+import sys; sys.dont_write_bytecode=True; sys.path.insert(0,'tools/model'); from pack import packed; js='const HOST = hostOpen('+packed(open('src/model/host.json').read())+');\n'+js
 js='const FLAGPNG = '+json.dumps(flags)+';\n'+js
 js='const PICS = '+json.dumps(pics)+';\nconst TEXS = '+json.dumps(texs)+';\n'+js
 three=open('src/vendor/three.min.js').read()

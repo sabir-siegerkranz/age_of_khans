@@ -1,0 +1,12 @@
+// The whole map reckoned in node, without a browser: const RUN = require('./world')(); RUN('expression') is reckoned inside the game. Some ten to forty seconds.
+const fs = require('fs'), path = require('path'), R = path.resolve(__dirname, '../src') + '/', vm = require('vm');
+const three = { exports: {} }, warn = console.warn; console.warn = () => { }; new Function('module', 'exports', fs.readFileSync(R + 'vendor/three.min.js', 'utf8'))(three, three.exports); console.warn = warn; globalThis.THREE = three.exports;
+// a canvas that takes every stroke and keeps none: the pictures do not matter here
+const ctx2d = c => new Proxy({ canvas: c }, { get: (o, k) => k in o ? o[k] : k === 'getImageData' || k === 'createImageData' ? (a, b, w, h) => ({ width: w || a, height: h || b, data: new Uint8ClampedArray((w || a) * (h || b) * 4) }) : k === 'measureText' ? () => ({ width: 9 }) : /Gradient/.test(String(k)) ? () => ({ addColorStop() { } }) : () => { }, set: (o, k, v) => (o[k] = v, true) });
+const canvas = () => { const c = { width: 1, height: 1, style: {}, addEventListener() { }, toDataURL: () => '' }; c.getContext = () => c.x || (c.x = ctx2d(c)); return c; };
+Object.assign(globalThis, { document: { createElement: canvas, getElementById: canvas, querySelector: canvas, addEventListener() { }, body: canvas() }, window: globalThis, addEventListener() { }, Image: class { }, ImageData: class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } } });
+const order = fs.readFileSync(path.resolve(__dirname, '../build.sh'), 'utf8').match(/for f in \[('data'[^\]]*)\]/)[1].split(',').map(s => s.trim().slice(1, -1)).filter(f => !/^(ui\/(?!core$)|art|portrait|faces|theme)/.test(f));
+const js = order.map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n').replace("if (typeof module !== 'undefined') module.exports = {};", '');
+vm.runInThisContext('const TEXS = {}, FLAGPNG = {}, PICS = {}, HOST = ' + fs.readFileSync(R + 'model/host.json', 'utf8') + ';\n' + js + '\n;globalThis.RUN = s => eval(s);', { filename: 'game.js' });
+RUN("cv = document.createElement('canvas'); buildWorld(); buildMoveGrid(); buildHeights(); for (const f in FACTIONS) FC[f] = hex(FACTIONS[f][1]); GFX.scene = new THREE.Scene(); GFX.pmat = GFX.cast = GFX.fmat = new THREE.MeshLambertMaterial(); buildTerrain(GFX.scene); buildProps(GFX.scene); newGame('kar', 1, 11); initCities(GFX.scene); GFX.on = true; refreshCities();");
+module.exports = () => RUN;
