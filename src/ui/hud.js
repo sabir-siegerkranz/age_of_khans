@@ -37,7 +37,7 @@ function letterSelf() {
   const o = G.flags.own || (G.flags.own = { seen: {} }), L = letterList(), news = G.turn && o.news !== G.turn && L.find(x => NEWS.includes(x[0])); let x = news;
   if (news) o.news = G.turn;
   else {
-    const last = L.find(q => q[0] === o.k); if (o.t === G.turn && ((V.read || {})[o.k] || last && last[3] >= o.n)) return; // still to be done, or put away by his hand
+    const last = L.find(q => q[0] === o.k); if (o.t === G.turn && (String((V.read || {})[o.k]).startsWith(G.turn + ':') || last && last[3] >= o.n)) return; // still to be done, or put away by his hand
     x = L.find(q => !NEWS.includes(q[0]) && !o.seen[q[0]]); if (!x) return; o.seen[x[0]] = 1; o.k = x[0]; o.n = x[3]; o.t = G.turn;
   }
   const el = document.querySelector(`#top [data-letter="${x[0]}"]`); if (el) A.letter(x[0], el);

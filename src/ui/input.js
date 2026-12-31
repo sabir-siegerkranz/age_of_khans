@@ -106,7 +106,7 @@ function landClick(p, hv) {
 }
 // what a right click here would do with the army in hand
 function marchWord(ar, p, hc) {
-  const say = (t, c) => `<br><span class="${c}">${t}</span>`; if (hc >= 0 && ar.city === hc) return '';
+  const say = (t, c) => `<br><span class="${c}">${t}</span>`; if (GOAL || hc >= 0 && ar.city === hc || besiegedInside(ar)) return '';
   if (!canEnter(G.player, p)) return say('At peace with us: our army may not march in.', 'dim');
   if (ar.mp < 6) return say('Right-click: march here when the season turns', 'good'); if (!V.path) return '';
   const n = V.path.seasons; return say(`Right-click: ${V.path.hostile ? 'attack' : 'march here'}, ${n} season${n > 1 ? 's' : ''}`, 'good');
