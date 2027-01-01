@@ -30,7 +30,8 @@ const LOST = `(() => {
   closeModal(); G.reports = two.slice(); pump(); ok('two towns', /\\d of ours against \\d+ of theirs/.test(text()), text());
   closeModal(); G.prov[open[0]].o = me; G.reports = [two[0]]; pump(); ok('a town that is ours again is not called lost', !/The town is lost/.test(text()), text());
   closeModal(); G.notes = []; sackVillage(G.vill.findIndex((v, i) => !v.d && G.prov[W.vill[i].p].o === f), me); const m = G.notes[0]; ok('plunder', m && goodNews(m) && newsRank(m) === 2, JSON.stringify(m));
-  const aid = h => dangerWords({ p: open[0], f, how: 'open', str: 9, need: 5, saved: 0, help: [h] }).aid, a = armiesOf(me).find(a => a.gen); ok('help', a && /can come in time if you send him,/.test(aid({ id: a.id, str: 3, when: 0 })), a && aid({ id: a.id, str: 3, when: 0 }));
+  const aid = (...l) => dangerWords({ p: open[0], f, how: 'open', str: 9, need: 5, saved: l.some(x => !x.when), help: l }).aid, a = armiesOf(me).find(a => a.gen), h = { id: a && a.id, str: 3, when: 0 }, was = a && a.dest, say = (n, re, l) => ok('help, ' + n, re.test(aid(...l)), aid(...l)); if (!a) out.push('no general');
+  else { a.dest = null; say('one', /can come in time if you send him, and that is enough/, [h]); say('two', /and one more army of ours can come in time if you send them,/, [h, h]); say('late', /would come a season too late/, [{ ...h, when: 1 }]); say('none', /^No army of ours can come in time/, []); a.dest = { city: open[0] }; say('on the way', /is already on the way and will come in time,/, [h]); a.dest = { city: open[1] }; say('on another way', /if you send him/, [h]); a.dest = was; }
   G = JSON.parse(save); closeModal(); return out;
 })()`;
 (async () => {
