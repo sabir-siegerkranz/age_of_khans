@@ -35,7 +35,7 @@ A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };
 function refresh() { if (!G || !started) return; renderTop(); renderHud(); renderPanel(); reqDraw(); letterSoon(); }
 function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toDataURL()); }
 // the flags that have no picture of their own are drawn and packed while nothing else goes on, one at a time: else the first look at the realms packed them all at once
-function flagsWarm() { const l = Object.keys(G.fac).filter(f => f !== 'ind' && !FLAGPNG[f] && !TX['fu_' + f] && alive(f)); if (l.length) requestIdleCallback(() => { if (!started) return; flagURL(l[0]); flagsWarm(); }); }
+function idleWarm() { if (!started || !G.player) return; const f = Object.keys(G.fac).find(f => f !== 'ind' && !FLAGPNG[f] && !TX['fu_' + f] && alive(f)), old = !TX['rm_' + G.player]; if (f || old) requestIdleCallback(() => { if (!started || !G.player) return; if (f) flagURL(f); else realmOld(); idleWarm(); }); }
 // a realm inside a sentence: "the Gəncə Khanate", "the Kingdom of Imereti", but "Ardalan"; up: at the head of a sentence
 const theRealm = (f, up) => { const n = fname(f); return (/ of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom|Kingdom|Emirate|Principality|Grand Principality|Beylik|Shamkhalate|Confederation|Princely House|Province|Governorate|Viceroyalty|Sanjak|Eyalet|Seraskerate)$/.test(n) ? up ? 'The ' : 'the ' : '') + n; };
 // ---------- tips ----------
