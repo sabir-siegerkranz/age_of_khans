@@ -207,6 +207,14 @@ def _make(M, d):
             h = bt.ray_cast(Vector((cx, cy, zb[i])), Vector((np.cos(t), np.sin(t), 0))); rb[i] = min(rb[i], h[3] + .05) if h[0] else rb[i]
         for _ in range(10): rb = (np.roll(rb, 1) + 2 * rb + np.roll(rb, -1)) / 4
         out = [(rb + (rt - rb) * k ** .8, zb + (zt - zb) * k) for k in (0, .25, .5, .75, 1)] + [(rt - .018, zt + .02), (rt - .035, zt + .012), (rt - .048, zt - .05)]
+        for j in range(5):   # опущенный подбородок и горло не пробивают воротник: где кожа шире, полоса отходит вместе с ней
+            r, z = out[j]; need = np.zeros(N)
+            for i, t in enumerate(an):
+                h = bt.ray_cast(Vector((cx, cy, z[i])), Vector((np.cos(t), np.sin(t), 0))); need[i] = h[3] + .035 if h[0] and h[3] < me_ * 1.5 else 0
+            g = np.maximum(r, need); q = np.maximum.reduce([np.roll(g, k_) for k_ in (-2, -1, 0, 1, 2)])
+            for _ in range(6): q = (np.roll(q, 1) + 2 * q + np.roll(q, -1)) / 4
+            out[j] = (np.maximum(r, np.maximum(q, need)) if (need > r).any() else r, z)
+        k_ = out[4][0] - rt; out[5:] = [(r + k_, z) for r, z in out[5:]]
         V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z[i]) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N) if not d.get('stgap') or abs((an[i] - 1.5 * np.pi + np.pi) % (2 * np.pi) - np.pi) > d['stgap']]
         cl_, _ = mesh('stoyka', np.array(V), F, sub=1); cl_.data.materials.append(clothmat(M, 'stoyka', [q_ * .8 for q_ in lin(d.get('stc') or d.get('robe', '6e2a26'))], .85, 5, .4, .08, .3))
         return cx, cy, an, rt, zt, rb, zb

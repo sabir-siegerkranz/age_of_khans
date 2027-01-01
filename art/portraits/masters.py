@@ -115,8 +115,13 @@ def veshi(M, L):
             o, _ = mesh('zapl', np.array([p for r_ in G for p in r_]), [[j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i] for j in range(n) for i in range(n)], sub=1); o.data.materials.append(clothmat(M, 'zp%d' % k, lin(c), .95, 9, .5, .04, .4)); nit = M.mat('nit', lin('d8ccb0'), .8); E = [G[0][i] for i in range(n + 1)] + [G[j][n] for j in range(n + 1)] + [G[n][n - i] for i in range(n + 1)] + [G[n - j][0] for j in range(n + 1)]
             for p in E[::1]: tube(M, [tuple(p + np.array([-.018, -.02, -.022])), tuple(p + np.array([.018, -.02, .022]))], .008, nit, rigid=None)
     if 'kalam' in L or 'kalam_uho' in L:   # тростниковое перо: в складке чалмы или за ухом
-        x = s * -.88; a, b = ((x * .98, -.75, M.ez + .52), (x * 1.18, .35, M.ez + 1.30)) if 'kalam' in L else ((x * .93, -1.12, M.ez + .06), (x * 1.10, .55, M.ez + .42)); L_ = np.array(b) - np.array(a)
-        dl = np.linalg.norm(L_); e = L_ / dl; u1 = np.cross(e, [0, 0, 1.]); u1 /= np.linalg.norm(u1); u2 = np.cross(e, u1); K = 16; Rk = .036; kol = []   # калам: сухой тростник с коленцами, матовый; кончик срезан наискось и в чернилах
+        x = s * -.88; a, b = (x * .98, -.75, M.ez + .52), (x * 1.18, .35, M.ez + 1.30)
+        if 'kalam_uho' in L:   # лежит на верхе уха вдоль виска: сзади спрятан за ухом, вперёд выходит свободно, кожу не протыкает
+            w = math.copysign(1, x); sk = lambda y_, z_: (lambda h: abs(h[0].x) if h[0] else .9)(M.bvh.ray_cast(Vector((w * 3, y_, z_)), Vector((-w, 0, 0))))
+            zu = lambda y_: M.ez + .13 - .10 * (y_ + .28); x1, x2 = sk(-.85, zu(-.85)) + .045, sk(-.42, zu(-.42)) + .045; k_ = (x2 - x1) / .43
+            X = lambda y_: w * (x1 + k_ * (y_ + .85)); a, b = (X(-1.45), -1.45, zu(-1.45)), (X(.25), .25, zu(.25))
+        L_ = np.array(b) - np.array(a)
+        dl = np.linalg.norm(L_); e = L_ / dl; u1 = np.cross(e, [0, 0, 1.]); u1 /= np.linalg.norm(u1); u2 = np.cross(e, u1); K = 16; Rk = .036 if 'kalam' in L else .030; kol = []   # калам: сухой тростник с коленцами, матовый; кончик срезан наискось и в чернилах
         for t_, r_ in ((0, 1.), (.06, 1.), (.14, 1.), (.40, .98), (.415, 1.16), (.43, 1.), (.74, .97), (.755, 1.15), (.77, .98), (1., .95), (1., .55), (.985, .5)):
             kol.append([np.array(a) + e * (t_ * dl + (.065 * dl * (1 + math.cos(q)) * max(0, 1 - t_ / .14))) + (u1 * math.sin(q) + u2 * math.cos(q)) * Rk * r_ for q in (2 * math.pi * i / K for i in range(K))])
         V = M.pose(np.array([p for r_ in kol for p in r_]), True); F = [[j * K + i, j * K + (i + 1) % K, (j + 1) * K + (i + 1) % K, (j + 1) * K + i] for j in range(len(kol) - 1) for i in range(K)] + [list(range(K))[::-1]]
@@ -175,7 +180,7 @@ BROVI = {   # шесть форм брови; все ложатся на над�
 }
 BROV = dict(r_bak='perelom', m_dervis_1='mohnataya', m_dervis_2='pryamaya', m_dervis_3='duga', m_asiq_1='mohnataya', m_asiq_2='redkaya', m_asiq_3='pokataya', m_xanende_1='perelom', m_xanende_2='duga', m_xanende_3='pryamaya', m_axund_1='mohnataya', m_axund_2='sroslaya', m_axund_3='redkaya',
             m_xettat_1='pokataya', m_xettat_2='pryamaya', m_xettat_3='redkaya', m_alim_1='duga', m_alim_2='perelom', m_alim_3='mohnataya',
-            r_kar='pokataya', r_qub='pryamaya', r_shk='mohnataya', r_shr='redkaya', r_gan='mohnataya', r_geo='duga', r_qaj='perelom', r_eri='duga', r_tal='sroslaya', r_urm='pryamaya', p_ge_02='pokataya', p_ru_09='redkaya', p_az_09='perelom', p_az_25='duga', p_ir_07='pryamaya', p_az_17='duga', p_ir_04='mohnataya', p_az_04='pokataya', r_rus_2='redkaya', g_rus_1='pryamaya')
+            r_kar='pokataya', r_qub='pryamaya', r_shk='mohnataya', r_shr='redkaya', r_gan='mohnataya', r_geo='duga', r_qaj='perelom', r_eri='duga', r_tal='sroslaya', r_urm='pryamaya', p_ge_02='pokataya', p_ru_09='redkaya', p_az_09='perelom', p_az_25='duga', p_ir_07='perelom', p_az_17='duga', p_ir_04='mohnataya', p_az_04='pryamaya', r_rus_2='redkaya', g_rus_1='pryamaya')
 
 
 def brov(C, pid, k=1.):   # выражение поднимало всем одну и ту же бровь: от него остаётся четверть
