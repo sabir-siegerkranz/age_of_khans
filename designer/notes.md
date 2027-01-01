@@ -21,7 +21,7 @@
 
 01.01, 12:16.
 - ART-38: сдано 299c1c0, двое и раздача. Снимки kar и gan в очереди (`scratchpad/dvor`), по ним судья.
-- ART-52: p_ir_04, p_az_17, p_az_04 и p_ir_07. Ворот одним слоем: `odin=1` в dress.py; калам в складке чалмы у p_az_17, за ухом у p_az_04. Проба `lo` в очереди, глазами не видел. Потом чистовая, `--card`, у p_ir_07 в manifest вернуть hat low и expr sly (делает --card).
+- ART-52: p_ir_04, p_az_17, p_az_04 и p_ir_07. Ворот одним слоем (`odin=1` в dress.py), калам в складке чалмы у p_az_17 и за ухом у p_az_04. Малые пробы всех четырёх чистые, чистовые в очереди с 12:55, двумя билетами. Потом: посмотреть крупно, `praviteli.py --card` четырёх, `court.js`, `test.js faces`, `sh build.sh`, лист, сдача одним коммитом. `masters.py`, `praviteli.py` не править, пока считаются.
 - ART-40: ткань `zsh art/tkan.sh gurcu khan general guard2 ulema heir petitioner bek poet bazaar scribe guard1` стоит в очереди с 12:18. Листва из листьев, стража не под колоннами: глазами не видел. Потом `proba_zala.sh`, `HALL=hall_gurcu.py zsh kuski.sh`, `gotovo.py` в `src/img/court_geo`; игра берёт зал сама, он же у Имеретии. SEATS: писец верх +19,3, bek верх -10,5.
 - ART-51, слабые места: конь, одежда, швы текстур, ещё оранжевые верблюды. `lyudi/shvy.py` и `lyudi/host_js_pravki4.py папка_игры`; конь и ткань видел, хорошо; верблюд на съёмке. Снимает `art/snimki/figury.js`. Вставляет dev-map.
 - ART-35: ворот без щели у всех, папаха m_asiq_3, тюбетейка m_xettat_2 исправлены в коде; проба `zsh art/mastera.sh lo`, чистовые `hi`. Не ставить раньше зала Грузии.
