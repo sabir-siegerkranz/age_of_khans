@@ -118,14 +118,21 @@ def veshi(M, L):
         x = s * -.88; a, b = (x * .98, -.75, M.ez + .52), (x * 1.18, .35, M.ez + 1.30)
         if 'kalam_uho' in L:   # лежит на верхе уха вдоль виска: сзади спрятан за ухом, вперёд выходит свободно, кожу не протыкает
             w = math.copysign(1, x); sk = lambda y_, z_: (lambda h: abs(h[0].x) if h[0] else .9)(M.bvh.ray_cast(Vector((w * 3, y_, z_)), Vector((-w, 0, 0))))
-            zu = lambda y_: M.ez + .13 - .10 * (y_ + .28); x1, x2 = sk(-.85, zu(-.85)) + .045, sk(-.42, zu(-.42)) + .045; k_ = (x2 - x1) / .43
-            X = lambda y_: w * (x1 + k_ * (y_ + .85)); a, b = (X(-1.45), -1.45, zu(-1.45)), (X(.25), .25, zu(.25))
+            zu = lambda y_: M.ez + .13 - .30 * (y_ + .28); x1, x2 = sk(-.85, zu(-.85)) + .045, sk(-.42, zu(-.42)) + .045; k_ = (x2 - x1) / .43
+            X = lambda y_: w * (x1 + k_ * (y_ + .85)); a, b = (X(-.74), -.74, zu(-.74)), (X(.22), .22, zu(.22))
+        mir = False
+        if 'kalam' in L:   # заткнут в складку чалмы сбоку спереди: низ уходит под намотку, верх прислонён к ней
+            bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); w = math.copysign(1, x); Y = []
+            for x_, z_ in ((.60, .46), (.68, .78), (.74, 1.04)):
+                c = M.pose(np.array([[w * x_, 0., M.ez + z_]]), True)[0]; h = M.sc.ray_cast(dg, Vector((c[0], -7, c[2])), Vector((0, 1, 0))); Y.append((c, h[1].y if h[0] else None))
+            if all(q[1] is not None for q in Y): (c0, y0), (c1, y1), (c2, y2) = Y; a = (c0[0], y0 + .05, c0[2]); b = (c2[0], min(y2, 2 * y1 - y0) - .05, c2[2]); mir = True
+            print('калам в чалме', mir, a, b)
         L_ = np.array(b) - np.array(a)
-        dl = np.linalg.norm(L_); e = L_ / dl; u1 = np.cross(e, [0, 0, 1.]); u1 /= np.linalg.norm(u1); u2 = np.cross(e, u1); K = 16; Rk = .036 if 'kalam' in L else .030; kol = []   # калам: сухой тростник с коленцами, матовый; кончик срезан наискось и в чернилах
+        dl = np.linalg.norm(L_); e = L_ / dl; u1 = np.cross(e, [0, 0, 1.]); u1 /= np.linalg.norm(u1); u2 = np.cross(e, u1); K = 16; Rk = .024; kol = []   # калам: сухой тростник с коленцами, матовый; кончик срезан наискось и в чернилах
         for t_, r_ in ((0, 1.), (.06, 1.), (.14, 1.), (.40, .98), (.415, 1.16), (.43, 1.), (.74, .97), (.755, 1.15), (.77, .98), (1., .95), (1., .55), (.985, .5)):
             kol.append([np.array(a) + e * (t_ * dl + (.065 * dl * (1 + math.cos(q)) * max(0, 1 - t_ / .14))) + (u1 * math.sin(q) + u2 * math.cos(q)) * Rk * r_ for q in (2 * math.pi * i / K for i in range(K))])
-        V = M.pose(np.array([p for r_ in kol for p in r_]), True); F = [[j * K + i, j * K + (i + 1) % K, (j + 1) * K + (i + 1) % K, (j + 1) * K + i] for j in range(len(kol) - 1) for i in range(K)] + [list(range(K))[::-1]]
-        o, _ = mesh('kalam', V, F); o.data.materials.append(clothmat(M, 'trost', lin('6e4c2a'), .92, 14, .35, .01, 0)); [(o.data.materials.append(M.mat('cher', lin('0e0b0a'), .7)), [setattr(p, 'material_index', 1) for p in o.data.polygons if p.index < K or p.index == len(F) - 1]) for _ in range('kalam' in L)]   # за ухом чернил не видно: тёмный кончик читался дыркой
+        V = np.array([p for r_ in kol for p in r_]); V = V if mir else M.pose(V, True); F = [[j * K + i, j * K + (i + 1) % K, (j + 1) * K + (i + 1) % K, (j + 1) * K + i] for j in range(len(kol) - 1) for i in range(K)] + [list(range(K))[::-1]]
+        o, _ = mesh('kalam', V, F); o.data.materials.append(clothmat(M, 'trost', lin('6e4c2a'), .92, 14, .35, .01, 0)); [(o.data.materials.append(M.mat('cher', lin('0e0b0a'), .7)), [setattr(p, 'material_index', 1) for p in o.data.polygons if p.index < K or p.index == len(F) - 1]) for _ in range(0)]   # за ухом чернил не видно: тёмный кончик читался дыркой
     if 'list' in L:   # лист насталика в нижнем углу
         c = np.array([-s * .95, -1.80, 5.52]); w, h = .82, .62; ang = s * .22; rl = s * .10; V = []; U = []; n = 16
         for j in range(n + 1):
@@ -220,7 +227,7 @@ def utochnit(C, rem=''):   # общее для мастеров и правит�
     C['volos'] = 1; C['hair']['var'] = .55; B_ = C['brow']; B_.update(thick=min(B_.get('thick', 1.), 1.), asym=0, lift=min(B_.get('lift', .03), 0), arch=min(B_.get('arch', .06), .055), x1=.50)   # бровь ровная, без нити к виску
     for k in ('c', 'b'):   # чёрный волос чуть светлее: иначе пряди сливаются в пятно
         if C['hair'].get(k) in (BLACK, DBROWN): C['hair'][k] = {BLACK: '211812', DBROWN: '2c1e15'}[C['hair'][k]]
-    if C['dress'].get('stoyka'): C['dress']['shirt_top'] = 6.56   # рубаха торчала обрывками из-под стойки
+    if C['dress'].get('stoyka'): C['dress']['shirt_top'] = 6.2 if C['dress'].get('odin') else 6.56   # рубаха торчала обрывками из-под стойки
     C.setdefault('soft', .5); return C
 
 

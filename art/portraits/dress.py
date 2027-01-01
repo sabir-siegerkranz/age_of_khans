@@ -235,12 +235,22 @@ def _make(M, d):
         return
     # ---- inner robe
     neck_v = d.get('v', .30); vz = d.get('vz', 5.35); lap = d.get('lap', 0.)
-    ro = shell('robe', .11, d.get('robe_top', 6.66), 0, fold=d.get('rfold', .02) * bulk, fseed=M.seed + 1); rm = clothmat(M, 'robe', lin(d.get('robe', '7a2028')), d.get('robe_rough', .5), 3, .35, .1, .4); nt = rm.node_tree
+    ro = shell('robe', .11, 7.20 if d.get('odin') else d.get('robe_top', 6.66), 0, fold=d.get('rfold', .02) * bulk, fseed=M.seed + 1); rm = clothmat(M, 'robe', lin(d.get('robe', '7a2028')), d.get('robe_rough', .5), 3, .35, .1, .4); nt = rm.node_tree
     if d.get('brocade'):
         ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(brocade(*d['brocade'])); ti.projection = 'BOX'; ti.projection_blend = .3; tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.6, 2.6, 2.1)
         nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], ti.inputs[0]); nt.links.new(ti.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
     if neck_v or lap: cut(rm, neck_v, 0, vz, -.05, lap)
     skl(rm); ro.data.materials.append(rm); tr = tree(ro)
+    if d.get('odin'):   # ворот одним слоем: сама рубаха доходит до шеи, край ровный и подрублен валиком; отдельного кольца нет
+        q = BV[(BV[:, 2] > 6.75) & (BV[:, 2] < 6.95) & (np.hypot(BV[:, 0], BV[:, 1]) < 1.2)]; cx, cy = (q[:, :2].min(0) + q[:, :2].max(0)) / 2; z0, zk = d.get('odz', 6.90), .17; E_ = []; N = 96
+        for t in np.arange(N) * 2 * np.pi / N:
+            z = z0 + zk * .6 * np.sin(t); h = tr.ray_cast(Vector((cx, cy, z)), Vector((np.cos(t), np.sin(t), 0))); E_.append(h[3] if h[0] else np.nan)
+        E_ = np.array(E_); E_ = np.where(np.isnan(E_), np.nanmedian(E_), E_); an = np.arange(N) * 2 * np.pi / N
+        for _ in range(3): E_ = (np.roll(E_, 1) + 2 * E_ + np.roll(E_, -1)) / 4
+        zl = z0 + zk * E_ * np.sin(an); g = nt.nodes.new('ShaderNodeTexCoord'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(g.outputs['Object'], sx.inputs[0])
+        a_ = nt.nodes.new('ShaderNodeMath'); a_.operation = 'MULTIPLY_ADD'; nt.links.new(sx.outputs[1], a_.inputs[0]); a_.inputs[1].default_value = -zk; a_.inputs[2].default_value = zk * cy; b_ = nt.nodes.new('ShaderNodeMath'); b_.operation = 'ADD'; nt.links.new(sx.outputs[2], b_.inputs[0]); nt.links.new(a_.outputs[0], b_.inputs[1])
+        c_ = nt.nodes.new('ShaderNodeMath'); c_.operation = 'LESS_THAN'; nt.links.new(b_.outputs[0], c_.inputs[0]); c_.inputs[1].default_value = z0; nt.links.new(c_.outputs[0], nt.nodes['Principled BSDF'].inputs['Alpha'])
+        tube(M, [(cx + E_[i] * np.cos(an[i]), cy + E_[i] * np.sin(an[i]), zl[i]) for i in range(N)], .026, clothmat(M, 'podrub', [q_ * .8 for q_ in lin(d.get('robe', '6e2a26'))], .9, 5, .4, .08, .3), True, rigid=None)
     if d.get('trim', 1) and (neck_v or lap):
         for s in (1, -1): vline(tr, lambda z: -.05 + lap * max(0, z - vz) + s * neck_v * (z - vz), vz, 6.50 if d.get('stoyka') else d.get('robe_top', 6.66), d.get('trimw', .02), gm)
     if d.get('buttons'):
@@ -252,7 +262,7 @@ def _make(M, d):
         pm = M.mat('plk', lin(d['placket']), .5, Metallic=.6 if d.get('trim', 1) else 0.)
         for x_ in ((-.11, .11) if d.get('placket2', 1) else (.11,)): vline(tr, lambda z: x_ * min(1, (6.95 - z) * 2 + .3), 4.3, 6.48 if d.get('stoyka') else d.get('robe_top', 6.66) - .03, d.get('trimw', .016), pm)
     if k == 'robe': return
-    if d.get('stoyka'): stand()
+    if d.get('stoyka') and not d.get('odin'): stand()
     # ---- outer coat
     cw0 = d.get('open', .50); ck = d.get('openk', .09); ct = d.get('coat_top', 6.56)
     co = shell('coat', d.get('coat_off', .2), ct, d.get('coat_neck', .6), 26, fold=.035 * bulk, fseed=M.seed + 2, pad=d.get('pad', 0.))
