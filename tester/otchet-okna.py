@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import re,subprocess,sys,os
-T=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); HASH='2c24354'
+T=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); HASH='5bc557e'
 def da(t): return ('да',t)
 def zh(t): return ('не проверено',t)
 def vid(t): return ('не касается','вид: мерит «Вид»; '+t)
@@ -52,7 +52,7 @@ for k in (sys.argv[1:] or C):
     subprocess.run(['node',T+'/tools/vorota.js','otchet','UI-'+k,'igra'],stdout=subprocess.DEVNULL,check=True)
     L=open(f).read().split('\n'); c=C[k]; c.setdefault('quick',QUICK); sec='';n=0;out=[];marks=[]
     for l in L:
-        if l.startswith('Коммит:'): l='Коммит: 6246326\nШаги прошли на df632f4, отличия 6246326 слова и цвет.' if k=='41' else f'Коммит: {HASH}'+'\nШаги прошли на 8a83dd3, 7709167 и df632f4. Места, которые менялись после шага, пройдены заново; отличия 6246326 от df632f4 слова и цвет. 2c24354 против 6246326: место строки «Only the free» у двора, кегль мелкой строки в «Change the general» и ui-fit-test.js, разницу прочитал, заново не гонял (слово продакта, 01.01).'
+        if l.startswith('Коммит:'): l='Коммит: 6246326\nШаги прошли на df632f4, отличия 6246326 слова и цвет.' if k=='41' else f'Коммит: {HASH}'+'\nШаги прошли на 8a83dd3, 7709167 и df632f4. Места, которые менялись после шага, пройдены заново; отличия 6246326 от df632f4 слова и цвет. 5bc557e против 6246326: место строки «Only the free» у двора, кегль мелкой строки в «Change the general», отступ под «More» у длинных страниц книги и ui-fit-test.js, разницу прочитал, заново не гонял (слово продакта, 01.01).'
         if l.startswith('## '):
             if sec=='Готово, когда' and c.get('extra'):
                 while out and not out[-1]: out.pop()
