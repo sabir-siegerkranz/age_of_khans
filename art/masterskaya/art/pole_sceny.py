@@ -236,7 +236,7 @@ def armenians():
     [box(a + .006, -.42, -.02, b - .006, .36, H_ - q.uniform(.003, .008), kam, .009) for a, b in zip(xs, xs[1:])]; [box(a + .006, .37, -.02, b - .006, 1.12, H_ - q.uniform(.003, .008), kam, .009) for a, b in zip([-1.20, -.05, 1.02], [-.05, 1.02])]; box(-.10, -.80, -.02, .78, -.44, .19, kam, .025)   # камень для погрузки со ступенью
     arkada(6.2, -6.6, 6, 1.75, .62, 1.35, 3.7, wall, 1.5, mat('tenk', (118, 92, 70), .95, 0, .5, 6, .25)); box(-9, 6.1, 3.7, 11, 7.8, 3.85, kam, .02)
     if not _L: sys.path.insert(0, H0 + '../lyudi/'); cw = os.getcwd(); import lib; os.chdir(cw); _L.append(lib)
-    L = _L[0]; O, a, b = L.camel(3, 1, 0, 2, 0.); do = list(O) if isinstance(O, (list, tuple)) else [O]; L.group(do, -1.15, 5.2, 1.15, 0, .1)
+    L = _L[0]; O, a, b = L.camel(3, 1, 0, 2, 0.); do = list(O) if isinstance(O, (list, tuple)) else [O]; [setattr(o, 'location', (0, -13.66, 15.38)) for o in do if o.name.startswith('Cone')]; L.group(do, -1.15, 5.2, 1.15, 0, .1)   # колокольчик подвешен к ошейнику
     for x, y, k, c in ((-3.15, 4.9, 1.0, (150, 120, 82)), (-2.55, 5.2, .9, (132, 104, 72)), (-2.90, 5.0, .8, (164, 134, 94))): pillow(x, y, .25 * k + (.42 if k == .8 else 0), .85 * k, .58 * k, .55 * k, mat('tk%d' % c[0], c, .95, 0, .9, 30, .3), (0, 0, x))
     soloma(140, -1.6, 2.2, -1.3, 3.4); nebo(((0, (236, 208, 186)), (.15, (206, 206, 216)), (1, (110, 150, 200))), (250, 236, 224), .7); solnce((.74, .58, -.40), 6.2, (1, .78, .52), .015); return dict(exp=.1, f=5.6, ten=.93)
 def meliks():
