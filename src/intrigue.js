@@ -84,7 +84,7 @@ function answer(type, from, to, arg) { // { ok, need, parts, why }
   if (type === 'guar') { if (GREAT[to] || b > a) why = 'They do not need our protection.'; else if (guards(from, to)) why = 'We have sworn it already.'; }
   if (type === 'league') { const e = arg; if (GREAT[to]) why = 'Empires do not join leagues.'; else if (!e || !alive(e)) why = 'There is no common danger.'; else { add('Fear of ' + fname(e), clamp((fStr(e) / Math.max(1, b) - 1) * 14, 0, 35)); add('What they think of ' + fname(e), clamp(-rel(to, e) / 3, -30, 25)); if (allied(to, e) || F(to).over === e) why = 'They stand with ' + fname(e) + '.'; } }
   if (type === 'loan') { if (F(to).gold < 420) why = 'Their own chests are light.'; if (gmap('loans').l && G.loans.l.some(x => x.d === from)) why = why || 'We already owe one debt.'; }
-  if (type === 'lend') { if (F(from).gold < 300) why = 'We have not enough gold.'; if (F(to).gold > 900) why = 'They have no need of it.'; }
+  if (type === 'lend') { if (F(from).gold < 300) why = 'We have not enough gold.'; if (F(to).gold > 900) why = 'They have no need of it.'; if (from === G.player && refused(to, 'loan')) why = why || 'We turned their envoy away. They will not take our gold now.'; }
   if (type === 'buy') { const p = arg; if (p == null || G.prov[p].o !== to) why = 'No province of theirs borders ours.'; else { if (F(from).gold < provPrice(p)) why = 'We have not the ' + provPrice(p) + ' gold.'; add(ownPeople(to, p) ? 'Their own people live there' : 'A foreign people lives there', ownPeople(to, p) ? -45 : 15); if (F(to).gold < 100) add('They need money', 25); if (nProv(to) < 5) add('They have few lands', -30); if (G.prov[p].order < 35) add('It is a restless land', 12); if (GREAT[to]) add('Empires do not sell', -60); } }
   if (type === 'sell') { const p = arg; if (p == null || G.prov[p].o !== from) why = 'No province of ours borders theirs.'; else { if (F(to).gold < provPrice(p) * .8) why = 'They cannot pay ' + Math.round(provPrice(p) * .8) + ' gold.'; add(ownPeople(to, p) ? 'Their own people live there' : 'A foreign people lives there', ownPeople(to, p) ? 30 : -30); if (G.prov[p].order < 35) add('It is a restless land', -15); } }
   if (type === 'med') { const e = arg; if (!e || !alive(e)) why = 'They are at war with no one we could speak to.'; else { const w = G.turn - (G.war[K(to, e)] ?? G.turn); need = 25; add('Weariness of war', clamp(w * 3, 0, 40)); add('What the other side thinks of us', clamp(rel(from, e) / 2, -30, 30)); if (G.swar[K(to, e)] > G.turn) why = 'This war is bound to great events.'; } }
@@ -112,7 +112,8 @@ function treat(type, from, to, arg) { // carries it out for anyone; returns { ok
   return { msg: 'Impossible.' };
 }
 function embargo(from, to) { delete G.trade[K(from, to)]; gmap('emb')[K(from, to)] = G.turn + 12; addRel(from, to, -20, 'An embargo'); let n = 0; for (const o in G.fac) if (alive(o) && o !== from && trading(o, to) && (F(o).over === from || allied(o, from) || rel(o, from) > rel(o, to) + 25)) { delete G.trade[K(o, to)]; addRel(o, to, -10, 'An embargo'); n++; } if (to === G.player) G.pend.push({ k: 'news', t: 'The Roads Are Shut', x: `${fname(from)} ${many(from) ? 'have forbidden their' : 'has forbidden its'} merchants to deal with us${n ? `, and ${n} other realm${n > 1 ? 's have' : ' has'} followed` : ''}.` }); return n; }
-function lend(cr, d) { const L = gmap('loans'); (L.l = L.l || []).push({ c: cr, d, n: 8, v: 45 }); }
+function lend(cr, d, v, n) { const L = gmap('loans'); (L.l = L.l || []).push({ c: cr, d, n: n || 8, v: v || 45 }); }
+const debtDue = x => x.n > 0 && !x.late && alive(x.c) && alive(x.d) && !atWar(x.c, x.d) ? x.v : 0; // what comes of a loan this season. late: the debtor's chest was empty last season and he has let it be known that he will not pay now
 const owes = (d, c) => ((G.loans && G.loans.l) || []).find(x => x.d === d && x.c === c);
 const oldWar = declareWar;
 declareWar = function (a, b, o) { // treaties of protection wake up when war begins
@@ -120,9 +121,43 @@ declareWar = function (a, b, o) { // treaties of protection wake up when war beg
   oldWar(a, b, o); if (was || G.war[k] === undefined || (o && o.noCall)) return;
   for (const g in G.fac) if (g !== a && g !== b && alive(g) && guards(g, b) && !atWar(g, a) && !friendly(g, a)) { if (g === G.player) { if (!G.pend.some(x => x.k === 'call' && x.ally === b)) G.pend.push({ k: 'call', ally: b, foe: a, guar: 1 }); } else if (fStr(g) + fStr(b) > fStr(a) * .8) oldWar(g, a, { noCall: 1, why: { k: 'guard', of: b } }); else { delete G.guar[kDir(g, b)]; F(g).pres = Math.max(0, F(g).pres - 8); } }
 };
+// Who of our neighbours has a reason to send to us in time of peace: [what, who, the realm it touches]. pass: he is at war with a neighbour of ours and would march through our land; marry: a friendly house; ally: a friend afraid of somebody
+const ELDERS = { jar: 1, che: 1 }; // free communities: elders speak for them, and there is no ruling house to marry into
+const realmIn = (f, up) => typeof theRealm === 'function' ? theRealm(f, up) : fname(f); // the name with its article inside a sentence; theRealm is in src/ui/core.js
+function embassyWho() {
+  const me = G.player, out = [], calm = (f, k) => !refused(f, k) && !atWar(f, me) && !friendly(f, me), nb = neighborsOf(me).filter(alive);
+  for (const f of nb) {
+    const r = rel(f, me), foes = enemiesOf(f).filter(e => e !== 'ind' && e !== me && alive(e) && !friendly(e, me));
+    if (calm(f, 'pass') && r > EMB.pass.rel && !hasPass(f, me)) { const e = foes.find(e => nb.includes(e)); if (e) out.push(['pass', f, e]); }
+    if (GREAT[f]) continue; const worst = neighborsOf(f).filter(e => e !== me && alive(e) && rel(f, e) < 0 && !friendly(e, me)).sort((a, b) => rel(f, a) - rel(f, b))[0] || null;
+    if (!ELDERS[f] && calm(f, 'marry') && r > EMB.marry.rel && F(me).gold >= -EMB.marry.yes[0] && !(F(me).marr[f] > G.turn - 80) && !(F(f).marr[me] > G.turn - 80)) out.push(['marry', f, worst]);
+    const foe = foes.slice().sort((a, b) => fStr(b) - fStr(a))[0], fear = [foe, worst].find(e => e && fStr(e) >= fStr(f)) || null; /* nobody seeks help against a weaker man */ if (calm(f, 'ally') && r > EMB.ally.rel && fear && !F(f).over && !F(me).over) out.push(['ally', f, fear]);
+  }
+  return out;
+}
+function embassy() { // no more than one in EMB.gap seasons, and only while we are at peace and nobody else asks
+  const me = G.player; if (GREAT[me] || G.turn - (G.embT || 0) < EMB.gap || enemiesOf(me).some(e => e !== 'ind') || G.pend.some(p => ASKS[p.k])) return;
+  const l = embassyWho(); if (!l.length || rnd() > EMB.chance) return; const [what, f, e] = pick(l); G.embT = G.turn; asked(f, what); G.pend.push({ k: 'envoy', what, from: f, foe: e });
+}
+// The window of an envoy for the screen: { title, text, opts: [[answer, its price, what it does, why not]] }, or null if he has nothing left to ask
+function envoyAsk(p) {
+  const me = G.player, f = p.from, e = p.foe, C = EMB[p.what]; if (!C || !alive(f) || atWar(me, f) || p.what === 'marry' && ELDERS[f]) return null; const n = realmIn(f, 1), do_ = (one, all) => n + ' ' + (many(f) ? all : one), on = e && alive(e) && !friendly(me, e) ? e : null, sg = v => (v > 0 ? '+' : '−') + Math.abs(v), [g, r, x] = C.yes;
+  const price = more => [g ? sg(g) + ' gold' : '', `${sg(r)} relations`, on ? `${sg(x)} relations with ${realmIn(on)}` : '', more].filter(Boolean).join('. '), no = why => [`${sg(C.no)} relations`, () => addRel(me, f, C.no, why)];
+  const yes = (why, hurt, go) => () => { F(me).gold += g; if (g > 0) F(f).gold -= g; if (G.nay) delete G.nay[f + ' ' + p.what]; go(); addRel(me, f, r, why); if (on) addRel(me, on, x, hurt); };
+  if (p.what === 'pass') { if (!on || !atWar(f, on) || hasPass(f, me)) return null; return { title: do_('asks for the road', 'ask for the road'), text: [`The elçi lays a sealed letter and a gift before you. ${ELDERS[f] ? 'The elders who sent him are' : 'His master is'} at war with ${realmIn(on)} and ${ELDERS[f] ? 'ask' : 'asks'} leave to march through our land.`], opts: [['Let them pass', price('Their armies may cross our land for two years, and ours theirs'), yes('We gave them the road', 'We let their enemy pass', () => { (G.pass || (G.pass = {}))[K(me, f)] = G.turn + C.t; })], ['The road stays shut', ...no('We refused them the road')]] }; }
+  if (p.what === 'marry') return { title: do_('seeks a marriage', 'seek a marriage'), text: ['The elçi brings gifts and a letter under his master\'s seal: let a son of one house marry a daughter of the other.' + (on ? ` ${realmIn(on, 1)} will not like it.` : '')], opts: [['Let there be a wedding', price(''), yes('Marriage of our houses', 'We married into the house of their rival', () => { F(me).marr[f] = F(f).marr[me] = G.turn; }), F(me).gold < -g ? 'We have not that much gold' : ''], ['Our house will wait', ...no('We refused them a marriage')]] };
+  if (p.what === 'loan') { const [v, k] = C.back; return { title: do_('asks for a loan', 'ask for a loan'), text: [`War${on ? ' with ' + realmIn(on) : ''} has emptied their chests. They ask for ${-g} gold and promise ${v} a season for ${k} seasons. If their realm falls, our gold is lost with it.`], opts: [['Lend it', price(`They give back ${v * k} gold`), yes('Gold we lent them', 'We paid for the war of their enemy', () => { F(f).gold -= g; lend(me, f, v, k); }), F(me).gold < -g ? 'We have not that much gold' : ''], ['We have none to spare', ...no('We refused them a loan')]] }; }
+  if (!on || friendly(me, f)) return null; return { title: do_('seeks an alliance', 'seek an alliance'), text: [`They fear ${realmIn(on)} and do not wish to stand alone. The elçi has brought a Quran to swear upon.`.replace('a Quran', FACTIONS[f][2] === 'ch' ? 'a Gospel' : FACTIONS[f][2] === 'bu' ? 'a holy book' : 'a Quran')], opts: [['Swear the alliance', price('Their wars may call us'), yes('Our alliance', 'We swore an alliance with their rival', () => { G.ally[K(me, f)] = 1; })], ['We stand alone', ...no('We refused them an alliance')]] };
+}
+// A realm at war whose chests are near empty asks us for gold: a neighbour or one we trade with, if it does not hate us and we have gold to spare. One such request in LOAN.gap seasons
+function askLoan() {
+  const me = G.player; if (F(me).gold < LOAN.ours || G.loanT && G.turn - G.loanT < LOAN.gap) return;
+  const l = Object.keys(G.fac).filter(f => f !== me && f !== 'ind' && f !== 'azd' && !GREAT[f] && alive(f) && !atWar(f, me) && F(f).gold < LOAN.purse && enemiesOf(f).some(e => e !== 'ind') && (trading(f, me) || neighborsOf(f).includes(me)) && rel(f, me) > LOAN.rel && !(G.loans && G.loans.l || []).some(x => x.d === f) && !refused(f, 'loan'));
+  if (l.length) { const f = l.sort((a, b) => rel(b, me) - rel(a, me))[0]; const foe = enemiesOf(f).filter(e => e !== 'ind' && alive(e) && !friendly(e, me)).sort((a, b) => fStr(b) - fStr(a))[0] || null; G.loanT = G.turn; G.pend.push({ k: 'envoy', what: 'loan', from: f, foe }); asked(f, 'loan'); }
+}
 function aiTreat(f) { // the computer uses the same treaties, each where it pays
   if (GREAT[f] || f === 'azd' || rnd() > .09) return; const fs = F(f), nb = neighborsOf(f).filter(o => alive(o)), my = fStr(f), en = enemiesOf(f), ai = nb.filter(o => o !== G.player), r = rnd();
-  if (en.length) { const al = Object.keys(G.fac).find(o => o !== G.player && alive(o) && allied(f, o) && !atWar(o, en[0]) && en[0] !== 'ind' && answer('call', f, o, en[0]).ok); if (al) { treat('call', f, al, en[0]); return; } if (fs.gold < 60) { const l = ai.find(o => answer('loan', f, o).ok); if (l) { treat('loan', f, l); return; } if (nb.includes(G.player) && rel(f, G.player) > 5 && F(G.player).gold > 500 && !owes(f, G.player) && !refused(f, 'loan') && !G.pend.some(x => x.k === 'asklend')) { G.pend.push({ k: 'asklend', from: f }); asked(f, 'loan'); return; } } }
+  if (en.length) { const al = Object.keys(G.fac).find(o => o !== G.player && alive(o) && allied(f, o) && !atWar(o, en[0]) && en[0] !== 'ind' && answer('call', f, o, en[0]).ok); if (al) { treat('call', f, al, en[0]); return; } if (fs.gold < 60) { const l = ai.find(o => answer('loan', f, o).ok); if (l) { treat('loan', f, l); return; } } }
   if (r < .2) { const w = nb.find(o => !GREAT[o] && !friendly(f, o) && rel(f, o) < -45 && !embargoed(f, o) && !atWar(f, o)); if (w) embargo(f, w); }
   else if (r < .36) { const w = ai.find(o => rel(f, o) > 25 && fStr(o) < my * .6 && answer('guar', f, o).ok); if (w) treat('guar', f, w); }
   else if (r < .52 && rnd() < .6) { for (const o of ai) { const d = danger(f, o); if (d && !allied(f, o) && answer('league', f, o, d).ok) { treat('league', f, o, d); break; } } }
@@ -139,11 +174,12 @@ function termOver(m, k) { // a term that has run out is told to him whom it conc
 }
 function intrigueTick() {
   for (const f in G.fac) if (alive(f) && f !== 'ind' && f !== G.player && G.turn > 4) { aiSpy(f); aiTreat(f); }
+  if (G.player && alive(G.player) && G.turn > 4) { askLoan(); embassy(); }
   for (const id in G.chars) { const c = G.chars[id]; if (c.alive && c.mis && c.mis.until && c.mis.until <= G.turn) c.mis = null; }
   if (G.net) for (const k of Object.keys(G.net)) { const [f, t] = k.split('>'); if (!alive(f) || !alive(t)) delete G.net[k]; else if (!netMan(f, t)) netAdd(f, t, -1.2); }
   for (const m of ['guar', 'host', 'emb', 'intel']) if (G[m]) for (const k of Object.keys(G[m])) if (G[m][k] <= G.turn) { delete G[m][k]; termOver(m, k); }
   if (G.league) for (const k of Object.keys(G.league)) if (G.league[k] <= G.turn) { delete G.league[k]; const [a, b] = k.split('|'); if (rel(a, b) < 40) delete G.ally[k]; if (k.split('|').includes(G.player)) plog(`The league with ${fname(a === G.player ? b : a)} has run its term${allied(a, b) ? ' and has become an alliance' : ''}.`); }
   if (G.loans && G.loans.l) for (const x of G.loans.l.slice()) { if (!alive(x.c) || !alive(x.d) || --x.n < 0) { G.loans.l.splice(G.loans.l.indexOf(x), 1); continue; } if (atWar(x.c, x.d)) { x.n++; continue; } // a war delays a debt, it does not forgive it
-    if (F(x.d).gold < x.v && x.d !== G.player && rnd() < .3) { addRel(x.c, x.d, -6, 'A debt unpaid'); x.n++; continue; } F(x.d).gold -= x.v; F(x.c).gold += x.v; if (x.n === 0 && (x.c === G.player || x.d === G.player)) plog(x.d === G.player ? `Our debt to ${fname(x.c)} is paid.` : `${fname(x.d)} ${have(x.d)} paid ${many(x.d) ? 'their' : 'its'} debt.`, 'good'); }
+    if (x.late) { delete x.late; addRel(x.c, x.d, -6, 'A debt unpaid'); x.n++; continue; } F(x.d).gold -= x.v; F(x.c).gold += x.v; if (x.n === 0 && (x.c === G.player || x.d === G.player)) plog(x.d === G.player ? `Our debt to ${fname(x.c)} is paid.` : `${fname(x.d)} ${have(x.d)} paid ${many(x.d) ? 'their' : 'its'} debt.`, 'good'); if (x.n > 0 && x.d !== G.player && F(x.d).gold < x.v && rnd() < .3) { x.late = 1; if (x.c === G.player) plog(`${realmIn(x.d, 1)} cannot pay ${many(x.d) ? 'their' : 'its'} debt next season. The chests there are empty; the payment is put off, not forgiven.`, 'bad'); } }
 }
 if (typeof module !== 'undefined') module.exports = {};
