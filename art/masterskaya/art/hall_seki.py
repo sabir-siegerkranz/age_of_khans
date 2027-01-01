@@ -20,7 +20,7 @@ def soty(T, u0, u1, z0, z1, n=5, w=.19, out=.42):   # сталактиты: яр
                 for q in range(N + 1):
                     x = -1 + 2 * a / N; v = q / N; cav = (1 - v ** 1.7) * max(0, 1 - abs(x) ** 1.6) ** .6; o = st_ * t + st_ * 1.9 * (1 - cav)
                     V.append(T(min(u1, max(u0, c + x * w / 2)), -max(.006, o), z0 + h * (t + v * 1.04 - .42 * abs(x) ** 2.5 * (1 - v))))
-            k = 1 if t == n - 2 and i % 2 == 0 else 3 if t == 1 and i % 3 == 0 else 2 if t == n - 1 and i % 4 == 0 else 0
+            k = 0
             for a in range(N):
                 for q in range(N): j = b0 + a * (N + 1) + q; F.append((j, j + N + 1, j + N + 2, j + 1)); M_.append(k if 0 < a < N - 1 and q < N - 2 else 0)
     o = ob('soty', V, F, ms[0], None, True); [o.data.materials.append(m) for m in ms[1:]]; o.data.polygons.foreach_set('material_index', M_)
@@ -34,7 +34,7 @@ def stena(T, u0, u1, n, pics, doors=()):   # панель, ниши с росп�
             op = (m - r, m + r, .80, 1.45, 1.93); row(T, a, a + w, op, .24, 0, 2.08); pl_ = lambda u, d, z: T(u, d, z); k = pics[i % len(pics)]; plosk(T, m - r - .02, m + r + .02, .78, 1.95, P_[k], ((.04, .03), (.96, .03), (.96, .97), (.04, .97)), .225); plosk(T, a + .07, a + w - .07, .10, .66, dd, ((.0, 0), (.5, 0), (.5, 1), (0, 1)))
         r2 = r * .8; op = (m - r2, m + r2, 2.24, 2.62, 2.90); row(T, a, a + w, op, .20, 2.08, 3.05); plosk(T, m - r2 - .02, m + r2 + .02, 2.22, 2.93, P_[(pics[i % len(pics)] + 1) % 3], ((.04, .30), (.96, .30), (.96, .97), (.04, .97)), .185)
         if i not in doors: lathe((JUG, POT, BOWL)[i % 3], *T(m + .1, -.02, 2.13)[:2], 2.13, (cop, cer, bra)[(i + k) % 3], .55)
-    polka(T, u0, u1, 2.08); polka(T, u0, u1, .70, .05); plosk(T, u0, u1, 3.0, 3.14, fz, ((0, 0), ((u1 - u0) / 1.35, 0), ((u1 - u0) / 1.35, 1), (0, 1))); soty(T, u0, u1, 3.20, Z, 5, .19, .40); plosk(T, u0, u1, 3.1, Z, st, d=.0)
+    polka(T, u0, u1, 2.08); polka(T, u0, u1, .70, .05); plosk(T, u0, u1, 3.02, Z - .36, fz, ((0, 0), ((u1 - u0) / (9.6 * (Z - 3.38)), 0), ((u1 - u0) / (9.6 * (Z - 3.38)), 1), (0, 1))); soty(T, u0, u1, Z - .30, Z, 2, .15, .15); plosk(T, u0, u1, 3.1, Z, st, d=.0)
 # ---- пол, ковры, потолок
 quad([(-R, -3, 0), (R, -3, 0), (R, B, 0), (-R, B, 0)], mat('fl', (134, 104, 74), .7, 0, .2, 5, .15)); quad([(-A, B, 0), (A, B, 0), (A, AB, 0), (-A, AB, 0)], D.materials['fl'])
 c1, c2 = imat('c1', 'carpet1.png'), imat('c2', 'carpet2.png'); quad([(-1.7, -1.2, .02), (1.7, -1.2, .02), (1.7, 3.45, .02), (-1.7, 3.45, .02)], c1); box(-1.7, -1.2, 0, 1.7, 3.45, .017, wood)
@@ -43,7 +43,7 @@ po = imat('po', 'potolok.png', .6, .1, 1.1); quad([(-R, B, Z), (R, B, Z), (R, -3
 # ---- стены
 stena(LF, -2.9, B, 6, (0, 1, 2), (4,)); stena(RT, -2.9, B, 6, (2, 0, 1), (4,)); stena(BK, -R, -A - .12, 2, (1, 0)); stena(BK, A + .12, R, 2, (0, 1))
 for s in (-1, 1): x = s * (A + .06); box(x - .09, B - .06, 0, x + .09, B + .1, Z, st2, .015); plosk(BK, x - .07, x + .07, .1, 3.1, fz, ((0, 0), (0, 1), (2.2, 1), (2.2, 0)), -.064)
-quad([(-A, B, 3.1), (A, B, 3.1), (A, B, Z), (-A, B, Z)], st); soty(BK, -A, A, 3.02, Z, 5, .19, .34)
+quad([(-A, B, 3.16), (A, B, 3.16), (A, B, Z), (-A, B, Z)], st); plosk(BK, -A, A, Z - .62, Z - .30, fz, ((0, 0), (1.35, 0), (1.35, 1), (0, 1))); soty(BK, -A, A, Z - .28, Z, 2, .15, .13)
 Zo, Z = Z, Z - .3
 for T, a0, a1 in ((AL, B, AB), (AR_, B, AB)): stena(T, a0, a1, 2, (2, 0))
 stena(AK, -A, -.72, 1, (1,)); stena(AK, .72, A, 1, (1,)); plosk(AK, -.72, .72, 0, Z, st, d=.0); Z = Zo
@@ -80,14 +80,15 @@ shl = [mat('shl%d' % i, c, .35, 0, .6, 90, .2, None, .1) for i, c in enumerate((
 for i, (x, y, a) in enumerate(((-.62, 1.90, .3), (-.44, 2.02, 1.2), (-.50, 1.80, -.5))): o = cyl(x, y, .095 + .03 * (i == 1), .05, .30, shl[i], 'X'); o.rotation_euler = (0, math.pi / 2, a)
 # ---- подставка и книга писца: как в Баку
 _b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b.replace('.80, 2.22', '.98, 2.05'), 'kniga', 'exec'))
-PLACES = {'khan': (0, 6.36, .385, .0), 'general': (-1.95, 5.0, .03, .62), 'bek': (-2.62, 3.98, .03, 1.0), 'poet': (-2.72, 2.95, .03, 1.28), 'heir': (1.95, 5.0, .03, -.66), 'ulema': (2.60, 3.98, .03, -1.0), 'bazaar': (2.70, 2.95, .03, -1.25), 'scribe': (1.50, 2.62, .03, -1.75), 'petitioner': (-1.18, 3.15, .03, math.pi + .22), 'guard1': (-3.55, 5.25, 0, .5), 'guard2': (3.55, 5.25, 0, -.5)}
-PEOPLE = 'lyudi_seki'; CAM = ((2.05, -1.55, 1.70), (-.16, 5, 1.40), 26); FOG = .007; EXP = .0; SKY = 1.2; BACK = AB - .02
+PLACES = {'khan': (0, 6.30, .385, .05), 'general': (-2.42, 5.02, .03, .62), 'bek': (-2.72, 4.28, .03, .85), 'heir': (1.62, 5.28, .03, -.40), 'ulema': (2.22, 4.98, .03, -.58), 'bazaar': (2.16, 3.95, .03, -.85), 'scribe': (1.22, 2.95, .03, -1.60), 'petitioner': (-1.02, 3.80, .03, math.pi - .12)}
+PEOPLE = 'lyudi_seki'; CAM = ((1.20, -.45, 1.64), (-.10, 5, 1.30), 29); FOG = .007; EXP = .0; SKY = 1.2; BACK = AB - .02
 LIGHTS = [((.8, 1.2, 3.1), (0, 6.4, 1.1), 120, .8, (1, .84, .64), 44), ((2.7, .0, 2.8), (-2.6, 4.0, .7), 15, 1.4, (1, .80, .58)), ((-2.7, .0, 2.8), (2.6, 4.0, .7), 15, 1.4, (1, .80, .58)), ((0, 6.0, 3.2), (0, 7.8, 1.6), 9, .8, (1, .8, .55))]
 # ---- шебеке за спиной зрителя: камере не видно, но цветной свет и отражения в зеркалах от него
-G = glass(); [setattr(q.inputs[7], 'default_value', (1, .97, .9, 1)) for q in G.node_tree.nodes if q.type == 'MIX']; WY = -1.0; hid = []
+G = glass(); [setattr(q.inputs[7], 'default_value', (1, .97, .9, 1)) for q in G.node_tree.nodes if q.type == 'MIX']; [setattr(q.inputs[1], 'default_value', 1.25) for q in G.node_tree.nodes if q.type == 'GAMMA']   # цвет стекла спокойнее: пятна тёплые, не радуга
+WY = -1.0; hid = []
 for i in range(4): a = -4.1 + i * 2.1; hid += [quad([(a, WY, .45), (a + 1.75, WY, .45), (a + 1.75, WY, 3.55), (a, WY, 3.55)], G, ((0, 0), (1, 0), (1, 1), (0, 1))), box(a + 1.75, WY - .1, 0, a + 2.1, WY + .1, Z, wood)]
 hid += [box(-R - 1, WY - .1, 0, R + 1, WY + .1, .45, wood), box(-R - 1, WY - .1, 3.55, R + 1, WY + .1, Z + .3, wood), box(-R - 1, WY - .1, 0, -4.1, WY + .1, Z, wood), box(4.3, WY - .1, 0, R + 1, WY + .1, Z, wood)]
 for o in hid: o.visible_camera = False
 sk = mat('sky', (255, 236, 200), 1, 0, 0, 1, 0, ((255, 226, 180), 1.6)); q_ = quad([(-R - 1, WY - 1.5, 0), (R + 1, WY - 1.5, 0), (R + 1, WY - 1.5, Z + 1), (-R - 1, WY - 1.5, Z + 1)], sk); q_.visible_camera = False; q_.visible_shadow = False
-su = D.lights.new('s', 'SUN'); su.energy = 38; su.angle = .035; su.color = (1, .84, .60); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.22, 1, -.30)).to_track_quat('-Z', 'Y').to_euler()
+su = D.lights.new('s', 'SUN'); su.energy = 21; su.angle = .035; su.color = (1, .84, .60); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.22, 1, -.30)).to_track_quat('-Z', 'Y').to_euler()
 wd=D.worlds.new

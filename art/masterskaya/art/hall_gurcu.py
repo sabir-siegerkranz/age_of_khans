@@ -55,6 +55,11 @@ for _ in range(150):
     if abs(x - 7) < 6.6 and y < 44: continue   # церковь открыта
     derevo(x, y, rg.uniform(1.8, 3.4))
 for x, y, h in ((.9, 33, 5.6), (13.2, 35, 6.2), (12.0, 31, 4.6), (-5.5, 30, 6.0), (-6.4, 31.5, 5.0)): derevo(x, y, h, True)
+def dymka(y, a):   # светлая утренняя дымка слоями
+    m = D.materials.new('dym'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); x = t.nodes.new('ShaderNodeMixShader'); p = t.nodes.new('ShaderNodeBsdfTransparent'); e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (1, .90, .74, 1); e.inputs[1].default_value = .85; g = t.nodes.new('ShaderNodeTexCoord'); s_ = t.nodes.new('ShaderNodeSeparateXYZ'); c = t.nodes.new('ShaderNodeMapRange'); c.inputs[1].default_value = -6; c.inputs[2].default_value = 5; c.inputs[3].default_value = a; c.inputs[4].default_value = 0
+    for f, k in ((g.outputs['Object'], s_.inputs[0]), (s_.outputs[2], c.inputs[0]), (c.outputs[0], x.inputs[0]), (p.outputs[0], x.inputs[1]), (e.outputs[0], x.inputs[2]), (x.outputs[0], o.inputs[0])): t.links.new(f, k)
+    q = quad([(-45, y, -8), (45, y, -8), (45, y, 6), (-45, y, 6)], m); q.visible_shadow = False; q.visible_diffuse = False
+for y, a in ((20, .10), (28, .14), (45, .28), (58, .30)): dymka(y, a)
 # ---- церковь: крест в плане, двускатные крыши, гранёный барабан с узкими окнами, острый конус
 kam = mat('kam', (206, 178, 132), .95, 0, .5, 1.6, .16); kry = mat('kry', (128, 92, 74), .9, 0, .5, 3, .2); tem = mat('tem', (34, 28, 26), 1); kre = mat('kre', (214, 164, 70), .3, 1)
 def cerkov(X, Y, Z0, s, yaw):
@@ -87,8 +92,6 @@ og = mat('ogon', (255, 150, 50), 1, 0, 0, 1, 0, ((255, 140, 44), 9)); [lathe([(0
 lathe([(0, 0), (.30, 0), (.36, .03), (.37, .045), (.34, .035), (.28, .02), (0, .02)], -.10, 3.55, .03, sil); [sph(-.10 + .13 * math.cos(a), 3.55 + .13 * math.sin(a), .10, .055, mat('gran%d' % i, (150, 34, 26), .45, 0, .2, 9, .2)) for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.1))]
 for x, y, s, m in ((3.30, 4.55, 1.25, cer), (3.48, 4.90, 1.05, sil), (3.12, 4.95, .9, cop)): lathe(JUG, x, y, 0, m, s)
 lathe([(0, 0), (.15, 0), (.16, .03), (.05, .08), (.025, .15), (.035, .5), (.022, .6), (.03, .95), (.05, 1.02), (.15, 1.08), (.16, 1.12), (.13, 1.10), (0, 1.08)], -1.62, 5.95, .0, bra); [lathe([(0, 0), (.012, .02), (.01, .05), (0, .09)], -1.62 + s * .07, 5.95, 1.10, og, 1, 8) for s in (-1, 1)]
-cylu(2.62, 5.45, 0, 1.52, .017, .015, crn, 12); box(2.50, 5.43, 1.50, 2.74, 5.47, 1.54, sil, .012); sph(2.62, 5.45, 1.57, .03, sil); pl_ = mat('plat', (150, 24, 30), .6, 0, .3, 30, .2); n = 15
-ob('plat', [(2.62 + (.05 + .07 * (j / 8)) * math.cos(2 * math.pi * i / n) * (1 + .25 * math.sin(3 * i)), 5.44 + (.03 + .05 * (j / 8)) * math.sin(2 * math.pi * i / n), 1.47 - .36 * j / 8) for j in range(9) for i in range(n)], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(8) for i in range(n)], pl_, None, True)
 for y, m in ((1.3, grn), (2.3, wine)): pillow(3.35, y, .12, .85, .9, .22, m)
 # ---- книга писца: как в Баку
 _b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b.replace('.80, 2.22', '.86, 2.18'), 'kniga', 'exec'))
@@ -98,5 +101,5 @@ PEOPLE = 'lyudi_gurcu'; CAM = ((1.15, -1.55, 1.68), (-.10, 5, 1.42), 26.5); FOG 
 LIGHTS = [((1.6, .6, 3.4), (0, 5.7, 1.1), 60, 1.2, (1, .90, .76), 60), ((2.7, .0, 3.0), (-2.9, 4.6, 1.0), 34, 1.5, (1, .92, .80)), ((-2.6, .0, 3.0), (2.5, 4.4, .8), 30, 1.5, (1, .90, .78))]
 # ---- солнце спереди справа: сквозь невидимые зрителю столбы ложится полосами на ковёр и стену, снаружи освещает церковь
 for i in range(7): o = box(-4.3 + i * 1.35, -3.1, 0, -4.3 + i * 1.35 + .42, -2.9, Z, wood); o.visible_camera = False
-su = D.lights.new('s', 'SUN'); su.energy = 4.2; su.angle = .01; su.color = (1, .90, .74); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.50, 1, -.44)).to_track_quat('-Z', 'Y').to_euler()
+su = D.lights.new('s', 'SUN'); su.energy = 5.6; su.angle = .012; su.color = (1, .80, .54); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.42, 1, -.56)).to_track_quat('-Z', 'Y').to_euler()
 wd=D.worlds.new
