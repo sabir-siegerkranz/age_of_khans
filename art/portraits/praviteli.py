@@ -74,4 +74,4 @@ if __name__ == '__main__':
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     pid = sys.argv[1]; C = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'
-    M = khan.Man(C, seed).build(); veshi(M, LISH(pid)); fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 72))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
+    M = khan.Man(C, seed).build(); veshi(M, LISH(pid)); fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 40))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)

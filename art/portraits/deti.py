@@ -69,4 +69,4 @@ if __name__ == '__main__':
     for pid in [a for a in sys.argv[1:] if a in D]:
         C = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); M = khan.Man(C, seed).build()
         if 'ser' in sys.argv: seraya(M, f'{WS}/out/{pid}_ser.png'); print('СЕРАЯ', pid, '%.0fs' % (time.time() - t), flush=True); continue
-        png = f'{WS}/out/{pid}.png'; fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 72))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
+        png = f'{WS}/out/{pid}.png'; fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 40))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)

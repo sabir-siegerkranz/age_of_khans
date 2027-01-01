@@ -204,4 +204,4 @@ if __name__ == '__main__':
     import khan, post
     from mh import eyes
     pid = sys.argv[1]; lo = 'lo' in sys.argv; C, L = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'
-    M = khan.Man(C, seed).build(); veshi(M, L); fc = M.shoot(png, *((360, 450, 24) if lo else (720, 900, 72))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
+    M = khan.Man(C, seed).build(); veshi(M, L); fc = M.shoot(png, *((360, 450, 24) if lo else (720, 900, 40))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
