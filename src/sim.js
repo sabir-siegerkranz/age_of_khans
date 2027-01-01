@@ -502,7 +502,7 @@ function capture(p, by, how) {
   for (const a of armiesAt(p)) if (a.f === old && old !== 'ind') destroyArmy(a, 'captured');
   let g = null; for (const a of armiesAt(p)) if (a.f === by && a.gen) g = G.chars[a.gen];
   if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null;
-  s.prevO = old; s.o = by; s.capT = G.turn; s.siege = null; s.conq = 12; s.order = Math.min(s.order, 35); s.pop = Math.max(1, s.pop * .94); s.gov = null; s.q = null; s.gdm = .6;
+  s.prevO = old; s.o = by; if (p === pid('Tiflis')) rusNamed(); s.capT = G.turn; s.siege = null; s.conq = 12; s.order = Math.min(s.order, 35); s.pop = Math.max(1, s.pop * .94); s.gov = null; s.q = null; s.gdm = .6;
   if (how === 'stormed') for (const b in s.b) if (rnd() < .2 && b !== 'fort') { s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; }
   const loot = Math.round(s.pop * 3 * (g && ctr(g, 'loot') ? 2 : 1));
   if (by !== 'ind') { const fb = F(by); if (fb.cap < 0 || G.prov[fb.cap].o !== by) fb.cap = p; goHome(by); fb.gold += loot; fb.pres += 2; fb.st.taken++; if (G.flags.zubov && by === 'rus') (G.flags.zubovCap = G.flags.zubovCap || []).push(p); }
@@ -536,10 +536,10 @@ function destroyFaction(f, by, how) {
 }
 function annex(v, by, quiet) {
   if (!alive(v) || !alive(by)) return;
-  for (const p of provsOf(v)) { const s = G.prov[p]; s.prevO = v; s.o = by; s.siege = null; s.conq = 6; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; }
+  for (const p of provsOf(v)) { const s = G.prov[p]; s.prevO = v; s.o = by; if (p === pid('Tiflis')) rusNamed(); s.siege = null; s.conq = 6; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; }
   destroyFaction(v, quiet ? null : by, 'annexed'); UI.hook('map');
 }
-function transfer(name, to) { const p = pid(name), s = G.prov[p], old = s.o; if (old === to) return; for (const a of armiesAt(p)) if (a.f === old) { const fo = G.fac[old]; if (old !== 'ind' && fo.cap >= 0 && fo.cap !== p) place(a, fo.cap); else delete G.armies[a.id]; } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = old; s.o = to; s.siege = null; s.conq = 4; if (old !== 'ind' && alive(old)) { const ps = provsOf(old); if (!ps.length) destroyFaction(old, to); else if (G.fac[old].cap === p) G.fac[old].cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; } UI.hook('map'); }
+function transfer(name, to) { const p = pid(name), s = G.prov[p], old = s.o; if (old === to) return; for (const a of armiesAt(p)) if (a.f === old) { const fo = G.fac[old]; if (old !== 'ind' && fo.cap >= 0 && fo.cap !== p) place(a, fo.cap); else delete G.armies[a.id]; } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = old; s.o = to; if (p === pid('Tiflis')) rusNamed(); s.siege = null; s.conq = 4; if (old !== 'ind' && alive(old)) { const ps = provsOf(old); if (!ps.length) destroyFaction(old, to); else if (G.fac[old].cap === p) G.fac[old].cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; } UI.hook('map'); }
 function spawnArmy(f, where, types, gen, tag) {
   let p = typeof where === 'number' ? where : pid(where);
   const a = mkArmy(f, p, types); a.tag = tag || null; for (const u of a.units) u.xp = 2;
