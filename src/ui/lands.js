@@ -66,7 +66,7 @@ function villPart(p) {
 }
 const bldRow = (name, gain, act, tip) => `<div class="k-bld"${tip ? ` data-tip="${esc(tip)}"` : ''}><div>${name}<small>${gain}</small></div>${act}</div>`; // one building: its name and steps, under them what it gives, at the edge the deed
 function buildPart(p) {
-  const me = G.player, s = G.prov[p], P = W.P[p], qq = queued(p), busy = s.q || qq.length, down = Object.keys(BUILD).filter(b => s.b[b] && !s.siege && !(s.q && s.q.b === b)); if (RV.raze === p && !down.length) RV.raze = null;
+  const me = G.player, s = G.prov[p], P = W.P[p], qq = queued(p), busy = s.q || qq.length, down = canRaze(p); if (RV.raze === p && !down.length) RV.raze = null;
   if (RV.raze === p) return `<div class="k-row k-place"><span>Which shall be pulled down?</span><button class="act" onclick="RV.raze=null;A.realm()">Leave them standing</button></div>${down.map(b => bldRow(`<b>${bName(b, s.b[b], P.rel)}</b> ${lvls(s.b[b], BUILD[b].n.length)}`, `frees a place, ${demolishRefund(p, b)} gold comes back`, `<button onclick="A.demolish(${p},'${b}')">Pull down</button>`)).join('')}`;
   let h = `<div class="k-row k-place"><span data-tipf="pop:${p}">${freeSlots(p) ? `${freeSlots(p)} of ${slots(p)}` : `None of ${slots(p)}`} places free</span>${down.length ? `<button onclick="RV.raze=${p};A.realm()">Pull down a building…</button>` : ''}</div>`;
   const lvlName = (b, i) => bName(b, Math.min(BUILD[b].n.length, (s.b[b] || 0) + (s.q && s.q.b === b ? 1 : 0) + qq.slice(0, i).filter(x => x === b).length + 1), P.rel);

@@ -26,6 +26,7 @@ function provHtml(p) {
   return h + '</div>' + townSlip(p);
 }
 const gainOf = B => { const t = B.d.replace(/^(Capital|Coastal) only\. /, '').split(/;| and a |\.(?= |$)/)[0].split(', ').slice(0, 2).join(', ').replace(/( \/ \+[\d.]+)+/, ''); return t[0].toLowerCase() + t.slice(1); }; // the first words of what is said about the building
+const canRaze = p => { const s = G.prov[p]; return s.siege ? [] : Object.keys(BUILD).filter(b => s.b[b] && !(s.q && s.q.b === b)); }; // what stands and may be pulled down
 const byPurse = (p, busy) => { const s = G.prov[p], can = b => (s.b[b] || 0) < BUILD[b].n.length && !(busy ? canQueue(p, b) : canBuild(p, b)); return Object.keys(BUILD).sort((a, b) => can(b) - can(a)); }; // the buildings, what he can pay for first
 // what the next level adds to a building that already stands, in the words of its rules
 const RAISE = { market: 'more income from trade', works: 'more income from the villages', fort: 'a larger garrison, longer sieges', barracks: 'better troops, more recruits', stable: 'the nobles will be pleased', faith: 'more order', court: 'better taxes, more knowledge and order', lib: 'one more place for a protégé', port: 'more trade by sea' };
@@ -51,5 +52,5 @@ function townSlip(p) {
     const lvl = s.b[b] || 0, B = BUILD[b], nx = lvl + (s.q && s.q.b === b ? 1 : 0) + qq.filter(x => x === b).length + 1, max = nx > B.n.length, why = max ? null : busy ? canQueue(p, b) : canBuild(p, b); if (!lvl && (why === 'Capital only' || why === 'Coastal only')) continue; const likes = estLikes(b).filter(e => estList(me).includes(e));
     h += `<div class="k-row k-call"><span data-tip="${esc(`<b>${bName(b, Math.max(1, lvl), P.rel)}</b><br>${B.d}${likes.length ? '<br><span class=good>It will please: ' + likes.map(e => estName(me, e)).join(', ') + '</span>' : ''}${why ? '<br><span class=bad>' + why + '</span>' : ''}`)}"><b>${bName(b, Math.max(1, lvl), P.rel)}</b> ${lvls(lvl, B.n.length)}<small>${lvl && !max ? raiseOf(b, nx) : gainOf(B)}</small></span>${max ? '<span class="dim">complete</span>' : `<button class="act" ${why ? 'disabled' : ''} onclick="A.enq(${p},'${b}')">${busy ? 'Queue' : lvl ? 'Raise' : 'Build'}, ${buildCost(me, b, nx, p)}</button>`}</div>`;
   }
-  return box('Build', h + `<button style="margin-top:.8rem" onclick="RV.sel=${p};RV.bey=null;RV.marks={};RV.lp='build';RV.men=false;A.realm('prov','');RV.raze=${p};A.realm()">Pull down a building…</button>`);
+  return box('Build', h + (canRaze(p).length ? `<button style="margin-top:.8rem" onclick="RV.sel=${p};RV.bey=null;RV.marks={};RV.lp='build';RV.men=false;A.realm('prov','');RV.raze=${p};A.realm()">Pull down a building…</button>` : ''));
 }
