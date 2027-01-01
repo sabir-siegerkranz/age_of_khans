@@ -145,7 +145,9 @@ def make(M, h):
                'kulah': [(-.03, 0), (0, .3), (-.04, .8), (-.14, 1.3), (-.36, 1.62), (-.79, 1.72)],
                'kavuk': [(-.03, 0), (.04, .3), (.1, .8), (.12, 1.2), (-.02, 1.55), (-.42, 1.72), (-.79, 1.76)],
                'skull': [(-.02, 0), (.0, .15), (-.03, .42), (-.2, .66), (-.5, .8), (-.79, .84)]}[k]
-        Hs = h.get('h', 1.); cap = [(r, z * Hs) for r, z in cap]
+        Hs = h.get('h', 1.)
+        if k == 'skull': Hs = max(Hs, (M.top + .10 - hz) / .80)   # шапочка закрывает макушку
+        cap = [(r, z * Hs) for r, z in cap]
         rib = (lambda a, j: .012 + .042 * abs(math.cos(a * 8)) ** .7 * (1, 1, 1, .8, .4, 0)[min(j, 5)]) if k == 'skull' and h.get('rib') else (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None   # тюбетейка простёгана клиньями: подушечки наружу, шов не проваливается под кожу
         o, hp = lathe(M, 'cap', cap, hz, tilt, mod=rib, sq=h.get('sq', 0)); _subs(o); o.data.materials.append(clothmat(M, 'capm', lin(h.get('top', '6d1f1f')), *((.97, 26, .6, .03, .15) if k == 'skull' else (.75, 9, .25, .03, .4))))
         for zb in h.get('bands', ()):   # flat gold bands lying on the cap

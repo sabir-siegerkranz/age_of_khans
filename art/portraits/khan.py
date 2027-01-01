@@ -241,7 +241,7 @@ class Man:
         npts = 12; hc = bpy.data.hair_curves.new('mo'); hc.add_curves([npts] * n); t = np.linspace(0, 1, npts)[None, :, None]; dr /= np.linalg.norm(dr, axis=1)[:, None]
         E = pt + (T - pt) * (L / np.maximum(np.linalg.norm(T - pt, axis=1), 1e-6))[:, None] + rng.normal(0, .009, (n, 3)); M_ = pt + dr * (L * .5)[:, None] + rng.normal(0, .012, (n, 3))
         P = (1 - t) ** 2 * (pt - no * .004)[:, None] + 2 * t * (1 - t) * M_[:, None] + t ** 2 * E[:, None]
-        if V_: fl_ = mz + .070 - .5 * np.maximum(0, abs(P[..., 0]) - mw * .72); k_ = P[..., 2] < fl_; P[..., 2] = np.where(k_, fl_ + (P[..., 2] - fl_) * .12, P[..., 2])
+        if V_: fl_ = mz + .050 + rng.normal(0, .022, (n, 1)) - .5 * np.maximum(0, abs(P[..., 0]) - mw * .6); k_ = P[..., 2] < fl_; P[..., 2] = np.where(k_, fl_ + (P[..., 2] - fl_) * .35, P[..., 2])   # край рваный, волос разной длины
         P = self.pose(P, True)
         hc.points.foreach_set('position', P.reshape(-1).astype(np.float32)); rad = (.0026 if V_ else .0016) * (1 - .85 * t[0, :, 0] ** 1.6)[None] * rng.uniform(.7, 1.15, n)[:, None]
         at = hc.attributes.get('radius') or hc.attributes.new('radius', 'FLOAT', 'POINT'); at.data.foreach_set('value', rad.reshape(-1).astype(np.float32)); o = bpy.data.objects.new('mo', hc); hc.materials.append(hm); self.sc.collection.objects.link(o)
