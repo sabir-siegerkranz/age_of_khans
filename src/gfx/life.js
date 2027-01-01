@@ -113,7 +113,7 @@ function lifeAdd(kind, o) {
   if (e.bs !== bs) { e.vmax *= e.bs / bs; e.vmin *= e.bs / bs; } // and a smaller man is slower
   if (e.still) { e.px = e.x; e.py = e.y; e.occ = occAdd(e.x, e.y, (e.sr || e.pr * LIFE_ZF), OK_.still, e); }
   if (e.px == null && e.x != null) { e.px = e.x; e.py = e.y; } m.rotation.order = 'YXZ'; e.four = !!K.rig && !lifeMan(K) && kind !== 'flock';
-  m.userData.life = 1; LF.list.push(e); return e;
+  m.userData.life = 1; { const q = e.rp ? e.rp.pts[e.dir > 0 ? 0 : e.rp.pts.length - 1] : e.x != null ? [e.x, e.y] : null; if (q) m.position.set(q[0], hAt(q[0], q[1]), q[1]); } /* from the first it has a place, though it may wait inside the town unseen: no mesh lies about at the corner of the map */ LF.list.push(e); return e;
 }
 // a party on a road: each member keeps its place behind the head by the real length of the bodies before it
 function lifeParty(rp, s0, dir, sp, list, o) { // list: [kind, lat, gap | 'side', extra]
