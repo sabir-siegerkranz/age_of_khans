@@ -81,7 +81,7 @@ function aroundHtml(n) {
 function annalsFit() {
   const B = document.querySelector('.k-ann'), L = B && B.querySelector('.l'), R = B && B.querySelector('.r'), foot = B && B.querySelector('.k-weigh'); if (!foot || !L.clientHeight) return;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), ls = L.querySelector('.scroll'), rs = R.querySelector('.scroll'), ROOM = 62 * rem, tall = foot.offsetHeight + 1.4 * rem;
-  for (const s of [ls, rs]) { s.style.maxHeight = 'none'; s.style.position = 'relative'; }
+  for (const m of B.querySelectorAll('.k-more')) m.remove(); for (const s of [ls, rs]) { s.style.height = 'auto'; s.style.maxHeight = 'none'; s.style.position = 'relative'; } // laid out anew, so what pageMarks cut before is undone
   const bottom = s => { const l = s.lastElementChild; return s.offsetTop + (l ? l.offsetTop + l.offsetHeight : 0); }, years = !!ls.querySelector('.k-years') && !ls.querySelector('.k-opening');
   let onL = years || bottom(ls) <= bottom(rs); const cut = () => { const l = rs.querySelectorAll('.k-realm'); if (l.length < 3) return false; l[l.length - 1].remove(); return true; }, lim = on => ROOM - (on ? tall : 0);
   while (bottom(rs) > lim(!onL) && cut()); (onL ? L : R).append(foot);
