@@ -95,7 +95,13 @@ class Man:
     def build(self):
         C = self.C; rng = self.rng; sc = self.sc
         po = C.get('pose', {}); self.set_pose(po.get('yaw', 0), po.get('pitch', 0), po.get('roll', 0))
-        V, UV, F, FU, G = person(C['P']); V[:, 1] += 8.08 - B(eyes(V)[0])[:, 2].mean(); BV = B(V)
+        V, UV, F, FU, G = person(C['P'])
+        if C.get('kid'):   # голова ребёнка меньше взрослой: весь человек увеличен до её ширины, иначе шапка и платье не сядут
+            e_ = eyes(V)[0].mean(0); hw = V[(V[:, 1] > e_[1]) & (abs(V[:, 0]) < 1.5)][:, 0].max(); V = e_ + (V - e_) * (.865 * C.get('kidk', 1.) / hw)
+        V[:, 1] += 8.08 - B(eyes(V)[0])[:, 2].mean(); BV = B(V)
+        if C.get('kid'):   # шея ребёнка короткая, а платье скроено по взрослому плечу: туловище опускается до этой высоты, ворот закрывает шею
+            ib_ = np.array(sorted({i for k_, g in enumerate(G) if g == 'body' for i in F[k_]})); q_ = BV[ib_]; pl = q_[(abs(abs(q_[:, 0]) - 1.1) < .12) & (q_[:, 2] < 7.2)][:, 2].max(); dz_ = max(0, pl - C.get('kidz', 6.46)); print('плечо ребёнка %.2f, ниже на %.2f' % (pl, dz_), flush=True)
+            BV[:, 2] -= dz_ * (1 - sm(pl - .1, 7.15, BV[:, 2] + .25 * np.maximum(0, -BV[:, 1] - .2)))
         side = BV[:, 2] > 5.2 - 1.05 * abs(BV[:, 0]); self.arm = side & (abs(BV[:, 0]) > 2.0); self.hand = side & (abs(BV[:, 0]) > 4.42)   # arm and hand vertices, taken in the rest pose
         X0 = BV[:, 0].copy()
         for s in (1, -1):  # lower the arms
@@ -122,8 +128,8 @@ class Man:
         E0 = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', E0); E0 = E0.reshape(-1, 2); dg0 = np.bincount(E0.ravel(), minlength=n)[:, None]; ps = p.copy()
         for _ in range(C.get('soft_it', 5)):
             t = np.zeros_like(ps); np.add.at(t, E0[:, 0], ps[E0[:, 1]]); np.add.at(t, E0[:, 1], ps[E0[:, 0]]); ps = ps * .4 + .6 * t / np.maximum(dg0, 1)
-        X = abs(p[:, 0]); Z = p[:, 2]; nz0 = ez - .46; mz0 = ez - .9
-        keep = np.clip(np.exp(-((X - ex) / .32) ** 4 - ((Z - ez) / .2) ** 4) * 1.6 + np.exp(-(X / .32) ** 4 - ((Z - mz0) / .12) ** 2) + np.exp(-(X / .22) ** 4 - ((Z - nz0) / .2) ** 2) + (X > .66) * 1. + (p[:, 1] > -.3) + (Z < 6.7), 0, 1)[:, None]
+        X = abs(p[:, 0]); Z = p[:, 2]; nz0 = ez - C.get('nosz', .46); mz0 = ez - C.get('rotz', .9); kr = (sm(.5, .78, X), sm(-.55, -.2, p[:, 1]), 1 - sm(6.6, 6.9, Z)) if C.get('kid') else ((X > .66) * 1., p[:, 1] > -.3, Z < 6.7)   # у ребёнка граница сглаживания плавная, иначе вокруг лица шов
+        keep = np.clip(np.exp(-((X - ex) / .32) ** 4 - ((Z - ez) / .2) ** 4) * 1.6 + np.exp(-(X / .32) ** 4 - ((Z - mz0) / .12) ** 2) + np.exp(-(X / .22) ** 4 - ((Z - nz0) / .2) ** 2) + kr[0] + kr[1] + kr[2], 0, 1)[:, None]
         set_co(me, p + (ps - p) * (1 - keep) * C.get('soft', .75)); s_ = body.modifiers.new('s', 'SUBSURF'); s_.levels = s_.render_levels = 2 if self.lod >= 1 else 1
         me = fine(body); n = len(me.vertices); p = get_co(me); nr = get_no(me)
         md = p[(abs(p[:, 0]) < .03) & (p[:, 2] > 6.5) & (p[:, 2] < ez + .3) & (p[:, 1] < -.6)]; nt_ = md[md[:, 1].argmin()]; nz = nt_[2]
