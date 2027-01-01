@@ -498,6 +498,17 @@ function silenceProbe(me,lord,seed,n){
 function silence(ns){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=[['gan','kar'],['gan','geo'],['shk','geo'],['nax','eri'],['tal','ard'],['der','qub'],['ili',''],['kai',''],['bak','qub'],['mar','']],S={};let bad=0;
   for(let s=1;s<=ns;s++)for(const[f,o]of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+silenceProbe+')('+JSON.stringify(f)+','+JSON.stringify(o)+','+(s*31)+',200))',ctx));for(const k in x.R){const r=S[k]=S[k]||[0,0];r[0]+=x.R[k][0];r[1]+=x.R[k][1];bad+=x.R[k][1];}for(const b of x.bad)console.log('SILENT',b);}
   console.log('changes and how many were passed over in silence',Object.keys(S).map(k=>k+' '+S[k].join('/')).join(', '),'| faults',bad);return bad;}
+// the envoys of peace time: every answer does what its price says, and the other side of it is told too: node test.js envoys
+function envoyProbe(){const bad=[],out=[];
+  for(const what of['pass','marry','ally'])for(const i of[0,1]){newGame('kar',1,3);const me='kar',f='shk',e='gan';F(me).gold=400;F(f).gold=200;G.rel[K(me,f)]=40;G.rel[K(me,e)]=0;G.rel[K(f,e)]=-40;if(what==='pass')declareWar(f,e,{noCall:1});if(atWar(me,e))makePeace(me,e,0);delete G.ally[K(me,f)];delete G.ally[K(me,e)];
+    G.embT=-9;const p={k:'envoy',what,from:f,foe:e};asked(f,what);const before=JSON.stringify(G),q=envoyAsk(p);if(JSON.stringify(G)!==before)bad.push(what+': looking at the window changes the game');if(!q){bad.push(what+': no window');continue;}
+    const say=q.opts[i][1],g0=F(me).gold,r0=rel(me,f),x0=rel(me,e);q.opts[i][2]();const g=F(me).gold-g0,r=rel(me,f)-r0,x=rel(me,e)-x0,num=rx=>{const m=rx.exec(say);return m?+(m[1].replace('−','-')):0;},want=[num(/([+−]\d+) gold/),num(/^(?:[+−]\d+ gold\. )?([+−]\d+) relations/),num(/([+−]\d+) relations with/)];
+    out.push(what+' | '+q.title+' | '+q.text[0]+' | '+q.opts[i][0]+': '+say+' | gold '+g+', '+f+' '+r+', '+e+' '+x);if(g!==want[0]||Math.abs(r-want[1])>.01||Math.abs(x-want[2])>.01)bad.push(what+' '+i+': said '+want+', came '+[g,r,x]);if(/undefined|null|NaN/.test([q.title,...q.text,...q.opts.flatMap(o=>[o[0],o[1]])].join(' ')))bad.push(what+': a broken word');
+    const done={pass:hasPass(me,f)&&canEnter(f,F(me).cap),marry:F(me).marr[f]===G.turn,ally:allied(me,f)}[what];if(!!done!==!i)bad.push(what+' '+i+': done '+done);if(i&&!refused(f,what))bad.push(what+': our no is not remembered');
+    declareWar(me,f,{noCall:1});if(envoyAsk(p))bad.push(what+': an enemy still asks');}
+  const seen={};for(const me of['kar','bak','geo','kal','tab'])for(let s=1;s<4;s++){newGame(me,1,s);let last=-9;for(let i=0;i<40&&!G.over;i++){endTurn();if(!alive(me))break;const l=G.pend.filter(p=>p.k==='envoy');if(l.length>1)bad.push('two envoys at once');for(const p of l){if(G.turn-last<EMB.gap)bad.push('envoys too often');if(enemiesOf(me).some(e=>e!=='ind'))bad.push('an envoy of peace in time of war');last=G.turn;seen[p.what]=(seen[p.what]||0)+1;const q=envoyAsk(p);if(q)q.opts[i%2&&!q.opts[0][3]?0:1][2]();}G.pend=[];G.reports=[];}}
+  out.push('came in 15 games of 40 seasons: '+JSON.stringify(seen));return{bad,out};}
+function envoys(){reignsLoad();const x=JSON.parse(vm.runInContext('JSON.stringify(('+envoyProbe+')())',ctx));for(const o of x.out)console.log(o);for(const b of x.bad.slice(0,12))console.log('AN ENVOY',b);console.log('envoys | faults',x.bad.length);return x.bad.length;}
 // how the Russians on the Caucasus are called, year by year: node test.js ruschief
 function chiefProbe(){const bad=[],out=[],W0=[[1748,0,'Governor of Həştərxan'],[1784,0,'Governor of Həştərxan'],[1785,0,'Viceroy of the Caucasus'],[1790,0,'Viceroy of the Caucasus'],[1796,1,'Viceroy of the Caucasus'],[1797,0,'Governor of Həştərxan'],[1801,1,'Governor of Həştərxan'],[1802,1,'Commander-in-Chief in Georgia'],[1805,1,'Commander-in-Chief in Georgia'],[1805,0,'Governor of Həştərxan'],[1820,1,'Commander-in-Chief in Georgia']];
   for(const [y,tif,want] of W0){newGame('kar',1,3);const n0=ruler('rus').n;if(n0!=='Governor of Həştərxan')bad.push('the game begins with '+n0);for(const e of EVENTS)G.ev[e.id]=1;if(tif)transfer(pid('Tiflis'),'rus');const ai=aiTurn;aiTurn=()=>{};G.turn=(y-1748)*4;G.year=y;G.season=0;try{endTurn();}finally{aiTurn=ai;}
@@ -779,6 +790,7 @@ else if(mode==='spelling'){process.exitCode=spelling(process.argv[3])?1:0;}
 else if(mode==='houses'){process.exitCode=houses()?1:0;}
 else if(mode==='ruschief'){process.exitCode=ruschief()?1:0;}
 else if(mode==='relief'){process.exitCode=relief(+process.argv[3]||20)?1:0;}
+else if(mode==='envoys'){process.exitCode=envoys()?1:0;}
 else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
 else if(mode==='heirs')process.exitCode=heirs(process.argv[3]===undefined?4:+process.argv[3])?1:0;
 else if(mode==='nay')process.exitCode=nays()?1:0;
