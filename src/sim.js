@@ -72,7 +72,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const K = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const F = id => G.fac[id];
 const fname = id => (G && G.fac[id] && G.fac[id].rname) || FACTIONS[id][0]; // a realm that took a new rank carries a new name
-const LANDN = { ava: 'the Avars', che: 'the Chechens', nog: 'the Nogais', kal: 'the Kalmyks', qaj: 'the Qacars', znd: 'the Zands', afs: 'the Əfşars', rus: 'the Caucasus Line', ott: 'the Eastern Marches', azd: 'the Afghans' };
+const LANDN = { ava: 'the Avars', che: 'the Chechens', nog: 'the Nogais', kal: 'the Kalmyks', qaj: 'the Qacars', znd: 'the Zənds', afs: 'the Əfşars', rus: 'the Caucasus Line', ott: 'the Eastern Marches', azd: 'the Afghans' };
 const landName = id => LANDN[id] || fname(id).replace(/^(United Kingdom|Kingdom|Grand Principality|Principality|Shamkhalate|Emirate|Bekdom|Beylik|Confederation|Princely House) of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Great Horde|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom)$/g, ''); // the land without the word for its rank
 const alive = id => !!(G.fac[id] && G.fac[id].alive);
 const isAI = id => id !== G.player;
@@ -110,8 +110,14 @@ function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'
 const minor = c => c.role === 'ruler' && c.f === G.player && age(c) < 16; // the divan rules in a child's name, and rules worse
 function cst(c, k) { let v = c[k] || 0; if (minor(c)) v = Math.floor(v / 2); for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } if (k === 'cmd' && hasTech(c.f, 'staff')) v += 1; return clamp(v, 0, 10); }
 function ctr(c, k) { let v = 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } return v; }
+// The Nogais are Muslims and the Afghans no Qajars: the lists are as long as those of their culture, so the same throw of the dice names the same man
+const NAMES_OF = {
+  nog: [['Arslan', 'Mansur', 'Kelmembet', 'Adil', 'Batyr', 'Temir', 'Musa', 'Kasbulat', 'Murat', 'Islam', 'Jan-Mambet'], ['Bey', 'Murza', 'Murza', 'Bey', 'Mirza']],
+  azd: [null, ['Khan', 'Mirza', 'Qoli Khan', 'Beg', 'Khan Ghilzai', 'Khan Hotak', 'Khan Kakar', 'Khan']],
+};
+const namesOf = f => { const N = NAMES[FACTIONS[f][3]], o = NAMES_OF[f]; return o ? [o[0] || N[0], o[1]] : N; };
 function rndName(f) { // no two men of a realm bear one name, or the dead would seem to serve on
-  const N = NAMES[FACTIONS[f][3]], a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
+  const N = namesOf(f), a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
   for (let i = 0; i < N[0].length; i++) { const n = N[0][(i0 + i) % N[0].length] + ' ' + b; if (!had.has(n)) return n; } return a + ' ' + b;
 }
 function mkChar(f, o) {
@@ -218,7 +224,9 @@ function armyMP(a) {
   const g = a.gen && G.chars[a.gen]; let mp = (allCav ? 120 : 82) - (art ? 8 : 0) + (hasTech(a.f, 'staff') ? 10 : 0) + (g && ctr(g, 'logis') ? 12 : 0) + natV(a.f, 'mp') + estMarch(a.f);
   return Math.round(mp * (G.season === 3 && !natV(a.f, 'winter') ? .85 : 1));
 }
+let armyFell = false; // an army of ours was destroyed in the season now ending; endTurn clears it and reads it
 function destroyArmy(a, why) {
+  if (a.f === G.player) armyFell = true;
   const g = a.gen && G.chars[a.gen], dead = g && why === 'captured' && rnd() < .4; if (g) g.army = null;
   if (a.f === G.player) armyGone(a, why, g, dead); if (dead) killChar(g, 'was captured and put to death');
   delete G.armies[a.id];
@@ -418,17 +426,23 @@ function retreat(a) { // fall back to the nearest friendly town
   if (best < 0 || bd > 420) { if (here != null && G.prov[here].o === a.f && (G.prov[here].b.fort || 0) > 0) return true; destroyArmy(a, 'captured'); return false; }
   place(a, best); a.mp = 0; a.dest = null; return true;
 }
-// army `a` has just arrived in province p (or wants to act there)
-function resolveProvince(a) {
+// Armies that come to a town of ours or of a friend with an enemy before it do not fight one by one. Each waits by the town (a.relief), free to march away again, until all of its realm have moved; then they give one battle together with those inside. The player's armies fight so when he ends the season
+function relieve(f) {
+  const done = {}; for (const a of armiesOf(f)) if (a.relief && G.armies[a.id]) { const p = a.city; if (p == null || done[p]) continue; done[p] = 1; resolveProvince(a, true); }
+  for (const a of armiesOf(f)) delete a.relief;
+}
+// army `a` has just arrived in province p (or wants to act there); now: the armies that came to relieve the town have gathered
+function resolveProvince(a, now) {
   const p = a.city; if (p == null || !G.armies[a.id]) return; const s = G.prov[p], f = a.f;
   const mine = () => armiesAt(p).filter(b => b.f === f || (friendly(b.f, f) && atWar(b.f, s.o) && hostileTo(f, p)));
   if (!hostileTo(f, p)) {
     // friendly ground: fight any enemy besiegers present
-    const foes = armiesAt(p).filter(b => atWar(b.f, f)); if (!foes.length) { mergeArmies(p, f); return; }
+    const foes = armiesAt(p).filter(b => atWar(b.f, f)); if (!foes.length) { delete a.relief; mergeArmies(p, f); return; }
+    if (!now) { a.relief = 1; return; }
     const ff = foes[0].f, D = mkSide(ff, foes.filter(b => b.f === ff)), A = mkSide(f, armiesAt(p).filter(b => b.f === f || (b.f === s.o && atWar(b.f, ff))), s.o === f || friendly(f, s.o) ? null : null);
     const rep = battle(A, D, p, {});
     if (rep.win === 'A') { for (const b of D.armies) if (G.armies[b.id]) retreat(b); if (!armiesAt(p).some(b => s.siege && b.f === s.siege.f)) s.siege = null; mergeArmies(p, f); }
-    else { for (const b of A.armies) if (G.armies[b.id] && b.id === a.id) retreat(b); }
+    else { for (const b of A.armies) if (G.armies[b.id] && b.f === f && b.relief) retreat(b); }
     return;
   }
   // hostile province. third-party enemies first
@@ -446,12 +460,12 @@ function resolveProvince(a) {
   const hold = fort > 0 && (dS === 0 || dS < aS * .8 || defs[0].st === 2);
   if (!hold) {
     const D = mkSide(s.o, defs, fort ? null : garrison(p)); if (!D.units.length) { capture(p, f, 'occupied'); return; }
-    const m0 = D.units.filter(u => u.gar).reduce((t, u) => t + u.men, 0);
+    const m0 = D.units.filter(u => u.gar).reduce((t, u) => t + u.men, 0), was = fightStr(p, f);
     const rep = battle(mkSide(f, atk), D, p, {});
     if (!fort) { const m1 = D.units.filter(u => u.gar).reduce((t, u) => t + u.men, 0); s.gdm = clamp(1 - (1 - s.gdm) * (m0 ? m1 / m0 : 1), 0, .9); }
     if (rep.win !== 'A') { for (const b of atk) if (G.armies[b.id]) retreat(b); return; }
     for (const b of defs) if (G.armies[b.id]) retreat(b);
-    if (!fort) { capture(p, f, 'stormed'); return; }
+    if (!fort) { capture(p, f, 'stormed', was); return; }
   }
   if (!armiesAt(p).some(b => b.f === f)) return;
   if (s.siege && s.siege.f !== f && armiesAt(p).some(b => b.f === s.siege.f)) return; // someone else already besieges
@@ -465,20 +479,21 @@ function siegeNeed(p) { // how many seasons hunger needs to open the gates; of a
   n -= Math.min(2, Math.floor(art / 2)); if (f && hasTech(f, 'mining')) n -= 2; if (g) n -= 2; if (hasTech(s.o, 'bastion')) n += 1;
   return Math.max(2, n);
 }
+const fightStr = (p, f) => [armiesAt(p).filter(a => a.f === f || friendly(a.f, f) && G.prov[p].o !== a.f && atWar(a.f, G.prov[p].o)).reduce((t, a) => t + aStr(a), 0), defStr(p, f)];
 function assault(p) {
   const s = G.prov[p]; if (!s.siege) return null; const f = s.siege.f, atk = armiesAt(p).filter(a => a.f === f); if (!atk.length) return null;
   const defs = armiesAt(p).filter(b => (b.f === s.o || friendly(b.f, s.o)) && atWar(b.f, f) && b.f !== 'ind');
-  const gar = garrison(p), D = mkSide(s.o, defs, gar), m0 = gar.reduce((t, u) => t + u.men, 0);
+  const gar = garrison(p), D = mkSide(s.o, defs, gar), m0 = gar.reduce((t, u) => t + u.men, 0), was = fightStr(p, f);
   const rep = battle(mkSide(f, atk), D, p, { assault: true });
   const m1 = gar.reduce((t, u) => t + u.men, 0); s.gdm = clamp(1 - (1 - s.gdm) * (m0 ? m1 / m0 : 1), 0, .9);
-  if (rep.win === 'A') capture(p, f, 'stormed');
+  if (rep.win === 'A') capture(p, f, 'stormed', was);
   else { let left = false; for (const b of atk) if (G.armies[b.id]) { if (b.units.reduce((t, u) => t + u.men, 0) < 60 * b.units.length) retreat(b); else left = true; b.mp = 0; } if (!left || !armiesAt(p).some(b => b.f === f)) s.siege = null; }
   return rep;
 }
 function sally(p) {
   const s = G.prov[p]; if (!s.siege) return null; const f = s.siege.f, bes = armiesAt(p).filter(a => a.f === f), own = armiesAt(p).filter(b => b.f === s.o), mine = armiesAt(p).filter(b => b.f === G.player && b.f !== s.o && b.f !== f && friendly(b.f, s.o) && atWar(b.f, f)), defs = own.concat(mine); // the player's men shut in an ally's town may break out too
   if (!bes.length || !defs.length) return null;
-  const rep = battle(mkSide(own.length ? s.o : G.player, defs), mkSide(f, bes), p, {});
+  const rep = battle(mkSide(own.length ? s.o : G.player, defs), mkSide(f, bes), p, {}); for (const b of defs) delete b.relief; // they have had their battle, and stand or shut themselves up with the rest
   if (rep.win === 'A') { for (const b of bes) if (G.armies[b.id]) retreat(b); s.siege = null; }
   return rep;
 }
@@ -489,8 +504,8 @@ function goHome(f) { // a court that had to flee returns as soon as its own town
   const fs = F(f), h = homeOf(f); if (!fs.alive || h < 0 || fs.cap === h || G.prov[h].o !== f || G.prov[h].siege) return;
   const b = inBey(h); if (b) beyRemove(b.id, h); fs.cap = h; if (f === G.player) plog(`Our court returns to ${W.P[h].name}.`, 'good');
 }
-function capture(p, by, how) {
-  const s = G.prov[p], old = s.o, P = W.P[p];
+function capture(p, by, how, was) { // was: [the strength of those who came, the strength that held the town] before the fight, for idleNear
+  const s = G.prov[p], old = s.o, P = W.P[p]; if (!was && old === G.player) was = fightStr(p, by);
   for (const a of armiesAt(p)) if (a.f === old && old !== 'ind') destroyArmy(a, 'captured');
   let g = null; for (const a of armiesAt(p)) if (a.f === by && a.gen) g = G.chars[a.gen];
   if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null;
@@ -501,7 +516,7 @@ function capture(p, by, how) {
   if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10, 'Towns taken by the sword'); }
   log(`${fname(by)} ${have(by)} taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
   if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
-  if (old === G.player && by !== 'ind') { plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad'); G.notes[G.notes.length - 1].lost = [P.name, by]; } // a rising has its own word: "Rebels have seized"
+  if (old === G.player && by !== 'ind') { const near = how !== 'revolt' && idleNear(p, was[0], was[1], !(s.b.fort > 0)); plog(`We have lost ${P.name} to ${fname(by)}!${near ? idleSay(near, [P.name]) : ''}`, 'bad'); Object.assign(G.notes[G.notes.length - 1], { lost: [P.name, by, near], gone: [p] }); } // gone: the numbers of the towns this news says are lost, for the window of the battle; a rising has its own word, "Rebels have seized", and the same mark
   if (old !== 'ind' && G.fac[old].alive) {
     const fo = G.fac[old], ps = provsOf(old);
     if (!ps.length) destroyFaction(old, by);
@@ -636,7 +651,7 @@ function oathOver(v, k, by) {
   const o = F(v).over; if (!o) return; F(v).over = null; if (v !== G.player || !k || !alive(v)) return;
   const w = { k, n: fname(o), by: by || null }, x = oathText(w); log(x, v, 'hist'); G.pend.push({ k: 'news', t: 'Our Oath Is Ended', x, oath: w });
 }
-function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x }); }
+function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x, bad: 1 }); }
 function setVassal(v, o) { peaceTold(() => vassalSet(v, o)); }
 function vassalSet(v, o) {
   if (!alive(v) || !alive(o) || v === o) return; makePeace(v, o, 8); for (const x of vassalsOf(v)) oathOver(x, x === o ? '' : 'bowed', o);
@@ -823,7 +838,7 @@ function checkTech(f, t) {
 }
 function orderParts(p) { // everything that pushes public order up or down, as [label, amount]
   const s = G.prov[p], P = W.P[p], f = s.o, out = [['Custom and habit', 60]]; if (f === 'ind') return out; const fs = F(f), T = fs.tech, bb = inBey(p), g = govOf(p), r = ruler(f);
-  if (s.b.faith) out.push([BUILD.faith.n[s.b.faith - 1], s.b.faith * 7]);
+  if (s.b.faith) out.push([builtName('faith', s.b.faith, p), s.b.faith * 7]);
   { const to = Math.round(taxAt(TAX_O, fs.tax)); if (to) out.push([taxName(fs.tax) + ' taxes (' + Math.round(fs.tax) + '%)', to]); }
   if (T.tribal) out.push(['Tribal Diplomacy', 5]); if (T.courts) out.push(['Courts of Law', 5]); if (T.taxcode) out.push(['Codified Taxation', 5]);
   if (fs.cap === p) out.push(['Seat of the court', 8 + (s.b.court || 0) * 3]);

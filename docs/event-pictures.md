@@ -39,8 +39,8 @@ Not painted yet; until then the carpet:
 | ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | carpet |
 | ev | khresili | The Ottomans Invade Imereti | carpet |
 | ev | fathali | Fətəli xan Əfşar Invades / Urmiya Invades Qarabağ | carpet |
-| ev | karim | Karim Khan, Vakil of the People / The Zands, Masters of Iran | carpet |
-| ev | karimaz | The Vakil in Azərbaycan / The Zands in Azərbaycan | carpet |
+| ev | karim | Kərim xan, Vakil of the People / The Zənds, Masters of Iran | carpet |
+| ev | karimaz | The Vakil in Azərbaycan / The Zənds in Azərbaycan | carpet |
 | ev | mozdok | A Fortress at Mozdok | carpet |
 | ev | fataliderbent | Fətəli xan Claims Dərbənd / Quba Claims Dərbənd | carpet |
 | ev | partition | The Partition of Şirvan / Quba Marches on Şirvan | carpet |
@@ -49,17 +49,17 @@ Not painted yet; until then the carpet:
 | ev | kalmyk | The Kalmyk Exodus | carpet |
 | ev | gavdushan | The Coalition against Quba / War on the Plain of Gavduşan | carpet |
 | ev | kuchuk | The Peace of Küçük Kaynarca | waits for dogovor |
-| ev | karimdies | Death of Karim Khan / The Zands Divided | carpet |
+| ev | karimdies | Death of Kərim xan / The Zənds Divided | carpet |
 | ev | tabrizquake | The Great Earthquake of Təbriz | carpet |
 | ev | georgievsk | The Treaty of Georgievsk | waits for dogovor |
 | ev | crimea | The End of the Nogai Steppe | carpet |
 | ev | vladikavkaz | Vladikavkaz — "Rule the Caucasus" | carpet |
 | ev | mansur | Sheikh Mansur Preaches Holy War | carpet |
 | ev | umma | Umma Khan Descends on Georgia / The Avars Descend on Georgia | carpet |
-| ev | tehran | Tehran, Seat of the Qacarlar / The Qacarlar Gather Strength | carpet |
+| ev | tehran | Tehran, Seat of the Qacars / The Qacars Gather Strength | carpet |
 | ev | rtw2 | The Second War of Catherine and the Sultan | carpet |
-| ev | qajaraz | Agha Mohammad in Azərbaycan / The Qacarlar in Azərbaycan | carpet |
-| ev | zandfall | The Last of the Zands / Zand against Qacar / The Master of Iran | carpet |
+| ev | qajaraz | Ağa Məhəmməd in Azərbaycan / The Qacars in Azərbaycan | carpet |
+| ev | zandfall | The Last of the Zənds / Zənd against Qacar / The Master of Iran | carpet |
 | ev | agha | The Shah Crosses the Araz | carpet |
 | ev | zubov | Zubov's Persian Expedition | carpet |
 | ev | paul | The Army Goes Home | carpet |
