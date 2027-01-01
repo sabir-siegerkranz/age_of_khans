@@ -9,7 +9,7 @@
 @font-face{font-family:Text;font-weight:500;font-style:italic;src:url(fonts/grenze-latin-500-italic.woff2)}
 @font-face{font-family:TextX;font-weight:500;src:url(fonts/grenze-latin-ext-500-normal.woff2)}
 @font-face{font-family:TextX;font-weight:600;src:url(fonts/grenze-latin-ext-600-normal.woff2)}
-.k,#tip.kt,#toast,.splash,#curtain{
+.k,#tip.kt,#toast,#busy,.splash,#curtain{
  --title:Title,TitleX,Text,TextX,serif; --text:Text,TextX,serif;
  --night:#0b0603; --cream:#f4e3c0; --light:#ffe6b0; --dim:#cdb48a; --gold:#e3b765; --brass:#d9a24a;
  --ink:#2d1a0c; --ink2:#7a5530; --line:#6b4725;
@@ -18,7 +18,23 @@
  --good-p:#3d5a1c; --bad-p:#96240f;       /* on paper */
  --own:#7d1f1a; --ally:#2f5a3c; --neu:#8a6420; --foe:#1b1614; --fringe:#d9b262; --rod:#3b2413;
 }
-.splash,#curtain{font-family:var(--text);font-weight:500}.splash h1,#curtain h1{font-family:var(--title)}
+/* before ui.js has read the size of the window: the first waiting screen is seen while the game itself is still on its way */
+html{font-size:min(.625vw,1.1111vh)}
+/* a message: a slip of paper; the turning season: words in a shadow without edges */
+#toast{position:fixed;display:none;left:50%;bottom:12.4rem;transform:translateX(-50%);z-index:60;box-sizing:border-box;width:max-content;max-width:64rem;color:var(--ink);font:500 2.1rem/1.25 var(--text);font-variant-numeric:lining-nums;text-align:center;text-wrap:balance;padding:.7rem 1.6rem;border:.8rem solid #0000;border-image:url(img/paper-small.webp) 32 fill/1.6rem/.8rem stretch;filter:drop-shadow(0 .6rem .9rem #000a);pointer-events:none}
+#busy{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:55;color:var(--light);font:400 4.4rem/1 var(--title);text-shadow:0 0 .3rem var(--night),0 .1rem 1rem var(--night),0 0 2.2rem var(--night);background:radial-gradient(56rem 16rem at 50% 50%,#0b0603d8,#0b060300),#0b060340}
+/* the two waiting screens */
+.splash,#curtain{font:500 2.1rem/1.3 var(--text);color:var(--dim);background:var(--night)}.splash :is(h1,p),#curtain :is(h1,p){margin:0}
+.splash{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,var(--ink),var(--night) 72%)}
+.splash h1{font:400 11rem/1 var(--title);color:var(--light)}.splash p{font-size:2.6rem;color:var(--cream);margin:1rem 0 3.4rem}.splash small{font-size:2.1rem;margin-top:2.6rem}
+#curtain{position:fixed;inset:0;z-index:200;transition:opacity .4s;overflow:hidden}#curtain.off{opacity:0;pointer-events:none}
+#curtain .cpic{position:absolute;inset:0 0 34% 0;background:center 30%/cover no-repeat;opacity:.9}#curtain.chall .cpic{bottom:20%;background-position:50% 58%}#curtain .cpic:after{content:'';position:absolute;inset:0;background:linear-gradient(#0b060355,#0b060300 35%,#0b0603 98%)}
+#curtain .cbox{position:absolute;left:0;right:0;bottom:7%;display:flex;flex-direction:column;align-items:center;text-align:center}#curtain .cwho{display:flex;align-items:center;gap:2rem}#curtain .cwho img{height:5.2rem;filter:drop-shadow(0 .3rem .6rem #000b)}
+#curtain h1{font:400 5.8rem/1.1 var(--title);color:var(--light)}#curtain p{font-size:2.3rem;color:var(--cream);margin:.6rem 0 2rem;min-height:3rem}#curtain small{font-size:2.1rem;margin-top:2rem;max-width:72rem;padding:0 2rem;text-wrap:balance}
+/* the woven band: its tile is 24 whole points, in parts of a point the seams would show */
+:is(.splash,#curtain) i{width:336px;height:24px;overflow:hidden;border:solid var(--brass);border-width:1px 0}:is(.splash,#curtain) i b{display:block;width:384px;height:24px;white-space:nowrap;font-size:0;will-change:transform;animation:weave 1.6s linear infinite}:is(.splash,#curtain) i img{width:24px;height:24px}@keyframes weave{to{transform:translateX(-24px)}}
+:is(.splash,#curtain) u{display:block;width:336px;height:.4rem;margin-top:1.4rem;background:var(--rod);overflow:hidden;text-decoration:none}:is(.splash,#curtain) u s{display:block;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:0 50%;will-change:transform}
+.splash.wait u s{width:35%;transform:none;animation:seek 1.5s ease-in-out infinite alternate}@keyframes seek{to{transform:translateX(186%)}}@media (prefers-reduced-motion:reduce){:is(.splash,#curtain) i b,.splash.wait u s{animation:none}}
 .k,.k *{box-sizing:border-box;margin:0;padding:0}
 .k{position:absolute;inset:0;overflow:hidden;pointer-events:none;font:500 1.9rem/1.3 var(--text);color:var(--cream);font-variant-numeric:lining-nums;-webkit-user-select:none;user-select:none}
 .k>*{position:absolute}
