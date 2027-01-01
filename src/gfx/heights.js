@@ -118,6 +118,10 @@ function buildHeights() {
     for (let k = 0; k < n; k++) if (!land[k] && E[k] < 12) H[k] = Math.min(H[k], -.25 - E[k] * .12);
     // the water's edge itself is smoothed across the squares of the map, so that it runs as a curve and not in steps
     for (let it = 0; it < 4; it++) { const T4 = H.slice(); for (let j = 1; j < hh - 1; j++) for (let i = 1; i < hw - 1; i++) { const k = j * hw + i; if (land[k] ? (D[k] > 2.6 || T4[k] > 1.1) : E[k] > 2.6) continue; let t = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) t += clamp(T4[k + b * hw + a], -1.2, 1.2); H[k] = t / 9; } } }
+  landRoads(H, land, townCore); landRivers(H, land, townCore); bridgePlan();
+}
+// the last two looks at the land stand apart from buildHeights on purpose: in one piece it grew past the size that Chrome is willing to optimize, and the whole of it ran twice as slow (1.7 s became 3.6 s)
+function landRoads(H, land, townCore) { const hw = HT.hw, hh = HT.hh, n = hw * hh;
   // a last look along every road: where its line still breaks sharply (a notch, a sudden brow), the stretch is laid anew; towns, rivers and the sea are left alone
   { const at = (x, y) => { const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * hw + i; return H[k] * (1 - u) * (1 - v) + H[k + 1] * u * (1 - v) + H[k + hw] * (1 - u) * v + H[k + hw + 1] * u * v; };
     for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri), Q = []; for (let q = 1; q < L.length; q++) { const a = L[q - 1], b = L[q], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / .5)); for (let t = 0; t < m; t++) Q.push([a[0] + (b[0] - a[0]) * t / m, a[1] + (b[1] - a[1]) * t / m, l ? (b[0] - a[0]) / l : 0, l ? (b[1] - a[1]) / l : 0]); }
@@ -129,6 +133,8 @@ function buildHeights() {
       for (let it = 0; it < 4; it++) { const B = []; Q.forEach((q, i) => { if (bad(q)) B.push(i); }); if (!B.length) break; const i0 = Math.max(0, B[0] - 14), i1 = Math.min(Q.length - 1, B[B.length - 1] + 14); if (i1 - i0 > 90) break; // the whole broken stretch becomes one even slope between its two sound ends, and the ground beside it a shoulder
         const h0 = at(Q[i0][0], Q[i0][1]), h1 = at(Q[i1][0], Q[i1][1]), near = new Map(); for (let i = i0; i <= i1; i++) { const ci = Math.round(Q[i][0] / HS), cj = Math.round(Q[i][1] / HS); for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const a = ci + di, b = cj + dj, k = b * hw + a; if (a < 1 || b < 1 || a >= hw - 1 || b >= hh - 1 || townCore[k]) continue; const d = Math.hypot(a * HS - Q[i][0], b * HS - Q[i][1]), o = near.get(k); if (!o || d < o[0]) near.set(k, [d, h0 + (h1 - h0) * (i - i0) / (i1 - i0)]); } }
         for (const [k, o] of near) { const w = clamp((5.6 - o[0]) / 2.4, 0, 1); H[k] += (o[1] - H[k]) * w; } } } }
+}
+function landRivers(H, land, townCore) { const hw = HT.hw, hh = HT.hh;
   // at the very end the rivers are cut once more into the land as it finally lies: the water stands below both its banks, in a channel, and never as a sheet on level ground or above it; beside a road too: over the water the road is carried by a bridge (31.12.2026: at thirty bridges the river went under the land)
   { const gat = (x, y) => { const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * hw + i; return H[k] * (1 - u) * (1 - v) + H[k + 1] * u * (1 - v) + H[k + hw] * (1 - u) * v + H[k + hw + 1] * u * v; };
     (OCC.beds || []).forEach((bed, ri) => { const n2 = bed.length; if (n2 < 4) return; const wh = riverW(ri), lv = bed.map((q, i) => { if (q[2] < -.3) return q[2]; const a = bed[Math.max(0, i - 1)], b = bed[Math.min(n2 - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, o = wh + 2.6; return Math.min(q[2], gat(q[0] + nx * o, q[1] + ny * o) - .75, gat(q[0] - nx * o, q[1] - ny * o) - .75); });
@@ -142,7 +148,6 @@ function buildHeights() {
     // the squares of the land are coarser than a river: wherever the ground between their corners still stands above the water inside its banks, the corners give way by the least that clears it
     for (let it = 0; it < 14; it++) (OCC.beds || []).forEach((bed, ri) => { const w = riverW(ri); for (let i = 1; i < bed.length - 1; i++) { const q = bed[i]; if (q[2] < -.3) continue; const dx = bed[i + 1][0] - bed[i - 1][0], dz = bed[i + 1][1] - bed[i - 1][1], l = Math.hypot(dx, dz) || 1; for (const e of [-.95, -.85, -.4, 0, .4, .85, .95]) { const x = q[0] - dz / l * w * e, y = q[1] + dx / l * w * e; const over = gat(x, y) - (q[2] + .16); if (over <= 0) continue;
       const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), a = fx | 0, b = fy | 0, u = fx - a, v = fy - b, k = b * hw + a, W4 = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], K4 = [k, k + 1, k + hw, k + hw + 1]; const lim = q[2] + .1, G4 = W4.map((v, c) => v * (it < 9 && roadD(K4[c] % hw * HS, (K4[c] / hw | 0) * HS) < 2.4 ? .12 : 1)); /* the corner that bears a road gives way last */ let sm = 0; for (let c = 0; c < 4; c++) if (H[K4[c]] > lim) sm += W4[c] * G4[c]; if (sm > 1e-6) for (let c = 0; c < 4; c++) if (H[K4[c]] > lim) H[K4[c]] = Math.max(.05, lim, H[K4[c]] - over * G4[c] / sm); } } }); }
-  bridgePlan();
 }
 function hAt(x, y) {
   const fx = clamp(x / HS, 0, HT.hw - 1.001), fy = clamp(y / HS, 0, HT.hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, H = HT.H, k = j * HT.hw + i;
