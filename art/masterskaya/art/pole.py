@@ -61,11 +61,13 @@ def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.)
     for m in o.data.materials:   # шерсть, а не лак
         b = m.node_tree.nodes['Principled BSDF']; i = b.inputs['Roughness']
         if i.links: m.node_tree.links.remove(i.links[0])
-        i.default_value = .92; b.inputs['Specular IOR Level'].default_value = .08; b.inputs['Sheen Weight'].default_value = .15; [setattr(k.inputs[0], 'default_value', .8) for k in m.node_tree.nodes if k.type == 'NORMAL_MAP']
+        i.default_value = .92; b.inputs['Specular IOR Level'].default_value = .08; b.inputs['Sheen Weight'].default_value = .15; [setattr(k.inputs[0], 'default_value', .15 if mast in ('qizil', 'sari') else .8) for k in m.node_tree.nodes if k.type == 'NORMAL_MAP']
     I = L.HRS; bad = [i for i, n in enumerate(I['names']) if n in ('tack', 'rein', 'stir', 'saddle')]; me = o.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); import bmesh; pt = I['part']
     if pose == 'paset':   # грива ложится к шее, а не торчит гребнем
         from scipy.spatial import cKDTree; V = V.reshape(-1, 3); w = I['W'][:, 3:11].sum(1); g = (pt == I['names'].index('hair')) & (w > .5); B = V[pt == I['names'].index('hbody')]; q = B[cKDTree(B).query(V[g])[1]]; V[g] = q + (V[g] - q) * .35 - [0, 0, .12]; me.vertices.foreach_set('co', V.ravel()); me.update()
-    V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3); sherst(o, V, I, mast, int(abs(x) * 100) % 997, 70000 if s > .08 else 40000, 1. if s > .08 else 1.5, 1 if math.cos(a) * (CAM[0] - x) + math.sin(a) * (CAM[1] - y) > 0 else -1)   # грива на сторону зрителя
+    V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3)
+    if mast in ('qizil', 'sari'): hb = I['names'].index('hbody'); V = sgladit(V, I['I'][pt[I['I'][:, 0]] == hb], (pt == hb) * sm_(5.5, 8.5, I['P'][:, 2]) * np.clip(1 - I['W'][:, 7:11].sum(1), 0, 1), .55); me.vertices.foreach_set('co', V.ravel()); me.update()   # рыжий и жеребёнок: без бугров
+    sherst(o, V, I, mast, int(abs(x) * 100) % 997, 70000 if s > .08 else 40000, 1. if s > .08 else 1.5, 1 if math.cos(a) * (CAM[0] - x) + math.sin(a) * (CAM[1] - y) > 0 else -1)   # грива на сторону зрителя
     b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s * sz); return o
 exec(open(H0 + 'pole_sceny.py').read())
 E_ = globals()[NAME]() or {}
