@@ -55,9 +55,9 @@ function divanScreen(fresh) {
 }
 // a name over a man at the edge of the hall is moved in, so that all of it is on the screen
 function seatNames() { for (const e of document.querySelectorAll('.k-who>span')) { e.style.marginLeft = ''; const r = e.getBoundingClientRect(), u = parseFloat(document.documentElement.style.fontSize), d = r.left < u ? u - r.left : Math.min(0, innerWidth - 5 * u - r.right); if (d) e.style.marginLeft = d + 'px'; }
-  // where two names that always stand would touch, they part: each half the way, as far as the screen lets it
+  // where two names that always stand would touch, they part: each half the way, as far as the screen lets it; the name over the ruler stays above his seat and the other goes aside alone. Between two names a gap of 1.6 rem
   const on = [...document.querySelectorAll('.k-who.on>span')], u = parseFloat(document.documentElement.style.fontSize), pad = 1.6 * u, box = e => { const r = e.getBoundingClientRect(); return [r.left + pad, r.top, r.right - pad, r.bottom]; }, mv = (e, d) => { const r = e.getBoundingClientRect(), x = Math.max(u - r.left, Math.min(innerWidth - 5 * u - r.right, d)); e.style.marginLeft = (parseFloat(e.style.marginLeft) || 0) + x + 'px'; return x; };
-  for (let k = 0; k < 3; k++) for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) { let [a, b] = [on[i], on[j]], A = box(a), B = box(b); if (A[1] >= B[3] || B[1] >= A[3]) continue; if (A[0] + A[2] > B[0] + B[2]) { [a, b] = [b, a]; [A, B] = [B, A]; } const o = A[2] + u - B[0]; if (o > 0) { const d = -mv(a, -o / 2); mv(b, o - d); } }
+  for (let k = 0; k < 3; k++) for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) { let [a, b] = [on[i], on[j]], A = box(a), B = box(b); if (A[1] >= B[3] || B[1] >= A[3]) continue; if (A[0] + A[2] > B[0] + B[2]) { [a, b] = [b, a]; [A, B] = [B, A]; } const o = A[2] + 1.6 * u - B[0], K = e => e.parentNode.dataset.who === 'khan'; if (o > 0) { if (K(a)) mv(b, o); else if (K(b)) mv(a, -o); else { const d = -mv(a, -o / 2); mv(b, o - d); } } }
 }
 window.addEventListener('resize', () => { if (document.querySelector('.k-who')) seatNames(); });
 // while a man is pointed at, the standing words of a neighbour give way if the two would touch
