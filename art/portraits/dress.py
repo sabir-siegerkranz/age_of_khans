@@ -173,7 +173,7 @@ def _make(M, d):
                 h = bt.ray_cast(Vector((cx, cy, z)), Vector((np.cos(t), np.sin(t), 0))); G[j, i] = h[3] if h[0] else np.nan
         me_ = np.nanmedian(G[3]); G = np.where(np.isnan(G), me_, np.minimum(G, me_ * 1.09))
         for _ in range(14): G = (np.roll(G, 1, 1) + 2 * G + np.roll(G, -1, 1)) / 4
-        G = np.maximum(G, G[3] * .98); out = [(G[j] + (.15, .13, .10, .075, .06)[j], zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
+        G = np.maximum(G, G[3] * .98); out = [(G[j] + (.125, .11, .09, .07, .06)[j], zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
         V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z - .03 + .10 * np.sin(an[i])) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N)]
         cl_, _ = mesh('stoyka', np.array(V), F, sub=1); cl_.data.materials.append(clothmat(M, 'stoyka', [q_ * .8 for q_ in lin(d.get('robe', '6e2a26'))], .85, 5, .4, .08, .3))
     # ---- outer coat

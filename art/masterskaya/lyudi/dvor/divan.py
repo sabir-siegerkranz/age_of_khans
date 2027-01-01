@@ -36,7 +36,11 @@ for n,x,y,z,yaw in T:
     if n=='scribe':
         a=hand('R');f=np.array([math.sin(yaw),-math.cos(yaw),0]);c=a+f*.03;bpy.ops.mesh.primitive_cube_add(size=1,location=(c[0],c[1],a[2]-.05));q=bpy.context.object;q.scale=(.30,.24,.014);q.rotation_euler=(.18,0,yaw);q.data.materials.append(N['woodl']);bpy.ops.mesh.primitive_cube_add(size=1,location=(c[0],c[1],a[2]-.04));q=bpy.context.object;q.scale=(.24,.19,.004);q.rotation_euler=(.18,0,yaw);q.data.materials.append(N['pg'])
         cu=D.curves.new('pen','CURVE');cu.dimensions='3D';cu.bevel_depth=.0032;s=cu.splines.new('POLY');s.points.add(1);s.points[0].co=(*(a+f*.02+[0,0,-.035]),1);s.points[1].co=(*(a-f*.05+[0,0,.12]),1);cu.materials.append(N['wood']);sc.collection.objects.link(D.objects.new('pen',cu))
-    if n.startswith('guard'):
+    if spec(n).get('prop')=='kubok':   # чаша на ладони, рог в другой руке
+        a=hand('R')+np.array([0,0,.02]);sm=PS.mat('ser',(.62,.60,.56),.22,Metallic=1.);N['lathe']([(0,0),(.03,0),(.035,.008),(.06,.016),(.088,.032),(.095,.042),(.086,.036),(.05,.02),(0,.016)],*a,sm);a=hand('L');cu=D.curves.new('rog','CURVE');cu.dimensions='3D';cu.bevel_depth=.026;cu.bevel_resolution=6;cu.use_fill_caps=True;s=cu.splines.new('NURBS');s.points.add(6)
+        for i in range(7):t_=i/6;s.points[i].co=(a[0]+.03*t_,a[1]-.02-.05*math.sin(t_*2.2),a[2]-.14+.30*t_**1.3,1);s.points[i].radius=.15+.95*t_
+        s.use_endpoint_u=True;cu.materials.append(PS.mat('rogm',lin('1a1412'),.25,Coat_Weight=.6));sc.collection.objects.link(D.objects.new('rog',cu))
+    elif n.startswith('guard'):
         a=hand('R')
         for z0,z1,r0,r1,m in((0,.42,.028,.024,N['wood']),(.42,1.05,.02,.016,N['woodl']),(.42,1.5,.011,.009,PS.mat('steel'+n,(.3,.3,.32),.35,Metallic=1.))):bpy.ops.mesh.primitive_cone_add(vertices=16,radius1=r0,radius2=r1,depth=z1-z0,location=(a[0],a[1]-.012*(z0>.4),(z0+z1)/2));bpy.context.object.data.materials.append(m)
 import json;json.dump(BX,open(os.path.splitext(OUT)[0]+'.json','w'),indent=1)

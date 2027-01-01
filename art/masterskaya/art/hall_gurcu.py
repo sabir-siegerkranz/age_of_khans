@@ -1,0 +1,102 @@
+# Зал грузинского царя: открыт наружу, тонкие расписные колонны, плоский наборный потолок, за колоннами долина и церковь с гранёным барабаном и острым конусом. Знание: znaniya/gurcustan.md. Запуск: HALL=hall_gurcu.py python3 ../lyudi/dvor/divan.py 720 405 6 proba.png
+import os
+_h = open(HERE + 'hall_baku.py').read(); _a = open(HERE + 'hall.py').read(); _s = open(HERE + 'hall_seki.py').read(); exec(compile(_a[_a.index('\n') + 1:_a.index("if mode=='hall'")], 'hall', 'exec')); H0 = HERE; HERE = HERE + 'gurcu/'
+R, B, Z = 3.9, 6.75, 4.5   # B - линия колонн, дальше воздух
+st = mat('izv', (226, 216, 196), .93, 0, .35, 5, .07); st2 = mat('izv2', (214, 202, 178), .9, 0, .4, 9, .08); wine = mat('vin', (112, 24, 38), .9, 0, .4, 60, .25); gold = mat('zol', (190, 142, 62), .9, 0, .4, 60, .25); grn = mat('zel', (46, 78, 58), .9, 0, .4, 60, .25); blu = mat('sinv', (44, 62, 96), .9, 0, .4, 60, .25); sil = mat('serebro', (196, 194, 186), .28, 1, .15, 40, .12); crn = mat('chern', (24, 20, 20), .8, 0, .3, 40, .2)
+exec(compile(_h[_h.index('def ARC('):_h.index('BK = lambda')], 'baku', 'exec')); exec(compile(_s[_s.index('def row('):_s.index('def polka(')], 'seki', 'exec'))
+LF = lambda u, d, z: (-R - d, u, z); RT = lambda u, d, z: (R + d, u, z)
+def kub(T, u0, u1, d0, d1, z0, z1, m, bev=.012): (lambda a, b: box(*[min(p, q) for p, q in zip(a, b)], *[max(p, q) for p, q in zip(a, b)], m, bev))(T(u0, d0, z0), T(u1, d1, z1))
+blk, blk2 = imat('blk', 'balka.png', .8, .2), imat('blk2', 'balka2.png', .8, .2)
+def stena(T, u0, u1, n, doors):   # белая, гладкая: внизу проёмы, вверху стрельчатые ниши, между ними узкая расписная рейка
+    w = (u1 - u0) / n
+    for i in range(n):
+        a = u0 + i * w; m = a + w / 2; r = min(.56, w * .36)
+        if i in doors:
+            row(T, a, a + w, (m - r, m + r, 0, 1.70, 2.14), .22, 0, 2.45); kub(T, m - r - .05, m + r + .05, .15, .2, 0, 2.2, wood)
+            for s in (-1, 1): [kub(T, m + s * r * .5 - r * .4, m + s * r * .5 + r * .4, .125, .16, z, z + .55, woodl) for z in (.12, .78, 1.44)]; sph(*T(m + s * .05, .11, 1.05), .022, bra)
+        else: row(T, a, a + w, None, .2, 0, 2.45)
+        r2 = r * .86; row(T, a, a + w, (m - r2, m + r2, 2.72, 3.30, 3.86), .24, 2.45, Z); plosk(T, m - r2 - .03, m + r2 + .03, 2.68, 3.9, st2, d=.235)
+    kub(T, u0, u1, -.05, 0, 2.42, 2.50, woodl); plosk(T, u0, u1, Z - .34, Z - .06, blk2, ((0, 0), ((u1 - u0) / 3.2, 0), ((u1 - u0) / 3.2, 1), (0, 1)), -.03); kub(T, u0, u1, -.028, 0, Z - .36, Z, wood)
+stena(LF, -3.0, B, 6, (1, 3, 5)); stena(RT, -3.0, B, 6, (1, 5))
+# ---- пол, ковры внахлёст, потолок
+quad([(-R, -3.2, 0), (R, -3.2, 0), (R, B + .5, 0), (-R, B + .5, 0)], mat('pol', (128, 92, 62), .7, 0, .2, 5, .15)); c1, c2, c3 = imat('c1', 'carpet1.png'), imat('c2', 'carpet2.png'), imat('c3', 'carpet3.png')
+quad([(-1.75, -.9, .022), (1.75, -.9, .022), (1.75, 4.75, .022), (-1.75, 4.75, .022)], c1)
+for s in (-1, 1): quad([(s * 2.62 - 1.05, .0, .014), (s * 2.62 + 1.05, .0, .014), (s * 2.62 + 1.05, 6.2, .014), (s * 2.62 - 1.05, 6.2, .014)], c2)
+po = imat('po', 'potolok.png', .6, .1, 1.05); quad([(-R, B + .35, Z), (R, B + .35, Z), (R, -3.2, Z), (-R, -3.2, Z)], po, ((0, 0), (1.0, 0), (1.0, 1.32), (0, 1.32)))
+# ---- колонны: тонкие, во всю высоту, роспись винная с лозой; база и капитель резные
+def cylu(x, y, z0, z1, r0, r1, m, n=32, rep=1.):
+    V = [(x + r * math.cos(2 * math.pi * k / n), y + r * math.sin(2 * math.pi * k / n), z) for r, z in ((r0, z0), (r1, z1)) for k in range(n + 1)]; U = [(k / n, v) for v in (0, rep) for k in range(n + 1)]; return ob('kol', V, [(k, k + 1, n + 2 + k, n + 1 + k) for k in range(n)], m, U, True)
+km = imat('km', 'kolonna.png', .55, .15, 1.1); KX = (-3.55, -1.42, 1.22, 3.45)
+def kolonna(x, y):
+    box(x - .17, y - .17, 0, x + .17, y + .17, .16, woodl, .02); lathe([(.10, 0), (.165, .02), (.175, .07), (.14, .12), (.12, .16), (.145, .20), (.115, .25)], x, y, .15, woodl); cylu(x, y, .36, 3.36, .105, .085, km)
+    lathe([(.085, 0), (.12, .02), (.125, .06), (.095, .09), (.10, .14), (.17, .27), (.21, .33), (.20, .36)], x, y, 3.33, gk); box(x - .20, y - .20, 3.66, x + .20, y + .20, 3.74, wood, .015)
+    for k, (w, z) in enumerate(((.34, 3.74), (.52, 3.83))): box(x - w, y - .10, z, x + w, y + .10, z + .09, (woodl, wood)[k], .03)
+gk = mat('gk', (176, 128, 60), .5, .2, .3, 30, .2)
+for x in KX: kolonna(x, B)
+box(-R, B - .14, 3.92, R, B + .14, Z, wood, .01); quad([(-R, B - .147, 3.97), (R, B - .147, 3.97), (R, B - .147, Z - .05), (-R, B - .147, Z - .05)], blk, ((0, 0), (2.2, 0), (2.2, 1), (0, 1)))
+for i in range(3):   # низкие перила из точёных балясин: пол кончается, дальше склон
+    a, b = KX[i] + .12, KX[i + 1] - .12; box(a, B - .05, .62, b, B + .05, .70, woodl, .015); box(a, B - .05, .08, b, B + .05, .14, woodl, .01); k = int((b - a) / .17)
+    for j in range(k): lathe([(.022, 0), (.034, .05), (.018, .12), (.036, .24), (.018, .36), (.034, .43), (.022, .48)], a + (j + .5) * (b - a) / k, B, .14, wood, 1, 12)
+# ---- даль: картина неба и гор, ближе настоящий склон, деревья и церковь
+def svet(n, f, e):
+    a = D.materials.new(n); a.use_nodes = True; t = a.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); m = t.nodes.new('ShaderNodeEmission'); i = t.nodes.new('ShaderNodeTexImage'); i.image = D.images.load(HERE + f); m.inputs[1].default_value = e; t.links.new(i.outputs[0], m.inputs[0]); t.links.new(m.outputs[0], o.inputs[0]); return a
+q_ = quad([(-40, 64, -6.4), (40, 64, -6.4), (40, 64, 22.5), (-40, 64, 22.5)], svet('dal', 'dal.png', 1.9)); q_.visible_shadow = False; q_.visible_diffuse = False
+rg = random.Random(7); gr = mat('trava', (112, 126, 62), 1, 0, .6, .6, .35); gz = lambda x, y: -2.2 - 3.6 * min(1, (y - 8) / 30) + .5 * math.sin(x * .21 + 1) + .4 * math.sin(y * .33) + 1.5 * math.exp(-((x - 7) / 7) ** 2 - ((y - 36) / 7) ** 2)
+nx, ny = 70, 56; V = [(-34 + 68 * i / nx, 7.6 + 56 * (j / ny) ** 1.3, 0) for j in range(ny + 1) for i in range(nx + 1)]; ob('sklon', [(x, y, gz(x, y)) for x, y, _ in V], [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], gr, None, True)
+ls = [mat('list%d' % i, c, 1, 0, .9, 2.5, .45) for i, c in enumerate(((62, 84, 40), (84, 102, 46), (48, 72, 44)))]; stv = mat('stvol', (70, 52, 38), 1)
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1); i0 = bpy.context.object; me_ = i0.data; [setattr(v, 'co', v.co * (1 + .16 * math.sin(v.co.x * 7 + 1) * math.sin(v.co.y * 6) + .12 * math.sin(v.co.z * 9 + v.co.x * 5))) for v in me_.vertices]; [setattr(p, 'use_smooth', True) for p in me_.polygons]; MS = []
+for m in ls: c = me_.copy(); c.materials.clear(); c.materials.append(m); MS.append(c)
+D.objects.remove(i0)
+def derevo(x, y, h, kip=False):
+    z = gz(x, y); parts = [(0, 0, .55, .17, .55)] if kip else [(rg.uniform(-.2, .2), rg.uniform(-.2, .2), .45 + .13 * k, .24 - .03 * k, .2) for k in range(5)]; k_ = rg.randrange(3)
+    for a, b, c, r, s in parts: o = D.objects.new('krona', MS[2 if kip else k_]); sc.collection.objects.link(o); o.location = (x + a * h, y + b * h, z + c * h); o.scale = (r * h, r * h, s * h); o.rotation_euler = (0, 0, rg.uniform(0, 6))
+for _ in range(150):
+    x, y = rg.uniform(-26, 28), 13 + 46 * rg.random() ** .8
+    if abs(x - 7) < 6.6 and y < 44: continue   # церковь открыта
+    derevo(x, y, rg.uniform(1.8, 3.4))
+for x, y, h in ((.9, 33, 5.6), (13.2, 35, 6.2), (12.0, 31, 4.6), (-5.5, 30, 6.0), (-6.4, 31.5, 5.0)): derevo(x, y, h, True)
+# ---- церковь: крест в плане, двускатные крыши, гранёный барабан с узкими окнами, острый конус
+kam = mat('kam', (206, 178, 132), .95, 0, .5, 1.6, .16); kry = mat('kry', (128, 92, 74), .9, 0, .5, 3, .2); tem = mat('tem', (34, 28, 26), 1); kre = mat('kre', (214, 164, 70), .3, 1)
+def cerkov(X, Y, Z0, s, yaw):
+    O_ = []; P = lambda v: [(a * s, b * s, c * s) for a, b, c in v]
+    def dom(hx, hy, h, rf, ov=.12):   # короб с двускатной крышей вдоль x
+        O_.append(ob('dom', P([(-hx, -hy, -2), (hx, -hy, -2), (hx, hy, -2), (-hx, hy, -2), (-hx, -hy, h), (hx, -hy, h), (hx, hy, h), (-hx, hy, h), (-hx, 0, h + rf), (hx, 0, h + rf)]), [(0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 9, 5), (3, 0, 4, 8, 7)], kam))
+        a, b = hx + ov, hy + ov; dz = rf * ov / hy; O_.append(ob('kr', P([(-a, -b, h - dz + .05), (a, -b, h - dz + .05), (a, 0, h + rf + .05), (-a, 0, h + rf + .05), (-a, b, h - dz + .05), (a, b, h - dz + .05), (-a, -b, h - dz - .07), (a, -b, h - dz - .07), (-a, b, h - dz - .07), (a, b, h - dz - .07), (-a, 0, h + rf - .07), (a, 0, h + rf - .07)]), [(0, 1, 2, 3), (3, 2, 5, 4), (6, 7, 1, 0), (8, 4, 5, 9), (0, 3, 10, 6), (3, 4, 8, 10), (1, 7, 11, 2), (2, 11, 9, 5)], kry))
+    dom(3.7, 1.35, 3.5, 1.15); n0 = len(O_); dom(2.6, 1.3, 3.5, 1.1); [setattr(o, 'rotation_euler', (0, 0, math.pi / 2)) for o in O_[n0:]]; dom(3.55, 2.35, 1.9, .55)
+    def okno(x, y, z, a, w, h, r=0):   # узкое окно в наличнике на грани с нормалью под углом a
+        t = (-math.sin(a), math.cos(a)); nrm = (math.cos(a), math.sin(a))
+        for m, ww, hh, d in ((kam, w * 1.9, h * 1.12, .05), (tem, w, h, .075)):
+            L = [(-ww, 0), (ww, 0), (ww, hh)] + [(ww * math.cos(q), hh + ww * math.sin(q)) for q in (.5, 1, 1.57, 2.1, 2.6)] + [(-ww, hh)]; zz = z if m is tem else z - h * .05; O_.append(ob('ok', P([(x + t[0] * u + nrm[0] * d, y + t[1] * u + nrm[1] * d, zz + v) for u, v in L]), [tuple(range(len(L)))], m))
+    N = 12; rp = lambda r, z, k: (r * math.cos((k + .5) * 2 * math.pi / N), r * math.sin((k + .5) * 2 * math.pi / N), z); pr = lambda q, m: O_.append(ob('bar', P([rp(r, z, k) for r, z in q for k in range(N)]), [(j * N + k, j * N + (k + 1) % N, (j + 1) * N + (k + 1) % N, (j + 1) * N + k) for j in range(len(q) - 1) for k in range(N)], m))
+    pr([(1.48, 3.6), (1.48, 4.75), (1.40, 4.78), (1.40, 7.35), (1.52, 7.42), (1.58, 7.6)], kam); pr([(1.66, 7.56), (1.66, 7.66), (.02, 11.2)], kry)
+    for k in range(N): a = k * 2 * math.pi / N; ap = 1.40 * math.cos(math.pi / N); okno(ap * math.cos(a), ap * math.sin(a), 5.1, a, .10, 1.65)
+    for a, d in ((-math.pi / 2, 2.6), (math.pi, 3.7), (0, 3.7)): okno(d * math.cos(a), d * math.sin(a), 2.2, a, .14, 1.2)
+    for x in (-2.6, 2.6): okno(x, -2.35, .5, -math.pi / 2, .12, .8)
+    for v in (((-.035, -.035, 11.1), (.035, .035, 11.95)), ((-.22, -.035, 11.55), (.22, .035, 11.63))): a, b = v; o = box(*[q * s for q in a], *[q * s for q in b], kre); O_.append(o)
+    for o in O_: o.location = (X, Y, Z0); o.rotation_euler[2] += yaw
+cerkov(7.0, 37, gz(7, 37) + .2, 1.02, .42)
+# ---- помост царя, тюфяк и подушки
+box(-1.3, 5.0, 0, 1.3, 6.5, .22, woodl, .02); quad([(-1.22, 5.02, .232), (1.22, 5.02, .232), (1.22, 6.45, .232), (-1.22, 6.45, .232)], c3, ((0, 0), (0, 1), (1, 1), (1, 0))); quad([(-1.22, 4.985, .03), (1.22, 4.985, .03), (1.22, 4.985, .232), (-1.22, 4.985, .232)], blk, ((0, 0), (1.2, 0), (1.2, 1), (0, 1)))
+pillow(0, 5.78, .31, 1.3, 1.05, .17, wine); [cyl(s * .80, 5.95, .40, .15, .72, gold, 'Y') for s in (-1, 1)]; pillow(0, 6.32, .60, .96, .24, .56, grn, (-.16, 0, 0))
+# ---- очаг справа: гладкий белый колпак, малый огонь
+FY = 3.35; kub(RT, FY - .62, FY - .42, -.34, 0, 0, 1.15, st2, .03); kub(RT, FY + .42, FY + .62, -.34, 0, 0, 1.15, st2, .03); kub(RT, FY - .68, FY + .68, -.40, 0, 1.12, 1.26, st2, .03); plosk(RT, FY - .42, FY + .42, 0, 1.14, mat('sazha', (28, 22, 19), 1, 0, .3, 9, .2), d=-.01)
+ob('kolp', [(R - .34, FY - .6, 1.26), (R - .34, FY + .6, 1.26), (R, FY + .6, 1.26), (R, FY - .6, 1.26), (R - .10, FY - .2, 3.0), (R - .10, FY + .2, 3.0), (R, FY + .2, 3.0), (R, FY - .2, 3.0)], [(0, 1, 5, 4), (1, 2, 6, 5), (3, 0, 4, 7)], st)
+for i in range(4): cyl(R - .2, FY - .15 + .1 * i, .08 + .05 * (i % 2), .04, .5, wood, 'X').rotation_euler[2] = .5 * (-1) ** i
+og = mat('ogon', (255, 150, 50), 1, 0, 0, 1, 0, ((255, 140, 44), 9)); [lathe([(0, 0), (.05, .03), (.06, .09), (.03, .2), (0, .3)], R - .2, FY - .16 + .11 * i, .12, og, .8 + .3 * (i % 2), 10) for i in range(4)]
+# ---- вещи: блюдо с подарком, кувшины вина, светильник, посох католикоса с красным платом
+lathe([(0, 0), (.30, 0), (.36, .03), (.37, .045), (.34, .035), (.28, .02), (0, .02)], -.10, 3.55, .03, sil); [sph(-.10 + .13 * math.cos(a), 3.55 + .13 * math.sin(a), .10, .055, mat('gran%d' % i, (150, 34, 26), .45, 0, .2, 9, .2)) for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.1))]
+for x, y, s, m in ((3.30, 4.55, 1.25, cer), (3.48, 4.90, 1.05, sil), (3.12, 4.95, .9, cop)): lathe(JUG, x, y, 0, m, s)
+lathe([(0, 0), (.15, 0), (.16, .03), (.05, .08), (.025, .15), (.035, .5), (.022, .6), (.03, .95), (.05, 1.02), (.15, 1.08), (.16, 1.12), (.13, 1.10), (0, 1.08)], -1.62, 5.95, .0, bra); [lathe([(0, 0), (.012, .02), (.01, .05), (0, .09)], -1.62 + s * .07, 5.95, 1.10, og, 1, 8) for s in (-1, 1)]
+cylu(2.62, 5.45, 0, 1.52, .017, .015, crn, 12); box(2.50, 5.43, 1.50, 2.74, 5.47, 1.54, sil, .012); sph(2.62, 5.45, 1.57, .03, sil); pl_ = mat('plat', (150, 24, 30), .6, 0, .3, 30, .2); n = 15
+ob('plat', [(2.62 + (.05 + .07 * (j / 8)) * math.cos(2 * math.pi * i / n) * (1 + .25 * math.sin(3 * i)), 5.44 + (.03 + .05 * (j / 8)) * math.sin(2 * math.pi * i / n), 1.47 - .36 * j / 8) for j in range(9) for i in range(n)], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(8) for i in range(n)], pl_, None, True)
+for y, m in ((1.3, grn), (2.3, wine)): pillow(3.35, y, .12, .85, .9, .22, m)
+# ---- книга писца: как в Баку
+_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b.replace('.80, 2.22', '.86, 2.18'), 'kniga', 'exec'))
+# ---- кто где: царь спиной к колоннам, наследник справа от него, католикос слева; тавады стоят у белой стены
+PLACES = {'khan': (0, 5.70, .385, .06), 'heir': (-1.72, 4.92, .03, .55), 'ulema': (1.98, 5.05, .03, -.55), 'general': (-2.85, 5.45, 0, .55), 'bek': (-3.10, 4.55, 0, .85), 'poet': (-3.02, 3.62, 0, 1.1), 'bazaar': (2.78, 3.55, .03, -1.05), 'scribe': (1.38, 2.60, .03, -1.75), 'petitioner': (-.72, 2.95, .03, math.pi + .16), 'guard1': (-3.42, 6.25, 0, .4), 'guard2': (2.95, 4.62, 0, -.75)}
+PEOPLE = 'lyudi_gurcu'; CAM = ((1.15, -1.55, 1.68), (-.10, 5, 1.42), 26.5); FOG = .0015; EXP = .0; SKY = 1.0; BACK = B - .2
+LIGHTS = [((1.6, .6, 3.4), (0, 5.7, 1.1), 60, 1.2, (1, .90, .76), 60), ((2.7, .0, 3.0), (-2.9, 4.6, 1.0), 34, 1.5, (1, .92, .80)), ((-2.6, .0, 3.0), (2.5, 4.4, .8), 30, 1.5, (1, .90, .78))]
+# ---- солнце спереди справа: сквозь невидимые зрителю столбы ложится полосами на ковёр и стену, снаружи освещает церковь
+for i in range(7): o = box(-4.3 + i * 1.35, -3.1, 0, -4.3 + i * 1.35 + .42, -2.9, Z, wood); o.visible_camera = False
+su = D.lights.new('s', 'SUN'); su.energy = 4.2; su.angle = .01; su.color = (1, .90, .74); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.50, 1, -.44)).to_track_quat('-Z', 'Y').to_euler()
+wd=D.worlds.new
