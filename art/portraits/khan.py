@@ -333,17 +333,21 @@ class Man:
         sk = bpy.data.materials.new('skin'); sk.use_nodes=True; nt = sk.node_tree; b = nt.nodes['Principled BSDF']; N = nt.nodes.new; Lk = nt.links.new
         t0 = N('ShaderNodeTexImage'); t0.image = bpy.data.images[os.path.basename(SKINS[fam][i0])]; t1 = N('ShaderNodeTexImage'); t1.image = bpy.data.images[os.path.basename(SKINS[fam][i0 + 1])]
         mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[0].default_value = mixf; Lk(t0.outputs[0], mx.inputs[6]); Lk(t1.outputs[0], mx.inputs[7])
+        if C.get('rovno'):   # в фотографии кожи складка у носа красная и читается раной: красное сверх обычного приглушаем, губы красит self._tone
+            for im in {t0.image, t1.image}:
+                self._texmean(im); px = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(px); q = px.reshape(-1, im.channels); r = q[:, 0] / np.maximum(q[:, 1], .02); m_ = np.median(r[q[:, 1] > .15]); k = r > m_
+                q[k, 0] = q[k, 1] * (m_ + (r[k] - m_) * (1 - C['rovno'])); im.pixels.foreach_set(px); im.update()
         # tint: multiply by target/mean, then by the painted zones (stored at half value)
         base = np.array(lin(C['skin'])); tm = self._texmean(t0.image) * (1 - mixf) + self._texmean(t1.image) * mixf; gain = base / tm
         g = N('ShaderNodeVectorMath'); g.operation = 'MULTIPLY'; g.inputs[1].default_value = tuple(gain); Lk(mx.outputs[2], g.inputs[0])
         a = N('ShaderNodeVertexColor'); a.layer_name = 'tone'; g2 = N('ShaderNodeVectorMath'); g2.operation = 'MULTIPLY'; Lk(g.outputs[0], g2.inputs[0]); Lk(a.outputs[0], g2.inputs[1])
         g3 = N('ShaderNodeVectorMath'); g3.operation = 'SCALE'; g3.inputs['Scale'].default_value = 2.0; Lk(g2.outputs[0], g3.inputs[0])
         hs = N('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = C.get('skinsat', .78); Lk(g3.outputs[0], hs.inputs['Color']); Lk(hs.outputs[0], b.inputs['Base Color'])
-        b.subsurface_method = 'BURLEY'; b.inputs['Subsurface Weight'].default_value = .4; b.inputs['Subsurface Radius'].default_value = (.11, .042, .022); b.inputs['Subsurface Scale'].default_value = C.get('sss_scale', 1.0); b.inputs['Specular IOR Level'].default_value = .42
+        b.subsurface_method = 'BURLEY'; b.inputs['Subsurface Weight'].default_value = .4; b.inputs['Subsurface Radius'].default_value = (.11, .042, .022); b.inputs['Subsurface Scale'].default_value = C.get('sss_scale', 1.0); b.inputs['Specular IOR Level'].default_value = C.get('blik', .42)
         tc = N('ShaderNodeTexCoord'); f = N('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = 26; f.inputs['Detail'].default_value = 6; Lk(tc.outputs['Object'], f.inputs['Vector'])
         vo = N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 260; Lk(tc.outputs['Object'], vo.inputs['Vector']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .22; bp.inputs['Distance'].default_value = .002; Lk(vo.outputs[0], bp.inputs['Height'])
         b2 = N('ShaderNodeBump'); b2.inputs['Strength'].default_value = .04; b2.inputs['Distance'].default_value = .006; Lk(f.outputs[0], b2.inputs['Height']); Lk(bp.outputs[0], b2.inputs['Normal']); Lk(b2.outputs[0], b.inputs['Normal'])
-        mr = N('ShaderNodeMapRange'); mr.inputs[3].default_value = .43; mr.inputs[4].default_value = .55; Lk(f.outputs[0], mr.inputs[0]); Lk(mr.outputs[0], b.inputs['Roughness']); me.materials.append(sk)
+        mr = N('ShaderNodeMapRange'); mr.inputs[3].default_value = .43 + C.get('mat', 0); mr.inputs[4].default_value = .55 + C.get('mat', 0); Lk(f.outputs[0], mr.inputs[0]); Lk(mr.outputs[0], b.inputs['Roughness']); me.materials.append(sk)
 
     _tm = {}
     def _texmean(self, im):

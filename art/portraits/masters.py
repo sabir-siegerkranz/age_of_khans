@@ -5,7 +5,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); TX = os.path.join(HERE, '..', 'masterskaya', 'art')
 BLACK, DBROWN, BROWN, RED = '0f0b09', '1c120d', '3a2214', '4a2612'
 R = lambda **k: dict(_replace=True, **k)
-def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.80, shirt_top=6.82, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.36, coat_off=.21, folds=1., stoyka=1), **k})
+def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.80, shirt_top=6.82, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.36, coat_off=.21, folds=1., stoyka=1, obtach=1), **k})
 def boroda(l, c=BLACK, g=0., **k): return {**dict(thin=.80 if g > .3 else .35, c=c, b=c, len=l, side=.14, mo=1, mow=.28, tip=(.40, -.18), mothick=1., curl=.018, dens=1., cheek=0., grey=g), **k}
 def usy(c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=0, side=0, mo=1, mow=.30, tip=(.50, .06), mothick=1.3, curl=.008, stubble=.35, dens=1., grey=g), **k}
 VOYLOK = lambda c, wrap, h=1.05, t=2: R(k='kulah', c=wrap, top=c, t=t, h=h, hh=.28, bulk=.55, z=.44, tilt=-9)   # войлочный колпак дервиша
@@ -16,22 +16,37 @@ P = {   # id: (народ, лицо, лет, выражение, правки, �
  'm_dervis_1': ('az', 1, 60, 'pious', dict(weight=.15, hat=VOYLOK('b09a74', '3a5a44'), hair=boroda(1.25, DBROWN, .75, side=.24, curl=.03, head='long', hcurl=.035), dress=suk('5e4a34', '7a6a4c', 'b8a988', open=.36), pose=dict(yaw=15, cam=-2, pitch=3, roll=-3, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
  'm_dervis_2': ('az', 3, 38, 'merry', dict(weight=.3, hat=VOYLOK('d0c4a6', '8a5a2a', .9), hair=boroda(.55, BLACK, 0, side=.10, dens=.75, curl=.026, head='long', hcurl=.05), dress=suk('6a5638', '4a5240', 'c0b290', open=.36), pose=dict(yaw=-16, cam=3, pitch=2, roll=4, bot=2.75)), ('zaplaty', 'chetki', 'kyashkul')),
  'm_dervis_3': ('az', 4, 27, 'firm', dict(weight=.1, hat=VOYLOK('6a5642', 'c8b890', 1.2), hair=boroda(.40, BLACK, 0, curl=.02, head='long', hcurl=.02), dress=suk('3c4038', '8a6a44', 'c8bca0', open=.36), pose=dict(yaw=20, cam=6, pitch=-2, roll=2, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
- 'm_asiq_1': ('az', 5, 46, 'merry', dict(weight=.65, hat=R(k='papaq', h=.85, c='5a4632', fl=.12, taper=0, z=.45, tilt=-13), hair=usy(DBROWN, .15, mow=.36, tip=(.60, .30)), dress=suk('5a2a22', '26424a', gazyr='c8b890', trim='b98c3e', edgec='b98c3e'), pose=dict(yaw=-18, cam=-3, pitch=3, roll=-4, bot=2.75)), ('saz',)),
- 'm_asiq_2': ('az', 2, 28, 'merry', dict(weight=.3, hat=R(k='papaq', h=.95, c='8a7c66', fl=.10, taper=0, z=.46, tilt=-15), hair=usy(RED, 0, mow=.26, tip=(.48, .24), mothick=.9), dress=suk('2f4a3a', '7a2a24', gazyr='c8c8c0', edgec='8a8a86'), pose=dict(yaw=17, cam=0, pitch=4, roll=5, bot=2.75)), ('saz',)),
- 'm_asiq_3': ('az', 6, 66, 'proud', dict(weight=.4, hat=R(k='shaggy', c='c9c2b2', h=.85, z=.56, shag=1., fl=.03, tilt=-8), hair=boroda(.32, BROWN, .9, mow=.36, tip=(.58, .18), mothick=1.5), dress=suk('4a4034', '5a1a1e', gazyr='b98c3e'), pose=dict(yaw=-14, cam=4, pitch=4, roll=2, bot=2.75)), ('saz',)),
+ 'm_asiq_1': ('az', 5, 46, 'merry', dict(weight=.65, hat=R(k='papaq', h=.85, c='5a4632', fl=.12, taper=0, z=.45, tilt=-13), hair=usy(DBROWN, .15, mow=.36, tip=(.60, .30)), dress=suk('5a2a22', '26424a', buttons='b98c3e', btop=6.1, trim='b98c3e', edgec='b98c3e'), pose=dict(yaw=-18, cam=-3, pitch=3, roll=-4, bot=2.75)), ('saz',)),
+ 'm_asiq_2': ('az', 2, 28, 'merry', dict(weight=.3, hat=R(k='papaq', h=.95, c='8a7c66', fl=.10, taper=0, z=.46, tilt=-15), hair=usy(RED, 0, mow=.26, tip=(.48, .24), mothick=.9), dress=suk('2f4a3a', '7a2a24', buttons='a8a8a2', btop=6.1, edgec='8a8a86'), pose=dict(yaw=17, cam=0, pitch=4, roll=5, bot=2.75)), ('saz',)),
+ 'm_asiq_3': ('az', 6, 66, 'proud', dict(weight=.4, hat=R(k='shaggy', c='c9c2b2', h=.85, z=.56, shag=1., fl=.03, tilt=-8), hair=boroda(.32, BROWN, .9, mow=.36, tip=(.58, .18), mothick=1.5), dress=suk('4a4034', '5a1a1e', buttons='b98c3e', btop=6.1), pose=dict(yaw=-14, cam=4, pitch=4, roll=2, bot=2.75)), ('saz',)),
  'm_xanende_1': ('az', 4, 36, 'merry', dict(weight=.45, hat=R(k='papaq', h=1.25, c='17120f', fl=.0, taper=.16, z=.44, tilt=-9), hair=usy(BLACK, 0, mow=.24, tip=(.38, .02), stubble=.15), dress=suk('1f4a52', 'c8a45a', 'e8e0cc', silk=1, buttons='c9a24a', btop=6.7, bstep=.13, bsize=.028, placket='c9a24a', trim='c9a24a', edgec='c9a24a'), pose=dict(yaw=18, cam=3, pitch=5, roll=-5, bot=2.75)), ('gaval',)),
  'm_xanende_2': ('az', 6, 23, 'pious', dict(weight=.25, hat=R(k='kulah', c='d8c890', top='5a2a5a', t=5, h=.8, hh=.55, bulk=.9, z=.43), hair=usy(DBROWN, 0, mow=.20, tip=(.31, -.02), mothick=.35, stubble=.1), dress=suk('5a2440', 'd8ccb2', 'e8e0cc', silk=1, trim='c9a24a', edgec='c9a24a', buttons='c9a24a', btop=6.7), pose=dict(yaw=-20, cam=-4, pitch=2, roll=5, bot=2.75)), ('gaval',)),
  'm_xanende_3': ('az', 1, 54, 'proud', dict(weight=.8, hat=R(k='kulah', c='7a2b2e', top='161210', t=6, h=.85, hh=.6, bulk=1., z=.42), hair=boroda(.24, BLACK, .4, mow=.32, tip=(.46, -.02)), dress=suk('3a2a4a', '8a3a22', 'e4dcc8', silk=1, trim='d8b050', edgec='d8b050', brocade=('6a2a1c', 'd8b050', '1e4854')), pose=dict(yaw=13, cam=-1, pitch=6, roll=-2, bot=2.75)), ('gaval',)),
  'm_axund_1': ('az', 6, 68, 'pious', dict(weight=.45, hat=CHALMA(), hair=boroda(1.05, DBROWN, .85, side=.22, curl=.022), dress=suk('2a2622', 'd0c6ae', 'e8e4d8', open=.50), pose=dict(yaw=-13, cam=2, pitch=-4, roll=0, bot=2.45)), ('chetki',)),
  'm_axund_2': ('az', 4, 50, 'firm', dict(weight=.55, hat=CHALMA('e4dcc8', 12, 1.55), hair=boroda(.75, BLACK, .35, side=.2), dress=suk('4a3c2c', '8a8068', 'e4dcc8', open=.50), pose=dict(yaw=17, cam=0, pitch=1, roll=2, bot=2.45)), ()),
  'm_axund_3': ('az', 5, 43, 'tired', dict(weight=.85, hat=CHALMA('ded6c4', 10, 1.5), hair=boroda(.62, DBROWN, .1, side=.18), dress=suk('26302c', 'cfc6b0', 'e8e4d8', open=.50), pose=dict(yaw=-18, cam=-3, pitch=-2, roll=-2, bot=2.45)), ('chetki',)),
- 'm_xettat_1': ('az', 6, 42, 'tired', dict(weight=.25, hat=CVET('4a6e74', '7a2b2e'), hair=boroda(.30, DBROWN, .1, side=.10), dress=suk('3a4a5a', 'b8a478', 'e4dcc8'), pose=dict(yaw=16, cam=0, pitch=-4, roll=3, bot=2.75)), ('kalam', 'list')),
- 'm_xettat_2': ('az', 1, 27, 'firm', dict(weight=.15, hat=R(k='skull', top='5a1a1e', band='b98c3e', h=1.05, z=.45), hair=boroda(.16, BLACK, 0, side=.07, mow=.22, mothick=.6), dress=suk('4a5038', 'd0c4a0', 'e4dcc8'), pose=dict(yaw=-17, cam=2, pitch=-3, roll=-3, bot=2.75)), ('kalam_uho', 'list')),
- 'm_xettat_3': ('az', 3, 63, 'pious', dict(weight=.4, hat=CVET('9a6a34', '2a4a34', 7), hair=boroda(.7, BLACK, .85, kind='chin', chinw=.32, side=.06, dens=.55), dress=suk('5a3a2a', '7a8068', 'd8ccb2'), pose=dict(yaw=14, cam=-3, pitch=-5, roll=2, bot=2.75)), ('kalam', 'list')),
+ 'm_xettat_1': ('az', 6, 42, 'tired', dict(weight=.25, hat=CVET('4a6e74', '7a2b2e'), hair=boroda(.30, DBROWN, .1, side=.10), dress=suk('3a4a5a', 'b8a478', 'e4dcc8'), pose=dict(yaw=16, cam=0, pitch=-4, roll=3, bot=2.75)), ('kalam', 'list', 'qelemdan')),
+ 'm_xettat_2': ('az', 1, 27, 'firm', dict(weight=.15, hat=R(k='skull', top='5a1a1e', band='b98c3e', h=1.05, z=.45), hair=boroda(.16, BLACK, 0, side=.07, mow=.22, mothick=.6), dress=suk('4a5038', 'd0c4a0', 'e4dcc8'), pose=dict(yaw=-17, cam=2, pitch=-3, roll=-3, bot=2.75)), ('kalam_uho', 'list', 'qelemdan')),
+ 'm_xettat_3': ('az', 3, 63, 'pious', dict(weight=.4, hat=CVET('9a6a34', '2a4a34', 7), hair=boroda(.7, BLACK, .85, kind='chin', chinw=.32, side=.06, dens=.55), dress=suk('5a3a2a', '7a8068', 'd8ccb2'), pose=dict(yaw=14, cam=-3, pitch=-5, roll=2, bot=2.75)), ('kalam', 'list', 'qelemdan')),
  'm_alim_1': ('az', 5, 62, 'sly', dict(weight=.6, hat=PLOSK('d8ccb2', '24364a'), hair=boroda(.55, DBROWN, .8, side=.17), dress=suk('24364a', '6a5a48', 'e4dcc8', fur='3a2a1e', furlen=(.10, .22)), pose=dict(yaw=-12, cam=4, pitch=-4, roll=-2, bot=2.45)), ('ochki',)),
  'm_alim_2': ('az', 2, 37, 'firm', dict(weight=.2, hat=PLOSK('b8ac90', '5a2a24', .64, 1.1), hair=boroda(.34, BROWN, 0, side=.10), dress=suk('3a3a44', 'c8bca0', 'e8e4d8'), pose=dict(yaw=18, cam=2, pitch=-3, roll=2, bot=2.45)), ('ochki',)),
  'm_alim_3': ('az', 1, 72, 'tired', dict(weight=.1, hat=PLOSK('e0d8c4', '2f4a3a', .8, 1.35), hair=boroda(.95, BLACK, 1., side=.18, curl=.026), dress=suk('4a2a3a', '8a8068', 'e4dcc8', fur='5a4a3a', furlen=(.10, .22)), pose=dict(yaw=-16, cam=-2, pitch=-2, roll=3, bot=2.45)), ('ochki',)),
 }
+
+
+def lak(seed):
+    """Роспись пенала: розы и листья между золотыми каймами по тёмному лаку."""
+    from PIL import Image, ImageDraw
+    from mh import WS
+    p = f'{WS}/cache/lak_{seed % 3}.png'
+    im = Image.new('RGB', (1024, 256), ('#3c120e', '#16302a', '#241a12')[seed % 3]); D = ImageDraw.Draw(im); g = '#c39a48'
+    for y in (34, 222): D.line([(0, y), (1024, y)], fill=g, width=7); D.line([(0, y + (14 if y < 99 else -14)), (1024, y + (14 if y < 99 else -14))], fill=g, width=2)
+    P_ = [(x, 128 + 34 * math.sin(x / 1024 * 6 * math.pi)) for x in range(0, 1025, 8)]; D.line(P_, fill='#7d8a4a', width=6)
+    for k in range(9):
+        x = 60 + k * 113; y = 128 + 34 * math.sin(x / 1024 * 6 * math.pi); e = 1 if k % 2 else -1
+        for dx in (-44, 44): D.ellipse([x + dx - 20, y - e * 30 - 9, x + dx + 20, y - e * 30 + 9], fill='#6f7f45')
+        for r_, c in ((27, '#b8483a'), (18, '#d98a72'), (8, '#ecd9a8')): D.ellipse([x - r_, y - r_, x + r_, y + r_], fill=c)
+    im.save(p); return p
 
 
 def veshi(M, L):
@@ -47,7 +62,7 @@ def veshi(M, L):
             h = o.evaluated_get(dg).ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
             if h[0] and (best is None or h[1].y < best[0].y): best = (h[1], h[2])
         return None if best is None else np.array(best[0]) + np.array(best[1]) * up
-    wood = M.mat('orekh', lin('6a3a1c'), .32, Coat_Weight=.4); svet = M.mat('tut', lin('b07a40'), .38, Coat_Weight=.3); gold = M.mat('lat', lin('b88a3a'), .32, Metallic=.9); kost = M.mat('kost', lin('d8ccb0'), .4); stal = M.mat('stal', lin('a8a8a2'), .3, Metallic=.95); str_ = M.mat('struna', lin('c8b890'), .3, Metallic=.8)
+    wood = M.mat('orekh', lin('6a3a1c'), .32, Coat_Weight=.4); svet = M.mat('tut', lin('b07a40'), .38, Coat_Weight=.3); gold = M.mat('lat', lin('b88a3a'), .32, Metallic=.9); kost = M.mat('kost', lin('d8ccb0'), .4); stal = M.mat('stal', lin('74726c'), .42, Metallic=.95); str_ = M.mat('struna', lin('c8b890'), .3, Metallic=.8)
     s = 1 if M.C['pose']['yaw'] > 0 else -1; line = lambda a, b, n=2: [tuple(np.array(a) + (np.array(b) - np.array(a)) * i / (n - 1)) for i in range(n)]
     if 'saz' in L:   # саз за спиной: гриф над плечом, ремень через грудь
         a = np.array([s * .95, 1.05, 4.9]); b = np.array([s * 2.05, .75, 9.0]); d = (b - a) / np.linalg.norm(b - a); n = np.array([0, -1., 0]); n -= d * (n @ d); n /= np.linalg.norm(n); q = np.cross(d, n); at = lambda t, u=0, v=0: tuple(a + d * t + n * v + q * u); LN = np.linalg.norm(b - a)
@@ -101,6 +116,16 @@ def veshi(M, L):
         me = bpy.data.meshes.new('list'); me.from_pydata(V, [], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)]); ul = me.uv_layers.new()
         for l in me.loops: ul.data[l.index].uv = U[l.vertex_index]
         o = bpy.data.objects.new('list', me); M.sc.collection.objects.link(o); m = M.mat('bum', lin('e4d8b8'), .7); nt = m.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(TX, 'tx_fuzuli.png')); nt.links.new(t.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(m); [setattr(p, 'use_smooth', True) for p in me.polygons]
+    if 'qelemdan' in L:   # лаковый пенал за пазухой: верх виден, низ под бортом кафтана
+        a = grud(s * .14, 6.02, .07); b = grud(s * .40, 5.05, .07)
+        if a is not None and b is not None:
+            d = (b - a) / np.linalg.norm(b - a); q = np.cross(d, [0, -1., 0]); q /= np.linalg.norm(q); nn = np.cross(q, d); LN_ = np.linalg.norm(b - a); n, m = 48, 32; V = []; U = []
+            for i in range(n + 1):
+                t = i / n; e = min(t, 1 - t) * LN_; k = math.sqrt(max(0, 1 - max(0, 1 - e / .13) ** 2))
+                for j in range(m): w = 2 * math.pi * j / m; cw, sw = math.cos(w), math.sin(w); V.append(a + d * LN_ * t + q * .135 * k * math.copysign(abs(cw) ** .6, cw) + nn * .07 * k * math.copysign(abs(sw) ** .8, sw)); U.append((t, .5 + .5 * cw))
+            fs = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n) for j in range(m)]; me = bpy.data.meshes.new('qel'); me.from_pydata([tuple(v) for v in V], [], fs); ul = me.uv_layers.new()
+            for l in me.loops: ul.data[l.index].uv = U[l.vertex_index]
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new('qel', me); M.sc.collection.objects.link(o); m_ = M.mat('lak', lin('3a1410'), .3, Coat_Weight=.5); nt = m_.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(lak(M.seed)); nt.links.new(t.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(m_)
     if 'ochki' in L:   # круглые очки в медной оправе
         import mh
         ex = M.glaz; r = .205; gl = M.mat('steklo', (.9, .95, .95), .02, Transmission_Weight=1., IOR=1.02); y = -1.0
@@ -137,6 +162,7 @@ def spec_of(pid):
     if rem == 'asiq': C['brow'] = {**C.get('brow', {}), 'tilt': -.01, 'z': .20, 'arch': .10, 'lift': .0}; [C['P'].update({k: .06}) for k in ('X:eye-left-slit', 'X:eye-right-slit')]
     if rem in ('alim', 'xanende'): C['brow'] = {**C.get('brow', {}), 'tilt': .0, 'z': .185, 'arch': .085}
     if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
+    C.update(rovno=.8, blik=.24, mat=.20, nosok=0)   # кожа матовая (ТЗ 6.5: шероховатость не ниже 0,55), складка у носа без красного
     C.setdefault('soft', .5); return C, L
 
 

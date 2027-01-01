@@ -186,6 +186,13 @@ def _make(M, d):
     else:
         cm = clothmat(M, 'coat', lin(d.get('coat', '243a4d')), d.get('coat_rough', .85), 2.2, .5, .12, .45)
     skl(cm); cut(cm, ck, cw0, 4.2); co.data.materials.append(cm); tc_ = tree(co)
+    if d.get('obtach'):   # валик по вороту кафтана: закрывает тёмную щель между кафтаном и архалуком за шеей
+        me = co.data; p = get_co(me); ec = Counter(tuple(sorted(e)) for f in me.polygons for e in f.edge_keys); ed = {v for e, c_ in ec.items() if c_ == 1 for v in e if p[v, 2] > 5.9 and abs(p[v, 0]) < 1.6}
+        Q = sorted(ed, key=lambda v: math.atan2(p[v, 0], p[v, 1] + .1)); Q = p[Q]   # от правого плеча вокруг шеи к левому, спереди разрыв
+        Q = Q[~((Q[:, 1] < -.35) & (abs(Q[:, 0]) < cw0 + ck * np.maximum(0, Q[:, 2] - 4.2) + .02))]
+        if len(Q) > 12:
+            for _ in range(8): Q[1:-1] = Q[1:-1] * .5 + .25 * (Q[:-2] + Q[2:])
+            tube(M, [tuple(q - np.array([q[0], q[1] + .1, 0]) / max(.3, math.hypot(q[0], q[1] + .1)) * .035 + np.array([0, 0, -.01])) for q in Q[::3]], .060, clothmat(M, 'obt', [q * .85 for q in lin(d.get('coat'))], .9, 5, .4, .08, .3), rigid=None)
     if d.get('fur'): furline(tc_, lambda z: cw0 + ck * max(0, z - 4.2), 3.4, ct - .05, d['fur'], L=d.get('furlen', (.12, .25)))
     elif d.get('edge', 1):
         for s in (1, -1): vline(tc_, lambda z: s * (cw0 + ck * max(0, z - 4.2) + .03), 4.3, ct - .02, .022, gm if not d.get('edgec') else M.mat('edge', lin(d['edgec']), .6))
