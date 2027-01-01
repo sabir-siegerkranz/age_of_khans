@@ -1,6 +1,6 @@
 // Can the text be read: node tools/ui-read-test.js [outdir] [size=1600] [only=court] [max=N]. Opens every screen and counts texts smaller than 14 points
 // and texts whose contrast with what truly lies under them (measured on the picture of the page) is below 4.5 to 1, or 3 to 1 for letters of 24 points and more.
-const fs = require('fs'), path = require('path'), { SCREENS } = require('./ui-fit-test');
+const fs = require('fs'), path = require('path'), { SCREENS, UNDO } = require('./ui-fit-test');
 // every text in sight: its size on the screen, its colour and its place. What is disabled need not be bright, but must not be small
 const TEXTS = `(() => { const out = [], top = document.getElementById('modal').style.display === 'flex' ? document.getElementById('modal') : document.body, w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) { const n = w.currentNode, t = n.textContent.trim(), e = n.parentElement; if (!t || !/[\\p{L}\\p{N}]/u.test(t) || /^(SCRIPT|STYLE|OPTION)$/.test(e.tagName) || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || e.offsetWidth === 1 && e.offsetHeight === 1) continue;
@@ -44,7 +44,7 @@ if (require.main === module) (async () => {
   const { open } = require('./cdp'), args = process.argv.slice(2), arg = k => (args.find(a => a.startsWith(k + '=')) || '').slice(k.length + 1), OUT = args.find(a => !a.includes('=')), only = arg('only'), W = +(arg('size') || 1600), H = { 1440: 900, 1600: 900, 1920: 1080, 2880: 1800 }[W], max = arg('max') === '' ? 1e9 : +arg('max');
   const B = await open({ w: W, h: H }), { ev, cdp, sleep } = B; await B.load(); await B.start('kar'); let S = 0, P = 0; const kinds = {};
   for (const [n, js] of SCREENS) { if (only && !n.startsWith(only)) continue;
-    await ev(`closeModal();A.desel();${js};0`); await sleep(400); const L = await ev(TEXTS);
+    await ev(`closeModal();${UNDO};A.desel();${js};0`); await sleep(400); const L = await ev(TEXTS);
     // the same page with its letters taken away: what is left is what lies under them
     await ev(`{const s=document.createElement('style');s.id='bare';s.textContent='*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}';document.head.append(s)};0`); await sleep(120); const png = (await cdp('Page.captureScreenshot', { format: 'png' })).result.data; await ev(`document.getElementById('bare').remove();0`);
     const C = (await cdp('Runtime.evaluate', { expression: PALE(png, L), awaitPromise: true, returnByValue: true })).result.result.value || [];

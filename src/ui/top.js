@@ -11,7 +11,7 @@ function topTips() { // what stands behind the figures of the top bar, ready for
 function idleCanBuild(p) { for (const b in BUILD) if (!canBuild(p, b)) return true; return false; }
 function renderPanel() {
   const el = $('panel'), ar = V.army && G.armies[V.army]; if (V.sel == null || ar) { el.style.display = 'none'; el.dataset.p = ''; el.innerHTML = ''; return; }
-  const L = ['.k-town', '.k-town2'], same = el.dataset.p === String(V.sel), at = L.map(q => same && el.querySelector(q) ? el.querySelector(q).scrollTop : 0); el.style.display = 'block'; el.dataset.p = V.sel; el.innerHTML = provHtml(V.sel); L.forEach((q, i) => { const e = el.querySelector(q); if (e) e.scrollTop = at[i]; });
+  const L = ['.k-town', '.k-town2', '.k-tl'], same = el.dataset.p === String(V.sel), fresh = [!same, !same || el.dataset.o !== TW.open], at = L.map(q => same && el.querySelector(q) ? el.querySelector(q).scrollTop : 0); el.style.display = 'block'; el.dataset.p = V.sel; el.dataset.o = TW.open; el.innerHTML = provHtml(V.sel); townList(); L.forEach((q, i) => { const e = el.querySelector(q); if (!e) return; e.scrollTop = at[i]; if (fresh[i]) e.classList.add('k-rise'); }); // only a slip that has just been opened rises, not one drawn anew
 }
 // our towns that may fall before the next season. Reckoned anew only when an army, a siege or a wall has changed
 function dangers() {
@@ -20,7 +20,10 @@ function dangers() {
 }
 function dangerWords(t) { // who comes, how strong, and whether our own can be there in time
   const n = esc(W.P[t.p].name), who = esc(fname(t.f)), now = t.help.filter(h => !h.when), late = t.help.filter(h => h.when), nm = h => { const a = G.armies[h.id], g = a && a.gen && G.chars[a.gen]; return g ? esc(g.n) : 'our army ' + (a && a.city != null ? 'in ' : 'near ') + esc(W.P[a.p].name); }, cap = x => x[0].toUpperCase() + x.slice(1);
-  const aid = t.saved ? `${cap(nm(now[0]))} can come in time, and that is enough.` : now.length ? `${cap(nm(now[0]))} can come in time, but that is not enough.` : late.length ? `${cap(nm(late[0]))} would come a season too late.` : 'No army of ours can come in time.';
+  // at a besieged town every army that comes fights alone, so strengths do not add up there; those who stand in an open town fight together with its watch. A small advantage is no promise: at 1.05 the siege was never lifted, at 1.2 always
+  const alone = t.how !== 'open', best = now.length ? now[0].str : 0, sum = now.reduce((n, h) => n + h.str, 0), one = (alone ? best : t.need + best) >= t.str * (alone ? 1 : 1.2), L = one ? now.slice(0, 1) : now, k = L.length - 1, r = (alone ? best : t.need + sum) / t.str, A0 = L.length && G.armies[L[0].id], goes = L.every(h => { const a = G.armies[h.id]; return a && a.dest && a.dest.city === t.p; }); // an army goes only by order: one given earlier is carried out before the enemy moves
+  const send = L.length ? `${cap(nm(L[0]))}${k ? ` and ${k > 1 ? numWord(k) + ' more armies' : 'one more army'} of ours` : ''} ${goes ? `${k ? 'are' : 'is'} already on the way and will come in time` : `can come in time if you send ${k ? 'them' : A0.gen && G.chars[A0.gen] ? 'him' : 'it'}`}` : '';
+  const aid = !now.length ? late.length ? `${cap(nm(late[0]))} would likely come too late.` : 'No army of ours can come in time.' : r >= 1.2 ? `${send}, and that is enough.` : r >= 1 ? `${send}, but it will be a near thing.` : alone && sum > t.str ? `${send}, but none of them can win alone. ${sum >= t.str * 1.2 ? 'Join them first.' : 'Even joined, it will be a near thing.'}` : `${send}, but that is not enough.`;
   const what = t.how === 'gates' ? `Hunger will open <b>${n}</b> to ${who} this season` : t.how === 'storm' ? `${who} can storm <b>${n}</b> this season` : `${who} can take <b>${n}</b> this season: it has no walls`;
   const tip = esc(`<b>${n} in danger</b><table><tr class="bad"><td>${who}</td><td>${r0(t.str)}</td></tr><tr><td>${t.how === 'open' ? 'The town' : 'The town and its walls'}</td><td>${r0(t.need)}</td></tr>${t.help.slice(0, 4).map(h => `<tr${h.when ? ' class="dim"' : ''}><td>${nm(h)}, ${h.when ? 'next season' : 'in time'}</td><td>${r0(h.str)}</td></tr>`).join('')}</table>Strength is men, arms and command together.`);
   return { what, aid, tip };
@@ -32,7 +35,8 @@ function worldNews() {
   const nm = [...N].map(fname), seen = new Set(G.notes.map(x => x.m)), L = G.log.filter(l => l.t >= G.turn - 1 && l.c === 'war' && !l.m.includes(my) && !seen.has(l.m) && nm.some(n => l.m.includes(n)) && !/^We |^Our | ours|to us/.test(l.m)), top = L.filter(l => /declares war|has taken/.test(l.m)).concat(L.filter(l => !/declares war|has taken/.test(l.m))).slice(0, Math.max(0, 4 - G.notes.length));
   return top.length ? `<div class="lsub">Word from the roads</div>` + top.map(l => `<div class="dim">${l.m}</div>`).join('') : '';
 }
-const newsRank = x => /We have lost|captured and put to death|has declared war on us/.test(x.m) ? 0 : x.c === 'bad' || x.c === 'war' ? 1 : 2; // losses first, then the other bad news, the rest after them; the newest on top
+const goodNews = x => x.c === 'good' || /^Our men sack /.test(x.m); // plunder is written down as war, but it is our gain
+const newsRank = x => /We have lost|captured and put to death|has declared war on us/.test(x.m) ? 0 : !goodNews(x) && (x.c === 'bad' || x.c === 'war') ? 1 : 2; // losses first, then the other bad news, the rest after them; the newest on top
 
 let turning = 0; // one press, one season: until this moment the seal, the key and the button do nothing
 A.endTurn = () => {
