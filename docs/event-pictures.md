@@ -25,6 +25,8 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `maas` a patent with a gold seal, sable, roubles
 - `duz` blocks of rock salt, pick
 - `neft` leather bucket at an oil well, a torch
+- `pohod` an army on the march
+- `hall` no painting: the hall of our own court, for what is asked of the ruler to his face (the field `hall` of the event)
 
 Not painted yet; until then the carpet:
 
@@ -39,8 +41,8 @@ Not painted yet; until then the carpet:
 | ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | carpet |
 | ev | khresili | The Ottomans Invade Imereti | carpet |
 | ev | fathali | Fətəli xan Əfşar Invades / Urmiya Invades Qarabağ | carpet |
-| ev | karim | Kərim xan, Vakil of the People / The Zənds, Masters of Iran | carpet |
-| ev | karimaz | The Vakil in Azərbaycan / The Zənds in Azərbaycan | carpet |
+| ev | karim | Kərim xan, Vəkil of the People / The Zənds, Masters of Iran | carpet |
+| ev | karimaz | The Vəkil in Azərbaycan / The Zənds in Azərbaycan | carpet |
 | ev | mozdok | A Fortress at Mozdok | carpet |
 | ev | fataliderbent | Fətəli xan Claims Dərbənd / Quba Claims Dərbənd | carpet |
 | ev | partition | The Partition of Şirvan / Quba Marches on Şirvan | carpet |
@@ -121,7 +123,7 @@ Not painted yet; until then the carpet:
 | fl | shirvan_new | Old Şamaxı and New | carpet |
 | fl | ganja_nizami | The Tomb of Şeyx Nizami | carpet |
 | fl | nax_salt | The Salt Mountain | duz |
-| fl | nax_momine | Möminə Xatın | carpet |
+| fl | nax_momine | Möminə Xatun | carpet |
 | fl | eri_cath | The Catholicos at Üçkilsə | carpet |
 | fl | tal_rice | The Rice of the Lowlands | carpet |
 | fl | der_walls | The Walls of Dərbənd | carpet |
@@ -129,10 +131,29 @@ Not painted yet; until then the carpet:
 | fl | ard_shrine | The Shrine of Şeyx Səfi | carpet |
 | fl | urm_nestor | The Christians of the Plain | carpet |
 | fl | geo_press | The Printing House of Tiflis | carpet |
+| fl | geo_silver | Whose Name on the Silver | monety |
+| fl | geo_mouravi | The Mouravi's Keys | hall |
+| fl | geo_watch | The Watch on the Alazani | pohod |
+| fl | geo_cocoon | The Price of a Cocoon | ipek |
+| fl | geo_granary | The Granaries of the Monasteries | hall |
+| fl | geo_houses | Two Houses, One Wedding | hall |
+| fl | ime_castle | The Keys of the Castle | hall |
+| fl | ime_ransom | A Plate for the Captives | monety |
+| fl | ime_road | The Road over the Mountains | pohod |
+| fl | ime_feud | Blood between Neighbours | hall |
+| fl | ime_seed | The Seed Corn | hall |
+| fl | bak_fleet | What the Ships Are For | hall |
+| fl | bak_salt | Salt before the Rain | hall |
+| fl | bak_wreck | What the Sea Throws Up | hall |
+| fl | bak_garden | The Pool in the Garden | hall |
+| fl | shr_cloth | Three Cloths of Şamaxı | hall |
+| fl | shr_hill | The Court in Summer | hall |
+| fl | shr_rites | Beside Whom the Khan Stands | hall |
+| fl | shr_wall | Goats among the Cannon | hall |
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |
-| fl | kubachi | The Armourers of Kubaçi | kubaci |
+| fl | kubachi | The Armourers of Kubaçı | kubaci |
 | fl | steppe_lama | Winter on the Steppe | carpet |
 | fl | caspian_ship | A Ship from Həştərxan | gemi |
 | fl | vidadi_geo | Molla Vəli Vidadi | carpet |
@@ -150,7 +171,7 @@ Not painted yet; until then the carpet:
 | fl | griboyedov_qaj | The Mob at the Russian Embassy | carpet |
 | fl | nizam | The New Order of Abbas Mirza | carpet |
 | fl | qajar_paint | The Painters of the Shah | carpet |
-| fl | vakil | The Vakil's City | carpet |
+| fl | vakil | The Vəkil's City | carpet |
 | fl | erivan_mirrors | The Hall of Mirrors | carpet |
 | fl | cavad_ford | The Bridge of Boats | carpet |
 | fl | fit | The Rock of Fit | carpet |
@@ -254,7 +275,7 @@ Not painted yet; until then the carpet:
 | window | spy | A spy at our court | carpet |
 | window | ransom | Our man is taken | carpet |
 | window | call | A call to arms | carpet |
-| window | asklend | A neighbour asks for a loan | carpet |
+| window | envoy | An envoy asks for the road, a marriage, an alliance or a loan | carpet |
 | window | crisis | A disputed succession | carpet |
 | window | skill | A commander has grown in renown | carpet |
 | window | capital | Our capital is lost | carpet |
