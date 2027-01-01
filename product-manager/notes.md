@@ -12,13 +12,13 @@
 
 ## Папки
 
-- Игра, ветка `dev`: `~/Desktop/Khanates`
-- `~/Desktop/khanates-team`, ветка `team`
-- `~/Desktop/khanates-art`, ветка `work/art`
-- `~/Desktop/khanates-ui`, ветка `work/ui`
-- `~/Desktop/khanates-map`, ветка `work/map`
-- `~/Desktop/khanates-rules`, ветка `work/rules`
-- Старая папка геймплея: `~/Desktop/Khanates/.claude/worktrees/gameplay`, ветка `gameplay-etap-1`, изменений нет
+- Игра, ветка `dev`: `~/Desktop/Khanates_project/Khanates`
+- `~/Desktop/Khanates_project/khanates-team`, ветка `team`
+- `~/Desktop/Khanates_project/khanates-art`, ветка `work/art`
+- `~/Desktop/Khanates_project/khanates-ui`, ветка `work/ui`
+- `~/Desktop/Khanates_project/khanates-map`, ветка `work/map`
+- `~/Desktop/Khanates_project/khanates-rules`, ветка `work/rules`
+- Старая папка геймплея: `~/Desktop/Khanates_project/Khanates/.claude/worktrees/gameplay`, ветка `gameplay-etap-1`, изменений нет
 
 ## Сохранено
 
