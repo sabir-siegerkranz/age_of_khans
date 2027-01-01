@@ -80,7 +80,7 @@ def dal(W=3600, H=1300):
             Q = lambda d: pole(px + vx + d - (dep * h * H * .22 if sg > 40 else 0), py * (.9 if snow is None else .62) + vx * .8, sg, seed + sg); l += am * (Q(0) - Q(-max(1, int(sg * .6 * mm))))
         l = np.clip(.5 + con * gaussian_filter(l, 2.5 * mm) + .9 * np.clip(np.gradient(gaussian_filter(y, 22 * mm)) * W / H, -.5, .5)[None] * np.exp(-dep * 1.2) * con * 2, 0, 1)[..., None]; c = g(sha) * (1 - l) + g(lit) * l
         if les: c = c * (1 + les * gaussian_filter(np.random.RandomState(seed).randn(H, W), (2.2 * mm, 3. * mm))[..., None] * 3)
-        if snow is not None: s_ = np.clip((snow - dep + .22 * pole(px + vx, py, 26, seed + 7) + .12 * pole(px, py, 9, seed + 8)) * 3.2, 0, 1)[..., None]; c = c * (1 - s_) + (g((168, 182, 206)) * (1 - l) + g((252, 244, 230)) * l) * s_
+        if snow is not None: s_ = np.clip((1.9 - dep) * 1.2, 0, 1)[..., None]; l = .5 + (l - .5) * .8; c = c * (1 - s_) + (g((176, 192, 216)) * (1 - l) + g((252, 245, 232)) * l) * s_   # сплошной снег: пятна скал читались грязью
         hz = (haze + (1 - haze) * (1 - np.exp(-(dep * air * .42) ** 1.5)))[..., None]; c = c * (1 - hz) + AIR * hz; im = im * (1 - mask) + c * mask
     ridge(.60, .42, 5, 21, (158, 156, 160), (104, 114, 140), .5, .62, .34, .55, 1.5); ridge(.655, .17, 5, 31, (150, 160, 166), (120, 134, 150), .42, None, .52, .16, 1.6); ridge(.72, .17, 6, 4, (140, 152, 140), (98, 116, 122), .42, None, .34, .20, 1.5); ridge(.80, .13, 5, 8, (134, 146, 100), (82, 104, 84), .42, None, .16, .24, 1.1, .05); ridge(.885, .08, 4, 15, (146, 148, 88), (80, 102, 60), .42, None, .05, .34, .7, .10)
     # поля и река внизу
