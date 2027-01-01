@@ -84,6 +84,12 @@ def lathe(name,prof,cy,hz,tilt,rx=.80,ry=.985,n=160,wob=0):
     def hp(a,rr,z): x=(rx+rr)*math.cos(a); y=(ry+rr)*math.sin(a); return np.array([x,cy+y*math.cos(tilt)-z*math.sin(tilt),hz+y*math.sin(tilt)+z*math.cos(tilt)])
     v=[hp(i/n*2*math.pi,r,z) for r,z in prof for i in range(n)]; f=[[j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i] for j in range(len(prof)-1) for i in range(n)]
     o,_=mesh(name,np.array(v),f); return o,hp
+def kaima(c,c2):   # расшитая полоса чалмы: красные цветы и золотая нить по полотну, как на портрете Теймураза II
+    if 'kaima' in bpy.data.materials: return bpy.data.materials['kaima']
+    m=mat('kaima',c,.8,Sheen_Weight=.4); nt=m.node_tree; tc=nt.nodes.new('ShaderNodeTexCoord'); v=nt.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=5.5; r=nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.interpolation='CONSTANT'; e=r.color_ramp.elements
+    e[0].position=0; e[0].color=(*lin('d8b050'),1); e[1].position=.10; e[1].color=(*lin(c2),1)
+    for p_,q_ in ((.36,lin('5a6a3a')),(.43,c),(.68,lin('c09a48')),(.73,c)): x=e.new(p_); x.color=(*q_,1)
+    nt.links.new(tc.outputs['Object'],v.inputs['Vector']); nt.links.new(v.outputs['Distance'],r.inputs[0]); nt.links.new(r.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color']); return m
 def hat(h,ez):
     k=h['k']; tilt=math.radians(h.get('tilt',-7)); hz=ez+h.get('z',.36); cy=-.52; c=lin(h['c'])
     if k in('papaq','furhat'):
@@ -102,7 +108,7 @@ def hat(h,ez):
             s=(-1)**j; lev=.08+.62*j/turns*h.get('hh',1); sl=s*rng.uniform(.10,.2); ph=rng.uniform(-.3,.3); R0=.06+.13*math.sin(math.pi*(j+1)/(turns+1))*h.get('bulk',1); cu=bpy.data.curves.new('t','CURVE'); cu.dimensions='3D'; cu.bevel_depth=rng.uniform(.1,.135); cu.bevel_resolution=5; sp=cu.splines.new('POLY'); sp.points.add(n-1); sp.use_cyclic_u=True
             for i in range(n):
                 a=i/n*2*math.pi; x=(.80+R0)*math.cos(a); y=(.985+R0)*math.sin(a); z=lev+sl*math.cos(a+math.pi*.0+ph)+.02*math.sin(5*a+j); sp.points[i].co=(x,cy+y*ct-z*st,hz+y*st+z*ct,1); sp.points[i].radius=1+.16*math.sin(3*a+j*1.7)
-            ob=bpy.data.objects.new('t',cu); cu.materials.append(cl); bpy.context.scene.collection.objects.link(ob)
+            ob=bpy.data.objects.new('t',cu); cu.materials.append(kaima(c,h['c2']) if h.get('c2') and j%3!=0 else cl); bpy.context.scene.collection.objects.link(ob)
 def clothes(C,BV,bf,sc):
     from collections import Counter
     vn=np.zeros_like(BV)

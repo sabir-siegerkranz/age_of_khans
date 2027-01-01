@@ -98,19 +98,23 @@ def build(n,fast=0):
     pros=n=='petitioner' and leg=='stand'
     if pros:o=prositel_tkan(C,o,zw)
     # ---- the coat above the belt
-    A=o['topA'];R=A[:,:3];x=R[:,0];front=R[:,1]<-.25;gz=C.get('gaz',0);zv=zw+(1.15 if gz else 2.05);k=.30 if gz else .42;w0=.0
+    A=o['topA'];R=A[:,:3];x=R[:,0];front=R[:,1]<-.25;gz=C.get('gaz',0);zv=5.62 if C.get('zakr') else zw+C.get('vyrez',1.15 if gz else 2.05);k=.30 if gz else .42;w0=.0
     sd=np.where(front,np.abs(x-.0)-(w0+k*np.maximum(0,R[:,2]-zv)),1.);sd=np.where((R[:,2]<=zv)|(~front),1,sd);sdc=np.where(front,np.abs(x)-k*np.maximum(-.05,R[:,2]-zv),1)
     tr=np.where(front,.5+8*(.055-sdc),0);arm=A[:,3];cuff=.5+ (arm-.93)*20;tr=np.maximum(tr,cuff)*1.
     top=mobj('top',o['top'],o['topF']);attr(top,'sd',np.where(front,sdc,1));attr(top,'tr',tr);solid(top,.05);smooth_mod(top,1);attr(top,'st',R[:,0]*2.6);cm=fabric('coat'+n,C['coat'],C['trim'],cutv=1,pol=C.get('polosa'));add(top,cm)
+    if C.get('uzor'):import uzor;u_,v_=uzor.razvertka(A);attr(top,'ua',u_);attr(top,'va',v_);uzor.tkan(D,cm,lin,*C['uzor'])
+    if C.get('zaplata'):import uzor;q=np.where(R[:,1]>0,.46-np.maximum(abs(R[:,0]-.72+.12*(R[:,2]-4.2)),abs(R[:,2]-4.2-.1*R[:,0])),-1);attr(top,'zp',q);uzor.pyatno(cm,'zp',0,lin('2a221a'));uzor.pyatno(cm,'zp',.06,lin(C['zaplata']))
     # ---- the robe under it
-    S,F,WS,ar,bd=shell(b,lambda a:.055+0*a,zw-.3,cut=.99,ztop=6.85,neck=.0,it=10);tight=(R[:,2]<9);Pn=b.skin(M,S,WS);rb=mobj('robe',Pn,F);attr(rb,'tr',np.where((S[:,1]<-.2),.5+8*(.045-abs(S[:,0]-.0)),0));smooth_mod(rb,2);add(rb,fabric('robe'+n,C['robe'],C['trim'],90,.5,.55))
+    S,F,WS,ar,bd=shell(b,lambda a:.055+0*a,zw-.3,cut=.99,ztop=6.85,neck=.0,it=10);tight=(R[:,2]<9)
+    if C.get('zaplata'):S[:,1]-=.30*np.clip((S[:,1]-.1)/.5,0,1)*np.clip((6.3-S[:,2])/.4,0,1)   # спина рубахи не пробивает кафтан согнутого
+    Pn=b.skin(M,S,WS);rb=mobj('robe',Pn,F);attr(rb,'tr',np.where((S[:,1]<-.2),.5+8*(.045-abs(S[:,0]-.0)),0));smooth_mod(rb,2);add(rb,fabric('robe'+n,C['robe'],C['trim'],90,.5,.55))
     # a standing collar
     nk=[];nh=b.H('neck01')
     for j,(rr,dz) in enumerate(((.02,-.16),(.0,.12),(-.02,.38),(.02,.40),(.05,.12),(.07,-.18))):
         for i in range(48):a=2*math.pi*i/48;nk.append((( .60+rr)*math.sin(a),-.30-(.68+rr)*math.cos(a)+dz*.0,6.42+dz-.24*math.cos(a)))
-    WN=np.zeros((len(nk),len(BONES)));WN[:,IX['neck01']]=.6;WN[:,IX['spine01']]=.4;cl=smooth_mod(mobj('collar',b.skin(M,np.array(nk),WN),[(j*48+i,j*48+(i+1)%48,(j+1)*48+(i+1)%48,(j+1)*48+i) for j in range(5) for i in range(48)]),1);attr(cl,'tr',[1. if 2<=i//48<=3 else 0 for i in range(len(nk))]);add(cl,fabric('collar'+n,C['robe'],C['trim'],90,.5,.55))
+    WN=np.zeros((len(nk),len(BONES)));WN[:,IX['neck01']]=.6;WN[:,IX['spine01']]=.4;cl=smooth_mod(mobj('collar',b.skin(M,np.array(nk),WN),[(j*48+i,j*48+(i+1)%48,(j+1)*48+(i+1)%48,(j+1)*48+i) for j in range(5) for i in range(48)]),1);attr(cl,'tr',[1. if 2<=i//48<=3 else 0 for i in range(len(nk))]);add(cl,fabric('collar'+n,C['coat' if C.get('zakr') else 'robe'],C['trim'],90,.5,.55))
     # ---- skirts
-    sk=mobj('skirt',o['skirt'],o['skF']);U=o['skU'];q=np.minimum(U[:,0],1-U[:,0]);attr(sk,'tr',np.maximum(.5+90*(.0036-q),.5+30*(U[:,1]-.984)));attr(sk,'sd',np.ones(len(U)));attr(sk,'st',U[:,0]*30);solid(sk,.05);smooth_mod(sk,1);add(sk,cm)
+    sk=mobj('skirt',o['skirt'],o['skF']);U=o['skU'];q=np.minimum(U[:,0],1-U[:,0]);attr(sk,'tr',np.maximum(.5+90*(.0036-q),.5+30*(U[:,1]-.984)));attr(sk,'sd',np.ones(len(U)));attr(sk,'st',U[:,0]*30);attr(sk,'ua',U[:,0]*14);attr(sk,'va',-U[:,1]*8);solid(sk,.05);smooth_mod(sk,1);add(sk,cm)
     # ---- the sash, wound over the seam
     Mb=M[IX['spine05']];Mi=np.linalg.inv(Mb);loc=o['top']@Mi[:3,:3].T+Mi[:3,3];sel=loc[(abs(R[:,2]-zw-.05)<.3)&(A[:,3]<.08)];cy=(sel[:,1].min()+sel[:,1].max())/2;an=np.arctan2(sel[:,0],-(sel[:,1]-cy));rd=np.hypot(sel[:,0],sel[:,1]-cy);ang=np.linspace(-math.pi,math.pi,73)[:-1];rr=np.array([np.percentile(rd[np.abs((an-a+math.pi)%(2*math.pi)-math.pi)<.13],96) for a in ang]);rr=np.convolve(np.r_[rr[-3:],rr,rr[:3]],np.ones(5)/5,'same')[3:-3]
     sm_=fabric('sash'+n,C['sash'],C['sash'],40,.6,.6);rg=np.random.default_rng(len(n))
@@ -119,6 +123,19 @@ def build(n,fast=0):
         for i,a in enumerate(ang):p=np.array([(rr[i]+.03+out+.02*math.sin(3*a+ph))*math.sin(a),cy-(rr[i]+.03+out+.02*math.sin(3*a+ph))*math.cos(a),z+tl*math.sin(a+ph)+.018*math.sin(4*a+ph)]);sp.points[i].co=(*(Mb[:3,:3]@p+Mb[:3,3]),1);sp.points[i].radius=1+.18*math.sin(5*a+ph*2)
         so=D.objects.new('sash',cu);bpy.context.scene.collection.objects.link(so);add(so,sm_)
     if pros:prositel_veshi(C,n,M,ang,rr,cy,zw,add,cm,sm_)
+    if C.get('galun'):   # поперечный галун и крупные пуговицы по борту
+        ng,gc=C['galun'];bt=BVHTree.FromPolygons([tuple(v) for v in o['top']],[f_ for f_ in o['topF'] if A[f_,3].max()<.3]);Mc=M[IX['spine02']];gm=fabric('galun'+n,gc,gc,90,.3,.45);pm=PS.mat('pugov'+n,lin('d9b45c'),.25,Metallic=1.);d=Mc[:3,:3]@np.array([0,1,0.])
+        for i in range(ng):
+            Pg=[]
+            for x_ in np.linspace(-.86,.86,15):
+                h=bt.ray_cast(Vector(Mc[:3,:3]@np.array([x_,-4,zw+.72+.56*i-.10*abs(x_)])+Mc[:3,3]),Vector(d))
+                if h[0]:Pg.append(np.array(h[0])-d*.035)
+            if len(Pg)<12:continue
+            for dz in(-.05,.05):
+                cu=D.curves.new('galun','CURVE');cu.dimensions='3D';cu.bevel_depth=.048;cu.bevel_resolution=3;sp=cu.splines.new('POLY');sp.points.add(len(Pg)-1)
+                for a_,q in zip(sp.points,Pg):a_.co=(*(q+Mc[:3,:3]@np.array([0,0,dz])),1)
+                go=D.objects.new('galun',cu);bpy.context.scene.collection.objects.link(go);add(go,gm)
+            for q,rr_ in((Pg[len(Pg)//2],.125),(Pg[0],.075),(Pg[-1],.075)):bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=10,radius=rr_,location=tuple(q-d*.05));go=bpy.context.object;bpy.ops.object.shade_smooth();add(go,pm)
     # ---- cartridge tubes on the chest of a man of the sword
     if gz and C['hands']!='beard':   # a raised arm hides them
         bt=BVHTree.FromPolygons([tuple(v) for v in o['top']],[f_ for f_ in o['topF'] if A[f_,3].max()<.3]);Mc=M[IX['spine02']];bone=PS.mat('bone'+n,lin('c9b88e'),.4);sil=PS.mat('silver'+n,(.62,.58,.5),.3,Metallic=1.)

@@ -49,7 +49,7 @@ def listm(n, c, tr=.35):
     m1.inputs[3].default_value = .47; m1.inputs[4].default_value = .525; m2.inputs[3].default_value = .6; m2.inputs[4].default_value = 1.45; L(i.outputs['Random'], m1.inputs[0]); L(g.outputs['Random Per Island'], m2.inputs[0]); L(m1.outputs[0], h.inputs['Hue']); L(m2.outputs[0], h.inputs['Value']); h.inputs['Color'].default_value = lin(c)
     b.inputs['Roughness'].default_value = .75; b.inputs['Specular IOR Level'].default_value = .15; L(h.outputs[0], b.inputs['Base Color']); x = t.nodes.new('ShaderNodeBsdfTranslucent'); L(h.outputs[0], x.inputs[0]); mx = t.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = tr; L(b.outputs[0], mx.inputs[1]); L(x.outputs[0], mx.inputs[2]); L(mx.outputs[0], o.inputs[0]); return a
 import numpy as np
-from mathutils import noise as nz_
+from mathutils import noise as nz_, Matrix
 yadro = mat('yadro', (26, 36, 18), 1, 0, 0, 1, .2); stv = mat('stvol', (70, 52, 38), 1); ng_ = np.random.default_rng(11)
 def krona(m, n, sz, up):   # единичный шар: n листьев размером sz; up=1 - кипарис, листья вверх вдоль ствола
     bm = __import__('bmesh').new(); __import__('bmesh').ops.create_icosphere(bm, subdivisions=3, radius=.80); V = [v.co.copy() for v in bm.verts]; F = [tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); bug = lambda q: 1 + (.10 if up else .30) * nz_.noise(q * 2.3) + (.06 if up else .16) * nz_.noise(q * 5.7)
@@ -104,7 +104,30 @@ ob('kolp', [(R - .34, FY - .6, 1.26), (R - .34, FY + .6, 1.26), (R, FY + .6, 1.2
 for i in range(4): cyl(R - .2, FY - .15 + .1 * i, .08 + .05 * (i % 2), .04, .5, wood, 'X').rotation_euler[2] = .5 * (-1) ** i
 og = mat('ogon', (255, 150, 50), 1, 0, 0, 1, 0, ((255, 140, 44), 9)); [lathe([(0, 0), (.05, .03), (.06, .09), (.03, .2), (0, .3)], R - .2, FY - .16 + .11 * i, .12, og, .8 + .3 * (i % 2), 10) for i in range(4)]
 # ---- вещи: блюдо с подарком, кувшины вина, светильник, посох католикоса с красным платом
-lathe([(0, 0), (.30, 0), (.36, .03), (.37, .045), (.34, .035), (.28, .02), (0, .02)], -.45, 2.85, .03, sil); [sph(-.45 + .13 * math.cos(a), 2.85 + .13 * math.sin(a), .10, .055, mat('gran%d' % i, (150, 34, 26), .45, 0, .2, 9, .2)) for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.1))]
+lathe([(0, 0), (.30, 0), (.36, .03), (.37, .045), (.34, .035), (.28, .02), (0, .02)], -.45, 2.85, .03, sil)
+# гранаты: пять граней, кожа пятнами от жёлтого до красного, венчик зубцами; один разломлен, видны зёрна
+def granat(x, y, z, r, tip, az, seed, lom=0):
+    q = Matrix.Rotation(az, 4, 'Z') @ Matrix.Rotation(tip, 4, 'Y'); O = Vector((x, y, z)); m = D.materials.new('granat%d' % seed); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .38; b.inputs['Specular IOR Level'].default_value = .35
+    tc = t.nodes.new('ShaderNodeTexCoord'); ns = t.nodes.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 16; ns.inputs['Detail'].default_value = 7; ns.inputs['Roughness'].default_value = .68; mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Location'].default_value = (seed * 3.1, seed, 0); rp = t.nodes.new('ShaderNodeValToRGB'); e = rp.color_ramp.elements; c3 = lambda c: tuple((v / 255) ** 2.2 for v in c) + (1,)
+    e[0].position = .30; e[0].color = c3((84, 16, 18)); e[1].position = .72; e[1].color = c3((206, 150, 74)); w = e.new(.46); w.color = c3((146, 30, 28)); w = e.new(.60); w.color = c3((176, 66, 40)); t.links.new(tc.outputs['Object'], mp.inputs[0]); t.links.new(mp.outputs[0], ns.inputs['Vector']); t.links.new(ns.outputs[0], rp.inputs[0]); t.links.new(rp.outputs[0], b.inputs['Base Color'])
+    n, k = 48, 20; V = []; top = .60 if lom else 1.
+    for j in range(k + 1):
+        f = math.pi * (1 - top * j / k)
+        for i in range(n): a = 2 * math.pi * i / n; R_ = r * (1 + .035 * math.cos(5 * a + seed) * math.sin(f)) * (1.04 + (.05 * math.sin(a * 7 + seed) if lom and j == k else 0)); V.append(O + q @ Vector((R_ * math.sin(f) * math.cos(a), R_ * math.sin(f) * math.sin(a), R_ * .93 * math.cos(f))))
+    o = ob('granat', V, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(k) for i in range(n)], m); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
+    if lom:
+        s_ = o.modifiers.new('w', 'SOLIDIFY'); s_.thickness = .007; f = math.pi * (1 - top); zk = r * .93 * math.cos(f); rk = r * math.sin(f); cr = mat('myakot', (232, 206, 160), .6, 0, .2, 30, .1); z_ = mat('zerno', (150, 10, 26), .12, 0, 0, 1, .25); rg = np.random.default_rng(seed); disk = [O + q @ Vector((rk * .97 * math.cos(2 * math.pi * i / n), rk * .97 * math.sin(2 * math.pi * i / n), zk - .006)) for i in range(n)]; ob('myak', disk, [tuple(range(n))], cr)
+        for i in range(95):
+            d_ = rk * .90 * math.sqrt((i + .5) / 95); a = i * 2.39996
+            if abs((a * 5 / (2 * math.pi)) % 1 - .5) > .43: continue   # перегородки
+            p_ = O + q @ Vector((d_ * math.cos(a), d_ * math.sin(a), zk - .002 + .004 * rg.random())); sph(*p_, .0068, z_)
+    else:
+        W = []; F_ = []; zt = r * .93   # венчик: трубка и шесть отогнутых зубцов
+        for i in range(12): a = 2 * math.pi * i / 12; W += [(r * .20 * math.cos(a), r * .20 * math.sin(a), zt - .05 * r), (r * .21 * math.cos(a), r * .21 * math.sin(a), zt + .17 * r)]
+        for i in range(12): j = (i + 1) % 12; F_.append((2 * i, 2 * j, 2 * j + 1, 2 * i + 1))
+        for i in range(6): a = 2 * math.pi * (2 * i + 1) / 12; W.append((r * .36 * math.cos(a), r * .36 * math.sin(a), zt + .46 * r)); F_.append((4 * i + 1, 4 * i + 3, 24 + i)); F_.append((4 * i + 3, (4 * i + 5) % 24, 24 + i))
+        v_ = ob('venchik', [O + q @ Vector(w_) for w_ in W], F_, m); v_.modifiers.new('w', 'SOLIDIFY').thickness = .004
+for i, (gx, gy, gz, gr, gt, ga, gl) in enumerate(((-.60, 2.93, .095, .062, .5, 2.4, 0), (-.47, 2.99, .098, .066, .35, 1.2, 0), (-.33, 2.93, .094, .060, .9, .2, 0), (-.56, 2.79, .096, .064, .8, -2.0, 0), (-.41, 2.78, .090, .066, .75, -1.35, 1), (-.45, 2.89, .185, .058, .45, -1.0, 0))): granat(gx, gy, gz, gr, gt, ga, i + 2, gl)
 for x, y, s, m in ((2.30, 3.86, 1.2, cer), (2.58, 3.76, .95, gk), (2.38, 3.58, .7, cop)): lathe(JUG, x, y, 0, m, s)
 lathe([(0, 0), (.15, 0), (.16, .03), (.05, .08), (.025, .15), (.035, .5), (.022, .6), (.03, .95), (.05, 1.02), (.15, 1.08), (.16, 1.12), (.13, 1.10), (0, 1.08)], -1.16, 6.56, .0, bra); [lathe([(0, 0), (.012, .02), (.01, .05), (0, .09)], -1.16 + s * .07, 6.56, 1.10, og, 1, 8) for s in (-1, 1)]
 for y, m in ((1.3, grn), (2.3, wine)): pillow(3.35, y, .12, .85, .9, .22, m)
@@ -113,7 +136,8 @@ _b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где 
 # ---- кто где: царь спиной к колоннам и кипарисам, наследник справа от него, католикос слева; тавады стоят у белой стены, двое из них говорят; купец слева впереди, писец справа
 PLACES = {'khan': (0, 4.30, .585, .06), 'heir': (-1.55, 5.65, .03, .5), 'ulema': (1.86, 4.45, .03, -.55), 'general': (-3.10, 5.45, 0, .30), 'bek': (-3.28, 4.35, 0, .40), 'poet': (-3.00, 3.42, 0, 1.25), 'petitioner': (-1.70, 3.70, 0, math.pi + .42), 'guard1': (-2.50, 6.30, 0, .25), 'guard2': (2.50, 4.75, 0, -.75), 'bazaar': (-1.95, 2.72, .03, 1.2), 'scribe': (2.50, 2.80, .03, -1.35)}
 PEOPLE = 'lyudi_gurcu'; CAM = ((1.15, -1.55, 1.68), (-.10, 5, 1.42), 26.5); FOG = .0015; EXP = .0; SKY = 1.0; BACK = B - .2
-LIGHTS = [((1.5, -.2, 3.3), (0, 4.3, 1.35), 66, 1.1, (1, .84, .62), 55), ((2.7, .0, 3.0), (-2.9, 4.6, 1.0), 34, 1.5, (1, .92, .80)), ((-2.6, .0, 3.0), (2.5, 4.4, .8), 30, 1.5, (1, .90, .78))]
+LIGHTS = [((1.5, -.2, 3.3), (0, 4.3, 1.35), 66, 1.1, (1, .84, .62), 55), ((2.7, .0, 3.0), (-2.9, 4.6, 1.0), 34, 1.5, (1, .92, .80)), ((-2.6, .0, 3.0), (2.5, 4.4, .8), 30, 1.5, (1, .90, .78)),
+          ((-3.5, .9, 1.9), (-2.7, 3.6, 1.0), 16, 2.0, (1, .80, .56)), ((.3, 1.5, 1.5), (-2.0, 2.75, 1.05), 7, .9, (1, .82, .60), 60)]   # отражённый свет от белёной стены: лицо купца и тавадов слева
 # ---- солнце спереди справа: сквозь невидимые зрителю столбы ложится полосами на ковёр и стену, снаружи освещает церковь
 for i in range(7): o = box(-4.3 + i * 1.35, -3.1, 0, -4.3 + i * 1.35 + .42, -2.9, Z, wood); o.visible_camera = False
 su = D.lights.new('s', 'SUN'); su.energy = 6.2; su.angle = .010; su.color = (1, .70, .40); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((.78, -.52, -.37)).to_track_quat('-Z', 'Y').to_euler()   # вечернее солнце слева из долины: тени колонн по ковру, царь освещён сбоку, лицо держит свет из LIGHTS
