@@ -19,7 +19,10 @@ def kusty(n, hf, ok, cols, s=(.5, 1.3), y1=26, seed=5):   # трава пучк�
     q = random.Random(seed); T = []
     for k, c in enumerate(cols):
         v = []; f = []
-        for i in range(30): a = q.uniform(0, 6.28); r = q.uniform(0, .085); x, y = r * math.cos(a), r * math.sin(a); h = q.uniform(.07, .24); lx, ly = q.gauss(0, .05), q.gauss(0, .05); w = .0042; j = len(v); v += [(x - w * math.sin(a), y + w * math.cos(a), -.01), (x + w * math.sin(a), y - w * math.cos(a), -.01), (x + lx * .4, y + ly * .4, h * .6), (x + lx, y + ly, h)]; f += [(j, j + 1, j + 2), (j + 1, j + 3, j + 2)]
+        for i in range(64):   # тонкий стебель в три колена, к концу клонится
+            a = q.uniform(0, 6.28); r = .10 * q.random() ** .7; x, y = r * math.cos(a), r * math.sin(a); h = q.uniform(.06, .25); b = a + q.gauss(0, .9); l = q.uniform(.02, .11); w = q.uniform(.0014, .0026); e = q.uniform(0, 3.1); j = len(v); P = [(0, -.01), (.25, h * .5), (.6, h * .85), (1, h)]
+            for g, z in P[:3]: k_ = w * (1 - g * .5); v += [(x + l * g * math.cos(b) - k_ * math.sin(e), y + l * g * math.sin(b) + k_ * math.cos(e), z), (x + l * g * math.cos(b) + k_ * math.sin(e), y + l * g * math.sin(b) - k_ * math.cos(e), z)]
+            v.append((x + l * math.cos(b), y + l * math.sin(b), h)); f += [(j, j + 1, j + 3, j + 2), (j + 2, j + 3, j + 5, j + 4), (j + 4, j + 5, j + 6)]
         me = D.meshes.new('tr'); me.from_pydata(v, [], f); me.materials.append(mat('trava%d' % k, c, .9, 0, 0, 3, .3, None, .0)); T.append(me)
     for _ in range(n):
         y = -2.6 + (y1 + 2.6) * q.random() ** 1.9; x = .5 + q.uniform(-1, 1) * (2.4 + .72 * (y + 3))
@@ -48,15 +51,19 @@ def dymka(y0, y1, z1, d, c=(1, .84, .64), an=.5):   # дымка в низине
 _L = []
 def kon(x, y, z, a, t=0., pose='stoit', mul=1.1, s=.1, nod=0):   # конь карабахской породы из модели карты, в позе: stoit, paset (голова к траве), idet
     if not _L: sys.path.insert(0, H0 + '../lyudi/'); cw = os.getcwd(); import lib; os.chdir(cw); _L.append(lib)
-    L = _L[0]; M = np.array((L.R_walk if pose == 'idet' else L.hidle)[int(t * 24) % 24]); M = np.array([np.asarray(q) for q in M]); J = [(4, 0, -2.6, 13.6), (5, 0, -4.6, 15.6), (6, 0, -6.6, 17.2), (7, 0, -9.9, 18.2)]; A = {'paset': (38, 36, 30, -44)}.get(pose, (nod, nod * .6, 0, -nod)); G = np.eye(4)
+    L = _L[0]; M = np.array((L.R_walk if pose == 'idet' else L.hidle)[int(t * 24) % 24]); M = np.array([np.asarray(q) for q in M]); J = [(4, 0, -2.6, 13.6), (5, 0, -4.6, 15.6), (6, 0, -6.6, 17.2), (7, 0, -9.9, 18.2)]; A = {'paset': (44, 36, 24, -66)}.get(pose, (nod, nod * .6, 0, -nod)); G = np.eye(4)
     for (b, *p), g in zip(J, A):
         R_ = np.eye(4); R_[:3, :3] = L.Rax((1, 0, 0), g); p0 = (M[b] @ np.r_[p, 1])[:3]; R_[:3, 3] = p0 - R_[:3, :3] @ p0; G = G @ R_ ; M[b] = G @ M[b]
         if b == 7: M[8:11] = [G @ M[j] for j in (8, 9, 10)]
+    if 'HA' not in globals(): globals()['HA'] = 1; L.ha = gf(L.ha, (9, 9, 0))   # сбруя впечатана в рисунок шкуры: вдали размываем
     o = L.horse(M, mul=mul, gear='none', name='kon')
     for m in o.data.materials:   # золотисто-рыжая масть
         t = m.node_tree; i = t.nodes['Principled BSDF'].inputs['Base Color']
-        if m.name.startswith('hb') and i.links[0].from_node.type == 'TEX_IMAGE': h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs[0].default_value = .518; h.inputs[1].default_value = .92; h.inputs[2].default_value = 1.15; t.links.new(i.links[0].from_socket, h.inputs['Color']); t.links.new(h.outputs[0], i); t.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = .15
-    I = L.HRS; bad = [i for i, n in enumerate(I['names']) if n in ('tack', 'rein', 'stir', 'saddle')]; me = o.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); import bmesh; b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s); return o
+        if m.name.startswith('hb') and i.links[0].from_node.type == 'TEX_IMAGE': h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs[0].default_value = .518; h.inputs[1].default_value = .92; h.inputs[2].default_value = 1.15; [setattr(k.inputs[0], 'default_value', .45) for k in t.nodes if k.type == 'NORMAL_MAP']; t.links.new(i.links[0].from_socket, h.inputs['Color']); t.links.new(h.outputs[0], i); t.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = .15
+    I = L.HRS; bad = [i for i, n in enumerate(I['names']) if n in ('tack', 'rein', 'stir', 'saddle')]; me = o.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); import bmesh; pt = I['part']
+    if pose == 'paset':   # грива ложится к шее, а не торчит гребнем
+        from scipy.spatial import cKDTree; V = V.reshape(-1, 3); w = I['W'][:, 3:11].sum(1); g = (pt == I['names'].index('hair')) & (w > .5); B = V[pt == I['names'].index('hbody')]; q = B[cKDTree(B).query(V[g])[1]]; V[g] = q + (V[g] - q) * .35 - [0, 0, .12]; me.vertices.foreach_set('co', V.ravel()); me.update()
+    b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s); return o
 exec(open(H0 + 'pole_sceny.py').read())
 E_ = globals()[NAME]() or {}
 c = D.cameras.new('c'); c.lens = LN; o = D.objects.new('c', c); sc.collection.objects.link(o); o.location = CAM; o.rotation_euler = (Vector(TGT) - Vector(CAM)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; c.dof.use_dof = True; c.dof.focus_distance = FOC; c.dof.aperture_fstop = E_.get('f', 6)
