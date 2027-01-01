@@ -1,14 +1,14 @@
 """ART-37. Десять правителей держав кампаний: у каждого свои скулы, нос, борода, шапка; возраст 1748 года из src/data.js. Знание: znaniya/portrety.md.
 KHAN_WS=../ws python praviteli.py r_kar [lo] -> ws/out/<id>.jpg ; карточки: praviteli.py --card [ids]"""
 import sys, os, time, hashlib, json
-from masters import utochnit, boroda, usy, suk, R, BLACK, DBROWN, BROWN, RED, HERE
+from masters import utochnit, veshi, boroda, usy, suk, R, BLACK, DBROWN, BROWN, RED, HERE
 from cast import papaq, kulah, furcap, turban, JQ
 from people import ALIAS
 GOLD = 'c9a24a'
 # id: (народ, основа, лет, выражение, черты лица, правки). Черты заданы сами, а не случайно: основа даёт только кожу и народ
 P = {
  # Карабах: длинное худое лицо, орлиный нос, впалые щёки; борода клином с проседью; самая высокая папаха
- 'r_kar': ('az', 4, 55, 'firm', dict(hlong=.75, hnarrow=.45, hump=.8, ndepth=.55, ndown=.3, cbone=.65, **{'cvol-': .65}, chtri=.35, bfwd=.5), dict(weight=.25, muscle=.7, hat=papaq(1.45, jiqqa=JQ), hair=boroda(.55, BLACK, .45, side=.12, mow=.32, tip=(.50, -.08)), dress=suk('4a1a24', '2f4a35', fur='2a1c14', furlen=(.12, .25), stoyka=0, obtach=0, brocade=('2a4a34', GOLD, '7a1c24')), pose=dict(yaw=-15, cam=-4, pitch=3, roll=0))),
+ 'r_kar': ('az', 4, 55, 'firm', dict(hlong=.75, hnarrow=.45, hump=.8, ndepth=.55, ndown=.3, cbone=.65, **{'cvol-': .65}, chtri=.35, bfwd=.5), dict(weight=.25, muscle=.7, hat=papaq(1.3, jiqqa=JQ), hair=boroda(.55, BLACK, .45, side=.12, mow=.32, tip=(.50, -.08)), dress=suk('4a1a24', '2f4a35', fur='2a1c14', furlen=(.12, .25), stoyka=0, obtach=0, brocade=('2a4a34', GOLD, '7a1c24')), pose=dict(yaw=-15, cam=-4, pitch=3, roll=0))),
  # Куба: широкое квадратное лицо, прямой толстый нос, полные щёки; усы, подбородок бритый; папаха низкая и широкая
  'r_qub': ('az', 5, 39, 'proud', dict(hsquare=.9, hwide=.55, nvol=.5, ngreek=.6, nwide=.3, cvol=.4, chw=.7, chprom=.4, nkw=.5), dict(weight=.6, muscle=.9, eye='brown', hat=papaq(.88, c='241a14', fl=.2, jiqqa=dict(z=.5, plume='e8e2d2')), hair=usy(BLACK, .05, mow=.34, tip=(.56, .10), mothick=1.4, stubble=.5), dress=suk('4a2a6a', '8a6a30', buttons=GOLD, btop=6.1, edgec=GOLD, trim=GOLD), pose=dict(yaw=16, cam=0, pitch=2, roll=-2))),
  # Шеки: широкие скулы, короткий вздёрнутый нос; рыжеватая короткая борода; большая белая чалма
@@ -20,19 +20,29 @@ P = {
  # Грузия: Теймураз II по портрету Антропова: полное лицо, широкая чёрная борода; белая чалма, золотая парча
  'r_geo': ('ge', 2, 50, 'firm', dict(hsquare=.45, chw=.45, jaw=.28, nvol=.3, cbone=.3, cvol=.3, ebag=.5, hfat=.3), dict(weight=.82, hat=turban('e8e2d4', 'a0281e', 10, 1.3, jiqqa=dict(z=.5, gem='8a1220', plume=None)), hair=boroda(.55, DBROWN, .2, side=.22, mow=.32, tip=(.46, -.12)), dress=suk('a8842e', 'a8842e', brocade=('b08a30', '7a2a1a', 'f0e0a0'), buttons='d8b050', btop=6.1, trim='d8b050', edgec='d8b050'), pose=dict(yaw=15, cam=1, pitch=0, roll=1))),
  # Каджары: молодой, раскосые глаза, острые скулы, узкий нос с горбинкой; тонкие усы; красный верх, жёлтая намотка
- 'r_qaj': ('ir', 4, 26, 'proud', dict(hdiam=.5, cbone=.95, eup=.6, eepi=.3, hump=.7, nnarrow=.25, chprom=.6, chw=.3, jaw=.35, bdown=.5, nkw=.6, **{'cvol-': .35}), dict(weight=.4, muscle=1., hat=kulah('c8a04a', '8a1e22', t=5, h=1.0, hh=.6, bulk=.8, jiqqa=JQ), hair=usy(BLACK, 0, mow=.20, tip=(.33, -.10), mothick=.5, stubble=.25), dress=suk('7a5a24', '5a6a8a', fur='2a1c14', furlen=(.12, .25), stoyka=0, obtach=0, brocade=('96702c', '60201e', '1e4854')), pose=dict(yaw=-18, cam=-4, pitch=5, roll=-2))),
- # Иреван: вытянутый овал, тяжёлые веки, прямой длинный нос, высокий лоб; ровная чёрная борода; зелёная чалма сейида
+ 'r_qaj': ('ir', 4, 26, 'proud', dict(hdiam=.5, cbone=.95, eup=.25, eepi=.1, hump=.5, nnarrow=.25, chprom=.6, chw=.3, jaw=.35, bdown=.5, nkw=.6, **{'cvol-': .35}), dict(weight=.4, muscle=1., hat=kulah('c8a04a', '8a1e22', t=5, h=1.0, hh=.6, bulk=.8, jiqqa=JQ), hair=usy(BLACK, 0, mow=.20, tip=(.33, -.10), mothick=.5, stubble=.25), dress=suk('7a5a24', '5a6a8a', fur='2a1c14', furlen=(.12, .25), stoyka=0, obtach=0, brocade=('96702c', '60201e', '1e4854')), pose=dict(yaw=-18, cam=-4, pitch=5, roll=-2))),
+ # Иреван: вытянутый овал, тяжёлые веки, прямой длинный нос, высокий лоб; ровная чёрная борода; зелёная чалма (род сейидов по слову «Mir»: предположение)
  'r_eri': ('az', 4, 48, 'tired', dict(hoval=.9, hlong=.4, nlong=.5, ngreek=.7, efold=.6, **{'eh2-': .35}, mw=.3, chh=.35, fhh=.5), dict(weight=.4, hat=turban('2c5a3c', '161210', 10, 1.2, jiqqa=JQ), hair=boroda(.50, BLACK, .12, side=.16, mow=.26, tip=(.38, -.16), curl=.012), dress=suk('1e1a2a', '4a3a7a', buttons=GOLD, btop=6.1, trim=GOLD, edgec=GOLD), pose=dict(yaw=17, cam=-2, pitch=-3, roll=2))),
- # Талыш: «Qara», очень смуглый, широкий плоский нос, полные губы, широко стоящие глаза; курчавая борода; намотка охрой
- 'r_tal': ('az', 1, 40, 'sly', dict(nwide=.9, nflat=.3, nbase=.4, lipu=.6, lipl=.7, eout=.55, hwide=.3, hround=.4, bdown=.4, jaw=.2), dict(weight=.5, skin='7c5640', eye='brown', hat=kulah('b07a30', '24201c', t=6, h=.8, hh=.8, bulk=1.2), hair=boroda(.34, BLACK, 0, side=.2, curl=.045, mow=.28, tip=(.38, -.10)), dress=suk('16301f', '5a3a24', 'c8bca0', buttons='8a8a86', btop=6.1), pose=dict(yaw=-16, cam=4, pitch=-1, roll=3))),
+ # Талыш: «Qara», смуглый, густые низкие брови; курчавая борода; намотка охрой
+ 'r_tal': ('az', 1, 40, 'sly', dict(hump=.3, nvol=.25, hwide=.2, hround=.4, cbone=.35, bdown=.45, jaw=.25, chprom=.3), dict(weight=.5, skin='7c5640', eye='brown', hat=kulah('b07a30', '24201c', t=6, h=.8, hh=.8, bulk=1.2), hair=boroda(.34, BLACK, 0, side=.2, curl=.045, mow=.28, tip=(.38, -.10)), dress=suk('16301f', '5a3a24', 'c8bca0', buttons='8a8a86', btop=6.1), pose=dict(yaw=-16, cam=4, pitch=-1, roll=3))),
  # Урмия: воин, квадратная челюсть, глубокие глаза, сломанный нос, шрам; рыжие усы вверх и короткая борода; красная шапка с мехом
  'r_urm': ('az', 6, 38, 'fierce', dict(hrect=.7, jaw=.6, chw=.6, chcleft=.5, bfwd=.9, bdown=.6, nwide=.25, hump=.5, nflat=.25, chbone=.4, nkw=.5), dict(weight=.55, muscle=1., eye='green', scar=dict(side=-1), hat=furcap('2a1c14', 'a01e22', 1.5, jiqqa=dict(z=.55, gem='8a1220', plume=None)), hair=boroda(.18, RED, 0, side=.10, mow=.36, tip=(.56, .28), mothick=1.2), dress=suk('1c2a4a', 'a02a22', trim=GOLD, edgec=GOLD, buttons=GOLD, btop=6.1), pose=dict(yaw=14, cam=-5, pitch=3, roll=-3))),
 }
 RYAD = {   # «лица из хлеба» из той же карточки: не правители, роль и возраст прежние
  'p_ge_02': ('ge', 2, 50, 'sly', dict(hsquare=.4, hump=.5, nvol=.3, cbone=.45, chw=.35, jaw=.2, bdown=.2), dict(weight=.55, hair=usy(DBROWN, .55, mow=.36, tip=(.54, -.10), mothick=1.2, stubble=.45, head='mid', hcurl=.03), dress=suk('2a2622', '2a3f66', 'd8ccb2', buttons=GOLD, btop=6.1), pose=dict(yaw=-14, cam=-2, pitch=1, roll=1)), 'courtier'),
+ # ART-38: вождь в белой папахе (сидит на лбу, крупный завиток), два безусых юноши с разной костью, писцы с пером за ухом или в складке чалмы
+ 'p_az_09': ('az', 3, 50, 'firm', dict(hsquare=.35, hwide=.3, cbone=.8, eepi=.35, nflat=.2, **{'cvol-': .35}), dict(weight=.45, hat=dict(papaq(.86, c='cfc8b8', fl=.16, n=60000), z=.36), hair=boroda(.30, BLACK, .4, kind='chin', chinw=.34, side=.06, dens=.75, mow=.30, tip=(.42, -.20), mothick=.8, stubble=.35), dress=suk('4a3a2c', '7a2a22', 'd8ccb2', fur='3a2a1e', furlen=(.12, .25), stoyka=0, obtach=0), pose=dict(yaw=15, cam=1, pitch=2, roll=1)), 'chief'),
+ 'p_az_25': ('az', 2, 20, 'merry', dict(hround=.55, nshort=.4, nup=.25, nvol=.3, cvol=.35, chw=.3, earw=.5, mw=.3), dict(weight=.5, skin='d0a486', eye='green', hat=dict(papaq(.95, c='3b2415', fl=.14), z=.40), hair=usy(BROWN, 0, mow=.16, mothick=.2, stubble=.12, mo=0), dress=suk('2f4a5a', 'a8843a', buttons='8a6a3a', btop=6.1), pose=dict(yaw=-15, cam=-1, pitch=2, roll=-2)), 'heir'),
+ 'p_ir_07': ('ir', 2, 20, 'sly', dict(hlong=.45, hnarrow=.3, hump=.55, nlong=.3, cbone=.5, chprom=.4, esc=.3, **{'cvol-': .35}), dict(weight=.25, skin='b88a68', eye='brown', hat=dict(papaq(.62, c='7a6a58', fl=.10), z=.42), hair=usy(BLACK, 0, mow=.2, mothick=.3, stubble=.3, mo=0), dress=suk('3c2c4c', '94442a', buttons='8a6a3a', btop=6.1), pose=dict(yaw=16, cam=2, pitch=0, roll=2)), 'agent'),
+ 'p_az_17': ('az', 5, 50, 'sly', dict(hfat=.3, nvol=.5, ebag=.5, cvol=.25, fhh=.25), dict(weight=.6, hat=kulah('c8a860', '5a1a1e', t=5, h=.85, hh=.6, bulk=.9), hair=boroda(.40, DBROWN, .45, side=.2, mow=.26, tip=(.38, -.16)), dress=suk('2a4468', '94442a', buttons='8a6a3a', btop=6.1), pose=dict(yaw=-15, cam=0, pitch=-3, roll=-2)), 'scribe', ('kalam_uho',)),
+ 'p_ir_04': ('ir', 4, 70, 'proud', dict(hlong=.4, nlong=.35, hump=.5, ndown=.3, cbone=.5, hold=.3, **{'cvol-': .5}), dict(weight=.25, hat=turban('d8ccb2', '2a4a34', 9, .9), hair=boroda(.66, DBROWN, 1., side=.17, dens=.8, mow=.28, tip=(.40, -.2)), dress=suk('2f4a35', '8a6a30', 'd8ccb2', buttons='8a6a3a', btop=6.1), pose=dict(yaw=15, cam=2, pitch=-2, roll=1)), 'scribe', ('kalam',)),
+ 'p_az_04': ('az', 4, 70, 'proud', dict(hoval=.5, nlong=.35, hump=.4, hold=.4, fhh=.3, **{'cvol-': .45}), dict(weight=.3, hat=dict(_replace=True, k='skull', top='6a3424', band='8a6a34', h=.95, z=.40, rib=1), hair=boroda(.85, DBROWN, 1., side=.2, mow=.3, tip=(.42, -.25)), dress=suk('3a4a3c', '2f5a4a', 'd8ccb2', buttons='8a6a3a', btop=6.1), pose=dict(yaw=-14, cam=-2, pitch=1, roll=-1)), 'scribe', ('kalam_uho',)),
  'p_ru_09': ('ru', 1, 50, 'tired', dict(hround=.35, nvol=.4, nup=.2, cbone=.2, ebag=.4, chw=.3, chcleft=.3), dict(weight=.55, hair=dict(len=0, side=0, mo=0, stubble=.15), pose=dict(yaw=14, cam=2, pitch=1, roll=-1)), 'chief'),
 }
 ID = ('nose/', 'chin/', 'head/', 'LR:cheek/', 'LR:eyes/', 'mouth/', 'forehead/', 'neck/', 'LR:ears/', 'eyebrows/')
+
+
+LISH = lambda pid: (RYAD.get(pid) or ())[7:] and RYAD[pid][7] or ()
 
 
 def spec_of(pid):
@@ -63,4 +73,4 @@ if __name__ == '__main__':
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     pid = sys.argv[1]; C = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'
-    M = khan.Man(C, seed).build(); fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 72))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
+    M = khan.Man(C, seed).build(); veshi(M, LISH(pid)); fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 72))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)

@@ -1,9 +1,9 @@
-// How the courts are dressed: node tools/portraits/court.js. Every az realm, twelve games, a court of ten: among the first eight no hat may be seen more than three times
+// How the courts are dressed: node tools/portraits/court.js. Every az realm, twelve games, a court of ten: among the first eight no outline of a hat may be seen more than three times (a black and a brown tall papakha are one outline)
 const fs = require('fs'), vm = require('vm'), D = __dirname + '/../../';
 const src = ['data', 'sim', 'move', 'turn', 'gov', 'muster', 'story', 'estates', 'culture', 'intrigue', 'flavor', 'az'].map(f => fs.readFileSync(D + 'src/' + f + '.js', 'utf8')).join('\n');
 const M = JSON.parse(fs.readFileSync(D + 'src/img/por/manifest.json', 'utf8')), c = vm.createContext({ console, Math, Date }), ev = s => vm.runInContext(s, c);
 ev(src + '\nbuildWorld();buildMoveGrid();var PORM=' + JSON.stringify(M) + ",POR={},portrait=()=>'';\n" + fs.readFileSync(D + 'src/faces.js', 'utf8').replace("'use strict';", ''));
-const court = (f, seed) => JSON.parse(ev(`newGame('${f}',1,${seed});while(charsOf('${f}').length<10)mkChar('${f}',{});JSON.stringify(charsOf('${f}').sort((a,b)=>(b.role==='ruler')-(a.role==='ruler')||(G.fac['${f}'].heir===b.id)-(G.fac['${f}'].heir===a.id)||b.cmd-a.cmd).map(x=>{const m=pickFace(x);return{id:m.id,hat:m.hat||'none',look:(m.hat==='brown'?'black':m.hat)+' '+m.beard,role:innateRole(x),grown:age(x)>=16,as:m.role}}))`));
+const court = (f, seed) => JSON.parse(ev(`newGame('${f}',1,${seed});while(charsOf('${f}').length<10)mkChar('${f}',{});JSON.stringify(charsOf('${f}').sort((a,b)=>(b.role==='ruler')-(a.role==='ruler')||(G.fac['${f}'].heir===b.id)-(G.fac['${f}'].heir===a.id)||b.cmd-a.cmd).map(x=>{const m=pickFace(x);return{id:m.id,hat:m.hat==='brown'?'black':m.hat||'none',look:(m.hat==='brown'?'black':m.hat)+' '+m.beard,role:innateRole(x),grown:age(x)>=16,as:m.role,bare:m.beard}}))`));
 const most = l => { const o = {}; for (const x of l) o[x] = (o[x] || 0) + 1; return Math.max(...Object.values(o)); };
 let n = 0, bad = 0, twice = 0, alike = {}; const hats = {}, no = M.filter(m => /^(az|ir)$/.test(m.people) && m.role !== 'child' && !m.hat).map(m => m.id);
 if (no.length) console.log('no hat in the manifest (named rulers of Iran may have none):', no.join(' '));
