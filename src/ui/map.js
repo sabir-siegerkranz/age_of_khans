@@ -152,7 +152,7 @@ function drawOverlay() {
   if (V.dist > 380) for (const L of V.labels) {
     if (!placeSeen(L.x, L.y)) continue;
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
-    const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', ''), px = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.44, 14 * Math.max(1, nu), 50 * Math.max(1, nu)), w2 = wide(nm, `400 ${px}px ${TITLE_F}`) / 2, b = [q[0] - w2, q[1] - px * .5, q[0] + w2, q[1] + px * .5];
+    const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', ''), px = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.44, 14 * Math.max(1, nu), 50 * Math.max(1, nu)), w2 = wide(nm, `400 100px ${TITLE_F}`) * px / 200, b = [q[0] - w2, q[1] - px * .5, q[0] + w2, q[1] + px * .5];
     { const c = (V.plA || []).map(r => r[0]).find(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]); if (c) { const d = q[1] < (c[1] + c[3]) / 2 ? c[1] - b[3] - 2 : c[3] - b[1] + 2; q[1] += d; b[1] += d; b[3] += d; } } // it steps off an army's cloth
     if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]) || covered(b, w, h, nu)) continue; laid.push(b); // no room: a small realm waits until he comes nearer
     const step = Math.ceil(Math.log(px / 14) / Math.log(1.15) - 1e-6), big = 14 * Math.pow(1.15, Math.max(0, step)), N = nameImg(nm, big, TITLE_F, '#f4e3c0'), k1 = px / (Math.round(big * 2) / 2); // painted in a few sizes only and drawn a little smaller, or every turn of the wheel would paint all of them again
