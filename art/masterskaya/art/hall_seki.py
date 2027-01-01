@@ -11,19 +11,8 @@ def row(T, a0, a1, op, dep, z0, z1):   # кусок стены высотой z0
     o, Z = Z, z1 - z0; bay(lambda u, d, z: T(u, d, z + z0), a0, a1, op and (op[0], op[1], *[q - z0 for q in op[2:]]), dep); Z = o
 def plosk(T, u0, u1, z0, z1, m, uv=((0, 0), (1, 0), (1, 1), (0, 1)), d=-.012): quad([T(u0, d, z0), T(u1, d, z0), T(u1, d, z1), T(u0, d, z1)], m, uv)
 def polka(T, u0, u1, z, v=.13): (lambda a, b: box(*[min(p, q) for p, q in zip(a, b)], *[max(p, q) for p, q in zip(a, b)], st2, .012))(T(u0, -v, z), T(u1, .0, z + .05))
-def soty(T, u0, u1, z0, z1, n=5, w=.19, out=.42):   # сталактиты: ярусы мелких стрельчатых чашек, каждый нависает над нижним, рёбра свисают каплей, внутри тень
-    V, F, M_ = [], [], []; h = (z1 - z0) / n; K = max(3, round((u1 - u0) / w)); w = (u1 - u0) / K; N = 6; ms = (st2, blu, zer, mgold)
-    for t in range(n):
-        for i in range(-1 if t % 2 else 0, K):
-            c = u0 + (i + .5 + (.5 if t % 2 else 0)) * w; b0 = len(V); st_ = out / n
-            for a in range(N + 1):
-                for q in range(N + 1):
-                    x = -1 + 2 * a / N; v = q / N; cav = (1 - v ** 1.7) * max(0, 1 - abs(x) ** 1.6) ** .6; o = st_ * t + st_ * 1.9 * (1 - cav)
-                    V.append(T(min(u1, max(u0, c + x * w / 2)), -max(.006, o), z0 + h * (t + v * 1.04 - .42 * abs(x) ** 2.5 * (1 - v))))
-            k = 0
-            for a in range(N):
-                for q in range(N): j = b0 + a * (N + 1) + q; F.append((j, j + N + 1, j + N + 2, j + 1)); M_.append(k if 0 < a < N - 1 and q < N - 2 else 0)
-    o = ob('soty', V, F, ms[0], None, True); [o.data.materials.append(m) for m in ms[1:]]; o.data.polygons.foreach_set('material_index', M_)
+def karniz(T, u0, u1):   # под потолком только деревянный карниз в два уступа: зубцы трижды прочли пологом шатра
+    for d, z0, z1, m in ((-.05, Z - .36, Z - .30, gold), (-.09, Z - .30, Z - .16, wood), (-.17, Z - .16, Z, woodl)): a, b = T(u0, d, z0), T(u1, .02, z1); box(*[min(p, q) for p, q in zip(a, b)], *[max(p, q) for p, q in zip(a, b)], m, .012)
 def stena(T, u0, u1, n, pics, doors=()):   # панель, ниши с росписью, полка rəf, второй ряд ниш, соты
     w = (u1 - u0) / n
     for i in range(n):
@@ -34,7 +23,7 @@ def stena(T, u0, u1, n, pics, doors=()):   # панель, ниши с росп�
             op = (m - r, m + r, .80, 1.45, 1.93); row(T, a, a + w, op, .24, 0, 2.08); pl_ = lambda u, d, z: T(u, d, z); k = pics[i % len(pics)]; plosk(T, m - r - .02, m + r + .02, .78, 1.95, P_[k], ((.04, .03), (.96, .03), (.96, .97), (.04, .97)), .225); plosk(T, a + .07, a + w - .07, .10, .66, dd, ((.0, 0), (.5, 0), (.5, 1), (0, 1)))
         r2 = r * .8; op = (m - r2, m + r2, 2.24, 2.62, 2.90); row(T, a, a + w, op, .20, 2.08, 3.05); plosk(T, m - r2 - .02, m + r2 + .02, 2.22, 2.93, P_[(pics[i % len(pics)] + 1) % 3], ((.04, .30), (.96, .30), (.96, .97), (.04, .97)), .185)
         if i not in doors: lathe((JUG, POT, BOWL)[i % 3], *T(m + .1, -.02, 2.13)[:2], 2.13, (cop, cer, bra)[(i + k) % 3], .55)
-    polka(T, u0, u1, 2.08); polka(T, u0, u1, .70, .05); plosk(T, u0, u1, 3.02, Z - .36, fz, ((0, 0), ((u1 - u0) / (9.6 * (Z - 3.38)), 0), ((u1 - u0) / (9.6 * (Z - 3.38)), 1), (0, 1))); soty(T, u0, u1, Z - .30, Z, 2, .15, .15); plosk(T, u0, u1, 3.1, Z, st, d=.0)
+    polka(T, u0, u1, 2.08); polka(T, u0, u1, .70, .05); plosk(T, u0, u1, 3.02, Z - .36, fz, ((0, 0), ((u1 - u0) / (9.6 * (Z - 3.38)), 0), ((u1 - u0) / (9.6 * (Z - 3.38)), 1), (0, 1))); karniz(T, u0, u1); plosk(T, u0, u1, 3.1, Z, st, d=.0)
 # ---- пол, ковры, потолок
 quad([(-R, -3, 0), (R, -3, 0), (R, B, 0), (-R, B, 0)], mat('fl', (134, 104, 74), .7, 0, .2, 5, .15)); quad([(-A, B, 0), (A, B, 0), (A, AB, 0), (-A, AB, 0)], D.materials['fl'])
 c1, c2 = imat('c1', 'carpet1.png'), imat('c2', 'carpet2.png'); quad([(-1.7, -1.2, .02), (1.7, -1.2, .02), (1.7, 3.45, .02), (-1.7, 3.45, .02)], c1); box(-1.7, -1.2, 0, 1.7, 3.45, .017, wood)
@@ -43,7 +32,7 @@ po = imat('po', 'potolok.png', .6, .1, 1.1); quad([(-R, B, Z), (R, B, Z), (R, -3
 # ---- стены
 stena(LF, -2.9, B, 6, (0, 1, 2), (4,)); stena(RT, -2.9, B, 6, (2, 0, 1), (4,)); stena(BK, -R, -A - .12, 2, (1, 0)); stena(BK, A + .12, R, 2, (0, 1))
 for s in (-1, 1): x = s * (A + .06); box(x - .09, B - .06, 0, x + .09, B + .1, Z, st2, .015); plosk(BK, x - .07, x + .07, .1, 3.1, fz, ((0, 0), (0, 1), (2.2, 1), (2.2, 0)), -.064)
-quad([(-A, B, 3.16), (A, B, 3.16), (A, B, Z), (-A, B, Z)], st); plosk(BK, -A, A, Z - .62, Z - .30, fz, ((0, 0), (1.35, 0), (1.35, 1), (0, 1))); soty(BK, -A, A, Z - .28, Z, 2, .15, .13)
+quad([(-A, B, 3.16), (A, B, 3.16), (A, B, Z), (-A, B, Z)], st); plosk(BK, -A, A, Z - .62, Z - .30, fz, ((0, 0), (1.35, 0), (1.35, 1), (0, 1))); karniz(BK, -A, A)
 Zo, Z = Z, Z - .3
 for T, a0, a1 in ((AL, B, AB), (AR_, B, AB)): stena(T, a0, a1, 2, (2, 0))
 stena(AK, -A, -.72, 1, (1,)); stena(AK, .72, A, 1, (1,)); plosk(AK, -.72, .72, 0, Z, st, d=.0); Z = Zo

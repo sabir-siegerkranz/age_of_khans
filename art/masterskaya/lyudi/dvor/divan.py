@@ -15,7 +15,7 @@ if 'PLACES' not in N:
     cp=N['imat']('thr','carpet2.png');N['quad']([(-.97,5.04,.432),(.97,5.04,.432),(.97,6.6,.432),(-.97,6.6,.432)],cp,((0,0),(.8,0),(.8,.6),(0,.6)));N['quad']([(-.97,5.012,.12),(.97,5.012,.12),(.97,5.012,.432),(-.97,5.012,.432)],cp,((0,.6),(.8,.6),(.8,.72),(0,.72)))
     N['pillow'](0,5.72,.49,1.25,1.05,.16,N['velv']);N['pillow'](0,6.36,.98,1.2,.26,.95,N['velg'],(-.12,0,0));N['cyl'](-.72,6.05,.62,.15,.62,N['och'],'Y');N['cyl'](.72,6.05,.62,.15,.62,N['och'],'Y')
 mats0=set(D.materials)
-T=[('khan',0,5.62,.555,0),('general',-1.95,4.85,.03,.72),('bazaar',-2.5,3.95,.03,1.0),('bek',-2.62,2.85,.03,1.3),('heir',2.05,4.95,.03,-.72),('ulema',2.5,3.95,.03,-1.0),('poet',2.62,2.85,.03,-1.3),('scribe',1.2,2.75,.03,-1.75),('petitioner',-.80,3.8,.03,math.pi+.16),('guard1',-3.62,6.9,.0,.3),('guard2',3.62,6.9,.0,-.3)]
+T=[('khan',0,5.62,.555,0),('general',-1.95,4.85,.03,.72),('bazaar',-2.5,3.95,.03,1.0),('bek',-2.62,2.85,.03,1.3),('heir',2.05,4.95,.03,-.72),('ulema',2.5,3.95,.03,-1.0),('poet',2.62,2.85,.03,-1.3),('scribe',1.2,2.75,.03,-1.75),('petitioner',-1.10,3.8,.03,math.pi+.24),('guard1',-3.62,6.9,.0,.3),('guard2',3.62,6.9,.0,-.3)]
 if 'PLACES' in N:T=[(n,*p) for n,p in N['PLACES'].items()]
 only=os.environ.get('ONLY');R={};BX={}
 c=D.cameras.new('c');x=D.objects.new('c',c);sc.collection.objects.link(x);CP,CT,c.lens=N.get('CAM',((0,-1.35,1.66),(0,5,1.16),27));x.location=CP;x.rotation_euler=(Vector(CT)-x.location).to_track_quat('-Z','Y').to_euler();sc.camera=x;sc.render.resolution_x=W_;sc.render.resolution_y=H_

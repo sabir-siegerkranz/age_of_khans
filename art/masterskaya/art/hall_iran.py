@@ -6,6 +6,7 @@ st = mat('stuk', (206, 184, 146), .92, 0, .35, 5, .12); st2 = mat('stuk2', (218,
 exec(compile(_h[_h.index('def ARC('):_h.index('BK = lambda')], 'baku', 'exec'))
 BK = lambda u, d, z: (u, YB + d, z); LF = lambda u, d, z: (-R - d, u, z); RT = lambda u, d, z: (R + d, u, z); FR = lambda u, d, z: (u, YF + d, z)
 sw = imat('sw', 'sinyaya.png', .85, .15, 1.0); po = imat('po', 'potolok.png', .8, .1, .9); bo = imat('bo', 'bort.png', .45, .1, 1.); f1, f2 = imat('f1', 'fig1.png', .9, .1, .62), imat('f2', 'fig2.png', .9, .1, .62); c1, c2 = imat('c1', 'carpet1.png'), imat('c2', 'carpet2.png')
+def rod(a, b, r, m, r2=None): a, b = Vector(a), Vector(b); bpy.ops.mesh.primitive_cone_add(vertices=20, radius1=r, radius2=r if r2 is None else r2, depth=(b - a).length, location=(a + b) / 2, rotation=(b - a).to_track_quat('Z', 'Y').to_euler()); o = bpy.context.object; o.data.materials.append(m); bpy.ops.object.shade_smooth(); return o
 def ris(T, u0, u1, z0, z1, m, uv=(0, 0, 1, 1), d=-.012): a, b, c, e = uv; return quad([T(u0, d, z0), T(u1, d, z0), T(u1, d, z1), T(u0, d, z1)], m, ((a, b), (c, b), (c, e), (a, e)))
 def stena(T, a0, a1, op):   # кусок стены над помостом с нишей
     global Z
@@ -43,20 +44,18 @@ def kol(x, y):
     P = [(0, 0), (.17, 0), (.17, .10), (.10, .16), (.12, .22), (.075, .32), (.082, 1.2), (.072, 2.2), (.066, Z - HP - .55), (.09, Z - HP - .50), (.075, Z - HP - .44), (.12, Z - HP - .30), (.20, Z - HP - .14), (.20, Z - HP - .10), (0, Z - HP - .10)]; lathe(P, x, y, HP, dr, 1.); [lathe([(0, 0), (.088, 0), (.095, .02), (.088, .04), (0, .04)], x, y, HP + q, zol, 1.) for q in (.34, 1.15, 2.1)]
 for s in (-1, 1): kol(s * 2.55, YF + .16)
 # ---- занавес: алый (Каджары тёмно-зелёный, Зенды охряный), подобран к колоннам, шнур с кистью
-cw = {'afs': (158, 22, 28), 'znd': (150, 96, 44), 'qaj': (34, 66, 58)}[DERJ]; zn = mat('zanav', cw, .85, 0, .35, 50, .2); n, k_ = 110, 30
-def zanaves(u0, u1, ya, zl, side):   # верх ровный, низ собран к краю
-    V = []
+cw = {'afs': (128, 24, 26), 'znd': (150, 96, 44), 'qaj': (34, 66, 58)}[DERJ]; zn = mat('zanav', cw, .97, 0, .5, 60, .3); n, k_ = 110, 30
+def zanaves(u0, u1, ya, side, tie=.52):   # тяжёлое сукно на ровном карнизе: глубокие складки, подобрано шнуром к колонне, ниже шнура висит отвесно. Без фестонов: с ними читалось театром
+    V = []; end = u1 if side > 0 else u0; W_ = abs(u1 - u0); zb = HP + .03
     for j in range(k_ + 1):
-        t = j / k_; p = t ** 1.5
+        t = j / k_; e = min(1, t / tie); w = 1 - .70 * (1 - math.cos(e * math.pi / 2)) ** .8 if t <= tie else .30 + .10 * ((t - tie) / (1 - tie)) ** .6; prov = .05 * math.sin(e * math.pi) if t <= tie else 0
         for i in range(n + 1):
-            q = i / n; x0 = u0 + (u1 - u0) * q; end = u1 if side > 0 else u0; w = .22 + .78 * (1 - math.sin(min(1, t / .78) * math.pi / 2)); x = end + (x0 - end) * w; z = Z - .05 - (Z - .05 - zl) * t * (1 - .0 * q); f_ = .035 + .03 * t; V.append((x, ya + f_ * math.sin(q * 62 + 1.5 * math.sin(t * 3)) + .02 * math.sin(q * 23), z))
-    o = ob('zan', V, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(k_) for i in range(n)], zn, None, True); return o
-zanaves(-R, -2.62, YF + .12, HP + .55, -1); zanaves(2.62, R, YF + .12, HP + .55, 1)
-V = []; n2 = 150   # ламбрекен: провисает дугами
-for j in range(9):
-    for i in range(n2 + 1): q = i / n2; u = -2.5 + 5 * q; s_ = abs(math.sin(q * math.pi * 3)); V.append((u, YF + .05 - .05 * math.sin(j / 8 * 3.1) + .012 * math.sin(i * 1.3) * (1 - s_), Z - .06 - (.16 + .34 * s_) * j / 8))
-ob('lamb', V, [(j * (n2 + 1) + i, j * (n2 + 1) + i + 1, (j + 1) * (n2 + 1) + i + 1, (j + 1) * (n2 + 1) + i) for j in range(8) for i in range(n2)], zn, None, True)
-for q in range(4): x = -2.5 + 5 * q / 3; lathe([(0, 0), (.035, .01), (.045, .16), (.02, .20), (.032, .24), (0, .28)], x, YF - .01, Z - .62, zol, 1.); cyl(x, YF - .01, Z - .22, .008, .30, zol, 'Z')
+            q = i / n; x = end - side * W_ * w * (1 - q if side > 0 else q); f_ = (.055 + .045 * e) * (.55 + .45 * w); V.append((x, ya + f_ * math.sin(q * 2 * math.pi * 8 + .8 * math.sin(t * 2.2 + q * 3)) + .018 * math.sin(q * 37 + t * 4), Z - .04 - (Z - .04 - zb) * t - prov * (1 - abs(2 * q - 1))))
+    ob('zan', V, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(k_) for i in range(n)], zn, None, True)
+    zt = Z - .04 - (Z - .04 - zb) * tie; xc = end - side * W_ * .15; A_ = [(xc + (W_ * .15 + .03) * math.cos(a), ya + .135 * math.sin(a), zt + .05 * math.cos(a) * side) for a in (2 * math.pi * k / 40 for k in range(41))]
+    for a, b in zip(A_, A_[1:]): rod(a, b, .017, zol)
+    xk = xc - side * W_ * .10; lathe([(0, 0), (.035, .01), (.045, .17), (.02, .21), (.032, .25), (0, .29)], xk, ya - .15, zt - .42, zol, 1.); rod((xk, ya - .15, zt - .14), (xk, ya - .13, zt), .008, zol)
+zanaves(-R, -2.50, YF + .14, -1); zanaves(2.50, R, YF + .14, 1); box(-R, YF + .05, Z - .10, R, YF + .22, Z - .02, dr, .012)
 # ---- место правителя: тюфяк, валик в жемчуге, сосуды
 pillow(0, 6.35, HP + .10, 1.35, 1.1, .17, wine); pillow(0, 6.98, HP + .42, 1.25, .34, .58, sin_ if DERJ != 'znd' else gold, (-.14, 0, 0)); [cyl(s * .86, 6.50, HP + .18, .15, .72, gold, 'Y') for s in (-1, 1)]; pm_ = mat('zhem', (232, 226, 212), .2, 0, 0, 1, 0)
 if DERJ == 'afs':
