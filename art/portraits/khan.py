@@ -326,11 +326,13 @@ class Man:
             hl = np.interp(az, [0, .5, 1.0, 1.35, 1.75, 2.4, 3.15], [.62 + H.get('recede', 0), .6 + H.get('recede', 0) * 1.3, .42, .1, -.2, -.55, -.62])
             hl = hl + H.get('hedge', 0) * (.05 * np.sin(x * np.sign(q[:, 0]) * 19 + self.seed) + .035 * np.sin(q[:, 0] * 47 + 1.7 * self.seed)); w = sm(hl - .04 - .08 * H.get('hedge', 0), hl + .1 + .06 * H.get('hedge', 0), el); ear = np.exp(-(((y + .42) / .2) ** 4 + ((z - (nz + .24)) / .36) ** 4)); return w * (1 - ear)
         if C.get('v4') and hs == 'temples' and H.get('temple', 1):   # виски: волосы от шапки до уха и дальше в бороду
+            tv = H.get('tonvis', 0)   # тонкий висок: короче, реже, край сходит на нет
+
             def temple(q, _):
-                x = abs(q[:, 0]); y = q[:, 1]; z = q[:, 2]; fe = -.86 + .1 * np.sin(z * 9 + self.seed); ear = np.exp(-(((y + .42) / .17) ** 4 + ((z - (nz + .24)) / .34) ** 4))
-                return (x > .5) * sm(fe - .03, fe + .1, y) * sm(nz + .02, nz + .2, z) * (z < ez + .85) * (1 - ear) * np.where(z < nz + .58, sm(-.5, -.6, y), 1)
-            pt, no = self.sample(temple, 9000 if C.get('volos') else 26000); self.hairs('temple', pt - no * .003, no * .12 + np.array([0, .42, -.9]), rng.uniform(.07, .2, len(pt)), 7, .0024 if C.get('volos') else .0019, hm if not H.get('hc') else self.hairmat('tm', lin(H['hc']), .3, grey), curl=.006 * np.ones(len(pt)), grav=.08, jit=.1, tip=.15)
-            self._tone *= 1 + (.55 * blurf(temple(p2, None).astype(float), 6))[:, None] * (np.array(hc) * .4 + .32 - 1) * (1 - grey * .4)
+                x = abs(q[:, 0]); y = q[:, 1]; z = q[:, 2]; fe = -.86 + .12 * tv + .1 * np.sin(z * 9 + self.seed); ear = np.exp(-(((y + .42) / .17) ** 4 + ((z - (nz + .24)) / .34) ** 4))
+                return (x > .5) * sm(fe - .03, fe + .1 + .1 * tv, y) * sm(nz + .02 + .26 * tv, nz + .2 + .40 * tv, z) * (z < ez + .85) * (1 - ear) * np.where(z < nz + .58, sm(-.5, -.6, y), 1)
+            pt, no = self.sample(temple, int((9000 if C.get('volos') else 26000) * (1 - .6 * tv))); self.hairs('temple', pt - no * .003, no * .12 + np.array([0, .42, -.9]), rng.uniform(.07, .2, len(pt)) * (1 - .45 * tv), 7, .0024 if C.get('volos') else .0019, hm if not H.get('hc') else self.hairmat('tm', lin(H['hc']), .3, grey), curl=.006 * np.ones(len(pt)), grav=.08, jit=.1, tip=.15)
+            self._tone *= 1 + (.55 * (1 - .5 * tv) * blurf(temple(p2, None).astype(float), 6))[:, None] * (np.array(hc) * .4 + .32 - 1) * (1 - grey * .4)
         if H.get('wig'): hats.wig(self, lin(H.get('hc', H['c']))); hs = 'none'
         if hs != 'none':
             Ls = {'temples': (.1, .28), 'short': (.12, .3), 'mid': (.6, 1.0), 'long': (1.3, 1.9)}[hs]; nh = {'temples': 16000, 'short': 30000, 'mid': 34000, 'long': 34000}[hs]
