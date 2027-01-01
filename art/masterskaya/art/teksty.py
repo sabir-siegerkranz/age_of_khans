@@ -49,9 +49,9 @@ def list_melikov():   # рисуется сразу картинкой: python t
     W, Hh = 2000, 1344; q = np.random.RandomState(4); pyat = lambda s: np.asarray(Image.fromarray((q.rand(max(2, Hh // s), max(2, W // s)) * 255).astype('uint8')).resize((W, Hh), 3), float) / 255 - .5
     im = np.array((228, 207, 160.))[None, None] * (1 + .10 * pyat(260) + .07 * pyat(70) + .04 * pyat(6) + .03 * pyat(2))[..., None]; x, y = np.arange(W)[None], np.arange(Hh)[:, None]; kr = np.minimum(np.minimum(x, W - x), np.minimum(y, Hh - y)); im *= (1 - .20 * np.exp(-kr / 45.))[..., None]
     for d in (np.abs(x - W * .335), np.abs(x - W * .665), np.abs(y - Hh * .5)): im = im * (1 - .16 * np.exp(-d / 5.))[..., None]   # сгибы
-    im = Image.fromarray(np.clip(im, 0, 255).astype('uint8')); dr = ImageDraw.Draw(im); F = ImageFont.truetype('/System/Library/Fonts/Supplemental/SnellRoundhand.ttc', 88, index=1); dr.rectangle((70, 70, W - 70, Hh - 70), outline=(140, 36, 32), width=6); dr.rectangle((54, 54, W - 54, Hh - 54), outline=(184, 134, 47), width=4)
+    im = Image.fromarray(np.clip(im, 0, 255).astype('uint8')); dr = ImageDraw.Draw(im); F = ImageFont.truetype('/System/Library/Fonts/Palatino.ttc', 84, index=3); dr.rectangle((70, 70, W - 70, Hh - 70), outline=(140, 36, 32), width=6); dr.rectangle((54, 54, W - 54, Hh - 54), outline=(184, 134, 47), width=4)
     for k, n in enumerate(('Gülüstan', 'Çiləbörd', 'Xaçın', 'Dizaq', 'Vərəndə')):
-        c = W * (.136 + .182 * k); dr.text((c, 450), n, font=F, fill=(28, 18, 10), anchor='ms', stroke_width=2, stroke_fill=(28, 18, 10))
+        c = W * (.136 + .182 * k); t = Image.new('L', (400, 170), 0); ImageDraw.Draw(t).text((200, 118), n, font=F, fill=255, anchor='ms', stroke_width=1); t = t.resize((400, 246), Image.LANCZOS); im.paste((24, 15, 9), (int(c - 200), 450 - 171), t)   # лист виден сбоку: буквы вытянуты вверх, чтобы читались
         if k: dr.line((c - W * .091, 76, c - W * .091, Hh - 76), fill=(184, 134, 47), width=3)
     im.save(H + 'tx_melik.png')
 import sys
