@@ -31,3 +31,33 @@ def mugham():
     curve([(-.62, .16, .020), (-.30, .12, .046), (.02, .14, .046), (.22, .20, .020)], .0095, woodl); curve([(-.60, .155, .014), (.20, .195, .014)], .0045, bone)   # смычок лежит перед таром
     chiraq(.86, .36, .006, 2.5, glina_mat('chir', (150, 88, 54), .1), 1.15); myagko(.80, .34, .26, 15, .05, (1, .56, .24)); myagko(-1.9, -.9, 1.7, 9, .6, (1, .66, .40))   # глиняный светильник и тёплый отсвет из комнаты за спиной
     solnce((.34, -.86, -.30), .85, (.56, .70, 1), .02); nebo(((0, (62, 78, 122)), (.10, (44, 60, 104)), (.3, (24, 36, 74)), (1, (10, 16, 40))), (74, 92, 138), .42, (.52, .76), .6); return dict(exp=.25, f=5.6, ten=.55, verh=.12)
+# ---- дервиш: вещи и ворота из наброска pole_sceny.py, но зимний пасмурный день и снег
+_d = open(H0 + 'pole_sceny.py').read(); _d = _d[_d.index('def dervish():'):]; _d = _d[:_d.index('\ndef ', 5)]; _d = _d[:_d.index("    nebo(")].replace('def dervish():', 'def dervish_veshi():'); exec(compile(_d, 'dervish_veshi', 'exec'))
+def sled(X, Y, x, y, a, s, lev, g=.018):   # след босой ноги в снегу: пятка, свод, подушечка, пять пальцев
+    c, d = math.cos(a), math.sin(a); u = ((X - x) * c + (Y - y) * d) / s; v = (-(X - x) * d + (Y - y) * c) / s * lev; G = lambda p, q, a_, b_: np.exp(-(((u - p) / a_) ** 2 + ((v - q) / b_) ** 2) ** 2)
+    z = np.maximum.reduce([G(-.13, 0, .055, .046), G(-.03, -.018, .09, .030), G(.075, 0, .060, .060)] + [G(.160 - .012 * k ** 1.3, .040 - .024 * k, .020 - .0016 * k, .015 - .0012 * k) for k in range(5)]); return g * z
+def sneg_list(x0, x1, y0, y1, step, zf, m):   # снег одним листом; где zf ниже камня, камень виден
+    X, Y = np.meshgrid(np.arange(x0, x1, step), np.arange(y0, y1, step)); Z = zf(X, Y); a, b = X.shape; i = np.arange(a * b).reshape(a, b); F = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4); F = F[(Z.ravel()[F] > -.02).any(1)]
+    me = D.meshes.new('sneg'); me.from_pydata(np.stack([X, Y, Z], -1).reshape(-1, 3).tolist(), [], F.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(F)); me.materials.append(m); o = D.objects.new('sneg', me); sc.collection.objects.link(o)
+def dervish():
+    """дервиш у ворот: зимний пасмурный день, снег на пороге, следы босых ног уходят в ворота. Сам ушёл: посох, латаная хирка на камне, кяшкюль на цепочке, краюха хлеба"""
+    global CAM, TGT, LN, FOC; dervish_veshi(); CAM, TGT, LN, FOC = (.46, -3.0, 1.18), (.38, .9, .60), 33, 3.3; q = random.Random(8)
+    for o in list(D.objects):   # глухая стенка в глубине проёма: за воротами улица
+        if o.type == 'MESH' and len(o.data.vertices) == 4 and all(abs(v.co.y - 3.0) < .01 and -.2 < v.co.x < 1.8 for v in o.data.vertices) and max(v.co.z for v in o.data.vertices) > 1: D.objects.remove(o)
+    m = mat('sneg', (236, 241, 250), .75, 0, .5, 120, .04, None, .25); m.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value = (.02, .03, .05)
+    tropa = lambda x, y: .62 + .22 * np.sin(y * .9 + .4)   # середина натоптанной дорожки
+    def zemlya_(X, Y): return .030 + .020 * shum(X, Y, 1.7, 3) + .006 * shum(X, Y, 9, 4) - .075 * np.exp(-((X - tropa(X, Y)) / .42) ** 2) * (1 + .5 * shum(X, Y, 5, 6))
+    sneg_list(-4.5, 5.5, -2.6, -.31, .025, zemlya_, m); sneg_list(-.14, 1.74, 1.03, 8.1, .025, zemlya_, m)
+    S = [(.74, .02, 1.50, 1), (.94, .24, 1.56, -1), (.76, .50, 1.58, 1), (.95, .74, 1.60, -1)]
+    def porog(X, Y):
+        z = .17 + .016 + .010 * shum(X, Y, 2.1, 7) + .004 * shum(X, Y, 11, 8); z -= .040 * np.exp(-(((X + .05) / .46) ** 2 + ((Y - .14) / .34) ** 2) ** 2) + .034 * np.exp(-(((X - .44) / .30) ** 2 + ((Y + .05) / .24) ** 2) ** 2)   # у вещей снег обмели
+        for x, y, a, l in S: z -= sled(X, Y, x, y, a, .95, l, .024)
+        return z - .05 * sm_(.0, .03, -.27 - Y) - .05 * sm_(.0, .03, Y - 1.0)
+    sneg_list(-1.54, 1.99, -.295, 1.015, .008, porog, m)
+    kam = [o for o in D.objects if o.type == 'MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith('tes')]
+    for o in kam:   # снег на углах тёсаных камней у земли
+        b = [o.matrix_world @ v.co for v in o.data.vertices]; x0, x1, y0, y1, z1 = min(v.x for v in b), max(v.x for v in b), min(v.y for v in b), max(v.y for v in b), max(v.z for v in b)
+        if z1 < .30 and y0 > 1.5: box(x0, y0 - .05, 0, x1, y0 + .01, .05 + q.uniform(0, .03), m, .02)
+    fl = mat('hlop', (244, 248, 255), .8, 0, 0, 1, 0, ((226, 234, 248), .35)); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.006, location=(0, 0, -50)); k = bpy.context.object; k.data.materials.append(fl)
+    for _ in range(420): y = q.uniform(-1.9, 6); o = D.objects.new('hl', k.data); sc.collection.objects.link(o); o.location = (.4 + q.uniform(-1, 1) * (.7 + .62 * (y + 3)), y, q.uniform(.05, 2.6)); o.scale = (q.uniform(.6, 1.5),) * 3
+    nebo(((0, (206, 212, 222)), (.3, (190, 199, 214)), (1, (168, 180, 200))), (216, 221, 230), 1.05, (.45, .75), .6); solnce((.25, .55, -.9), 1.1, (.86, .92, 1), .9); myagko(-.9, -1.0, 1.0, 7, .5, (1, .86, .70)); return dict(exp=.05, f=6.3, ten=.82, verh=.15)
