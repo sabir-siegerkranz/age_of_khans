@@ -80,7 +80,7 @@ function aroundHtml(n) {
 // both pages of the annals end at one height. The weight of the realm stands as a sum at the foot of the page that has more room; neighbours who do not fit go, and what is left over is shared out between the parts of the shorter page
 function annalsFit() {
   const B = document.querySelector('.k-ann'), L = B && B.querySelector('.l'), R = B && B.querySelector('.r'), foot = B && B.querySelector('.k-weigh'); if (!foot || !L.clientHeight) return;
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), ls = L.querySelector('.scroll'), rs = R.querySelector('.scroll'), ROOM = 62 * rem, tall = foot.offsetHeight + 1.4 * rem;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), ls = L.querySelector('.scroll'), rs = R.querySelector('.scroll'), ROOM = 62 * rem; L.append(foot); const tall = foot.offsetHeight + 1.4 * rem; // outside a page it is hidden and has no height
   for (const m of B.querySelectorAll('.k-more')) m.remove(); for (const s of [ls, rs]) { s.style.height = 'auto'; s.style.maxHeight = 'none'; s.style.position = 'relative'; } // laid out anew, so what pageMarks cut before is undone
   const bottom = s => { const l = s.lastElementChild; return s.offsetTop + (l ? l.offsetTop + l.offsetHeight : 0); }, years = !!ls.querySelector('.k-years') && !ls.querySelector('.k-opening');
   let onL = years || bottom(ls) <= bottom(rs); const cut = () => { const l = rs.querySelectorAll('.k-realm'); if (l.length < 3) return false; l[l.length - 1].remove(); return true; }, lim = on => ROOM - (on ? tall : 0);
