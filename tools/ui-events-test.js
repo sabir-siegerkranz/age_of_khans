@@ -27,7 +27,7 @@ const LOST = `(() => {
   const open = provsOf(me).filter(p => !(G.prov[p].b.fort > 0) && p !== F(me).cap).slice(0, 2), big = [{ t: 'line', men: 4000, xp: 0 }, { t: 'line', men: 4000, xp: 0 }]; if (open.length < 2) return ['no two open towns'];
   for (const p of open) { battle({ f, armies: [], units: big.map(u => ({ ...u })), gen: null, men0: 8000, st: 0 }, mkSide(me, [], garrison(p)), p, {}); capture(p, f, 'stormed'); }
   const two = G.reports.slice(); gatherNotes(); G.reports = [two[0]]; G.pend = []; pump(); ok('one town', /The town is lost/.test(text()) && text().includes(theRealm(f)), text());
-  closeModal(); G.reports = two.slice(); pump(); ok('two towns', /\\d against \\d,\\d{3}/.test(text()) && [...document.querySelectorAll('#mbody .k-trows b span')].every(e => e.getClientRects().length === 1), text());
+  closeModal(); G.reports = two.slice(); pump(); ok('two towns', /ours \\d[\\d,]*, theirs \\d,\\d{3}/.test(text()) && [...document.querySelectorAll('#mbody .k-trows b span')].every(e => e.getClientRects().length === 1), text());
   closeModal(); G.prov[open[0]].o = me; G.reports = [two[0]]; pump(); ok('a town that is ours again is not called lost', !/The town is lost/.test(text()), text());
   closeModal(); G.notes = []; sackVillage(G.vill.findIndex((v, i) => !v.d && G.prov[W.vill[i].p].o === f), me); const m = G.notes[0]; ok('plunder', m && goodNews(m) && newsRank(m) === 2, JSON.stringify(m));
   const say = (n, re, how, l, saved = l.some(x => !x.when)) => { const t = dangerWords({ p: open[0], f, how, str: 10, need: 5, saved, help: l }).aid; ok('help, ' + n, re.test(t), t); }, a = armiesOf(me).find(a => a.gen), h = (str, when = 0) => ({ id: a && a.id, str, when }), was = a && a.dest; if (!a) out.push('no general');
