@@ -200,7 +200,7 @@ html{font-size:min(.625vw,1.1111vh)}
 .k-over{font-size:2.1rem;line-height:1.3}.k-over .l .scroll{height:56rem}.k-over .r .scroll{height:62rem}.k-over h3{margin:1rem 0 .3rem}.k-over p{margin:0 0 .7rem}.k-maps{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}.k-maps figure{margin:0;text-align:center}.k-maps img{width:100%;display:block;border:.1rem solid #6b4725;filter:sepia(.3)}.k-house{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;text-align:center;line-height:1.1;font-size:1.8rem}.k-house b{display:block;margin-top:.4rem;overflow-wrap:break-word}.k-house small{color:var(--ink2);font-size:max(1.7rem,var(--min))}.k-ends{position:absolute;left:119rem;top:61rem;display:flex;flex-direction:column;align-items:flex-start;gap:1.6rem;font-size:3rem}
 
 #cloths{z-index:4}#cloths .k-cloth{left:0;top:0;pointer-events:none}.k-cloth .t{display:block}.k-cloth.far1{padding:.2rem .6rem .3rem;min-width:0;font-size:max(1.6rem,var(--min))}.k-cloth.far1:after,.k-cloth.far2:after{display:none}.k-cloth.far2{padding:0;min-width:0;width:2rem;height:.5rem;border-top-width:0}
-.k-maj h3{margin:.8rem 0 .3rem}.k-occ{display:block;width:100%;text-align:left;padding:.4rem 0;font-size:2.1rem;line-height:1.2}.k-occ small{display:block;color:var(--ink2);font-size:max(1.7rem,var(--min))}.k-occ.on b,.k-occ:hover b{color:var(--act)}.k-maj .gst{height:52rem;font-size:2.1rem;line-height:1.3}.k-maj .l{font-size:2.1rem}.k-maj .l .scroll{height:56rem}
+.k-maj h3{margin:.8rem 0 .3rem}.k-occ{display:block;width:100%;text-align:left;padding:.4rem 0;font-size:2.1rem;line-height:1.2}.k-occ small{display:block;color:var(--ink);font-size:max(1.7rem,var(--min))}.k-occ.on b,.k-occ:hover b{color:var(--act)}.k-maj .gst{height:52rem;font-size:2.1rem;line-height:1.3}.k-maj .l{font-size:2.1rem}.k-maj .l .scroll{height:56rem}
 .k .t{text-wrap:balance}
 .k-flag.tall img{height:8rem}.k-flag.flat{top:.8rem}.k-flag.flat img{-webkit-mask:none;mask:none}.k-flag.f-ili{top:.6rem}
 .k-flag.f-kal{top:.5rem;width:3.7rem;margin-left:1.2rem}.k-flag.f-kal img{height:7.3rem;object-fit:cover;object-position:0 50%;-webkit-mask:none;mask:none} /* its cloth without the three long tails: on the dark strip they look like a hole */
@@ -209,7 +209,8 @@ html{font-size:min(.625vw,1.1111vh)}
 /* what cannot be done now, on paper: slanted and without the line under it, never merely pale */
 :is(.k-book,.k-slip) button:disabled{opacity:1;color:var(--ink);font-style:italic;font-weight:500}:is(.k-book,.k-slip) button:disabled b{font-weight:500}
 /* small words one has to read in order to decide are in full ink: prizes, terms, costs, reasons. The brown ink stays for captions, heads of columns and second lines, as in the approved look */
-.k-book :is(.k-deed .dim,.k-tdet .dim,.k-call small,.k-art:not(.known) small:not(.bad),.dim.tell),.k-slip .k-call small{color:var(--ink)}
+.k-book :is(.k-deed .dim,.k-tdet .dim,.k-call small,.k-art:not(.known) small:not(.bad),.dim.tell),.k-slip :is(.k-call small,.dim.tell){color:var(--ink)}
+#taxm .on{font-weight:600;box-shadow:inset 0 -.15rem var(--ink)}
 :is(.k-book,.k-slip,#tip.kt) :is(small,b,i):is(.good,.bad),:is(.k-book,.k-slip) small :is(.good,.bad){font-weight:600}
 .k-in{display:inline-block;vertical-align:-.16em;margin-right:.25em}.k-book :is(.k-in,.k-more) svg.ic{color:inherit;stroke:currentColor}.k-in .ic{width:1.15em;height:1.15em;stroke-width:1.9}
 .k-chron .k-deed{font-size:2.1rem}.k-chron .k-deed p{font-size:inherit}
