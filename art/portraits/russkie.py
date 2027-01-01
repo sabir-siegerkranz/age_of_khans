@@ -1,7 +1,7 @@
 """ART-45. Русские начальники 1802-1830 без париков. Знание: znaniya/namestnik.md, «Одежда по годам».
 KHAN_WS=../ws python russkie.py r_rus_2 [lo] ; серая проба: ser.py russkie r_rus_2 g_rus_1 ; карточки: russkie.py --card"""
 import sys, os, time, hashlib, json
-from masters import utochnit, HERE
+from masters import utochnit, brov, HERE
 from people import spec, ALIAS
 ID = ('nose/', 'chin/', 'head/', 'LR:cheek/', 'LR:eyes/', 'mouth/', 'forehead/', 'neck/', 'LR:ears/', 'eyebrows/')
 BRIT = dict(len=0, side=0, mo=0, stubble=.18, wig=False, hdens=1.6, hlen=(.10, .24))
@@ -16,7 +16,7 @@ def spec_of(pid):
     pe, face, y, ex, role, F, ov, _ = P[pid]; C = spec(pid, pe, face, y, role, ex, ruler=role == 'ruler', idn=0, **ov); C['v4'] = 1; Q = C['P']
     for k in [k for k in Q if k.startswith(ID)]: Q[k] *= .25
     for k, v in F.items(): Q[ALIAS[k]] = Q.get(ALIAS[k], 0) + v
-    utochnit(C); C['naso'] = .6
+    utochnit(C); brov(C, pid); C['pory'] = 1.; C['naso'] = .6
     for k, v in F.items(): C['P'][ALIAS[k]] = max(C['P'].get(ALIAS[k], 0), v)
     return C
 

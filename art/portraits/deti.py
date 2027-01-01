@@ -3,7 +3,7 @@ KHAN_WS=../ws python deti.py b_az_1 [lo|ser] -> ws/out/<id>.jpg (ser: серая
 import sys, os, time, hashlib, json
 import numpy as np
 from people import spec, ALIAS, FACES, BLACK, DBROWN, BROWN, LBROWN
-from masters import HERE, suk
+from masters import HERE, suk, brov
 SKULL = lambda top, band='8a6a34', h=.92: dict(_replace=True, k='skull', top=top, band=band, h=h, z=.5, rib=1)   # арахчын: простёган, край тесьмой
 KARAK = lambda c='17120f', h=.62: dict(_replace=True, k='papaq', h=h, c=c, fl=.07, z=.5)   # чёрная каракулевая, по «Знанию» карточки
 BARE = dict(_replace=True, k='none')
@@ -38,7 +38,7 @@ def spec_of(pid):
         P[f'macrodetails/universal-male-{kind}-averagemuscle-averageweight'] = w
     for k, v in F.items(): P[ALIAS[k]] = P.get(ALIAS[k], 0) + v
     C.update(P=P, kid=1, nosz=.33 - .13 * t, rotz=.63 - .2 * t, years=y, age=0., texage=0., naso=0, wr=0, flush=.9, soft=.6, bezrta=1, role='child'); C['hair'].update(len=0, side=0, mo=0, stubble=0)
-    C['brow'].update(x1=.44, thick=.42, lift=0, asym=0, arch=.045, tilt=min(.02, C['brow'].get('tilt', 0))); C['gaze'] = (0, 0, 0); return C
+    brov(C, pid, .5); C['brow'].update(x1=min(.45, C['brow']['x1']), len=1., x0=max(.10, C['brow']['x0'])); C['gaze'] = (0, 0, 0); return C
 
 
 def seraya(M, out, w=288, h=360):   # серая проба: видно форму, посадку шапки и ворота; волос нет

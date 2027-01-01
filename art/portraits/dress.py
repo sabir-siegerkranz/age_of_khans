@@ -200,7 +200,7 @@ def _make(M, d):
         G = np.maximum(G, G[3] * .98); out = [(G[j] + (.125, .11, .09, .07, .06)[j], zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
         zt = d.get('stz', 6.88) + .10 * np.sin(an); rt = G[4] + .06; zb = np.full(N, 6.48); rb = rt + .06   # низ воротника ложится на плечи и грудь, а не торчит лепестком
         for i, t in enumerate(an):
-            h = bt.ray_cast(Vector((cx + rb[i] * np.cos(t), cy + rb[i] * np.sin(t), 6.98)), Vector((0, 0, -1))); zb[i] = np.clip(h[0].z - .025 if h[0] else 6.44, 6.44, zt[i] - .13)
+            h = bt.ray_cast(Vector((cx + rb[i] * np.cos(t), cy + rb[i] * np.sin(t), 6.98)), Vector((0, 0, -1))); zb[i] = np.clip(h[0].z - .075 if h[0] else 6.44, 6.44, zt[i] - .13)
         for _ in range(10): zb = (np.roll(zb, 1) + 2 * zb + np.roll(zb, -1)) / 4
         for i, t in enumerate(an):
             h = bt.ray_cast(Vector((cx, cy, zb[i])), Vector((np.cos(t), np.sin(t), 0))); rb[i] = min(rb[i], h[3] + .05) if h[0] else rb[i]

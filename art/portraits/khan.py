@@ -303,13 +303,13 @@ class Man:
         # brows
         bw = C.get('brow', {}); b0, b1, b2 = bw.get('z', .16), bw.get('arch', .06), bw.get('tilt', .02); R = []; Dv = []; Ln = []; th = bw.get('thick', 1.); x0 = bw.get('x0', .1)
         for _ in range(int(bw.get('n', 820) * th)):
-            t = rng.beta(1.2, 1.35); s = rng.choice([-1, 1]); xx = x0 + t * (bw.get('x1', .6) - x0) + (.01 if s > 0 else 0); z = ez + b0 + b1 * math.sin(min(1, t * 1.15) * 2.3) - b2 * (1 - t) + bw.get('lift', .03) * t + rng.normal(0, .02 * th ** .5 * (1.2 - t * .8)) + (bw.get('asym', .0) if s > 0 else 0)
+            t = rng.beta(1.45, 1.5); s = rng.choice([-1, 1]); xx = x0 + t * (bw.get('x1', .6) - x0) + rng.normal(0, .016) + (.01 if s > 0 else 0); z = ez + b0 + b1 * math.sin(min(1, t ** bw.get('pik', 1.) * 1.15) * bw.get('spad', 2.3)) - b2 * (1 - t) + bw.get('lift', .03) * t + rng.normal(0, .02 * th ** .5 * (.55 + .65 * sm(0, .28, t)) * (1.2 - t * .8)) + (bw.get('asym', .0) if s > 0 else 0)
             r = self.front(s * xx, z)
             if r is None: continue
             R.append(r[0] - r[1] * .003); Dv.append(r[1] * .22 + np.array([s * (.45 + t * .75), 0, .75 * (1 - t) ** 1.5 - .35 * t])); Ln.append(rng.uniform(.06, .11) * (1.1 - t * .4) * (1 - .55 * sm(.7, 1., t)) * bw.get('len', 1.))
         bm = self.hairmat('bm', lin(H.get('b', H['c'])), .3, grey * H.get('browgrey', .5))
         self.hairs('brow', np.array(R), np.array(Dv), np.array(Ln), 7, .0019, bm, grav=.05, jit=.13, tip=.1)
-        x1_ = bw.get('x1', .6); bx = np.clip((X - x0) / (x1_ - x0), 0, 1); bz = ez + b0 + b1 * np.sin(np.clip(bx * 1.15, 0, 1) * 2.3) - b2 * (1 - bx) + bw.get('lift', .03) * bx
+        x1_ = bw.get('x1', .6); bx = np.clip((X - x0) / (x1_ - x0), 0, 1); bz = ez + b0 + b1 * np.sin(np.clip(bx ** bw.get('pik', 1.) * 1.15, 0, 1) * bw.get('spad', 2.3)) - b2 * (1 - bx) + bw.get('lift', .03) * bx
         self._tone *= 1 + (.3 * th * np.exp(-((Z - bz) / .035) ** 2) * (X > x0 - .01) * sm(x1_ + .01, x1_ - .12, X) * fr)[:, None] * (np.array([.55, .5, .5]) - 1)
         # hair of the head: temples under a hat, or a full head of hair
         hs = H.get('head', 'temples'); cy = self.hcy; top = self.top
@@ -363,10 +363,10 @@ class Man:
         g = N('ShaderNodeVectorMath'); g.operation = 'MULTIPLY'; g.inputs[1].default_value = tuple(gain); Lk(mx.outputs[2], g.inputs[0])
         a = N('ShaderNodeVertexColor'); a.layer_name = 'tone'; g2 = N('ShaderNodeVectorMath'); g2.operation = 'MULTIPLY'; Lk(g.outputs[0], g2.inputs[0]); Lk(a.outputs[0], g2.inputs[1])
         g3 = N('ShaderNodeVectorMath'); g3.operation = 'SCALE'; g3.inputs['Scale'].default_value = 2.0; Lk(g2.outputs[0], g3.inputs[0])
-        hs = N('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = C.get('skinsat', .78); Lk(g3.outputs[0], hs.inputs['Color']); Lk(hs.outputs[0], b.inputs['Base Color'])
+        hs = N('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = C.get('skinsat', .78); Lk(g3.outputs[0], hs.inputs['Color']); nk = N('ShaderNodeTexNoise'); nk.inputs['Scale'].default_value = 7; nk.inputs['Detail'].default_value = 9; nk.inputs['Roughness'].default_value = .72; mk = N('ShaderNodeMapRange'); mk.inputs[1].default_value = .3; mk.inputs[2].default_value = .7; mk.inputs[3].default_value = 1 - .13 * C.get('pory', 0); mk.inputs[4].default_value = 1 + .09 * C.get('pory', 0); tk = N('ShaderNodeTexCoord'); Lk(tk.outputs['Object'], nk.inputs['Vector']); Lk(nk.outputs[0], mk.inputs[0]); Lk(mk.outputs[0], hs.inputs['Value']); Lk(hs.outputs[0], b.inputs['Base Color'])
         b.subsurface_method = 'BURLEY'; b.inputs['Subsurface Weight'].default_value = .4; b.inputs['Subsurface Radius'].default_value = (.11, .042, .022); b.inputs['Subsurface Scale'].default_value = C.get('sss_scale', 1.0); b.inputs['Specular IOR Level'].default_value = C.get('blik', .42)
         tc = N('ShaderNodeTexCoord'); f = N('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = 26; f.inputs['Detail'].default_value = 6; Lk(tc.outputs['Object'], f.inputs['Vector'])
-        vo = N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 260; Lk(tc.outputs['Object'], vo.inputs['Vector']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .22; bp.inputs['Distance'].default_value = .002; Lk(vo.outputs[0], bp.inputs['Height'])
+        vo = N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 260; Lk(tc.outputs['Object'], vo.inputs['Vector']); bp = N('ShaderNodeBump'); po_ = C.get('pory', 0); bp.inputs['Strength'].default_value = .22 + .30 * po_; bp.inputs['Distance'].default_value = .002 + .002 * po_; Lk(vo.outputs[0], bp.inputs['Height'])
         b2 = N('ShaderNodeBump'); b2.inputs['Strength'].default_value = .04; b2.inputs['Distance'].default_value = .006; Lk(f.outputs[0], b2.inputs['Height']); Lk(bp.outputs[0], b2.inputs['Normal']); Lk(b2.outputs[0], b.inputs['Normal'])
         if C.get('bezrta'):   # внутренняя стенка рта проступала сквозь щёку розовым клином у носа: на развёртке это красный остров справа внизу, делаем его прозрачным
             uvm = N('ShaderNodeUVMap'); se = N('ShaderNodeSeparateXYZ'); Lk(uvm.outputs[0], se.inputs[0]); A_ = []

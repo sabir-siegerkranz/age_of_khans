@@ -5,7 +5,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); TX = os.path.join(HERE, '..', 'masterskaya', 'art')
 BLACK, DBROWN, BROWN, RED = '0f0b09', '1c120d', '3a2214', '4a2612'
 R = lambda **k: dict(_replace=True, **k)
-def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.72, shirt_top=6.82, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.36, coat_off=.21, folds=1.45, stoyka=1, obtach=1, rfold=.045), **k})
+def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.72, shirt_top=6.82, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.36, coat_off=.21, folds=1.6, stoyka=1, obtach=1, rfold=.045), **k})
 def boroda(l, c=BLACK, g=0., **k): return {**dict(thin=.80 if g > .3 else .35, c=c, b=c, len=l, side=.14, mo=1, mow=.28, tip=(.40, -.18), mothick=1., curl=.018, dens=1., cheek=0., grey=g), **k}
 def usy(c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=0, side=0, mo=1, mow=.30, tip=(.50, .06), mothick=1.3, curl=.008, stubble=.35, dens=1., grey=g), **k}
 VOYLOK = lambda c, wrap, h=1.05, t=2: R(k='kulah', c=wrap, top=c, t=t, h=h, hh=.28, bulk=.55, z=.44, tilt=-9)   # войлочный колпак дервиша
@@ -19,11 +19,11 @@ P = {   # id: (народ, лицо, лет, выражение, правки, �
  'm_asiq_1': ('az', 5, 46, 'merry', dict(weight=.65, hat=R(k='papaq', h=.85, c='5a4632', fl=.12, taper=0, z=.45, tilt=-13), hair=usy(DBROWN, .15, mow=.36, tip=(.60, .30)), dress=suk('5a2a22', '26424a', buttons='b98c3e', btop=6.1, trim='b98c3e', edgec='b98c3e'), pose=dict(yaw=-18, cam=-3, pitch=3, roll=-4, bot=2.75)), ('saz',)),
  'm_asiq_2': ('az', 2, 35, 'merry', dict(weight=.3, hat=R(k='papaq', h=.95, c='8a7c66', fl=.10, taper=0, z=.46, tilt=-15), hair=usy(RED, 0, mow=.26, tip=(.48, .24), mothick=.9), dress=suk('2f4a3a', '7a2a24', buttons='a8a8a2', btop=6.1, edgec='8a8a86'), pose=dict(yaw=17, cam=0, pitch=4, roll=5, bot=2.75)), ('saz',)),
  'm_asiq_3': ('az', 6, 66, 'proud', dict(weight=.4, hat=R(k='papaq', c='c9c2b2', h=.68, fl=.12, taper=0, z=.45, tilt=-11), hair=boroda(.32, BROWN, .9, mow=.36, tip=(.58, .18), mothick=1.5), dress=suk('4a4034', '5a1a1e', buttons='b98c3e', btop=6.1), pose=dict(yaw=-14, cam=4, pitch=4, roll=2, bot=2.75)), ('saz',)),
- 'm_xanende_1': ('az', 4, 36, 'merry', dict(weight=.45, hat=R(k='papaq', h=1.25, c='17120f', fl=.0, taper=.16, z=.44, tilt=-9), hair=usy(BLACK, 0, mow=.24, tip=(.38, .02), stubble=.15), dress=suk('1f4a52', 'c8a45a', 'e8e0cc', silk=1, buttons='c9a24a', btop=6.38, bstep=.15, bsize=.028, trim='c9a24a', edgec='c9a24a'), pose=dict(yaw=18, cam=3, pitch=5, roll=-5, bot=2.75)), ('gaval',)),
+ 'm_xanende_1': ('az', 5, 41, 'merry', dict(weight=.75, hat=R(k='papaq', h=1.25, c='17120f', fl=.0, taper=.16, z=.44, tilt=-9), hair=usy(BLACK, 0, mow=.24, tip=(.38, .02), stubble=.15), dress=suk('1f4a52', 'c8a45a', 'e8e0cc', silk=1, buttons='c9a24a', btop=6.38, bstep=.15, bsize=.028, trim='c9a24a', edgec='c9a24a'), pose=dict(yaw=18, cam=3, pitch=5, roll=-5, bot=2.75)), ('gaval',)),
  'm_xanende_2': ('az', 6, 23, 'pious', dict(weight=.25, hat=R(k='kulah', c='d8c890', top='5a2a5a', t=5, h=.8, hh=.55, bulk=.9, z=.43), hair=usy(DBROWN, 0, mow=.20, tip=(.31, -.02), mothick=.35, stubble=.1), dress=suk('5a2440', 'd8ccb2', 'e8e0cc', silk=1, trim='c9a24a', edgec='c9a24a', buttons='c9a24a', btop=6.38), pose=dict(yaw=-20, cam=-4, pitch=2, roll=5, bot=2.75)), ('gaval',)),
  'm_xanende_3': ('az', 1, 54, 'proud', dict(weight=.8, hat=R(k='kulah', c='7a2b2e', top='161210', t=6, h=.85, hh=.6, bulk=1., z=.42), hair=boroda(.24, BLACK, .4, mow=.32, tip=(.46, -.02)), dress=suk('3a2a4a', '8a3a22', 'e4dcc8', silk=1, trim='d8b050', edgec='d8b050', brocade=('6a2a1c', 'd8b050', '1e4854')), pose=dict(yaw=13, cam=-1, pitch=6, roll=-2, bot=2.75)), ('gaval',)),
  'm_axund_1': ('az', 6, 68, 'pious', dict(weight=.45, hat=CHALMA(), hair=boroda(1.05, DBROWN, .85, side=.22, curl=.022), dress=suk('2a2622', 'd0c6ae', 'e8e4d8', open=.50), pose=dict(yaw=-13, cam=2, pitch=-4, roll=0, bot=2.45)), ('chetki',)),
- 'm_axund_2': ('az', 4, 50, 'firm', dict(weight=.55, hat=CHALMA('e4dcc8', 12, 1.55), hair=boroda(.75, BLACK, .35, side=.2), dress=suk('4a3c2c', '8a8068', 'e4dcc8', open=.50), pose=dict(yaw=17, cam=0, pitch=1, roll=2, bot=2.45)), ()),
+ 'm_axund_2': ('az', 4, 50, 'firm', dict(weight=.55, hat=CHALMA('d2c6a8', 9, 1.25, '5a4a34', .9), hair=boroda(.50, BLACK, .35, side=.2), dress=suk('4a3c2c', '8a8068', 'e4dcc8', open=.50), pose=dict(yaw=17, cam=0, pitch=1, roll=2, bot=2.45)), ()),
  'm_axund_3': ('az', 5, 43, 'tired', dict(weight=.85, hat=CHALMA('ded6c4', 7, 1.15, '3a4a40', .72), hair=boroda(.26, DBROWN, .1, side=.12), dress=suk('26302c', 'cfc6b0', 'e8e4d8', open=.50), pose=dict(yaw=-18, cam=-3, pitch=-2, roll=-2, bot=2.45)), ('chetki',)),
  'm_xettat_1': ('az', 6, 42, 'tired', dict(weight=.25, hat=CVET('4a6e74', '7a2b2e'), hair=boroda(.30, DBROWN, .1, side=.10), dress=suk('3a4a5a', 'b8a478', 'e4dcc8'), pose=dict(yaw=16, cam=0, pitch=-4, roll=3, bot=2.75)), ('kalam', 'list', 'qelemdan')),
  'm_xettat_2': ('az', 1, 27, 'firm', dict(weight=.15, hat=R(k='skull', top='5a1a1e', band='b98c3e', h=1.05, z=.45), hair=boroda(.16, BLACK, 0, side=.07, mow=.22, mothick=.6), dress=suk('4a5038', 'd0c4a0', 'e4dcc8'), pose=dict(yaw=-17, cam=2, pitch=-3, roll=-3, bot=2.75)), ('kalam_uho', 'list', 'qelemdan')),
@@ -160,6 +160,46 @@ NRAV = {   # лицо ремесла: что прибавить к выраже�
 VYRAZ = dict(asiq='merry', xanende='proud', axund='firm', alim='firm')   # ашуг весёлый, ханенде гордый, ахунд строгий, учёный внимательный
 
 
+BROVI = {   # шесть форм брови; все ложатся на надбровную дугу и к виску опускаются. z высота, arch дуга, pik где перелом, tilt внутренний край ниже, lift наружный край
+ 'pryamaya': dict(z=.125, arch=.022, pik=1., tilt=.0, lift=-.015, thick=1.15, x0=.09, x1=.52),
+ 'duga': dict(z=.150, arch=.052, pik=1., tilt=.0, lift=-.020, thick=.80, x0=.10, x1=.50),
+ 'pokataya': dict(z=.165, arch=.020, pik=.8, tilt=-.015, lift=-.085, thick=.95, x0=.08, x1=.51),
+ 'mohnataya': dict(z=.128, arch=.034, pik=1.1, tilt=.0, lift=-.045, thick=1.45, len=1.7, x0=.08, x1=.54),
+ 'perelom': dict(z=.120, arch=.066, pik=1.7, tilt=.0, lift=-.040, thick=1.0, x0=.09, x1=.53),
+ 'redkaya': dict(z=.145, arch=.030, pik=1., tilt=.005, lift=-.025, thick=.50, x0=.13, x1=.45),
+ 'sroslaya': dict(z=.118, arch=.034, pik=1.2, tilt=.012, lift=-.030, thick=1.2, x0=.035, x1=.50),
+}
+BROV = dict(m_dervis_1='mohnataya', m_dervis_2='pryamaya', m_dervis_3='duga', m_asiq_1='mohnataya', m_asiq_2='redkaya', m_asiq_3='pokataya', m_xanende_1='perelom', m_xanende_2='duga', m_xanende_3='pryamaya', m_axund_1='mohnataya', m_axund_2='sroslaya', m_axund_3='redkaya',
+            m_xettat_1='pokataya', m_xettat_2='pryamaya', m_xettat_3='redkaya', m_alim_1='duga', m_alim_2='perelom', m_alim_3='mohnataya',
+            r_kar='pokataya', r_qub='pryamaya', r_shk='mohnataya', r_shr='redkaya', r_gan='mohnataya', r_geo='duga', r_qaj='perelom', r_eri='duga', r_tal='sroslaya', r_urm='pryamaya', p_ge_02='pokataya', p_ru_09='redkaya', p_az_09='perelom', p_az_25='redkaya', p_ir_07='pryamaya', p_az_17='duga', p_ir_04='mohnataya', p_az_04='pokataya', r_rus_2='redkaya', g_rus_1='pryamaya')
+
+
+def brov(C, pid, k=1.):   # выражение поднимало всем одну и ту же бровь: от него остаётся четверть
+    f_ = BROV.get(pid) or list(BROVI)[sum(map(ord, pid)) % 7]; C['brow'] = {**BROVI[f_], 'asym': 0}; C['brow']['thick'] *= k; [C['P'].update({q: v * .25}) for q, v in C['P'].items() if q.startswith('X:eyebrows')]; return C
+
+
+CHERTY = {   # свой череп там, где судья увидел одного человека дважды
+ 'm_xanende_1': dict(hsquare=.6, hwide=.4, nvol=.5, nwide=.35, cvol=.3, chw=.5, lipl=.35),
+ 'm_xanende_2': dict(hlong=.5, hnarrow=.4, nlong=.35, hump=.5, chtri=.4, esc=.35, earw=.3),
+ 'm_xanende_3': dict(hround=.5, nshort=.3, ntipw=.5, ebag=.5, cvol=.5, ndbl=.3),
+ 'm_asiq_2': dict(hdiam=.5, cbone=.5, nup=.35, nconc=.3, chcleft=.4, mw=.3),
+ 'm_axund_1': dict(hlong=.6, hnarrow=.4, hump=.7, ndown=.5, ebag=.6, fhh=.4, **{'cvol-': .6}),
+ 'm_axund_2': dict(hsquare=.7, hwide=.5, nvol=.6, nwide=.4, cbone=.3, bdown=.2),
+ 'm_axund_3': dict(hround=.7, hfat=.5, nshort=.45, nup=.2, cvol=.6, chh=.2, esc=.3),
+ 'm_alim_2': dict(hoval=.5, nnarrow=.4, hump=.35, fhh=.4, chprom=.3, **{'mw-': .2}),
+ 'm_alim_3': dict(hinv=.5, nlong=.4, ndown=.5, ebag=.5, **{'cvol-': .6}),
+}
+
+
+def cherty(C, pid):
+    from people import ALIAS
+    F = CHERTY.get(pid)
+    if not F: return C
+    for k in [k for k in C['P'] if k.startswith(('nose/', 'head/head-', 'LR:cheek/', 'chin/', 'forehead/'))]: C['P'][k] *= .2
+    for k, v in F.items(): C['P'][ALIAS[k]] = v
+    return C
+
+
 def utochnit(C, rem=''):   # общее для мастеров и правителей: кожа, волос прядями, ровные рот и глаза
     C.update(bezrta=1, rovno=.5, blik=.24, mat=.20, nosok=0)   # кожа матовая (ТЗ 6.5: шероховатость не ниже 0,55), складка у носа без красного
     C['P'] = {k: v for k, v in C['P'].items() if not k.startswith(('asym/asym-mouth', 'asym/asym-jaw', 'asym/asym-eye'))}   # рот съезжал вбок, глаза врозь
@@ -188,7 +228,7 @@ def spec_of(pid):
     if rem == 'asiq': C['brow'] = {**C.get('brow', {}), 'tilt': -.01, 'z': .20, 'arch': .10, 'lift': .0}; [C['P'].update({k: .06}) for k in ('X:eye-left-slit', 'X:eye-right-slit')]
     if rem in ('alim', 'xanende'): C['brow'] = {**C.get('brow', {}), 'tilt': .0, 'z': .185, 'arch': .085}
     if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
-    utochnit(C, rem); return C, L
+    utochnit(C, rem); cherty(C, pid); brov(C, pid); C['pory'] = 1. if C['years'] > 30 else .8; return C, L
 
 
 if __name__ == '__main__':
