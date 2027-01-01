@@ -4488,6 +4488,10 @@ function buildHeights() {
     for (let k = 0; k < n; k++) if (!land[k] && E[k] < 12) H[k] = Math.min(H[k], -.25 - E[k] * .12);
     // the water's edge itself is smoothed across the squares of the map, so that it runs as a curve and not in steps
     for (let it = 0; it < 4; it++) { const T4 = H.slice(); for (let j = 1; j < hh - 1; j++) for (let i = 1; i < hw - 1; i++) { const k = j * hw + i; if (land[k] ? (D[k] > 2.6 || T4[k] > 1.1) : E[k] > 2.6) continue; let t = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) t += clamp(T4[k + b * hw + a], -1.2, 1.2); H[k] = t / 9; } } }
+  landRoads(H, land, townCore); landRivers(H, land, townCore); bridgePlan();
+}
+// the last two looks at the land stand apart from buildHeights on purpose: in one piece it grew past the size that Chrome is willing to optimize, and the whole of it ran twice as slow (1.7 s became 3.6 s)
+function landRoads(H, land, townCore) { const hw = HT.hw, hh = HT.hh, n = hw * hh;
   // a last look along every road: where its line still breaks sharply (a notch, a sudden brow), the stretch is laid anew; towns, rivers and the sea are left alone
   { const at = (x, y) => { const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * hw + i; return H[k] * (1 - u) * (1 - v) + H[k + 1] * u * (1 - v) + H[k + hw] * (1 - u) * v + H[k + hw + 1] * u * v; };
     for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri), Q = []; for (let q = 1; q < L.length; q++) { const a = L[q - 1], b = L[q], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(l / .5)); for (let t = 0; t < m; t++) Q.push([a[0] + (b[0] - a[0]) * t / m, a[1] + (b[1] - a[1]) * t / m, l ? (b[0] - a[0]) / l : 0, l ? (b[1] - a[1]) / l : 0]); }
@@ -4499,6 +4503,8 @@ function buildHeights() {
       for (let it = 0; it < 4; it++) { const B = []; Q.forEach((q, i) => { if (bad(q)) B.push(i); }); if (!B.length) break; const i0 = Math.max(0, B[0] - 14), i1 = Math.min(Q.length - 1, B[B.length - 1] + 14); if (i1 - i0 > 90) break; // the whole broken stretch becomes one even slope between its two sound ends, and the ground beside it a shoulder
         const h0 = at(Q[i0][0], Q[i0][1]), h1 = at(Q[i1][0], Q[i1][1]), near = new Map(); for (let i = i0; i <= i1; i++) { const ci = Math.round(Q[i][0] / HS), cj = Math.round(Q[i][1] / HS); for (let dj = -3; dj <= 3; dj++) for (let di = -3; di <= 3; di++) { const a = ci + di, b = cj + dj, k = b * hw + a; if (a < 1 || b < 1 || a >= hw - 1 || b >= hh - 1 || townCore[k]) continue; const d = Math.hypot(a * HS - Q[i][0], b * HS - Q[i][1]), o = near.get(k); if (!o || d < o[0]) near.set(k, [d, h0 + (h1 - h0) * (i - i0) / (i1 - i0)]); } }
         for (const [k, o] of near) { const w = clamp((5.6 - o[0]) / 2.4, 0, 1); H[k] += (o[1] - H[k]) * w; } } } }
+}
+function landRivers(H, land, townCore) { const hw = HT.hw, hh = HT.hh;
   // at the very end the rivers are cut once more into the land as it finally lies: the water stands below both its banks, in a channel, and never as a sheet on level ground or above it; beside a road too: over the water the road is carried by a bridge (31.12.2026: at thirty bridges the river went under the land)
   { const gat = (x, y) => { const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * hw + i; return H[k] * (1 - u) * (1 - v) + H[k + 1] * u * (1 - v) + H[k + hw] * (1 - u) * v + H[k + hw + 1] * u * v; };
     (OCC.beds || []).forEach((bed, ri) => { const n2 = bed.length; if (n2 < 4) return; const wh = riverW(ri), lv = bed.map((q, i) => { if (q[2] < -.3) return q[2]; const a = bed[Math.max(0, i - 1)], b = bed[Math.min(n2 - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, o = wh + 2.6; return Math.min(q[2], gat(q[0] + nx * o, q[1] + ny * o) - .75, gat(q[0] - nx * o, q[1] - ny * o) - .75); });
@@ -4512,7 +4518,6 @@ function buildHeights() {
     // the squares of the land are coarser than a river: wherever the ground between their corners still stands above the water inside its banks, the corners give way by the least that clears it
     for (let it = 0; it < 14; it++) (OCC.beds || []).forEach((bed, ri) => { const w = riverW(ri); for (let i = 1; i < bed.length - 1; i++) { const q = bed[i]; if (q[2] < -.3) continue; const dx = bed[i + 1][0] - bed[i - 1][0], dz = bed[i + 1][1] - bed[i - 1][1], l = Math.hypot(dx, dz) || 1; for (const e of [-.95, -.85, -.4, 0, .4, .85, .95]) { const x = q[0] - dz / l * w * e, y = q[1] + dx / l * w * e; const over = gat(x, y) - (q[2] + .16); if (over <= 0) continue;
       const fx = clamp(x / HS, 0, hw - 1.001), fy = clamp(y / HS, 0, hh - 1.001), a = fx | 0, b = fy | 0, u = fx - a, v = fy - b, k = b * hw + a, W4 = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], K4 = [k, k + 1, k + hw, k + hw + 1]; const lim = q[2] + .1, G4 = W4.map((v, c) => v * (it < 9 && roadD(K4[c] % hw * HS, (K4[c] / hw | 0) * HS) < 2.4 ? .12 : 1)); /* the corner that bears a road gives way last */ let sm = 0; for (let c = 0; c < 4; c++) if (H[K4[c]] > lim) sm += W4[c] * G4[c]; if (sm > 1e-6) for (let c = 0; c < 4; c++) if (H[K4[c]] > lim) H[K4[c]] = Math.max(.05, lim, H[K4[c]] - over * G4[c] / sm); } } }); }
-  bridgePlan();
 }
 function hAt(x, y) {
   const fx = clamp(x / HS, 0, HT.hw - 1.001), fy = clamp(y / HS, 0, HT.hh - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, H = HT.H, k = j * HT.hw + i;
@@ -7676,7 +7681,7 @@ function lifeSpawn() {
   if (q < .56 || nOther >= 42) { // travellers on a road: one party to a road, so that none walks through another
     const cand = [], R2 = R * .7, busy = [...new Set(LF.list.filter(e => e.rp).map(e => e.rp.i))]; for (let i = 0; i < W.roads.length; i++) { const r = W.roads[i]; if (busy.some(b => roadsMeet(b, i))) continue; const q = roadPts(i).pts; for (let k = 0; k < q.length; k += 4) if (Math.hypot(q[k][0] - tx, q[k][1] - tz) < R2) { cand.push([i, k]); break; } } if (!cand.length) return;
     const cd = pickOf(cand), rp = roadPts(cd[0]); if (rp.len < 20) return; const inTown = p => { const pv = provAt(p[0], p[1]); return pv >= 0 && Math.hypot(p[0] - W.P[pv].x, p[1] - W.P[pv].y) < wallMax(pv) + 2.4; }, eA = inTown(rp.pts[0]), eB = inTown(rp.pts[rp.pts.length - 1]); if (!eA && !eB) return; const dir = eA && eB ? (rnd() < .5 ? 1 : -1) : eB ? 1 : -1, s0 = clamp(rp.cum[cd[1]] + rnd() * R2 * .8, 1, rp.len - 1), t = rnd();
-    const W1 = { walk: 1 }, go = (sp, list) => lifeParty(rp, s0, dir, sp, list);
+    const W1 = { walk: 1 }, go = (sp, list) => { const P = lifeParty(rp, s0, dir, sp, list, (dir > 0 ? eA : eB) ? { wait0: 1 } : null), tail = P.reduce((v, e) => Math.max(v, e.back), 0) * LIFE_ZF + 1, pt = P[0].pt; if (!P[0].wait0) pt.s = dir > 0 ? Math.max(pt.s, Math.min(tail, rp.len - 1)) : Math.min(pt.s, Math.max(rp.len - tail, 1)); return P; }; /* those of a party who are not out of the town yet come after the rest; where the road begins in the open the whole party is on it */
     if (t < .3) { // trade caravan: it carries what the land it comes from is known for, and does not set out on a road to a besieged town
       const pA = provAt(...rp.pts[0]), pB = provAt(...rp.pts[rp.pts.length - 1]); if ([pA, pB].some(p => p >= 0 && G.prov[p].siege)) return; const from = dir > 0 ? pA : pB, res = from >= 0 ? (W.vill.find(v => v.p === from) || {}).res || '' : '';
       caravanParty(go(1.0, caravanList(4 + ((rnd() * 4) | 0), { guard: 1, goods: rnd() < .6 ? packOf(res) : (rnd() * 4) | 0 })));
@@ -8228,7 +8233,7 @@ function motionStep(t) {
   if (AUD.moN % 10 === 0) for (let i = 0; i < LF.list.length; i++) for (let j = i + 1; j < LF.list.length; j++) { const a = LF.list[i], b = LF.list[j]; if (a.kind !== b.kind || !a.rig || a.graze || a.mvk < .5 || b.mvk < .5 || Math.hypot(a.px - b.px, a.py - b.py) > 4) continue; const d = Math.abs(Math.atan2(Math.sin(a.ph - b.ph), Math.cos(a.ph - b.ph))), k = a.kind + '@' + Math.round(a.px / 6) + ',' + Math.round(a.py / 6), c = AUD.clock[k] || (AUD.clock[k] = [0, 0, a]); c[0]++; if (d < .2) c[1]++; }
 }
 function motionEnd() {
-  const out = [], add = (t, r, v) => out.push({ t, x: +r.x.toFixed(1), y: +r.y.toFixed(1), s: r.kind, v: +(+v).toFixed(2) }), beast = k => /camel|mule|donkey|flock|sheep|ox|cart/.test(k), human = e => e.K.rig && lifeMan(e.K);
+  const out = [], add = (t, r, v) => out.push({ t, x: +r.x.toFixed(1), y: +r.y.toFixed(1), s: r.kind, v: +(+v).toFixed(2) }), beast = k => /camel|mule|donkey|flock|sheep|ox|cart/.test(k), human = e => e.K.rig && lifeMan(e.K), leads = e => human(e) || /^w?rider$/.test((e.K.host || {}).t); // a rider leads beasts as well as a man on foot
   for (const [e, r] of AUD.mo) {
     if (r.tm > 1.5 && r.dist > 1) { const cyc = r.dph / 6.2832, got = r.dist / cyc, want = audStride(e), slip = Math.abs(got - want) / want; if (slip > .1) add('feet-slide', r, slip); const cad = cyc / r.tm, small = (e.K.geo.userData.st || {}).leg && e.K.geo.userData.st.leg < 3.2; if (cad < (human(e) ? .42 : .25) || cad > (small ? 5.4 : e.pace ? 3 : 1.45)) add(cad < 1 ? 'walks-in-slow-motion' : 'legs-too-fast', r, cad); }
     if (r.turn > 3.3) add('turns-with-a-jerk', r, r.turn);
@@ -8237,7 +8242,7 @@ function motionEnd() {
   }
   for (const k in AUD.clock) { const c = AUD.clock[k]; if (c[0] >= 12 && c[1] / c[0] > .9) out.push({ t: 'in-step-like-clockwork', x: +c[2].px.toFixed(1), y: +c[2].py.toFixed(1), s: c[2].kind, v: +(c[1] / c[0]).toFixed(2) }); }
   // a beast with nobody to answer for it; work out of season
-  for (const e of LF.list) { if (e.ghost || e.px == null) continue; if (beast(e.kind) && e.m.visible && !(e.kind === 'cart') && !LF.list.some(o => o !== e && o.K.rig && (human(o) || (o.K.geo.userData.an || []).some(a => a.k === 'hip')) && Math.hypot(o.px - e.px, o.py - e.py) < 14 && (o.pt === e.pt || (e.vill && o.vill === e.vill) || (e.town != null && o.town === e.town)))) out.push({ t: 'animal-without-keeper', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 0 });
+  for (const e of LF.list) { if (e.ghost || e.px == null) continue; if (beast(e.kind) && e.m.visible && !(e.kind === 'cart') && !LF.list.some(o => o !== e && o.K.rig && (leads(o) || (o.K.geo.userData.an || []).some(a => a.k === 'hip')) && Math.hypot(o.px - e.px, o.py - e.py) < 14 && (o.pt === e.pt || (e.vill && o.vill === e.vill) || (e.town != null && o.town === e.town)))) out.push({ t: 'animal-without-keeper', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 0 });
     if (G.season === 3 && e.m.visible && (e.work || /^(chay|nard|weaver)$/.test(e.kind) || (/^flock8?$/.test(e.kind) && e.vill))) out.push({ t: 'out-of-season', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 3 }); }
   return out;
 }
@@ -9294,8 +9299,9 @@ function foeAt(e) {
   const me = G.player, see = seenBy(me), ps = provsOf(me); let b = null, bd = 1e18; for (const a of armiesOf(e)) if (see[a.p] && a.units.length) for (const p of ps) { const d = (W.P[p].x - a.x) ** 2 + (W.P[p].y - a.y) ** 2; if (d < bd) { bd = d; b = a; } }
   if (b) return [`seen near ${esc(W.P[b.p].name)}`, `A.selArmy('${b.id}')`]; const p = ps.filter(p => W.P[p].adj.some(q => G.prov[q].o === e)).sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; return p == null ? null : [`no army in sight, our border is at ${esc(W.P[p].name)}`, `A.selProv(${p})`];
 }
-// a great realm always has idle towns and empty seats: they lie in one letter, the last of the row. Once read it comes back in spring, or when things have grown worse
-const CARE_AT = 10;
+// a great realm always has idle towns and empty seats: they lie in one letter, the last of the row. Once read it comes back in spring, or when things have grown worse.
+// Not in the first year of a new game: some realms begin great, and there each matter is taught by a letter of its own
+const CARE_AT = 10, firstYear = () => !!G.flags.first && G.turn < 4;
 function careOf(idle, empty) {
   if (G.auto && G.auto.plan) idle = 0; /* the naibs see to them */ if (!idle && !empty) return null; const c = G.flags.care; careOf.n = [idle, empty];
   if (c && c.t !== G.turn && c.t >> 2 === G.turn >> 2 && idle <= c.i + 2 && empty <= c.e) return null;
@@ -9310,7 +9316,7 @@ A.naibs = () => { // they spend every season: what they build, with what and wha
 // a letter: [key, war or good, its first line, how many, what the slip says or what reckons it, [word, deed]]; the same matters lie in one envelope
 function letterList() {
   const me = G.player, fs = F(me), L = [], add = (k, c, t, n, body, act) => L.push([k, c, t, n, body, act]), ps = provsOf(me), as = armiesOf(me).filter(a => !a.join), nm = p => esc(W.P[p].name), few = (l, f) => { const m = new Map(); for (const x of l) { const n = f(x); m.set(n, (m.get(n) || 0) + 1); } const w = [...m].map(([n, k]) => k > 1 ? `${n} (${k})` : n), more = [...m].slice(5).reduce((t, x) => t + x[1], 0); return w.slice(0, 5).join(', ') + (more ? ` and ${more} more` : ''); }; // one place is named once, with how many wait there
-  const sg = ps.filter(p => G.prov[p].siege), en = enemiesOf(me), hungry = as.filter(a => unitsIn(a.p, me) > supplyOf(a.p, me)), idle = ps.filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)), none = emptyOffices(), big = ps.length >= CARE_AT, emp = big ? none.filter(x => x[0] !== 'prov') : none, until = e => G.swar[K(me, e)] > G.turn ? `, until the treaty of ${1748 + (G.swar[K(me, e)] >> 2)}` : '';
+  const sg = ps.filter(p => G.prov[p].siege), en = enemiesOf(me), hungry = as.filter(a => unitsIn(a.p, me) > supplyOf(a.p, me)), idle = ps.filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)), none = emptyOffices(), big = ps.length >= CARE_AT && !firstYear(), emp = big ? none.filter(x => x[0] !== 'prov') : none, until = e => G.swar[K(me, e)] > G.turn ? `, until the treaty of ${1748 + (G.swar[K(me, e)] >> 2)}` : '';
   if (sg.length) add('siege', 'war', sg.length > 1 ? `${numWord(sg.length)} of our towns are under siege` : `${nm(sg[0])} is under siege`, sg.length, sg.map(p => `${nm(p)}: ${esc(fname(G.prov[p].siege.f))} at the walls, season ${G.prov[p].siege.t} of ${siegeNeed(p)}.`).join('<br>'), ['Go to the walls', `A.selProv(${sg[0]})`]);
   const dg = dangers(); if (dg.length) add('danger', 'war', dg.length > 1 ? `${numWord(dg.length)} of our towns may fall this season` : `${nm(dg[0].p)} may fall this season`, dg.length, dg.slice(0, 5).map(dangerRow).join(''), ['See the town', `A.selProv(${dg[0].p})`]);
   if (en.length) add('war', 'war', `We are at war with ${en.length === 1 ? esc(fname(en[0])) : numWord(en.length) + ' realms'}`, en.length, en.map(e => { const at = foeAt(e); return at ? `<button class="go" onclick="slipOff();${at[1]}">${esc(fname(e))}${until(e)}<br><span class="dim">${at[0]}</span></button>` : `<div>${esc(fname(e))}${until(e)}<br><span class="dim">no army in sight</span></div>`; }).join(''), ['Send word', `A.diplo('${en[0]}')`]);
@@ -9338,7 +9344,7 @@ A.letter = (k, el) => { // the slip lies under its envelope, on whatever screen 
 };
 // in the first year of a new game a letter opens by itself, one at a time and only over the bare map: first the news of the season, then the first matter in order; the next one waits until this one is dealt with
 const NEWS = ['loss', 'good', 'note', 'road'], lettersOwn = () => { try { return localStorage.getItem('kh_letters') !== '0'; } catch (e) { return true; } };
-let selfT = 0; const letterSoon = ms => { clearTimeout(selfT); if (started && G && G.flags.first && G.turn < 4 && lettersOwn()) selfT = setTimeout(letterSelf, ms || 350); };
+let selfT = 0; const letterSoon = ms => { clearTimeout(selfT); if (started && G && firstYear() && lettersOwn()) selfT = setTimeout(letterSelf, ms || 350); };
 function letterSelf() {
   if (!started || !G || G.over) return; if (turning > performance.now() || Object.keys(anims).length) { letterSoon(500); return; }
   if (G.pend.length || G.reports.length || $('modal').style.display === 'flex' || $('curtain') || V.army || V.sel != null || V.vill != null || V.alist || GOAL || document.querySelector('.k-letter')) return; // refresh and pump call again
