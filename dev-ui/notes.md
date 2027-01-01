@@ -29,7 +29,7 @@
 
 Жду: dev-map, MAP-50 (обход третьего города).
 
-- UI-53 у dev-ui-2, код написан там (work/2-ui-zapas), мне не делать. Столкновение с work/ui41 одно, `ui.css`: строка `.k-town` моя (предел 15%), строка `.k-orders`, `.k-fore` его.
+- Стык с work/2-ui и work/2-ui-osada (проверил пробным слиянием на 3d74359): `army.js`, строка `const name… cmd` — их; `ui.css`, `.k-town`, `.k-town2` мои, `.k-orders`, `.k-fore` их; `ui-fit-test.js` — оба набора экранов, `realm-marks` и экспорт с UNDO мои.
 
 ## Черновики сдачи, ещё НЕ сдано
 
