@@ -1,6 +1,6 @@
 # RUL-61. Свои сцены двора у Баку и Ширвана — Игра, проход 1
-Коммит: 3bbfee0
-Сборка 3bbfee0 (work/vypusk5, правила окончательные). Node: envoys, debt, own 3, spelling (и с сохранением 1790), words, windows, promises, nay, order 1, relief 10, battles 1, ruschief, pictures, flav: ошибок 0. Своё: tester/tishina5.js, slova-boya.js.
+Коммит: bfb1174
+Правила те же, что на 3bbfee0: разница с bfb1174 только в окнах и семи ценах сцен. Node на 3bbfee0: envoys, debt, own 3, spelling (и с сохранением 1790), words, windows, promises, nay, order 1, relief 10, battles 1, ruschief, pictures, flav: ошибок 0; с новыми ценами повторены words, windows, pictures, own 3, promises, spelling, flav. Своё: tester/tishina5.js, slova-boya.js.
 Проверил: tester
 Вердикт: НЕ ПРОВЕРЕНО
 Источник: 
