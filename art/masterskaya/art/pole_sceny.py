@@ -128,7 +128,7 @@ def ruzhyo(p, d, up, s=1.):   # кавказская кремнёвка: тон�
     rod(T(-.022, -.053), T(.004, -.052), .046 * s, bone, .048 * s); rod(T(.34, .020), T(1.30, .018), .0135 * s, vor, .0115 * s); rod(T(1.27, .018), T(1.305, .018), .0145 * s, silver, .0145 * s); rod(T(.55, -.018), T(1.24, -.010), .0045 * s, bone, .004 * s); e = Vector(d).to_track_quat('Z', 'Y').to_euler()
     [rod(T(u, .006), T(u + .028, .006), .0265 * s, silver, .0262 * s) for u in (.52, .68, .84, 1.00, 1.14)]; z = .022
     ob('zam', [T(u, h, z + w) for w in (0, .008) for u, h in ((.27, -.016), (.45, -.014), (.45, .012), (.27, .014))], [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], silver); curve([T(.30, .004, z + .014), T(.292, .030, z + .014), (T(.310, .056, z + .014)), T(.335, .062, z + .012)], .0075 * s, vor); rod(T(.322, .060, z + .010), T(.352, .052, z + .006), .0095 * s, krem, .004 * s); curve([T(.372, .016, z + .010), T(.366, .040, z + .010), T(.374, .058, z + .008)], .0085 * s, vor); curve([T(.44, -.006, z + .014), T(.34, -.014, z + .016), T(.335, -.004, z + .016), T(.40, .004, z + .014)], .0045 * s, vor); sph(*T(.315, -.040), .0105 * s, silver, 1); rod(T(.315, -.018), T(.315, -.036), .0035 * s, silver); return T
-def burka(x, y, z, W=.60, D_=.44, H=.38, a=0., seed=3, n=24000):   # бурка переброшена через вьюк: войлок перегибается, спереди висит складками; начёс прядями вниз
+def burka(x, y, z, W=.60, D_=.44, H=.38, a=0., seed=3, n=24000, sukno=None):   # бурка переброшена через вьюк: войлок перегибается, спереди висит складками; начёс прядями вниз
     fe = mat('burka', (30, 26, 25), .95, 0, .9, 30, .3); gl_ = mat('galun', (206, 168, 92), .35, .8, .3, 90, .2); pr = [mat('nach%d' % i, c, .7, 0, 0, 1, .1) for i, c in enumerate(((34, 30, 28), (58, 51, 46), (22, 19, 19)))]; A, B = 120, 70; r = .07; P = []; ca, sa = math.cos(a), math.sin(a); Lb, Lt, Lf = .20, D_ - 2 * r, H - .02
     for i in range(A + 1):
         u = (i / A - .5) * (W + .34); e = max(0, abs(u) - W / 2 + .03); ux = math.copysign(min(abs(u), W / 2 - .03 + .05 * (1 - math.exp(-e / .05))), u) if e else u; lf = Lf + .035 * math.sin(u * 9 + 1) + .02 * math.sin(u * 23)
@@ -140,7 +140,15 @@ def burka(x, y, z, W=.60, D_=.44, H=.38, a=0., seed=3, n=24000):   # бурка 
             elif t < 2 * q1 + Lt: f = (t - q1 - Lt) / r; yy, zz, h = -D_ / 2 + r - r * math.sin(f), H - r + r * math.cos(f), 0
             else: h = t - 2 * q1 - Lt; yy, zz = -D_ / 2, H - r - h
             k = min(1, h / .22); yy -= (.030 + .034 * math.sin(u * 27 + 1.7 * math.sin(u * 7)) + .05 * k) * k * (1 if t > 0 else -1); zz += .012 * math.sin(u * 15 + t * 9) * (1 - k) - e * .95 * (1 - .5 * k) + .015; zz = max(.02 + .01 * math.sin(u * 30), zz); P.append(Vector((x + ux * ca - yy * sa, y + ux * sa + yy * ca, z + zz)))
-    o = ob('burka', [tuple(p) for p in P], [(i * (B + 1) + j, i * (B + 1) + j + 1, (i + 1) * (B + 1) + j + 1, (i + 1) * (B + 1) + j) for i in range(A) for j in range(B)], fe, None, True); g = o.modifiers.new('h', 'SOLIDIFY'); g.thickness = .016; at = lambda i, j: P[i * (B + 1) + j]
+    o = ob('burka', [tuple(p) for p in P], [(i * (B + 1) + j, i * (B + 1) + j + 1, (i + 1) * (B + 1) + j + 1, (i + 1) * (B + 1) + j) for i in range(A) for j in range(B)], fe, None, True); g = o.modifiers.new('h', 'SOLIDIFY'); g.thickness = .016
+    if sukno:   # не бурка, а латаная хирка: те же складки, заплаты кусками по ткани
+        q = random.Random(seed); o.data.materials.clear(); [o.data.materials.append(m) for m in sukno]; L = [(q.randrange(A), q.randrange(B), q.randint(6, 15), q.randint(6, 13), q.randint(1, len(sukno) - 1)) for _ in range(34)]; o.data.polygons.foreach_set('material_index', [next((m for i0, j0, w, h, m in L if i0 <= i < i0 + w and j0 <= j < j0 + h), 0) for i in range(A) for j in range(B)]); nt = mat('nitka', (214, 196, 156), .9)
+        for i0, j0, w, h, m in L[:22]:
+            K = [(i, j0) for i in range(i0, i0 + w, 1)] + [(i0 + w, j) for j in range(j0, j0 + h)] + [(i, j0 + h) for i in range(i0 + w, i0, -1)] + [(i0, j) for j in range(j0 + h, j0, -1)]
+            for (i, j), (i2, j2) in zip(K[::2], K[1::2]):
+                if max(i, i2) <= A and max(j, j2) <= B: u, v = P[i * (B + 1) + j], P[i2 * (B + 1) + j2]; d = Vector((0, -.012, .008)); rod(tuple(u + d), tuple(v + d), .0022, nt)
+        return o
+    at = lambda i, j: P[i * (B + 1) + j]
     for j, r in ((0, .012), (2, .006)): curve([tuple(at(i, j) + Vector((0, 0, .010))) for i in range(0, A + 1, 2)], r, gl_)
     for i in (1, A - 1): curve([tuple(at(i, j) + Vector((0, 0, .010))) for j in range(0, B + 1, 2)], .008, gl_)
     q = random.Random(seed); M = []; from mathutils import Matrix
@@ -231,3 +239,30 @@ def meliks():
     myagko(xm, 2.62, .02, 62, .14, (1, .48, .18)); myagko(xm, 2.05, .30, 34, .20, (1, .52, .22))
     for p, e, z, c in (((-1.7, .5, 1.2), 62, .6, (1, .60, .29)), ((2.4, -1.2, 2.2), 12, 1.6, (.50, .64, 1))): a = D.lights.new('a', 'AREA'); a.energy = e; a.size = z; a.color = c; o = D.objects.new('a', a); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector((-.2, 0, 0)) - o.location).to_track_quat('-Z', 'Y').to_euler()
     nebo(((0, (40, 38, 46)), (1, (30, 34, 48))), (44, 42, 50), .10); return dict(exp=.35, f=5, ten=.66, verh=.2)
+def dervish():
+    """дервиш у ворот: раннее утро на каменном пороге ворот Шуши. Сам ушёл: посох у стены, хирка на камне, кяшкюль на цепочке, краюха хлеба"""
+    global CAM, TGT, LN, FOC; CAM, TGT, LN, FOC = (.46, -3.0, 1.18), (.38, .9, .60), 33, 3.5; st = kirpich('vst', (188, 166, 136), (154, 134, 108), (128, 110, 88), 1, .5, .56, .27, 'XZ', 1.3); tes = mat('tes', (190, 170, 140), .9, 0, .9, 6, .28); q = random.Random(5)
+    quad([(-7, -4, 0), (8, -4, 0), (8, 9, 0), (-7, 9, 0)], kirpich('most', (150, 136, 116), (124, 112, 96), (92, 82, 68), 1, .5, .42, .30, 'XY', 1.1)); arkada(2.1, -.15, 1, 1.9, 5.5, 1.45, 4.2, st, .9, None, None, .50)   # ворота: тёсаный камень, створка приоткрыта
+    for s_, x in ((-1, -.15), (1, 1.75)): [box(min(x, x + s_ * (.24 + .10 * (i % 2))), 2.0, i * .24, max(x, x + s_ * (.24 + .10 * (i % 2))), 2.14, i * .24 + .232, tes, .012) for i in range(6)]
+    dr = mat('dver', (104, 72, 46), .8, 0, .9, 9, .4); D_ = set(D.objects); [box(.19 * i + .003, 0, .02, .19 * (i + 1) - .003, .07, 1.95, dr, .006) for i in range(5)]; [box(.0, -.02, z, .95, .02, z + .10, iron, .006) for z in (.30, .95, 1.55)]; [sph(.095 + .19 * i, -.03, z + .05, .020, iron, .8) for i in range(5) for z in (.30, .95, 1.55)]; E = D.objects.new('stvor', None); sc.collection.objects.link(E)
+    for o in set(D.objects) - D_ - {E}: o.parent = E
+    E.location = (-.15, 2.75, 0); E.rotation_euler = (0, 0, .95)
+    quad([(-.15, 3.0, 0), (1.75, 3.0, 0), (1.75, 9, .0), (-.15, 9, .0)], mat('ulica', (186, 160, 124), .95, 0, .6, 4, .2)); box(-2.5, 8.2, 0, 4.5, 8.6, 5, mat('dom', (206, 180, 142), .95, 0, .6, 3, .2)); box(.9, 8.1, 1.2, 1.5, 8.3, 2.0, mat('okno', (60, 44, 32), .9))   # за воротами светлая улица
+    H_ = .17; xs = (-1.55, -.62, .30, 1.10, 2.0); [box(a + .006, -.30, 0, b - .006, 1.02, H_ - q.uniform(.0, .006), tes, .014) for a, b in zip(xs, xs[1:])]   # порог
+    skala(-.98, .98, .28, .46, .34, .24, 71, mat('kamn', (150, 134, 112), .95, 0, .9, 4, .35), 5); wool = [mat('xw%d' % i, c, .97, 0, .7, 60, .25) for i, c in enumerate(((116, 92, 66), (70, 82, 72), (138, 62, 42), (164, 138, 96), (54, 66, 92), (96, 70, 50)))]; burka(-.96, .88, H_ - .02, .70, .46, .42, .08, 9, sukno=wool)   # хирка
+    sh = mat('kesh', (62, 38, 24), .24, 0, .35, 16, .35); cx, cy, a = -.05, .16, .22; ca, sa = math.cos(a), math.sin(a); n, m = 48, 24; V = []   # кяшкюль: лодочка из скорлупы, носы загнуты вверх
+    for i in range(n + 1):
+        u = -1 + 2 * i / n; w = .135 * max(0, 1 - abs(u) ** 2.4) ** .62; zt = .165 + .085 * abs(u) ** 3; zb = .004 + .150 * abs(u) ** 2.6
+        for j in range(m + 1): t = math.pi * j / m; X, Y, Z_ = .32 * u, w * math.cos(t), zt - (zt - zb) * math.sin(t) ** .8; V.append((cx + X * ca - Y * sa, cy + X * sa + Y * ca, H_ + Z_))
+    o = ob('ks', V, [(i * (m + 1) + j, i * (m + 1) + j + 1, (i + 1) * (m + 1) + j + 1, (i + 1) * (m + 1) + j) for i in range(n) for j in range(m)], sh, None, True); g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = .012
+    for k in (0, m): curve([V[i * (m + 1) + k] for i in range(0, n + 1, 2)], .0065, bra)   # медная кайма
+    E0, E1 = Vector(V[1 * (m + 1)]), Vector(V[(n - 1) * (m + 1)]); N = 62; W = [E0.lerp(E1, t) + Vector((.03 * math.sin(t * 9), -.10 - .20 * math.sin(math.pi * t), 0)) for t in [i / N for i in range(N + 1)]]
+    for i, p in enumerate(W): f = min(1, 6 * min(i, N - i) / N); z = E0.z * (1 - f) + (H_ + .012) * f; b = E0 if i < N / 2 else E1; p = Vector((b.x + (p.x - b.x) * f, b.y + (p.y - b.y) * f, z)); nx = W[min(N, i + 1)] - W[max(0, i - 1)]; ring(*p, .0120, .0032, bra, (1.35 * (i % 2) + .12, 0, math.atan2(nx.y, nx.x)), 1.35)
+    hl = mat('kraj', (196, 138, 78), .85, 0, .8, 14, .45, None, .1); mk = mat('myak', (232, 206, 156), .95, 0, 1., 50, .25, None, .15); cloth_(.22, -.20, .40, .30, mat('plat', (214, 200, 168), .95, 0, .3, 60, .15), .014, 5, 3).location.z = H_; n = 40   # краюха: разломанная лепёшка на платке
+    for (x, y, z, r, a0, a1, rz) in ((.42, -.04, .012, .135, .5, 4.4, .0), (.48, -.07, .045, .105, 2.6, 5.9, .2)):
+        K = [(x + r * f * math.cos(t) * (1 + .03 * math.sin(7 * t)), y + r * f * math.sin(t), H_ + z + .034 * (1 - f ** 3) ** .5) for f in [j / 8 for j in range(9)] for t in [a0 + (a1 - a0) * i / n for i in range(n + 1)]]; o = ob('hl', K, [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(8) for i in range(n)], hl, None, True); g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = .020; g.offset = -1
+        for t in (a0, a1): curve([(x + r * f * math.cos(t), y + r * f * math.sin(t), H_ + z + .012 + .006 * math.sin(f * 40)) for f in [j / 10 for j in range(11)]], .013, mk)
+    [sph(.40 + q.gauss(0, .10), -.16 + q.gauss(0, .05), H_ + .016, q.uniform(.003, .007), mk, .8) for _ in range(16)]
+    ps = mat('posox', (112, 74, 44), .6, 0, .8, 16, .4); curve([(-.58, .62, H_), (-.56, .95, .62), (-.60, 1.35, 1.10), (-.55, 1.72, 1.50), (-.57, 1.97, 1.78)], .021, ps, taper=lambda t: .9 + .25 * t + .08 * math.sin(t * 37)); curve([(-.57, 1.95, 1.76), (-.54, 1.97, 1.86), (-.46, 1.97, 1.90), (-.41, 1.96, 1.83)], .024, ps); [ring(-.565, 1.80 + .012 * i, 1.585 + .014 * i, .030, .006, wool[2], (.9, .1, 0)) for i in range(4)]   # посох прислонён к стене
+    beads([(-.44, -.10, H_ + .004), (-.34, -.06, H_ + .004), (-.28, -.13, H_ + .004), (-.34, -.21, H_ + .004), (-.46, -.22, H_ + .004), (-.54, -.17, H_ + .004)], .0115, mat('amb', (150, 74, 20), .18, 0, 0, 1, 0, None, .3), (-.40, -.28, H_ + .004))
+    nebo(((0, (240, 206, 168)), (.15, (206, 204, 214)), (1, (104, 146, 198))), (250, 232, 212), .55); solnce((.80, .58, -.34), 7.5, (1, .72, .44), .015); myagko(.9, 5.0, 2.2, 90, .6, (1, .84, .62)); return dict(exp=.1, f=5.6, ten=.90)
