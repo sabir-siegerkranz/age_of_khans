@@ -45,6 +45,16 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 | shr_hill (scene) | the court between Ağsu and old Şamaxı | The khan sat in New Shamakhi (Ağsu), his rivals in the old town; the summer journey is invented | Gmelin, the same |
 | shr_rites (scene) | townsmen and Xançobanı of two rites | Most townsmen Shia, the Xançobanı Sunni; the question is invented | ru.wikipedia, Ширванское ханство; W/Mostafa_Khan_of_Shirvan |
 | shr_wall (scene) | to 1792, a broken wall with cannon, headmen of the quarters | Gmelin in 1770 saw the wall broken in places, a rampart with cannon and kətxudas; the goats are invented | Gmelin, the same |
+| shk_water (scene) | the fountain in the lower hall of the palace covers the words | Said of the khan by the keepers of the palace, not by a witness. The palace is of 1789 to 1797: before that the hall is a deliberate anachronism | sheki.heritage.org.az/heritage/1 |
+| shk_naibs (scene) | six naibs of six mahals | The six districts and their naibs are attested; the basket is invented | ru.wikipedia, Шекинское ханство |
+| shk_goats (scene) | the treasury buried at Gələrsən-Görərsən | Haji Chalabi buried his treasury there; the coin is invented | Kerim-aga Fateh, chronicle of 1829, vostlit.info |
+| shk_pane (scene) | the window of coloured glass | The glass is attested in 1834; the broken pane is invented. The same anachronism | A. Kornilovich in ru.wikipedia, Дворец шекинских ханов |
+| shk_gun (scene) | 1759 to 1780, Vaqif and the khan Müştaq | The two exchanged verses about a flintlock; the khan ruled in these years. What was asked is not told here, the answers are invented | az.wikipedia, Məhəmmədhüseyn xan Müştaq; Kerim-aga Fateh |
+| aul_pillar, aul_sack (scenes) | the carved pillar; grain in the oak partition | Both attested in houses of Avaria and Kumukh; the events are invented | Nikolskaya 1947; Movchan 1969 |
+| aul_tolls, aul_powder (scenes) | no names, no years | Invented; that every man had a gun is attested by Gerber | Gadzhieva 1981 |
+| wat_guest, wat_sabre (scenes) | the guest house, the weapons on the pegs, walls of clay | Attested for the Circassians; that nobody asks how long, and the whitening in spring, are everyday life without a source | Bell 1837-1839; Pallas 1793 |
+| wat_gate (scene) | a village in a ring, the cattle inside, one gate | Attested for the Circassians; carried over to Chechnya without a source of its own, and not given to Abkhazia. The theft is invented | Pallas 1793 |
+| wat_bow (scene) | to 1800, bow against gun | The bow is attested there in 1793; the quarrel and the year are ours | Pallas 1793 |
 | lahic (scene) | the masters ask for copper (was "Daşkəsən ore") | The craft ok. No source says where the copper came from, and Daşkəsən is known for iron | unesco.az, Copper craftsmanship of Lahij; W/Lahıc,_Ismailli |
 | fit (scene) | from 1790, the rock of Fit as a refuge | The fortress with the khan's house on Fit dağı ok; people of Shamakhi lived there under Mustafa Khan | dspace.asoiu.edu.az (conference of July 2023, p. 163 to 184); isamveri.org (Abdullayev, 2017) |
 
