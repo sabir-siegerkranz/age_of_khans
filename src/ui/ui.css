@@ -198,3 +198,4 @@
 .k-chron .k-deed{font-size:2.1rem}.k-chron .k-deed p{font-size:inherit}
 .k-who.hush:not(:hover) span{opacity:0}
 .k-book .k-short td,.k-book .k-short th{white-space:nowrap}.k-book .k-short td:first-child{max-width:20rem;overflow:hidden;text-overflow:ellipsis}
+.k-chron .k-open{margin:.4rem 0 1rem}.k-chron .k-open .k-min{width:12rem;flex:none}.k-chron .k-nat{margin-bottom:.3rem}.k-years+.k-opening{margin-top:1.6rem}.k-opening.big{font-size:2.3rem}
