@@ -10,12 +10,12 @@ globalThis.__S = JSON.parse(fs.readFileSync(process.env.KH_SAVE, 'utf8')); RUN('
 console.log(RUN(`(()=>{const out=[],bad=[];G.pend=[];const G0=JSON.stringify(G),me=G.player;let n=0;
 const plain=()=>__html.replace(/^[\\s\\S]*?<h1/,'<h1').replace(/<span class="t">/g,'\\n   > ').replace(/<\\/span><span/g,'. </span><span').replace(/<small>/g,' | ').replace(/<[^>]+>/g,'').replace(/^ class="[^"]*">/,'');
 const nm=(s,w)=>(s.match(new RegExp('[+−]\\\\d+ '+w+'(?! with)','g'))||[]).reduce((a,x)=>a+parseInt(x.replace('−','-')),0);
-for(const t of ['war','ultim','protect','break','sell'])for(const f of Object.keys(G.fac).filter(x=>alive(x)&&x!=='ind'&&x!==me))for(const mess of [0,1]){G=JSON.parse(G0);if(atWar(me,f)||(vassalOf(f,me)&&t!=='war'))continue;
- if(t==='break')F(me).over=f;else if(mess){if(t==='war')G.truce[K(me,f)]=G.turn+5;else delete G.truce[K(me,f)];G.ally[K(me,f)]=1;G.trade[K(me,f)]=1;gmap('host')[kDir(f,me)]=G.turn+9;gmap('guar')[kDir(me,f)]=G.turn+9;F(me).pres=50;}
- if(t==='sell'&&mess)F(f).gold=3000;const arg=t==='sell'?(x=>x.id??x)(provsOf(me)[0]):null;__html='';A.dip(t,f,arg);const s=plain();if(!s){bad.push(t+f+' none');continue;}const b=s.split('\\n   > ')[1]||'';if(/undefined|NaN/.test(s))bad.push('NaN '+s);
- const key=t+mess+(/yield/.test(s)?'y':'')+(/weak/.test(s)?'w':'');if(!out.some(o=>o[0]===key))out.push([key,s]);
+for(const t of ['war','ultim','protect','break','sell'])for(const f of Object.keys(G.fac).filter(x=>alive(x)&&x!=='ind'&&x!==me))for(const mess of [0,1,2]){G=JSON.parse(G0);if(atWar(me,f)||(vassalOf(f,me)&&t!=='war'))continue;
+ if(t==='break')F(me).over=f;else if(mess===1){if(t==='war')G.truce[K(me,f)]=G.turn+5;else delete G.truce[K(me,f)];G.ally[K(me,f)]=1;G.trade[K(me,f)]=1;gmap('host')[kDir(f,me)]=G.turn+9;gmap('guar')[kDir(me,f)]=G.turn+9;F(me).pres=50;}
+ if(t==='ultim'&&mess)F(f).gold=5000;if(t==='sell'&&mess)F(f).gold=3000;const arg=t==='sell'?(x=>x.id??x)(provsOf(me)[0]):null;__html='';A.dip(t,f,arg);const s=plain();if(!s){bad.push(t+f+' none');continue;}const b=s.split('\\n   > ')[1]||'';if(/undefined|NaN/.test(s))bad.push('NaN '+s);
+ const key=t+mess+(knowsOf(me,f)?'K':'')+(/yield/.test(s)?'y':'')+(/weak/.test(s)?'w':'');if(!out.some(o=>o[0]===key))out.push([key,s]);
  if(/disabled/.test(__html.split('class="opt')[1]||''))continue;
- const r=rel(me,f),p=F(me).pres,g=F(me).gold;(t==='ultim'||t==='sell')?treat(t,me,f,arg):doDiplo(t,f);n++;
+ const kn=knowsOf(me,f),r=rel(me,f),p=F(me).pres,g=F(me).gold;(t==='ultim'||t==='sell')?treat(t,me,f,arg):doDiplo(t,f);n++;
  const dr=rel(me,f)-r,want=Math.max(-100-r,nm(b,'relations')-(/truce is broken/.test(b)?8:0)),dp=F(me).pres-p,dg=F(me).gold-g,w=atWar(me,f);
- if(Math.abs(dr-want)>1||Math.abs(dp-nm(b,'prestige'))>.01||(/ult|sell/.test(t)&&Math.abs(dg-nm(b,'gold'))>1)||(t!=='war'&&/War at once/.test(b)!==w)||(t==='war'&&!w))bad.push([t,f,mess,b,'rel',dr,'pres',dp,'gold',dg,'war',w].join(' '));}
-return out.filter(o=>/sell/.test(o[0])).map(o=>'['+o[0]+'] '+o[1]).join('\\n')+'\\nchecked '+n+'\\nbad '+bad.length+'\\n'+bad.slice(0,12).join('\\n');})()`));
+ if(Math.abs(dr-want)>1||Math.abs(dp-nm(b,'prestige'))>.01||(t==='sell'&&Math.abs(dg-nm(b,'gold'))>1)||(t==='ultim'&&!w&&(kn?Math.abs(dg-nm(b,'gold'))>1:/\\d gold/.test(b)||(mess&&dg!==+(b.match(/up to (\\d+)/)||[])[1])))||(t!=='war'&&/War at once/.test(b)!==w)||(t==='war'&&!w))bad.push([t,f,mess,b,'rel',dr,'pres',dp,'gold',dg,'war',w].join(' '));}
+return out.filter(o=>/ultim/.test(o[0])).map(o=>'['+o[0]+'] '+o[1]).join('\\n')+'\\nchecked '+n+'\\nbad '+bad.length+'\\n'+bad.slice(0,12).join('\\n');})()`));
