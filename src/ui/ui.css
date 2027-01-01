@@ -202,3 +202,4 @@
 .k-event .opt:disabled{opacity:1}.k-event .opt:disabled .t,.k-event .opt:disabled small>:not(:last-child){opacity:.45}
 .k-rise,.k-letter{animation:krise .12s ease-out}@keyframes krise{from{opacity:0;translate:0 .6rem}}.k-up{animation:none}
 .k-fsiege{line-height:1.22}.k-fsiege .dim{float:none;margin-top:.5rem}
+.k-years .dim,.k-call .k-odds{color:var(--ink)}.k-call .k-odds{font-weight:700}.k-who .t{white-space:nowrap}
