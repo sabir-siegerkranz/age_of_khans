@@ -38,7 +38,7 @@ function stateAsk(t, me, f, arg) {
   if (t === 'war') return [warSides(me, f), all(['War at once.', relBy(me, f, -40), (G.truce[K(me, f)] || 0) > G.turn && 'The truce is broken. −10 prestige. −8 relations with every realm.', ...war])];
   if (t === 'ultim') { const a = answer('ultim', me, f); return a.why ? ['', '', a.why] : a.ok ? ['They will yield.', all([ultGold(me, f) + '.', '+5 prestige.', relBy(me, f, -25), 'A truce of two years.'])] : ['They will refuse.', all(['War at once.', relBy(me, f, -40), ...war])]; }
   if (t === 'protect') { const w = wouldAccept('protect', me, f); return ['They will protect us, and their wars will be ours.', w === 1 ? all(['−15% of our revenue.', relBy(me, f, 15), oathTip(me, f).trim(), freeTip().trim()]) : '', w === 1 ? '' : w]; }
-  if (t === 'break') { const fight = isAI(f) && fStr(f) > fStr(me) * .8; return [`Our strength ${r0(fStr(me))}, theirs ${r0(fStr(f))}.${fight ? '' : ' They are too weak to march on us now.'}`, all([fight && 'War at once.', relBy(me, f, fight ? -80 : -40), 'We stop paying them 15% of our revenue.'])]; }
+  if (t === 'break') { const fight = isAI(f) && fStr(f) > fStr(me) * .8; return [`Our strength ${r0(fStr(me))}, theirs ${r0(fStr(f))}.${fight ? '' : ' They are too weak to march on us now.'}`, all([fight && 'War at once.', relBy(me, f, fight ? -80 : -40), 'We stop paying them 15% of our revenue.', fight && trading(me, f) && 'Trade between us ends.'])]; }
   const a = answer('sell', me, f, arg); return ['The province and its people will be theirs.', a.ok ? all([`+${Math.round(provPrice(arg) * .8)} gold.`, relBy(me, f, 10)]) : '', a.ok ? '' : a.why || 'They refuse.'];
 }
 function oathTip(v, o) { // what else a vassal's oath changes: an alliance, a war between the two, the wars of each
