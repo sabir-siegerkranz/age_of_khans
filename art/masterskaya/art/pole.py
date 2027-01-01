@@ -1,5 +1,5 @@
 """Картины событий под открытым небом: у каждой своё место, солнце и план. Вещи из veshi.py и sobytie.py, лошади и горы из lyudi/.
-GAME=папка_игры python3 pole.py qarabagat 720 405 8 [экспозиция] [проход/всего]  -> ev_qarabagat.png"""
+GAME=папка_игры python3 pole.py qarabagat 720 405 8 [экспозиция или -] [проход/всего]  -> ev_qarabagat.png"""
 import sys, os
 H0 = os.path.dirname(os.path.abspath(__file__)) + '/'; ARGV = sys.argv[:]; NAME = ARGV[1]; os.environ.setdefault('GAME', H0 + '../../..')
 _s = open(H0 + 'sobytie.py').read(); sys.argv = ['sobytie.py', NAME] + (ARGV[2:] or ['720', '405', '8']); exec(compile(_s[:_s.index("if NAME == 'kover'")], 'sobytie', 'exec'))
@@ -75,4 +75,4 @@ exec(open(H0 + 'pole_sceny.py').read())
 E_ = globals()[NAME]() or {}
 c = D.cameras.new('c'); c.lens = LN; o = D.objects.new('c', c); sc.collection.objects.link(o); o.location = CAM; o.rotation_euler = (Vector(TGT) - Vector(CAM)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; c.dof.use_dof = True; c.dof.focus_distance = FOC; c.dof.aperture_fstop = E_.get('f', 6)
 if os.environ.get('SUHO'): print('СОБРАНО', NAME, len(D.objects), 'вещей'); sys.exit()   # SUHO=1: только собрать сцену, без рендера
-_t = _s[_s.index("sc.render.engine = 'CYCLES'"):].replace('.80 * st(.46, .80, xx)', '%s * st(.34, 1.02, xx)' % E_.get('ten', .80)).replace('.35 * st(.16, 0, yy)', '%s * st(.16, 0, yy)' % E_.get('verh', .12)).replace('float(sys.argv[5]) if len(sys.argv) > 5 else .2', "float(sys.argv[5]) if len(sys.argv) > 5 else E_.get('exp', 0.)"); exec(compile(_t, 'rend', 'exec'))
+_t = _s[_s.index("sc.render.engine = 'CYCLES'"):].replace('.80 * st(.46, .80, xx)', '%s * st(.34, 1.02, xx)' % E_.get('ten', .80)).replace('.35 * st(.16, 0, yy)', '%s * st(.16, 0, yy)' % E_.get('verh', .12)).replace('float(sys.argv[5]) if len(sys.argv) > 5 else .2', "float(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] != '-' else E_.get('exp', 0.)"); exec(compile(_t, 'rend', 'exec'))
