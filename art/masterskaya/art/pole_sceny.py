@@ -315,23 +315,86 @@ def arkada(y, x0, n, w, st, zs, top, wall, gl=1.2, dno=None, kant=None, k=.62): 
         if kant: curve([(p, y - .01, q) for p, q in A], .026, kant)
     b = x0 + n * (w + st); quad([(b - st, y, 0), (b, y, 0), (b, y, top), (b - st, y, top)], wall)
 _zor, _arm, _mel = zorxana, armenians, meliks
+def derevo(n, c1, c2, gl=.34, lak=.35):   # точёное дерево под маслом: волокно вдоль оси вещи, тёмные поры, тонкий блеск
+    m = D.materials.new(n); m.use_nodes = True; t = m.node_tree; N, L = t.nodes.new, t.links.new; b = t.nodes['Principled BSDF']; b.inputs['Coat Weight'].default_value = lak; b.inputs['Coat Roughness'].default_value = .18; g = N('ShaderNodeTexCoord'); H = []
+    for s, sc_, dt in (((7, 7, .9), 2.2, 6), ((60, 60, 2.2), 2.0, 4)):
+        p = N('ShaderNodeMapping'); p.inputs['Scale'].default_value = s; L(g.outputs['Object'], p.inputs[0]); q = N('ShaderNodeTexNoise'); q.inputs['Scale'].default_value = sc_; q.inputs['Detail'].default_value = dt; q.inputs['Distortion'].default_value = .9; L(p.outputs[0], q.inputs['Vector']); H.append(q)
+    w = N('ShaderNodeMath'); w.operation = 'MULTIPLY_ADD'; w.inputs[1].default_value = .45; L(H[1].outputs[0], w.inputs[0]); L(H[0].outputs[0], w.inputs[2]); r = N('ShaderNodeValToRGB'); E = r.color_ramp.elements; E[0].position = .50; E[0].color = lin(c2); E[1].position = .92; E[1].color = lin(c1); e = E.new(.68); e.color = lin([(a + b_) / 2 for a, b_ in zip(c1, c2)]); L(w.outputs[0], r.inputs[0]); L(r.outputs[0], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = gl; p = N('ShaderNodeBump'); p.inputs['Strength'].default_value = .25; p.inputs['Distance'].default_value = .004; L(H[1].outputs[0], p.inputs['Height']); L(p.outputs[0], b.inputs['Normal']); return m
+def kozha(n, c, c2, gl=.42, zr=150):   # кожа: мелкое зерно, потёртости светлее, мягкий блеск на сгибах
+    m = D.materials.new(n); m.use_nodes = True; t = m.node_tree; N, L = t.nodes.new, t.links.new; b = t.nodes['Principled BSDF']; g = N('ShaderNodeTexCoord'); v = N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = zr; L(g.outputs['Object'], v.inputs['Vector']); q = N('ShaderNodeTexNoise'); q.inputs['Scale'].default_value = 9; q.inputs['Detail'].default_value = 9; L(g.outputs['Object'], q.inputs['Vector']); r = N('ShaderNodeValToRGB'); E = r.color_ramp.elements; E[0].position = .36; E[0].color = lin(c2); E[1].position = .70; E[1].color = lin(c); L(q.outputs[0], r.inputs[0]); L(r.outputs[0], b.inputs['Base Color'])
+    k = N('ShaderNodeMapRange'); k.inputs['From Min'].default_value = .3; k.inputs['From Max'].default_value = .7; k.inputs['To Min'].default_value = gl + .14; k.inputs['To Max'].default_value = gl - .08; L(q.outputs[0], k.inputs[0]); L(k.outputs[0], b.inputs['Roughness']); w = N('ShaderNodeMath'); w.operation = 'MULTIPLY_ADD'; w.inputs[1].default_value = .6; L(v.outputs[0], w.inputs[0]); L(q.outputs[0], w.inputs[2]); p = N('ShaderNodeBump'); p.inputs['Strength'].default_value = .5; p.inputs['Distance'].default_value = .004; L(w.outputs[0], p.inputs['Height']); L(p.outputs[0], b.inputs['Normal']); return m
+def vitrazh(n, e=1.5):   # шебеке на просвет: цветное стекло светится, переплёт тёмный
+    m = D.materials.new(n); m.use_nodes = True; t = m.node_tree; N, L = t.nodes.new, t.links.new; a, c = N('ShaderNodeTexImage'), N('ShaderNodeTexImage'); a.image = D.images.load(HERE + 'baku/sheb_g.png'); c.image = D.images.load(HERE + 'baku/sheb_l.png'); c.image.colorspace_settings.name = 'Non-Color'; x = N('ShaderNodeMix'); x.data_type = 'RGBA'; L(c.outputs[0], x.inputs[0]); L(a.outputs[0], x.inputs[6]); x.inputs[7].default_value = lin((34, 18, 10)); q = N('ShaderNodeEmission'); q.inputs[1].default_value = e; L(x.outputs[2], q.inputs[0]); L(q.outputs[0], t.nodes['Material Output'].inputs[0]); return m
+def vmeste(do, p, r=(0, 0, 0), s=1.):   # всё сделанное после do — одной вещью: место, поворот, размер
+    E = D.objects.new('gr', None); sc.collection.objects.link(E)
+    for o in set(D.objects) - do - {E}:
+        if o.parent is None: o.parent = E
+    E.location, E.rotation_euler, E.scale = p, r, (s, s, s); return E
+def mil(m, rz, kr):   # булава стоя: литое тело с резными ложками, крашеный пояс, медные обручи, рукоять с шаром
+    Z = [0, .012, .05, .10, .16, .28, .40, .48, .56, .62, .66, .70, .78, .84, .856, .875, .893, .90]; Rr = [.098, .110, .116, .121, .125, .1265, .118, .104, .080, .052, .034, .027, .024, .027, .035, .037, .024, .002]; nz, nt = 220, 160; zz = [.90 * i / nz for i in range(nz + 1)]; V = []
+    from scipy.interpolate import PchipInterpolator as Pc; R_ = Pc(Z, Rr)
+    for z in zz:
+        k = float(sm_(.155, .175, z) * sm_(.455, .425, z)); r = float(R_(z))
+        V += [(r * (1 - k * .055 * abs(math.sin(8 * t + 7 * z)) ** .6 * 1.0) * math.cos(t), r * (1 - k * .055 * abs(math.sin(8 * t + 7 * z)) ** .6) * math.sin(t), z) for t in [6.283185 * j / nt for j in range(nt)]]
+    V.append((0, 0, 0)); c = len(V) - 1; ob('mil', V, [(i * nt + j, i * nt + (j + 1) % nt, (i + 1) * nt + (j + 1) % nt, (i + 1) * nt + j) for i in range(nz) for j in range(nt)] + [(c, (j + 1) % nt, j) for j in range(nt)], m, None, True)
+    for z, w, q in ((.108, .034, kr), (.500, .030, kr)): lathe([(float(R_(z - w / 2)) + .0006, z - w / 2), (float(R_(z)) + .0022, z), (float(R_(z + w / 2)) + .0006, z + w / 2)], 0, 0, 0, q, 1, 96)
+    for z in (.084, .132, .478, .522, .655, .842): ring(0, 0, z, float(R_(z)) + .0008, .0046 if z < .6 else .0032, bra)
+    for i in range(22): t = 6.2832 * i / 22; sph((float(R_(.108)) + .002) * math.cos(t), (float(R_(.108)) + .002) * math.sin(t), .108, .0062, bra)
 def zorxana():
-    """пехлеван: яма зорханы под куполом. Столб света из круглого окна в своде падает на булавы, железный лук и вышитые штаны; в нишах сумрак, на возвышении барабан"""
-    global CAM, TGT, LN, FOC; starye(_zor, ('lamp',), 0, -.14); CAM, TGT, LN, FOC = (.55, -2.75, 1.42), (.43, .62, .30), 34, 3.0; quad([(-7, -5, -.004), (8, -5, -.004), (8, 9, -.004), (-7, 9, -.004)], mat('glina', (134, 96, 62), .95)); wall = kirpich('zk', (176, 126, 84), (146, 98, 64), (186, 164, 132)); iz = mat('izr', (30, 104, 122), .22, 0, .2, 20, .2)
-    quad([(-6, 1.92, .424), (7, 1.92, .424), (7, 4.7, .424), (-6, 4.7, .424)], kirpich('pol', (168, 128, 92), (140, 102, 70), (118, 96, 74), 1, .5, .24, .24, 'XY', .6)); do = set(D.objects); arkada(4.0, -4.1, 6, 1.20, .42, .95, 4.5, wall, .7, mat('nisha', (120, 84, 60), .95, 0, .5, 8, .25), iz)
-    for o in set(D.objects) - do: o.location.z += .424
-    rs = mat('rastv', (116, 84, 60), .95, 0, .7, 30, .3)   # раствор за кирпичами ямы: без него в швах пустота
-    for (x0, y0), (x1, y1) in zip(((-3.2, .8), (-1.5, 1.62), (1.5, 1.62)), ((-1.5, 1.62), (1.5, 1.62), (3.2, .7))): L_ = math.hypot(x1 - x0, y1 - y0); u_, v_ = -(y1 - y0) / L_ * .012 - .14, (x1 - x0) / L_ * .012; quad([(x0 + u_, y0 + v_, 0), (x1 + u_, y1 + v_, 0), (x1 + u_, y1 + v_, .416), (x0 + u_, y0 + v_, .416)], rs)
-    zk = mat('dere', (168, 84, 42), .4, 0, .3, 12, .3); kb = mat('kozhb', (226, 204, 164), .7, 0, .3, 7, .12); rr_, hh_ = .20, .36; do = set(D.objects)   # нагара: двусторонний барабан, стянут верёвкой, стоит на возвышении
-    lathe([(0, 0), (rr_ - .01, 0), (rr_, .02), (rr_ + .012, hh_ / 2), (rr_, hh_ - .02), (rr_ - .01, hh_), (0, hh_)], 0, 0, 0, zk, 1., 64); [lathe([(0, z), (rr_ - .004, z), (rr_ + .006, z - s * .01), (rr_ + .008, z - s * .05)], 0, 0, 0, kb, 1., 64) for z, s in ((hh_ + .004, 1), (-.004, -1))]; [ring(0, 0, z, rr_ + .010, .010, zk) for z in (.045, hh_ - .045)]; curve([((rr_ + .018) * math.cos(6.28318 * i / 28), (rr_ + .018) * math.sin(6.28318 * i / 28), (.05, hh_ - .05)[i % 2]) for i in range(28)], .0055, rope, True).data.splines[0].type = 'POLY'
-    E = D.objects.new('nagara', None); sc.collection.objects.link(E)
-    for o in set(D.objects) - do - {E}: o.parent = E
-    E.location = (-.50, 2.95, .424 + .216); E.rotation_euler = (math.pi / 2, 0, .5)   # лежит на боку
-    for e, p, t, w in ((3900, (-1.9, 1.4, 5.4), (-.05, -.02, 0), .42), (700, (-1.3, 3.2, 5.2), (-.45, 2.9, .5), .16), (420, (1.5, 2.0, 5.2), (.75, 1.35, .2), .10)):   # отверстия купола: косые холодные лучи
-        l = D.lights.new('sp', 'SPOT'); l.energy = e; l.color = (.92, .95, 1); l.spot_size = w; l.spot_blend = .22; l.shadow_soft_size = .04; o = D.objects.new('sp', l); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector(t) - o.location).to_track_quat('-Z', 'Y').to_euler()
-    myagko(-1.7, -.9, 1.1, 20, .4, (1, .62, .32)); myagko(-.9, 2.6, 2.0, 26, .4, (1, .60, .30))
-    m = D.materials.new('pylz'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (.95, .96, 1, 1); v.inputs['Density'].default_value = .016; v.inputs['Anisotropy'].default_value = .2; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-4, -2.2, .01, 5, 3.95, 5, m)
-    nebo(((0, (60, 58, 66)), (1, (40, 46, 60))), (60, 60, 66), .12); return dict(exp=.1, f=5.6, ten=.66, verh=.25)
+    """пехлеван: зорхана ждёт схватки. Столб солнца из купола падает на ковёр посреди ямы: булавы борца, кожаные штаны с вышивкой; у изразцового борта железный лук. Наверху место хана под шебеке, резной щит, барабан и колокол"""
+    global CAM, TGT, LN, FOC; CAM, TGT, LN, FOC = (.60, -3.10, 1.52), (.50, 1.0, .64), 36, 3.9; B = .42; Y1 = 2.05; Yw = 4.2; brz = mat('bronza', (190, 124, 50), .26, 1, .5, 30, .35); med = cop
+    quad([(-7, -5, -.004), (8, -5, -.004), (8, 9, -.004), (-7, 9, -.004)], kirpich('polz', (176, 92, 56), (150, 74, 46), (92, 62, 44), 1, .5, .30, .30, 'XY', .6)); wall = kirpich('zk', (204, 146, 92), (172, 112, 68), (196, 172, 136)); biryuza = mat('biryuza', (20, 118, 126), .16, 0, .25, 9, .3)
+    quad([(-6, Y1, B + .004), (7, Y1, B + .004), (7, 6, B + .004), (-6, 6, B + .004)], kirpich('polv', (186, 128, 84), (160, 104, 66), (110, 84, 62), 1, .5, .24, .24, 'XY', .6)); iz = imat('izraz', 'baku/dado.png', .2, .35, 1.0); K = [(-3.9, .75), (-1.9, Y1), (2.3, Y1), (4.3, .75)]; u0 = 0
+    for (a, b), (c, d) in zip(K, K[1:]):   # борт ямы: изразцы с цветами, бирюзовый край
+        l = math.hypot(c - a, d - b); u1 = u0 + l / 1.96; quad([(a, b, .035), (c, d, .035), (c, d, B - .035), (a, b, B - .035)], iz, ((u0, 0), (u1, 0), (u1, 1), (u0, 1))); u0 = u1; n = max(1, int(l / .21)); ex, ey = (c - a) / l, (d - b) / l
+        for i in range(n):
+            p, q = (i + .02) * l / n, (i + .98) * l / n; W = lambda u, v, z: (a + ex * u - ey * v, b + ey * u + ex * v, z)
+            for z0, z1, o in ((-.01, .035, -.03), (B - .038, B + .012, -.03)): V = [W(u, v, z) for z in (z0, z1) for u, v in ((p, o), (q, o), (q, .16), (p, .16))]; g = ob('kr', V, [(0, 1, 5, 4), (4, 5, 6, 7), (1, 2, 6, 5), (3, 0, 4, 7)], biryuza); e = g.modifiers.new('b', 'BEVEL'); e.width = .006; e.segments = 2
+    do = set(D.objects); x0, w, st = -4.10, 1.20, .42; arkada(Yw, x0, 6, w, st, .92, 4.5, wall, .45, mat('nisha', (150, 96, 60), .95, 0, .5, 8, .25), biryuza)
+    P = [imat('pan%d' % i, 'baku/' + f, .8, .2, 1.0) for i, f in enumerate(('panel.png', 'panel2.png'))]; vt = vitrazh('vitr', 1.25)
+    for i in range(6):
+        a = x0 + i * (w + st); y = Yw + .44; quad([(a, y, 0), (a + w, y, 0), (a + w, y, 1.90), (a, y, 1.90)], vt if i == 2 else P[i % 2], ((0, 0), (.62, 0), (.62, .68), (0, .68)) if i == 2 else ((0, 0), (1, 0), (1, 1), (0, 1)))
+    vmeste(do, (0, 0, B)); xm = x0 + 2 * (w + st) + w / 2; fr = imat('friz', 'baku/frieze.png', .5, .2, 1.0); quad([(-6, Yw - .02, B + 1.80), (7, Yw - .02, B + 1.80), (7, Yw - .02, B + 2.10), (-6, Yw - .02, B + 2.10)], fr, ((0, 0), (4.5, 0), (4.5, 1), (0, 1)))
+    # дорожка от места хана через край ямы
+    L_ = 2.55; hw = .50; kv = imat('kv_dor', 'baku/gel2.png', .95, .5, 1.1); nu, nv = 150, 30; V = []; yk = Y1 - .045
+    for i in range(nu + 1):
+        s = L_ * i / nu; up = L_ - .36
+        for j in range(nv + 1):
+            x = xm + (j / nv - .5) * 2 * hw; h = .014 + .004 * math.sin(7 * s + 3 * x); d = s - up; r = .03; f = max(0, min(1, d / (r * 1.57))); V.append((x, yk + (up - s), B + h) if d <= 0 else (x, yk - r * math.sin(f * 1.57) - .010 * math.sin(9 * x) ** 2 * max(0, d), B + h - r * (1 - math.cos(f * 1.57)) - max(0, d - r * 1.57)))
+    o = ob('dorozhka', V, [(i * (nv + 1) + j, (i + 1) * (nv + 1) + j, (i + 1) * (nv + 1) + j + 1, i * (nv + 1) + j + 1) for i in range(nu) for j in range(nv)], kv, [(j / nv, 1 - i / nu) for i in range(nu + 1) for j in range(nv + 1)], True); g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = .008; nb = mat('bahr', (222, 204, 166), .95, 0, .3, 90, .2); q = random.Random(4); e = V[-1]
+    for j in range(110): x = xm - hw + 2 * hw * j / 109; curve([(x, e[1], e[2]), (x + q.gauss(0, .004), e[1] - .004, e[2] - .03), (x + q.gauss(0, .008), e[1] - .002, e[2] - q.uniform(.045, .06))], .0024, nb, res=1)
+    zol = mat('galun', (222, 164, 62), .4, .5, .4, 160, .2)   # место хана: низкий тюфяк, на нём мутаки — валики с галуном и кистями
+    pillow(xm, 3.52, B + .075, 1.28, .86, .13, mat('bar2', (196, 120, 30), .75, 0, .3, 120, .25))
+    for x_, y_, z_, l, r_, c_, a_ in ((xm, 3.86, B + .27, 1.08, .145, (156, 18, 30), 0), (xm - .47, 3.50, B + .235, .56, .105, (24, 74, 132), 1.35)):
+        do = set(D.objects); bt = mat('barh%d' % int(l * 100), c_, .75, 0, .3, 120, .25); lathe([(0, -l / 2), (r_ * .35, -l / 2 - .004), (r_ * .80, -l / 2 + .012), (r_ * .97, -l / 2 + .05), (r_, -l / 4), (r_ * 1.02, 0), (r_, l / 4), (r_ * .97, l / 2 - .05), (r_ * .80, l / 2 - .012), (r_ * .35, l / 2 + .004), (0, l / 2)], 0, 0, 0, bt, 1., 64)
+        for g in (-1, 1):
+            lathe([(r_ * 1.005, g * (l / 2 - .13)), (r_ * 1.03, g * (l / 2 - .105)), (r_ * 1.0, g * (l / 2 - .08))], 0, 0, 0, zol, 1., 64); sph(0, 0, g * (l / 2 + .012), .026, zol)
+            for j in range(26): t = j * .2417; curve([(.008 * math.cos(t), .008 * math.sin(t), g * (l / 2 + .02)), (.022 * math.cos(t), .022 * math.sin(t), g * (l / 2 + .045)), (.05 + .016 * math.cos(t), .016 * math.sin(t), g * (l / 2 + .05)), (.115 + .004 * math.cos(3 * t), .020 * math.sin(t), g * (l / 2 + .045))], .0028, zol, res=1)
+        vmeste(do, (x_, y_, z_), (0, math.pi / 2, a_))
+    # поднос с гранатами и кувшин для гостя
+    tray(-1.52, 2.62, B + .010, .30, med); [granat(-1.52 + a, 2.62 + b, B + .032, r, i) for i, (a, b, r) in enumerate(((-.09, .05, .060), (.06, .08, .056), (-.01, -.07, .058)))]; lathe(JUG, -2.06, 2.70, B + .006, med, 1.0, 72)
+    # резной щит-сенг у простенка
+    rz = rezba('reznoy', (176, 104, 50), (62, 30, 16)); ram = derevo('ramka', (132, 74, 36), (66, 32, 16)); do = set(D.objects); A = [(-.27, 0), (.27, 0), (.27, .78)] + [(.27 * math.cos(t), .78 + .30 * math.sin(t) ** .85) for t in [i * math.pi / 24 for i in range(1, 24)]] + [(-.27, .78)]; n = len(A); ob('seng', [(a, -.03, b) for a, b in A], [tuple(range(n))], rz, [((a + .27) * .62, b * .43) for a, b in A]); curve([(a, -.028, b) for a, b in A], .026, ram, True).data.splines[0].type = 'POLY'; [sph(a * .999, -.056, b, .0115, brz, .9) for a, b in A[::2]]; ob('zad', [(a, .02, b) for a, b in A], [tuple(range(n))], ram)
+    lathe([(0, .030), (.02, .028), (.05, .012), (.066, .0), (.066, -.004)], 0, 0, 0, brz, 1., 48)
+    vmeste(do, (.56, 3.86, B + .03), (-.16, 0, 0), 1.15)
+    # нагара на боку
+    zk = mat('dere', (176, 72, 34), .35, 0, .3, 12, .3); kb = mat('kozhb', (232, 208, 164), .6, 0, .3, 7, .12); r_, h_ = .20, .36; do = set(D.objects); lathe([(0, 0), (r_ - .01, 0), (r_, .02), (r_ + .012, h_ / 2), (r_, h_ - .02), (r_ - .01, h_), (0, h_)], 0, 0, 0, zk, 1., 64); [lathe([(0, z), (r_ - .004, z), (r_ + .006, z - s * .01), (r_ + .008, z - s * .05)], 0, 0, 0, kb, 1., 64) for z, s in ((h_ + .004, 1), (-.004, -1))]; [ring(0, 0, z, r_ + .010, .010, brz) for z in (.045, h_ - .045)]; curve([((r_ + .018) * math.cos(6.28318 * i / 28), (r_ + .018) * math.sin(6.28318 * i / 28), (.05, h_ - .05)[i % 2]) for i in range(28)], .0055, rope, True).data.splines[0].type = 'POLY'
+    vmeste(do, (.37, 2.95, B + .232), (math.pi / 2, 0, .5), 1.05)
+    kolokol(-1.62, 2.75, 1.42, (0, 0, 1), brz, 1.0); C = [(-1.62, 2.75, 1.775 + .046 * i) for i in range(20)]; [zveno(C[i], C[i + 1], brz, .006, 1.57 * (i % 2)) for i in range(19)]
+    # ковёр ямы и вещи борца
+    kover(-.22, .62, 0, 2.60, 1.62, imat('kv_ya', 'baku/gel1.png', .95, .5, 1.15), 0, 0, .002); d1 = derevo('oreh', (176, 98, 44), (74, 32, 14)); d2 = derevo('oreh2', (150, 76, 34), (58, 24, 12)); kr = mat('lak1', (22, 104, 112), .2, 0, .1, 30, .15); kr2 = mat('lak2', (160, 26, 22), .2, 0, .1, 30, .15)
+    do = set(D.objects); mil(d1, 0, kr); vmeste(do, (-.94, 1.02, .016), (0, 0, .3), 1.12); do = set(D.objects); mil(d2, 0, kr2); vm = Vector((1, -.42, -.060)).normalized(); vmeste(do, (-1.19, .52, .148), (0, math.acos(vm.z), math.atan2(vm.y, vm.x)), 1.05)
+    nit = [mat('nit%d' % i, c, .55, 0, .3, 90, .2) for i, c in enumerate(((240, 184, 66), (40, 140, 150), (238, 224, 186)))]; shtany(-.06, 1.04, .016, .92, -1.42, kozha('kozh', (176, 50, 30), (104, 22, 16)), kozha('kozhp', (92, 44, 22), (48, 22, 12)), nit, rope)
+    lea = kozha('kozhr', (110, 44, 24), (58, 20, 12)); s_ = mat('zhel', (168, 160, 150), .30, 1, .4, 40, .3); do = set(D.objects); k_ = .74; Bw = [(.56 * k_ * math.sin(t), .34 * k_ * math.cos(t), 0) for t in [-1.40 + 2.80 * i / 30 for i in range(31)]]; curve(Bw, .0170, s_, taper=lambda t: .72 + .45 * math.sin(math.pi * t)); curve(Bw[13:18], .026, lea); a, b = Bw[0], Bw[-1]
+    for p in (a, b): sph(*p, .026, brz, .9); ring(p[0], p[1] - .026, 0, .0185, .0062, s_)
+    n = 17; C = [(a[0] + (b[0] - a[0]) * i / n, a[1] - .030 - .165 * math.sin(math.pi * i / n) ** .8, 0) for i in range(n + 1)]; [zveno(C[i], C[i + 1], s_, .0062, 0 if i % 2 else 1.2) for i in range(n)]; [ring((C[i][0] + C[i + 1][0]) / 2, (C[i][1] + C[i + 1][1]) / 2 - .030, 0, .030, .0048, brz, (.22, 0, i * 1.1)) for i in range(2, n - 1, 3)]
+    vmeste(do, (.56, 1.82, .235), (1.20, 0, 0), 1.3)
+    for e, p, t, w, c in ((3600, (-1.9, .9, 5.6), (-.30, .72, 0), .40, (1, .84, .58)), (1500, (-2.1, 2.4, 5.4), (-.30, 3.1, .5), .34, (1, .80, .52)), (700, (-.4, -.6, 5.2), (.55, 1.9, .2), .24, (1, .80, .52))):   # солнце из отверстий купола
+        l = D.lights.new('sp', 'SPOT'); l.energy = e; l.color = c; l.spot_size = w; l.spot_blend = .35; l.shadow_soft_size = .05; o = D.objects.new('sp', l); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector(t) - o.location).to_track_quat('-Z', 'Y').to_euler()
+    myagko(-2.2, -1.2, 1.8, 46, .6, (1, .66, .36)); myagko(-1.6, 2.2, 2.6, 46, .5, (1, .64, .34)); myagko(.6, 2.6, 2.7, 26, .5, (1, .66, .38))
+    m = D.materials.new('pylz'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (1, .88, .70, 1); v.inputs['Density'].default_value = .020; v.inputs['Anisotropy'].default_value = .2; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-5, -2.2, .01, 6, 4.1, 5, m)
+    nebo(((0, (96, 74, 62)), (1, (70, 66, 78))), (90, 76, 70), .22); return dict(exp=.52, f=6.5, ten=.74, verh=.06)
 def pasma(x, y, z, a, m, seed=0, n=420, L=.27, r=.050):   # пасма шёлка: сотни тонких нитей одним витым жгутом, концы петлями, перехвачена посередине
     q = random.Random(seed); c, d = math.cos(a), math.sin(a); cu = D.curves.new('pasma', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .00135; cu.bevel_resolution = 0; cu.materials.append(m)
     for _ in range(n):
