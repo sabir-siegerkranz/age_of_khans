@@ -236,6 +236,13 @@ def zorxana():
     myagko(-1.7, -.9, 1.1, 20, .4, (1, .62, .32)); myagko(-.9, 2.6, 2.0, 26, .4, (1, .60, .30))
     m = D.materials.new('pylz'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (.95, .96, 1, 1); v.inputs['Density'].default_value = .016; v.inputs['Anisotropy'].default_value = .2; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-4, -2.2, .01, 5, 3.95, 5, m)
     nebo(((0, (60, 58, 66)), (1, (40, 46, 60))), (60, 60, 66), .12); return dict(exp=.1, f=5.6, ten=.66, verh=.25)
+def pasma(x, y, z, a, m, seed=0, n=420, L=.27, r=.050):   # пасма шёлка: сотни тонких нитей одним витым жгутом, концы петлями, перехвачена посередине
+    q = random.Random(seed); c, d = math.cos(a), math.sin(a); cu = D.curves.new('pasma', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .00135; cu.bevel_resolution = 0; cu.materials.append(m)
+    for _ in range(n):
+        f, h, l, w = q.uniform(0, 6.283), math.sqrt(q.random()), q.uniform(.93, 1.04), q.uniform(-.25, .25); sp = cu.splines.new('POLY'); sp.points.add(28)
+        for i in range(29):
+            t = i / 14 - 1; R1 = r * (.50 + .62 * min(1, abs(t) * 1.5) ** 1.4) * max(.0, 1 - abs(t) ** 7) ** .5; g = f + 2.6 * t + w * math.sin(3 * t); u = t * L * l; v = R1 * h * math.cos(g) * 1.25 + .012 * math.sin(2.4 * t + seed); e = .046 + R1 * h * math.sin(g) * .72 - .010 * abs(t); sp.points[i].co = (x + u * c - v * d, y + u * d + v * c, z + max(.003, e), 1)
+    o = D.objects.new('pasma', cu); sc.collection.objects.link(o); [ring(x + k * c, y + k * d, z + .046, .029, .0045, m, (0, math.pi / 2, a), 1) for k in (-.007, .0, .007)]
 def armenians():
     """прошение купцов: утро во дворе караван-сарая. На каменном возвышении тюк с пломбой, мотки шёлка и колокол; за ними аркада и навьюченный верблюд"""
     global CAM, TGT, LN, FOC; H_ = .40; starye(_arm, ('stol', 'pillow', 'sheet', 'surguc', 'lamp'), H_, -.06); CAM, TGT, LN, FOC = (.50, -2.95, 1.42), (.40, .80, .86), 32, 3.6; kam = mat('plita', (168, 152, 128), .9, 0, .9, 5, .28); wall = kirpich('ks', (190, 160, 122), (160, 128, 94), (178, 160, 132), 1, .5, .42, .17)
