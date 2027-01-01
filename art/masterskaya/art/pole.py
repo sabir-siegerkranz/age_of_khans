@@ -1,7 +1,7 @@
 """Картины событий под открытым небом: у каждой своё место, солнце и план. Вещи из veshi.py и sobytie.py, лошади и горы из lyudi/.
 GAME=папка_игры python3 pole.py qarabagat 720 405 8 [экспозиция или -] [проход/всего]  -> ev_qarabagat.png"""
 import sys, os
-H0 = os.path.dirname(os.path.abspath(__file__)) + '/'; ARGV = sys.argv[:]; NAME = ARGV[1]; os.environ.setdefault('GAME', H0 + '../../..')
+H0 = os.path.dirname(os.path.abspath(__file__)) + '/'; sys.path.insert(0, H0); import pamyat; ARGV = sys.argv[:]; NAME = ARGV[1]; os.environ.setdefault('GAME', H0 + '../../..')
 _s = open(H0 + 'sobytie.py').read(); sys.argv = ['sobytie.py', NAME] + (ARGV[2:] or ['720', '405', '8']); exec(compile(_s[:_s.index("if NAME == 'kover'")], 'sobytie', 'exec'))
 import numpy as np
 from scipy.ndimage import gaussian_filter as gf

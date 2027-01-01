@@ -5,5 +5,5 @@ set -o pipefail; cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1; export GAME="$(c
 for n in "$@"; do for k in 1 2 3; do
   [ -f ev_${n}_p$k.png ] && continue; s=$(date +%s)
   $PY -W ignore pole.py $n 1600 900 32 - $k/3 > /tmp/khanates-sob-$n-$k.log 2>&1; r=$?
-  grep -iE 'error|line |ГОТОВО|ПРОХОД' /tmp/khanates-sob-$n-$k.log | cut -c1-200; echo "$n $k/3 код $r, $(( $(date +%s)-s )) с"; [ $r = 0 ] || { bad=1; break; }
+  grep -iE 'error|line |ГОТОВО|ПРОХОД|ПАМЯТЬ пик|ПАМЯТЬ больше' /tmp/khanates-sob-$n-$k.log | cut -c1-200; echo "$n $k/3 код $r, $(( $(date +%s)-s )) с"; [ $r = 0 ] || { bad=1; break; }
 done; done; exit $bad
