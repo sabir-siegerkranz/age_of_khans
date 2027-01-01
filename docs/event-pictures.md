@@ -26,7 +26,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `duz` blocks of rock salt, pick
 - `neft` leather bucket at an oil well, a torch
 - `pohod` an army on the march
-- `meliks` a castle beyond the window, a letter of five names, five seal rings
+- `meliks` a hearth, a letter of five names, five seal rings
 - `armenians` the yard of a caravanserai, a camel, bales of silk, a church bell
 - `qarabagat` a herd on the steppe, a saddle and a bridle on a rail
 - `zorxana` clubs, an iron bow, leather breeches in the light of the dome
