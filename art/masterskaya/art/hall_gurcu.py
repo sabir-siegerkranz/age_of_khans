@@ -44,7 +44,7 @@ q_ = quad([(-40, 64, -6.4), (40, 64, -6.4), (40, 64, 22.5), (-40, 64, 22.5)], sv
 rg = random.Random(7); gr = mat('trava', (112, 126, 62), 1, 0, .6, .6, .35); gz = lambda x, y: -2.2 - 3.6 * min(1, (y - 8) / 30) + .5 * math.sin(x * .21 + 1) + .4 * math.sin(y * .33) + 1.5 * math.exp(-((x - 7) / 7) ** 2 - ((y - 36) / 7) ** 2)
 nx, ny = 70, 56; V = [(-34 + 68 * i / nx, 7.6 + 56 * (j / ny) ** 1.3, 0) for j in range(ny + 1) for i in range(nx + 1)]; ob('sklon', [(x, y, gz(x, y)) for x, y, _ in V], [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], gr, None, True)
 ls = [mat('list%d' % i, c, 1, 0, .9, 2.5, .45) for i, c in enumerate(((62, 84, 40), (84, 102, 46), (48, 72, 44)))]; stv = mat('stvol', (70, 52, 38), 1)
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1); i0 = bpy.context.object; me_ = i0.data; [setattr(v, 'co', v.co * (1 + .16 * math.sin(v.co.x * 7 + 1) * math.sin(v.co.y * 6) + .12 * math.sin(v.co.z * 9 + v.co.x * 5))) for v in me_.vertices]; [setattr(p, 'use_smooth', True) for p in me_.polygons]; MS = []
+bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6, radius=1); i0 = bpy.context.object; me_ = i0.data; nz_ = __import__('mathutils').noise; [setattr(v, 'co', v.co * (1 + .22 * nz_.noise(v.co * 2.1) + .20 * (.55 - min(1, nz_.voronoi(v.co * 4.2)[0][0] * 1.7)) + .09 * (.5 - min(1, nz_.voronoi(v.co * 11)[0][0] * 1.7)) + .05 * nz_.noise(v.co * 26))) for v in me_.vertices]; [setattr(p, 'use_smooth', True) for p in me_.polygons]; MS = []
 for m in ls: c = me_.copy(); c.materials.clear(); c.materials.append(m); MS.append(c)
 D.objects.remove(i0)
 def derevo(x, y, h, kip=False):
