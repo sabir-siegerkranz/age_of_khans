@@ -1,0 +1,20 @@
+// KADRY=<folder with bylo.html, stalo.html and kadry/> node vypusk8.js <bylo|stalo>: release 8 before and after: the meliks and the kəhriz windows, the player's caravan, an army close, the line of a march and the march itself; 1600x900
+const path = require('path'), S = process.env.KADRY, R = process.argv[2];
+const { open } = require(path.join(__dirname, '../../../khanates-vypusk/tools/cdp.js'));
+(async () => { const B = await open({ w: 1600, h: 900 }), { ev, sleep, cdp } = B; let bad = 0; const fail = (n, e) => { bad++; console.log('FAIL', n, String(e).slice(0, 200)); };
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'let __s=12345;Math.random=()=>{__s=(__s*1103515245+12345)%2147483648;return __s/2147483648}' });
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+  const begin = async () => { await B.load(path.join(S, R + '.html')); await B.start('kar'); await ev('DAY.fix=.16;G.flags.resWarned=1;0'); await sleep(2000); await ev('closeModal();G.pend=[];G.reports=[];0'); };
+  const shot = n => B.shot(path.join(S, 'kadry', `${R}-${n}.jpg`), { jpg: 1 });
+  await begin();
+  for (const id of ['meliks', 'kahriz']) try { console.log(id, 'own picture', await ev(`(()=>{closeModal();const e=FLAVOR.find(x=>x.id==='${id}'),s=v=>typeof v==='function'?v():v;F(G.player).gold=900;showPend({k:'fl',id:e.id,t:s(e.t),x:s(e.x)});return document.querySelector('.k-scene').style.backgroundImage.includes(PICS['ev-${id==='kahriz'?'kehriz':id}']||'none-here')})()`)); await sleep(1500); await shot(id); } catch (e) { fail(id, e); }
+  try { await begin(); await ev(`(()=>{const P=W.P[F(G.player).cap];V.dist=120;V.yaw=0;centerAt(P.x,P.y);camUpdate();G.cvEv=[{k:'out',g:1500,guard:1}];reqDraw();return 0})()`); await sleep(16000);
+    const n = await ev(`(()=>{const L=LF.list.filter(e=>e.own||e.pt&&e.pt.own);if(!L.length)return 0;window.CVL=L;return L.length})()`); console.log('caravan figures', n);
+    for (const [d, nm] of [[55, 'karavan'], [28, 'karavan-blizko']]) { for (let i = 0; i < 3; i++) { await ev(`(()=>{if(!window.CVL)return;const a=CVL.filter(e=>e.px>0&&(!CVL.some(q=>/camel/.test(q.kind))||/camel/.test(e.kind))).reduce((s,e)=>s+e.px,0)/CVL.filter(e=>e.px>0&&(!CVL.some(q=>/camel/.test(q.kind))||/camel/.test(e.kind))).length,b=CVL.filter(e=>e.px>0&&(!CVL.some(q=>/camel/.test(q.kind))||/camel/.test(e.kind))).reduce((s,e)=>s+e.py,0)/CVL.filter(e=>e.px>0&&(!CVL.some(q=>/camel/.test(q.kind))||/camel/.test(e.kind))).length;V.dist=${d};centerAt(a,b);camUpdate();reqDraw()})();0`); await sleep(500); } await shot(nm); } } catch (e) { fail('caravan', e); }
+  try { await begin(); await ev(`(()=>{const a=armiesOf(G.player).sort((a,b)=>(b.city===F(G.player).cap)-(a.city===F(G.player).cap))[0];window.ID=a.id;A.selArmy(a.id);V.dist=190;V.yaw=0;centerAt(a.x,a.y);camUpdate();reqDraw()})();0`); await sleep(2500);
+    for (const [d, nm] of [[60, 'voisko'], [32, 'voisko-blizko']]) { for (let i = 0; i < 3; i++) { await ev(`(()=>{const q=AR.pos[ID];V.dist=${d};centerAt(q[0],q[2]);camUpdate();reqDraw()})();0`); await sleep(700); } await shot(nm); }
+    await ev(`V.dist=170;centerAt(G.armies[ID].x,G.armies[ID].y);camUpdate();reqDraw();0`); await sleep(2000);
+    await ev(`(()=>{const ar=G.armies[ID];window.KHGOAL=W.P[ar.p].adj[1];const cells=astar(cellAt(ar.x,ar.y),cellAt(W.P[KHGOAL].x,W.P[KHGOAL].y),okMask(G.player),50000);V.path={cells,n:cells.length-1,foe:null,seasons:1};drawOverlay();reqDraw()})();0`); await sleep(1200); await shot('linia');
+    await ev(`V.dist=75;G.armies[ID].mp=99;doMarch(G.armies[ID],{city:KHGOAL});closeModal();0`);
+    for (const [t, nm] of [[1200, 'marsh-1'], [1300, 'marsh-2'], [1500, 'marsh-3']]) { await sleep(t); await ev(`(()=>{const q=AR.pos[ID];centerAt(q[0],q[2]);camUpdate();reqDraw()})();0`); await sleep(120); await shot(nm); } } catch (e) { fail('army', e); }
+  console.log(R, 'failed', bad, 'errors', B.errs.length, B.errs.slice(0, 3).join('\n')); await B.close(); process.exit(bad || B.errs.length ? 1 : 0); })().catch(e => { console.log('DRIVER', e); process.exit(2); });
