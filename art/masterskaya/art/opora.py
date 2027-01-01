@@ -39,6 +39,6 @@ for i in range(n):
         q = np.where(s == k)[0]
         if len(q): q = q[r[q] > .55 * r[q].max()]; Z.append(pod(i, v[q[v[q, 2].argmin()]]))
     Z = np.array(Z); t = (Z < .010).sum()
-    if len(Z) > 8 and t >= 1 and W_[i][4][2] - W_[i][3][2] < 1.2 and Z.max() > .018 and (Z > .018).mean() > .25: print('КРАЙ', NAME, W_[i][0], W_[i][5], 'место', c.round(2).tolist(), 'размер', (W_[i][4] - W_[i][3]).round(2).tolist(), 'касается %d из %d, зазор до %.3f' % (t, len(Z), Z.max()))
+    if len(Z) > 8 and t >= 1 and W_[i][4][2] - W_[i][3][2] < 1.2 and Z.max() > .018 and (Z > .018).mean() > .25 and W_[i][3][2] < pod(i, W_[i][1][W_[i][1][:, 2].argmin()]) + W_[i][3][2] + .02 and max(W_[i][4][:2] - W_[i][3][:2]) > .05 and W_[i][5] not in ('rope', 'kushak', 'dratva', 'bra'): print('КРАЙ', NAME, W_[i][0], W_[i][5], 'место', c.round(2).tolist(), 'размер', (W_[i][4] - W_[i][3]).round(2).tolist(), 'касается %d из %d, зазор до %.3f' % (t, len(Z), Z.max()))
     if W_[i][0].startswith('obruch'): print('ОБРУЧ', W_[i][0], 'зазоры нижнего края, мм:', (Z * 1000).round().astype(int).tolist())
 print('ОПОРЫ', NAME, 'проверено вещей', n)
