@@ -62,12 +62,8 @@ function housesAt(x, y, an) { const sa = Math.sin(an), ca = Math.cos(an); let n 
 // ---------- the march: the way found over the cells is drawn out into a curve, and an army goes along it turning no faster than half a circle in a second
 const AR_TURN = 3.0, angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const marchSteps = p => { const r = [p[0]]; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]))); for (let k = 1; k <= n; k++) r.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return r; };
-// the towns that lie on the way between, neither left nor entered; r the way in steps of one, A and Z the towns at its ends
-const pastTowns = (r, A, Z) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of r) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } const e = r[r.length - 1]; return W.P.filter(P => P.x > x0 - 30 && P.x < x1 + 30 && P.y > y0 - 30 && P.y < y1 + 30 && P !== A && P !== Z && !(!A && Math.hypot(P.x - r[0][0], P.y - r[0][1]) < 4) && !(!Z && Math.hypot(P.x - e[0], P.y - e[1]) < 4)); };
-// the villages on the way are passed by as well: the circle of their houses and yard, unless the army sets out from it or is bound for it
+// how far out the houses and the yard of a village go
 const villReach = (v, i) => v.vr || (v.vr = Math.max(2, ...(PR.vh[i] || []).map(h => Math.hypot(h[2] - v.x, h[4] - v.y) + 1.6)));
-let pastVills = r => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of r) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } const e = r[r.length - 1]; return W.vill.map((v, i) => [v, i]).filter(([v]) => v.x > x0 - 12 && v.x < x1 + 12 && v.y > y0 - 12 && v.y < y1 + 12).map(([v, i]) => ({ x: v.x, y: v.y, vr: villReach(v, i) })).filter(v => Math.hypot(r[0][0] - v.x, r[0][1] - v.y) > v.vr + 3 && Math.hypot(e[0] - v.x, e[1] - v.y) > v.vr + 3); };
-const pastReach = P => P.vr != null ? P.vr + 1 : wallMax(P.id) + 2.6;
 // the deck of the bridge an army would be on at x, y, as [bridge, along, across], or null
 const marchDeck = (x, y) => { for (const B of OCC.bridges || []) { if (Math.abs(x - B[0]) > B[2] + 3 || Math.abs(y - B[1]) > B[2] + 3) continue; const [u, v] = deckAt(B, x, y); if (Math.abs(u) < B[5] / 2 + .6 && Math.abs(v) < 1.7) return [B, u, v]; } return null; };
 const marchWade = (x, y) => hAt(x, y) < .4 || riverD(x, y) < 1.2 && !marchDeck(x, y); // where an army has no business: in the sea, or in a river beside the bridge
