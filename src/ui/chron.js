@@ -70,7 +70,7 @@ const OPENING = {
 function openingHtml(first) { // the rock of Şuşa was built on about 1750, so Karabakh has no seat to name yet; everything here is the state of the first spring, so the page stays the same for the whole game; only the heir is named while it is still that spring
   const f = G.player, R = RULERS[f], c0 = G.chars[((G.reigns || [])[0] || {}).c], c = c0 && R && c0.n === R[0] ? c0 : null, ps = housesLands(f), h = first && F(f).heir && G.chars[F(f).heir];
   return `<div class="k-opening">${first ? '' : '<h3 class="t">Spring 1748</h3>'}${R ? `<div class="k-lord k-open">${kMin(portrait(c && first ? c : { id: 'menu_' + f, n: R[0], f, role: 'ruler', tr: R[5] || [], face: c && c.face, _age: 1748 - R[1] }))}<div><h2>${esc(R[0])}</h2><small class="dim">${esc(FACTIONS[f][5].replace(/^X[aə]n$/, 'Khan'))} of ${esc(landName(f))}, ${1748 - R[1]}</small></div></div>` : ''}<p>${esc(azText(OPENING[f] || STORY[f] || ''))}</p>
-  ${f === 'kar' ? '' : kLed('The seat', esc(W.P[pid(FACTIONS[f][4])].name))}${kLed('Lands', `${ps.length} province${ps.length > 1 ? 's' : ''}`)}${kLed('People', bigNum(r0(ps.reduce((t, P) => t + P.pop0, 0)) * 1000))}${kLed('Faith', REL_NAME[FACTIONS[f][2]])}${first ? kLed('The heir', h ? esc(h.n) : 'none named') : ''}</div>`;
+  ${f === 'kar' ? '' : kLed('The seat', esc(W.P[pid(FACTIONS[f][4])].name))}${kLed('Lands', `${ps.length} province${ps.length > 1 ? 's' : ''}`)}${kLed('People', bigNum(r0(ps.reduce((t, P) => t + P.pop0, 0)) * 1000))}${kLed('Faith', REL_NAME[FACTIONS[f][2]])}${h ? kLed('The heir', esc(h.n)) : ''}</div>`;
 }
 // our neighbours, the weightiest first: those at war with us, then the worst foes and the best friends; the page shows six at most, the rest stand in the list of realms
 function aroundHtml(n) {
@@ -80,14 +80,15 @@ function aroundHtml(n) {
 // both pages of the annals end at one height. The weight of the realm stands as a sum at the foot of the page that has more room; neighbours who do not fit go, and what is left over is shared out between the parts of the shorter page
 function annalsFit() {
   const B = document.querySelector('.k-ann'), L = B && B.querySelector('.l'), R = B && B.querySelector('.r'), foot = B && B.querySelector('.k-weigh'); if (!foot || !L.clientHeight) return;
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), ls = L.querySelector('.scroll'), rs = R.querySelector('.scroll'), ROOM = 62 * rem; L.append(foot); const tall = foot.offsetHeight + 1.4 * rem; // outside a page it is hidden and has no height
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), ls = L.querySelector('.scroll'), rs = R.querySelector('.scroll'), ROOM = 62 * rem; L.append(foot); let tall = foot.offsetHeight + 1.4 * rem; // outside a page it is hidden and has no height
   for (const m of B.querySelectorAll('.k-more')) m.remove(); for (const s of [ls, rs]) { s.style.height = 'auto'; s.style.maxHeight = 'none'; s.style.position = 'relative'; } // laid out anew, so what pageMarks cut before is undone
   const bottom = s => { const l = s.lastElementChild; return s.offsetTop + (l ? l.offsetTop + l.offsetHeight : 0); }, years = !!ls.querySelector('.k-years') && !ls.querySelector('.k-opening');
   let onL = years || bottom(ls) <= bottom(rs); const cut = () => { const l = rs.querySelectorAll('.k-realm'); if (l.length < 3) return false; l[l.length - 1].remove(); return true; }, lim = on => ROOM - (on ? tall : 0);
-  while (bottom(rs) > lim(!onL) && cut()); (onL ? L : R).append(foot);
+  if (ls.querySelector('.k-years') && bottom(onL ? ls : rs) + tall > ROOM) { foot.remove(); tall = 0; } // what happened is worth more than the sum: where years are told it stands only if there is room, and it is always under Deeds and Powers
+  while (bottom(rs) > lim(!onL) && cut()); if (tall) (onL ? L : R).append(foot);
   for (const s of [ls, rs]) { let l; while (bottom(s) > lim(s === ls ? onL : !onL) && (l = s.querySelectorAll('.k-opening .k-led')).length) l[l.length - 1].remove(); s.style.maxHeight = (lim(s === ls ? onL : !onL) - s.offsetTop) / rem + 'rem'; }
   const all = $('nball'); if (all && rs.querySelectorAll('.k-realm').length >= +all.dataset.n) all.remove();
-  const seen = s => Math.min(bottom(s), lim(s === ls ? onL : !onL)), lb = seen(ls) + (onL ? tall : 0), rb = seen(rs) + (onL ? 0 : tall), low = Math.max(lb, rb), sh = lb < rb ? ls : rs, over = low - Math.min(lb, rb), hs = [...sh.querySelectorAll('h3,.k-opening .k-led:first-of-type,.k-opening p,.k-talk')].filter(e => e !== sh.firstElementChild), own = (sh === ls) === onL;
+  const seen = s => Math.min(bottom(s), lim(s === ls ? onL : !onL)), lb = seen(ls) + (onL ? tall : 0), rb = seen(rs) + (onL ? 0 : tall), low = Math.max(lb, rb), sh = lb < rb ? ls : rs, over = low - Math.min(lb, rb), hs = [...sh.querySelectorAll('h3,.k-opening .k-led:first-of-type,.k-opening p,.k-talk')].filter(e => e !== sh.firstElementChild), own = tall > 0 && (sh === ls) === onL;
   const step = Math.min(over / (hs.length + (own ? 1 : 0) || 1), 3 * rem); for (const h of hs) h.style.marginTop = (parseFloat(getComputedStyle(h).marginTop) + step) / rem + 'rem';
   foot.style.marginTop = ((own ? over - step * hs.length : 0) / rem + 1.4).toFixed(2) + 'rem'; if (own) sh.style.maxHeight = (lim(true) - sh.offsetTop) / rem + 'rem';
   ls.scrollTop = CH.at || 0; CH.at = 0; pageMarks(); // the list of years stays where he had turned it
@@ -97,7 +98,7 @@ function annalsHtml() {
   const line = l => `<p class="${['from ', 'defeated ', 'war on '].some(w => l.m.includes(w + my)) ? 'bad' : ''}">${l.m.includes(my) ? `<b>${esc(l.m)}</b>` : esc(l.m)}</p>`, ys = [...Y.keys()]; if (!ys.length) return [openingHtml(true), aroundHtml(6)]; if (!Y.has(CH.year) && CH.year !== 0) CH.year = ys[0]; // the year 0 is the first page
   // while the book is young its first page lies open under the years; later it is turned to like any other year
   const young = ys.length < 3; if (young && CH.year === 0) CH.year = ys[0]; const now = Y.get(CH.year) || [];
-  return [`<div class="k-years">${ys.map(y => `<button class="k-row ${y === CH.year ? 'on' : ''}" onclick="A.cyear(${y})"><b>${y}</b><span class="dim">${Y.get(y).length} event${Y.get(y).length > 1 ? 's' : ''}</span></button>`).join('')}${young ? '' : `<button class="k-row ${CH.year === 0 ? 'on' : ''}" onclick="A.cyear(0)"><b>Spring 1748</b><span class="dim">how it began</span></button>`}</div>${young ? openingHtml() : ''}`, CH.year === 0 ? openingHtml() : `${now.map(line).join('')}${now.length < 9 ? aroundHtml(now.length < 4 ? 6 : 0) : ''}`];
+  return [`<div class="k-years">${ys.map(y => `<button class="k-row ${y === CH.year ? 'on' : ''}" onclick="A.cyear(${y})"><b>${y}</b><span class="dim">${Y.get(y).length} event${Y.get(y).length > 1 ? 's' : ''}</span></button>`).join('')}${young ? '' : `<button class="k-row ${CH.year === 0 ? 'on' : ''}" onclick="A.cyear(0)"><b>Spring 1748</b><span class="dim">how it began</span></button>`}</div>${young ? openingHtml() : ''}`, CH.year === 0 ? openingHtml() : `${now.map(line).join('')}${now.length < 9 ? aroundHtml(now.length < 4 ? 4 : 0) : ''}`];
 }
 function powersHtml() {
   const me = G.player, a = Object.keys(G.fac).filter(f => alive(f) && f !== 'ind').map(f => [f, score(f)]).sort((x, y) => y[1] - x[1]), top = Math.max(1, a[0][1]);
