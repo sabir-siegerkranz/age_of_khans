@@ -1,0 +1,8 @@
+p_az_09 p_az_09 Nəcəf bəy Dünbüli 50 chief
+p_az_25 p_az_25 Həsən ağa 20 heir
+1600 p_az_09 pictures of him on the page 2
+1600 p_az_25 pictures of him on the page 2
+1366 p_az_09 pictures of him on the page 2
+1366 p_az_25 pictures of him on the page 2
+page errors 0 []
+FACES CLEAN
