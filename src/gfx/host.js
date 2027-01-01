@@ -141,10 +141,10 @@ function hostDress(f, role, v) {
 }
 // one figure: x, z in the army's own frame; mounted or on foot; ph the distance gone in model units, mv 0 standing … 1 marching
 function hostFigure(U, lv, X, Y, Z, th, k, spec, dist, mv, now) {
-  const D = spec.dress, s = k * HO.K, cs = Math.cos(th), sn = Math.sin(th), x = X + spec.x * k * cs + spec.z * k * sn, z = Z - spec.x * k * sn + spec.z * k * cs, y = Y + (spec.hop || 0) * s, t = now / 1000 * (GFX.anim ? 1 : 0), idle = t * (spec.horse ? .2 : .16) + spec.ph, go = spec.horse ? 'ht' : 'mc', gone = spec.leg != null ? spec.leg : spec.ph + dist / (HOST.stride[spec.horse ? 2 : 0] * HO.K), step = spec.horse ? gone : walkPhase(gone);
+  const D = spec.dress, s = k * HO.K, cs = Math.cos(th), sn = Math.sin(th), x = X + spec.x * k * cs + spec.z * k * sn, z = Z - spec.x * k * sn + spec.z * k * cs, y = Y, t = now / 1000 * (GFX.anim ? 1 : 0), idle = t * (spec.horse ? .2 : .16) + spec.ph, go = spec.horse ? 'ht' : 'mc', gone = spec.leg != null ? spec.leg : spec.ph + dist / (HOST.stride[spec.horse ? 2 : 0] * HO.K), step = spec.horse ? gone : walkPhase(gone);
   const a = (kind, c, st) => mv < .02 ? [hostClip(kind, st), idle, 0, 0] : [hostClip(kind, c), step, hostClip(kind, st), 1 - mv], up = spec.up ? 'l' : 'r';
   let wear = D.wear | (spec.gun ? HO_BIT.gun : 0); if (spec.horse) wear &= ~HO_BIT.sash | (D.wear & HO_BIT.sash);
   hostAdd('man', lv, { iA: spec.horse ? a('man', up + 't', up + 's') : a('man', 'mc', 'mi'), iB: [x, y, z, th], iC: [D.hh, D.hw, D.hat, wear], iD: [D.coat.r, D.coat.g, D.coat.b, s], iE: [D.face, D.dye, D.legs + 10 * (D.cut || 0), idle], iF: [D.realm.r, D.realm.g, D.realm.b, D.rich] });
   if (spec.horse) { const w = spec.lead, c = w ? [.86, .82, .74] : HO_COAT[spec.coat % HO_COAT.length]; hostAdd('horse', lv, { iA: a('horse', go, 'hs'), iB: [x, y, z, th], iC: [w ? 1 : .8 + (spec.coat % 3) * .15, w ? 1 : 0, .8, D.gear || 0], iD: [c[0], c[1], c[2], s], iE: [0, 0, 0, idle], iF: [D.realm.r, D.realm.g, D.realm.b, D.rich] }); }
-  if (spec.up) { const h = HOST.hand, p = hostBone('man', 'lt', step, h.i, h.p), q = hostBone('man', 'ls', idle, h.i, h.p); U.hand = [0, 1, 2].map(i => (p[i] * mv + q[i] * (1 - mv)) * HO.K + [spec.x, (spec.hop || 0) * HO.K, spec.z][i]); }
+  if (spec.up) { const h = HOST.hand, p = hostBone('man', 'lt', step, h.i, h.p), q = hostBone('man', 'ls', idle, h.i, h.p); U.hand = [0, 1, 2].map(i => (p[i] * mv + q[i] * (1 - mv)) * HO.K + [spec.x, 0, spec.z][i]); }
 }
