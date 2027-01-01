@@ -65,6 +65,24 @@ def spec_of(pid):
     return C
 
 
+def poverh(M, z0):
+    """Борода ложится поверх ворота: пряди, ушедшие под рубаху, выходят наружу её края."""
+    import bpy, numpy as np
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); ob = [o for o in M.sc.objects if o.name.startswith('robe')][0]; q = ob.evaluated_get(dg).to_mesh(); T = BVHTree.FromPolygons([v.co[:] for v in q.vertices], [f.vertices[:] for f in q.polygons])
+    BV = M.BV; n_ = BV[(BV[:, 2] > 6.75) & (BV[:, 2] < 6.95) & (np.hypot(BV[:, 0], BV[:, 1]) < 1.2)]; cx, cy = (n_[:, :2].min(0) + n_[:, :2].max(0)) / 2; N = 120; Z = np.linspace(5.6, z0 - .12, 30); R = np.zeros((30, N))
+    for j, z in enumerate(Z):
+        for i in range(N): t = 2 * np.pi * i / N; h = T.ray_cast(Vector((cx, cy, z)), Vector((np.cos(t), np.sin(t), 0))); R[j, i] = h[3] if h[0] else 0
+    sm = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1)); k_ = 0
+    for o in M.sc.objects:
+        if o.type != 'CURVES' or not o.name.startswith(('beard', 'fuzz')): continue
+        a_ = o.data.points if hasattr(o.data, 'points') else None; P = np.zeros(len(a_) * 3, np.float32); a_.foreach_get('position', P); P = P.reshape(-1, 3); d = P[:, :2] - [cx, cy]; r = np.hypot(*d.T); t = np.arctan2(d[:, 1], d[:, 0]) % (2 * np.pi); i = np.round(t / (2 * np.pi) * N).astype(int) % N; j = np.clip(np.round((P[:, 2] - Z[0]) / (Z[-1] - Z[0]) * 29).astype(int), 0, 29)
+        rr = R[j, i]; w = sm(z0 + .22, z0 - .06, P[:, 2]) * sm(.25, -.15, P[:, 1]) * (rr > 0) * (P[:, 2] > 5.6); need = rr + .055 + .05 * (np.sin(np.arange(len(P)) // 10 * 12.9) * .5 + .5); g = np.where(w > 0, np.maximum(r, r + (need - r) * w), r); k_ += int((g > r + .002).sum())
+        P[:, :2] = [cx, cy] + d * (g / np.maximum(r, 1e-6))[:, None]; a_.foreach_set('position', P.reshape(-1).astype(np.float32)); o.data.update_tag()
+    print('борода поверх ворота, точек:', k_, flush=True)
+
+
 if __name__ == '__main__':
     from mh import WS
     if sys.argv[1] == '--card':
@@ -81,4 +99,8 @@ if __name__ == '__main__':
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     pid = sys.argv[1]; C = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'
-    M = khan.Man(C, seed).build(); veshi(M, LISH(pid)); fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 40))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
+    M = khan.Man(C, seed).build(); veshi(M, LISH(pid))
+    if C['dress'].get('odin') and C['hair'].get('len', 0) > .15:
+        try: poverh(M, C['dress'].get('odz', 6.90))
+        except Exception as e: print('error poverh', repr(e), flush=True)
+    fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 40))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
