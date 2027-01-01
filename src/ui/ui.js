@@ -29,6 +29,7 @@ function roadEnd(cx, x, y, n, u = 1) { cx.beginPath(); cx.arc(x, y, 14 * u, 0, 7
 const kMin = (src, st) => `<span class="k-min"${st ? ` style="${st}"` : ''}>${src ? `<img src="${src}" alt="">` : ''}</span>`;
 // what may be told of an army: a stranger's is seen from afar, so neither its leader nor its true number is known until a man of ours has counted it. The tip of the map, its cloth, the line at the foot and the lists all ask here
 const armyKnown = a => !!G.player && (a.f === G.player || knowsOf(G.player, a.f)), armyMen = a => a.units.reduce((t, u) => t + u.men, 0);
+const mightSaid = (...l) => { const s = l.reduce((t, f) => t + fStr(f), 0); return l.every(f => f === G.player || knowsOf(G.player, f)) ? '' + r0(s) : 'about ' + Math.max(10, Math.round(s / 10) * 10); }; // the might of one realm or of several together: of strangers only in tens
 const menSaid = a => armyKnown(a) ? bigNum(armyMen(a)) : 'about ' + bigNum(Math.max(50, Math.round(armyMen(a) / 50) * 50));
 const kLed = (l, v, c, tip) => `<div class="k-led"${tip || ''}><span>${l}</span><i></i><b class="${c || ''}">${v}</b></div>`;
 const titleIn = f => titleOf(f).replace(/^X[aə]n$/, 'Khan'); // one word for him in our sentences; in his own name he stays xan

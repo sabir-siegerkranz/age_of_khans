@@ -42,7 +42,7 @@ function counsel() {
   if (idle != null) add('idle', tr, `The masons of ${nm(idle)} ask for work, my ${L}.`);
   if (war) { add('war', gen, `War eats first and asks the price afterwards, my ${L}.`); add('war2', tr, `Every caravan asks me whether the road is safe, my ${L}. I do not know what to tell them.`); }
   if (n <= -.5 && fs.gold >= -n * 4) add('less', tr, `We spend more than we gather, my ${L}. The chest bears it for now.`);
-  if (still && n >= 0 && fs.gold >= 0) add('calm', tr, `The roads are quiet and the book is balanced, my ${L}. Use such a year well.`); if (still && !G.pend.length && !G.reports.length) add('calm2', wise, `No one has come to complain today, my ${L}. That is news too.`); if (still && !armiesOf(me).some(hungryArmy)) add('calm3', tr, `Bread is cheap and the wells are full, my ${L}.`);
+  if (still && n >= 0 && fs.gold >= 0) add('calm', tr, `The roads are quiet and the book is balanced, my ${L}. Use such a year well.`); if (still && !G.pend.length && !G.reports.length) add('calm2', wise, `No one has come to complain today, my ${L}. That is news too.`); if (still && n >= 0 && fs.gold >= 0 && !armiesOf(me).some(hungryArmy)) add('calm3', tr, `Bread is cheap and the wells are full, my ${L}.`);
   const l = out.filter(x => x[1]); if (!l.length) return null; const s = G.say || (G.say = { t: -1, k: '', was: [] }); // kept with the game: the same words all season, and none of them three seasons running
   if (s.t !== G.turn || !l.some(x => x[0] === s.k)) { if (s.t !== G.turn) s.was = s.was.concat(s.k).slice(-2); s.t = G.turn; s.k = (l.find(x => !s.was.includes(x[0])) || l[0])[0]; }
   return l.find(x => x[0] === s.k);
