@@ -62,6 +62,7 @@ def spec_of(pid):
 if __name__ == '__main__':
     from mh import WS
     if sys.argv[1] == '--card':
+        VID = dict(r_kar='black grey', r_qub='low moustache', r_shk='turban brown', r_shr='kulah dark', r_gan='brown moustache', r_eri='turban dark', r_tal='kulah dark', r_urm='furhat brown', p_az_09='low grey', p_az_25='low bare', p_ir_07='low bare', p_az_17='kulah grey', p_ir_04='turban grey', p_az_04='skull grey')   # силуэт шапки и борода: по ним src/faces.js раздаёт лица двору
         import post; from PIL import Image
         D = os.path.join(HERE, '..', '..', 'src', 'img', 'por'); mf = os.path.join(D, 'manifest.json'); E = json.load(open(mf))
         for pid in sys.argv[2:] or [*P, *RYAD]:
@@ -69,7 +70,7 @@ if __name__ == '__main__':
             if not os.path.exists(f): continue
             im = Image.open(f); q = im.width // 160; post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), os.path.join(D, pid + '.jpg'), (300, 375), 86)
             for m in E:
-                if m['id'] == pid: m['age'], m['face'] = (P.get(pid) or RYAD[pid])[2], (P.get(pid) or RYAD[pid])[1]; m['expr'] = (P.get(pid) or RYAD[pid])[3]
+                if m['id'] == pid: m['age'], m['face'] = (P.get(pid) or RYAD[pid])[2], (P.get(pid) or RYAD[pid])[1]; m['expr'] = (P.get(pid) or RYAD[pid])[3]; m.update(dict(zip(('hat', 'beard'), VID[pid].split())) if pid in VID else {})
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     pid = sys.argv[1]; C = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'
