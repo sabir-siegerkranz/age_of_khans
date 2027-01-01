@@ -13,7 +13,7 @@ CHALMA = lambda c='e8e2d4', t=11, b=1.45, top='e0d8c8', hh=1.15: R(k='turban', c
 PLOSK = lambda c, top, h=.72, bulk=1.25, rib=True: R(k='kavuk', c=c, top=top, t=4, h=h, hh=.36, bulk=bulk, z=.43)   # учёный: низкая широкая намотка, колпак виден
 CVET = lambda c, top, t=6: R(k='turban', c=c, top=top, t=t, bulk=.5, hh=.62, z=.42)   # каллиграф: малая цветная
 P = {   # id: (народ, лицо, лет, выражение, правки, вещи)
- 'm_dervis_1': ('az', 1, 60, 'pious', dict(weight=.15, hat=VOYLOK('b09a74', '3a5a44'), hair=boroda(1.25, DBROWN, .75, side=.24, curl=.03, head='long', hcurl=.035), dress=suk('5e4a34', '7a6a4c', 'b8a988', open=.36), pose=dict(yaw=15, cam=-2, pitch=3, roll=-3, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
+ 'm_dervis_1': ('az', 1, 60, 'pious', dict(weight=.15, hat=VOYLOK('b09a74', '3a5a44'), hair=boroda(1.25, DBROWN, .75, side=.24, curl=.03, head='long', hcurl=.035), dress=suk('5e4a34', '7a6a4c', 'b8a988', open=.36), pose=dict(yaw=15, cam=-2, pitch=3, roll=-3, bot=2.75)), ('zaplaty', 'kyashkul', 'tabarzin')),
  'm_dervis_2': ('az', 3, 38, 'merry', dict(weight=.3, hat=VOYLOK('d0c4a6', '8a5a2a', .9), hair=boroda(.55, BLACK, 0, side=.10, dens=.75, curl=.026, head='long', hcurl=.05), dress=suk('6a5638', '4a5240', 'c0b290', open=.36), pose=dict(yaw=-16, cam=3, pitch=2, roll=4, bot=2.75)), ('zaplaty', 'chetki', 'kyashkul')),
  'm_dervis_3': ('az', 4, 27, 'firm', dict(weight=.1, hat=VOYLOK('6a5642', 'c8b890', 1.2), hair=boroda(.40, BLACK, 0, curl=.02, head='long', hcurl=.02), dress=suk('3c4038', '8a6a44', 'c8bca0', open=.36), pose=dict(yaw=20, cam=6, pitch=-2, roll=2, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
  'm_asiq_1': ('az', 5, 46, 'merry', dict(weight=.65, hat=R(k='papaq', h=.85, c='5a4632', fl=.12, taper=0, z=.45, tilt=-13), hair=usy(DBROWN, .15, mow=.36, tip=(.60, .30)), dress=suk('5a2a22', '26424a', buttons='b98c3e', btop=6.1, trim='b98c3e', edgec='b98c3e'), pose=dict(yaw=-18, cam=-3, pitch=3, roll=-4, bot=2.75)), ('saz',)),
@@ -62,7 +62,7 @@ def veshi(M, L):
             h = o.evaluated_get(dg).ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
             if h[0] and (best is None or h[1].y < best[0].y): best = (h[1], h[2])
         return None if best is None else np.array(best[0]) + np.array(best[1]) * up
-    wood = M.mat('orekh', lin('6a3a1c'), .32, Coat_Weight=.4); svet = M.mat('tut', lin('b07a40'), .38, Coat_Weight=.3); gold = M.mat('lat', lin('b88a3a'), .32, Metallic=.9); kost = M.mat('kost', lin('d8ccb0'), .4); stal = M.mat('stal', lin('96928a'), .42, Metallic=.95); str_ = M.mat('struna', lin('c8b890'), .3, Metallic=.8)
+    wood = M.mat('orekh', lin('6a3a1c'), .32, Coat_Weight=.4); svet = M.mat('tut', lin('a07a48'), .38, Coat_Weight=.3); gold = M.mat('lat', lin('b88a3a'), .32, Metallic=.9); kost = M.mat('kost', lin('d8ccb0'), .4); stal = M.mat('stal', lin('96928a'), .42, Metallic=.95); str_ = M.mat('struna', lin('c8b890'), .3, Metallic=.8)
     s = 1 if M.C['pose']['yaw'] > 0 else -1; line = lambda a, b, n=2: [tuple(np.array(a) + (np.array(b) - np.array(a)) * i / (n - 1)) for i in range(n)]
     if 'saz' in L:   # саз за спиной: гриф над плечом, ремень через грудь
         a = np.array([s * .95, 1.05, 4.9]); b = np.array([s * 2.05, .75, 9.0]); d = (b - a) / np.linalg.norm(b - a); n = np.array([0, -1., 0]); n -= d * (n @ d); n /= np.linalg.norm(n); q = np.cross(d, n); at = lambda t, u=0, v=0: tuple(a + d * t + n * v + q * u); LN = np.linalg.norm(b - a)
@@ -81,9 +81,10 @@ def veshi(M, L):
         for v in (.0, .10, .20): tube(M, [o3(a, 1.0, -v * (1 if ny[1] < 0 else -1)) for a in A], .062, wood, True, rigid=None)
         for i in range(48): a = i / 48 * 2 * math.pi; ball(M, o3(a, 1.035, 0), .022, kost, (1, 1, 1), None)
     if 'tabarzin' in L:   # топорик на длинной рукояти за плечом
-        a = np.array([-s * 1.25, .95, 4.8]); b = np.array([-s * 1.95, .70, 8.75]); d = (b - a) / np.linalg.norm(b - a); q = np.cross(d, np.array([0, -1., 0])); tube(M, [tuple(a), tuple(b)], .075, wood, rigid=None); c = b - d * .42
-        for w in (1, -1):
-            pr = [(-.05, .07), (-.20, .30), (-.40, .62), (-.16, .74), (.10, .76), (.36, .66), (.18, .30), (.05, .07)]; V = [tuple(c + d * u + q * w * v * .82 + np.array([0, y, 0])) for y in (-.03, .03) for u, v in pr]; m = len(pr); o, _ = mesh('lez', np.array(V), [list(range(m)), list(range(m, 2 * m))[::-1]] + [[i, (i + 1) % m, m + (i + 1) % m, m + i] for i in range(m)]); o.data.materials.append(stal); [setattr(p, 'use_smooth', False) for p in o.data.polygons]
+        a = np.array([-s * 1.25, .95, 4.8]); b = np.array([-s * 1.74, .70, 8.75]); d = (b - a) / np.linalg.norm(b - a); q = np.cross(d, np.array([0, -1., 0])); tube(M, [tuple(a), tuple(b)], .075, wood, rigid=None); c = b - d * .42
+        sg = 1 if q[0] * b[0] > 0 else -1; tube(M, [tuple(c), tuple(c - q * sg * .34)], .05, stal, radii=[1, .15], rigid=None)
+        for w in (1,):   # одно лезвие полумесяцем наружу, с другой стороны короткий шип
+            pr = [(-.07, .05), (-.12, .24), (-.30, .40), (-.50, .48), (-.44, .60), (-.22, .72), (.06, .76), (.30, .71), (.50, .58), (.34, .42), (.16, .26), (.09, .05)]; V = [tuple(c + d * u + q * sg * v * .80 + np.array([0, y, 0])) for y in (-.03, .03) for u, v in pr]; m = len(pr); o, _ = mesh('lez', np.array(V), [list(range(m)), list(range(m, 2 * m))[::-1]] + [[i, (i + 1) % m, m + (i + 1) % m, m + i] for i in range(m)]); o.data.materials.append(stal); [setattr(p, 'use_smooth', False) for p in o.data.polygons]
         ball(M, tuple(b), .11, gold, (1, 1, 1), None); tube(M, [tuple(c - d * .10), tuple(c + d * .10)], .10, gold, rigid=None)
     if 'kyashkul' in L:   # чаша на цепи у груди
         c = np.array([-s * .92, -1.75, 5.80]); n, m = 40, 12; V = []; F = []; ks = M.mat('kesh', lin('2a1810'), .25, Coat_Weight=.5)

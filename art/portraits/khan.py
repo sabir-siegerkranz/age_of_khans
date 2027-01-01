@@ -114,8 +114,6 @@ class Man:
             self.nocloth = side & np.array([not W_[1 if x_ > 0 else -1][2] for x_ in X0]) & (abs(X0) > 3.3)   # the folded forearm wears a sleeve of its own
         self.BV = BV; ib = [i for i, g in enumerate(G) if g == 'body']; bf = [F[i] for i in ib]; self.bf = bf
         hf_ = [k for k in ib if min(BV[i, 2] for i in F[k]) > 5.2 or (C.get('hands') and all(self.hand[i] for i in F[k]) and (not self.muff or self.muff[1 if X0[F[k][0]] > 0 else -1][2]))]
-        if C.get('bezrta'):   # внутренняя стенка рта проступала сквозь щёку розовым клином у носа: на развёртке это красный остров справа внизу
-            uv_ = lambda k: np.mean([UV[i] for i in FU[k]], 0); hf_ = [k for k in hf_ if not (uv_(k)[0] > .74 and uv_(k)[1] < .15)]
         ev, euv, ef, efu = eyes(V); EV = B(ev); ez = EV[:, 2].mean(); L_ = EV[:, 0] > 0
         ec = {1: (EV[L_].min(0) + EV[L_].max(0)) / 2, -1: (EV[~L_].min(0) + EV[~L_].max(0)) / 2}; ex = ec[1][0]
         for s in (1, -1): ec[s][1] = EV[:, 1].min() + (EV[L_][:, 0].max() - EV[L_][:, 0].min()) / 2
@@ -131,6 +129,9 @@ class Man:
         md = p[(abs(p[:, 0]) < .03) & (p[:, 2] > 6.5) & (p[:, 2] < ez + .3) & (p[:, 1] < -.6)]; nt_ = md[md[:, 1].argmin()]; nz = nt_[2]
         zz = np.linspace(nz - .12, nz - .62, 120); prof = np.array([md[np.abs(md[:, 2] - z) < .012][:, 1].min() if (np.abs(md[:, 2] - z) < .012).any() else np.nan for z in zz])
         ok = ~np.isnan(prof); zz, prof = zz[ok], prof[ok]; fit = np.polyval(np.polyfit(zz, prof, 2), zz); mz = zz[np.argmax((prof - fit) * ((zz < nz - .2) & (zz > nz - .45)))]
+        if C.get('bezrta'):   # линия губ точно: шов между кожей и полостью рта (по профилю она у спокойных губ находилась не там, и усы пропадали)
+            isl = [k for k in hf_ if (lambda u: u[0] > .74 and u[1] < .15)(np.mean([UV[i] for i in FU[k]], 0))]; si = set(isl); iv = {v for k in isl for v in F[k]} & {v for k in hf_ if k not in si for v in F[k]}
+            sh_ = np.array([BV[v] for v in iv if abs(BV[v, 0]) < .1]); mz_ = float(sh_[:, 2].mean()) if len(sh_) else mz; print('губы: %.3f вместо %.3f, нос %.3f' % (mz_, mz, nz), flush=True); mz = mz_
         chin = md[md[:, 1] < md[md[:, 2] < mz - .2][:, 1].min() + .25][:, 2].min() if (md[:, 2] < mz - .2).any() else nz - .7
         chin = float(np.clip(chin, mz - .62, mz - .3))
         self.ez, self.ex, self.nz, self.mz, self.chin, self.nt = ez, ex, nz, mz, chin, nt_; self.glaz = ec[1]
@@ -349,6 +350,10 @@ class Man:
         tc = N('ShaderNodeTexCoord'); f = N('ShaderNodeTexNoise'); f.inputs['Scale'].default_value = 26; f.inputs['Detail'].default_value = 6; Lk(tc.outputs['Object'], f.inputs['Vector'])
         vo = N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 260; Lk(tc.outputs['Object'], vo.inputs['Vector']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .22; bp.inputs['Distance'].default_value = .002; Lk(vo.outputs[0], bp.inputs['Height'])
         b2 = N('ShaderNodeBump'); b2.inputs['Strength'].default_value = .04; b2.inputs['Distance'].default_value = .006; Lk(f.outputs[0], b2.inputs['Height']); Lk(bp.outputs[0], b2.inputs['Normal']); Lk(b2.outputs[0], b.inputs['Normal'])
+        if C.get('bezrta'):   # внутренняя стенка рта проступала сквозь щёку розовым клином у носа: на развёртке это красный остров справа внизу, делаем его прозрачным
+            uvm = N('ShaderNodeUVMap'); se = N('ShaderNodeSeparateXYZ'); Lk(uvm.outputs[0], se.inputs[0]); A_ = []
+            for q, op, v in ((0, 'GREATER_THAN', .74), (1, 'LESS_THAN', .15)): x = N('ShaderNodeMath'); x.operation = op; x.inputs[1].default_value = v; Lk(se.outputs[q], x.inputs[0]); A_.append(x)
+            x = N('ShaderNodeMath'); x.operation = 'MULTIPLY'; Lk(A_[0].outputs[0], x.inputs[0]); Lk(A_[1].outputs[0], x.inputs[1]); y = N('ShaderNodeMath'); y.operation = 'SUBTRACT'; y.inputs[0].default_value = 1; Lk(x.outputs[0], y.inputs[1]); Lk(y.outputs[0], b.inputs['Alpha'])
         mr = N('ShaderNodeMapRange'); mr.inputs[3].default_value = .43 + C.get('mat', 0); mr.inputs[4].default_value = .55 + C.get('mat', 0); Lk(f.outputs[0], mr.inputs[0]); Lk(mr.outputs[0], b.inputs['Roughness']); me.materials.append(sk)
 
     _tm = {}
