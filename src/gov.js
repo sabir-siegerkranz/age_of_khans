@@ -31,6 +31,7 @@ function rankBySize(n) { return n > 12 ? 2 : n >= 5 ? 1 : 0; }
 function migrate(g) {
   if (!g.taxv) { for (const f in g.fac) { const t = g.fac[f].tax; g.fac[f].tax = [25, 50, 75, 100][t] != null ? [25, 50, 75, 100][t] : 50; } g.taxv = 2; }
   if (!g.bey) g.bey = [];
+  { const turn = o => { if (OLD_NAME.test(o.n || '')) o.n = azText(o.n); }; Object.values(g.chars).forEach(turn); (g.reigns || []).forEach(turn); for (const k of Object.keys(g.kids || {})) if (OLD_NAME.test(k)) { g.kids[azText(k)] = g.kids[k]; delete g.kids[k]; } } // the Qacars and the Zənds under the one spelling: what the stories look for by name is found in an old save too
   for (const r of g.reigns || []) { const c = g.chars[r.c]; if (c && c.alive && c.role !== 'ruler') c.left = 1; } // games saved before a man who gave up the throne was kept from it
   if (g.est && g.est.arts) { if (!g.cult) g.cult = {}; const v = g.est.arts.v; if (g.player && !g.cult[g.player]) g.cult[g.player] = { v: clamp(v * .7, 10, 60), pro: [], works: [] }; delete g.est.arts; }
   for (const f in g.fac) if (g.fac[f].rank == null) { let n = 0; for (const s of g.prov) if (s.o === f) n++; g.fac[f].rank = rankBySize(n); }
@@ -85,7 +86,7 @@ function rankOf(f) { const fs = G.fac[f]; return fs && fs.rank != null ? fs.rank
 function rankName(f) { return rankNames(f)[rankOf(f)][0]; }
 function rusChief() { const y = G && G.year || 1748, l = RUS_CHIEF.filter(x => x[0] <= y && (!/Georgia/.test(x[2]) || owner('Tiflis') === 'rus')); return l[l.length - 1]; }
 Object.defineProperty(RULERS.rus, 0, { get: () => rusChief()[2], enumerable: true, configurable: true }); // he has no name of his own, only his post, and his portrait is found by it
-function rusNamed() { const r = ruler('rus'), n = rusChief()[2]; if (r && r.n !== n && RUS_CHIEF.some(x => x[2] === r.n)) r.n = n; } // the post is renamed in its year, in an old save too
+function rusNamed() { const r = ruler('rus'), n = rusChief()[2]; if (r && r.n !== n && RUS_CHIEF.some(x => x[2] === r.n || AZ_OLD[x[2]] === r.n)) r.n = n; } // the post is renamed in its year, in an old save too
 function titleOf(f) { const fs = G && G.fac[f]; if (f === 'rus' && G) return rusChief()[1]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
 function rankedName(f, r) { // the name of the realm with the word of its new rank
   const base = FACTIONS[f][0], w = rankNames(f)[r][0]; let m = base.match(/^(.*) (Khanate|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant)$/); if (m) return m[1] + ' ' + w;

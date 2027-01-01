@@ -205,7 +205,7 @@ function resolveMission(c) {
 }
 
 // ===================== END OF TURN =====================
-const SUCC = [[1758, 'qub', 'Fətəli'], [1763, 'kar', 'İbrahimxəlil'], [1762, 'geo', 'Erekle'], [1759, 'shk', 'Məhəmmədhüseyn'], [1780, 'shk', 'Əbdülqadir'], [1783, 'shk', 'Məhəmmədhəsən'], [1779, 'qaj', 'Agha Mohammad'], [1786, 'gan', 'Cavad'], [1777, 'ava', 'Umma'], [1789, 'znd', 'Lotf Ali'], [1797, 'qaj', 'Fath-Ali'], [1761, 'kal', 'Ubashi'], [1754, 'adl', 'Khosrow'], [1785, 'che', 'Mansur'], [1786, 'tal', 'Mir Mustafa'], [1792, 'shr', 'Mustafa'], [1752, 'ime', 'Solomon I'], [1765, 'urm', 'İmamqulu'], [1763, 'khy', 'Əhməd xan'], [1753, 'gil', 'Hedayatollah'], [1751, 'kai', 'Amir Hamza'], [1789, 'gaz', 'Surkhay'], [1784, 'eri', 'Məhəmməd xan'], [1807, 'eri', 'Hüseynqulu'], [1798, 'geo', 'Giorgi XII'], [1780, 'nax', 'Kəlbəli'], [1763, 'tab', 'Nəcəfqulu'], [1768, 'bak', 'Məlik Məhəmməd'], [1757, 'min', 'Katsia']];
+const SUCC = [[1758, 'qub', 'Fətəli'], [1763, 'kar', 'İbrahimxəlil'], [1762, 'geo', 'Erekle'], [1759, 'shk', 'Məhəmmədhüseyn'], [1780, 'shk', 'Əbdülqadir'], [1783, 'shk', 'Məhəmmədhəsən'], [1779, 'qaj', 'Ağa Məhəmməd'], [1786, 'gan', 'Cavad'], [1777, 'ava', 'Umma'], [1789, 'znd', 'Lütfəli'], [1797, 'qaj', 'Fath-Ali'], [1761, 'kal', 'Ubashi'], [1754, 'adl', 'Khosrow'], [1785, 'che', 'Mansur'], [1786, 'tal', 'Mir Mustafa'], [1792, 'shr', 'Mustafa'], [1752, 'ime', 'Solomon I'], [1765, 'urm', 'İmamqulu'], [1763, 'khy', 'Əhməd xan'], [1753, 'gil', 'Hedayatollah'], [1751, 'kai', 'Amir Hamza'], [1789, 'gaz', 'Surkhay'], [1784, 'eri', 'Məhəmməd xan'], [1807, 'eri', 'Hüseynqulu'], [1798, 'geo', 'Giorgi XII'], [1780, 'nax', 'Kəlbəli'], [1763, 'tab', 'Nəcəfqulu'], [1768, 'bak', 'Məlik Məhəmməd'], [1757, 'min', 'Katsia']];
 function endTurn() {
   G.notes = []; armyFell = false; const held = G.player ? provsOf(G.player) : [];
   if (G.pass) for (const k of Object.keys(G.pass)) if (G.pass[k] <= G.turn + 1) { delete G.pass[k]; const me = G.player, o = k.split('|').find(x => x !== me); if (o && alive(me) && !friendly(me, o) && !atWar(me, o)) { plog(`Our right of passage through the lands of ${fname(o)} has run out.`, 'bad'); for (const ar of armiesOf(me)) if (G.prov[ar.p].o === o) { if (F(me).cap >= 0) { place(ar, F(me).cap); ar.dest = null; ar.mp = 0; } } } }
@@ -238,13 +238,14 @@ function endTurn() {
   } });
   beyTick();
   // armies
+  const hungry = {}; // the armies that go hungry, by the place: one line of news for each
   for (const id in G.armies) {
     const a = G.armies[id];
     if (!a.units.length || (a.tag && a.tag <= G.turn + 1 && isAI(a.f))) { const ct = a.city; destroyArmy(a); if (ct != null) { const sg = G.prov[ct].siege; if (sg && sg.f === a.f && !armiesAt(ct).some(b => b.f === a.f)) G.prov[ct].siege = null; } continue; }
     const s = G.prov[a.p], P = W.P[a.p], g = a.gen && G.chars[a.gen], hostile = s.o !== 'ind' && atWar(a.f, s.o);
     let n = 0; for (const i2 in G.armies) { const b = G.armies[i2]; if (b.f === a.f && b.p === a.p) n += b.units.length; }
     const sup = supplyOf(a.p, a.f);
-    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; const h = a.hun, on = h && h.p === a.p && G.turn - h.l === 1; if (h) { h.l = G.turn; h.p = a.p; } if (a.f === G.player && !(h && G.turn - h.t < 4)) { a.hun = { p: a.p, t: G.turn, l: G.turn }; noteAt(`${armyCalled(a)} ${on ? 'is still hungry' : 'goes hungry'} near ${P.name}: the land feeds ${sup} units, ${n} are camped there.`, 'bad', a.id); } } /* told when it begins, then no more than once a year, wherever the army goes */ else a.attr = 0;
+    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; const h = a.hun, on = h && h.p === a.p && G.turn - h.l === 1; if (h) { h.l = G.turn; h.p = a.p; } if (a.f === G.player && !(h && G.turn - h.t < 4)) { a.hun = { p: a.p, t: G.turn, l: G.turn }; (hungry[a.p] = hungry[a.p] || []).push({ a, on, sup, n }); } } /* told when it begins, then no more than once a year, wherever the army goes */ else a.attr = 0;
     if (hostile) { // an enemy army on the land burns the nearest village each season
       let bi = -1, bd = a.city != null ? 1e9 : 400; for (const vi of P.vill) { if (G.vill[vi].d) continue; const v = W.vill[vi], d = (v.x - a.x) * (v.x - a.x) + (v.y - a.y) * (v.y - a.y); if (d < bd) { bd = d; bi = vi; } }
       if (bi >= 0) { const loot = sackVillage(bi, a.f); if (g && ctr(g, 'loot')) F(a.f).gold += loot; } s.rd = G.turn;
@@ -253,6 +254,7 @@ function endTurn() {
     else if (friendly(s.o, a.f) && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + 4);
     { const left = a.units; a.units = left.filter(u => u.men >= 12); if (!a.units.length) { a.units = left; destroyArmy(a); continue; } }
   }
+  for (const p in hungry) { const l = hungry[p], h = l[0], on = l.every(x => x.on); noteAt(`${l.length > 1 ? `${l.length} armies of ours ${on ? 'are still' : 'go'} hungry` : `${armyCalled(h.a)} ${on ? 'is still' : 'goes'} hungry`} near ${W.P[p].name}: the land feeds ${h.sup} units, ${h.n} are camped there.`, 'bad', h.a.id); }
   for (let i = 0; i < G.vill.length; i++) { const st = G.vill[i]; if (st.d > 0 && G.prov[W.vill[i].p].rd !== G.turn) st.d--; } // burnt villages are rebuilt once the enemy is gone
   for (const id in G.chars) { const c = G.chars[id]; if (c.alive && c.mis && --c.mis.t <= 0) resolveMission(c); }
   // date
@@ -330,7 +332,7 @@ function yearly() {
         if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.`, bad: 1 }); delete G.armies[ar.id]; c.alive = false; }
       }
     }
-    if (r && !GREAT[f] && !/^Agha Mohammad/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(namesOf(f)[0]) + ', son of ' + fatherName(r.n) }); if (f === G.player) plog(`A son is born to ${bare(r.n)}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
+    if (r && !GREAT[f] && !/^Ağa Məhəmməd/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(namesOf(f)[0]) + ', son of ' + fatherName(r.n) }); if (f === G.player) plog(`A son is born to ${bare(r.n)}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
     if (!heirFit(f, G.chars[fs.heir])) fs.heir = nextHeir(f);
   }
   yearBook(); if (G.player && alive(G.player) && rnd() < .45) randomEvent();
@@ -347,7 +349,7 @@ function randomEvent() {
   else if (r < .38) { const k = fs.tech.medic ? .92 : .84; s.pop = Math.max(1, s.pop * k); s.order -= 8; news('Plague', `Sickness has come to ${P.name} with the caravans. Many have died.`); }
   else if (r < .52) { let m = 0; for (const q of ps) m += G.prov[q].b.market || 0; const g = 30 + m * 18; fs.gold += g; news('A Rich Caravan', `Merchants from Hind and Rum paid heavy dues in our bazaars. +${g} gold.`); }
   else if (r < .62) { const bs = Object.keys(s.b).filter(b => b !== 'court'); if (bs.length) { const b = pick(bs); s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; s.pop *= .95; { const was = builtName(b, (s.b[b] || 0) + 1, p); news('Earthquake', `The earth shook at ${P.name}. The ${was} ${/s$/.test(was) ? 'lie' : 'lies'} in ruins.`); }; } }
-  else if (r < .74) { fs.tp; const g = 25; if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + g; else fs.know += g; news('A Wandering Scholar', `A learned man from ${pick(['Isfahan', 'Istanbul', 'Najaf', 'Bukhara', owns(me, 'Tiflis') ? 'Echmiadzin' : 'Tiflis', owns(me, 'Astrakhan') ? 'Kazan' : 'Astrakhan'])} has settled at court. +${g} Knowledge.`); }
+  else if (r < .74) { fs.tp; const g = 25; if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + g; else fs.know += g; news('A Wandering Scholar', `A learned man from ${pick(['Isfahan', 'Istanbul', 'Najaf', 'Bukhara', owns(me, 'Tiflis') ? 'Echmiadzin' : 'Tiflis', owns(me, 'Astrakhan') ? 'Kazan' : 'Həştərxan'])} has settled at court. +${g} Knowledge.`); }
   else if (r < .86) { if (!(s.b.fort > 0) && fs.cap !== p) { const g = Math.min(Math.max(0, fs.gold), Math.round(s.pop * 5)); fs.gold -= g; s.pop *= .96; s.order -= 6; news('Raiders', `Horsemen swept through ${P.name}, carrying off cattle and captives${g ? ` (−${g} gold)` : ''}. Walls would have stopped them.`); } }
   else { s.order = Math.max(0, s.order - 18); news('Blood Feud', `Two clans of ${P.name} are at each other's throats. Order suffers.`); }
 }
@@ -376,7 +378,7 @@ function autoMove() { // the player's armies carry on with the orders left from 
   }
   recruitsMarch();
 }
-const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + G.chars[a.gen].n : 'Our army';
+const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + comma(G.chars[a.gen].n) : 'Our army';
 function noteAt(m, c, army, p) { log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
 // what an event has done to our peace: the text of the event tells the story, this tells the player where he stands
 function warNews(was, wars) {
