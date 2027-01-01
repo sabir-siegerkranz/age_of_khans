@@ -16,6 +16,13 @@ const { open } = require(path.join(__dirname, '../../../khanates-vypusk/tools/cd
   await go('tajnye', "A.diplo(null,null,'secret')"); await go('diplomatiya', "A.diplo(null,null,'open')");
   await go('vopros-o-vojne', "A.diplo('gnc',null,'open');A.dip('war','gnc')"); await go('ultimatum', "A.diplo('gnc',null,'open');A.dip('ultim','gnc')");
   await go('provincii', `F(G.player).gold=900;RV.sel=${cap};A.realm('prov')`); await go('gorod-stroit', `F(G.player).gold=900;A.selProv(${cap});A.town('build')`);
+  // the pointer over a town with the army in hand: the line of the march and the tip at the lower edge
+  const hover = async (n, name, low) => { if (ONLY && n !== ONLY) return; await ev(`closeModal();slipOff();A.desel();A.selArmy(${ar}.id);` + cam(100) + ';0'); await sleep(1500);
+    const at = () => ev(`(()=>{const P=W.P[pid('${name}')];if(!P)return null;const q=proj(P.x,typeof hAt==='function'?hAt(P.x,P.y):0,P.y);return q&&[q[0],q[1]]})()`); let q = await at(); if (q && low) { for (let i = 0; i < 40 && q && q[1] < h - 60; i++) { await ev('V.tz-=3;reqDraw();0'); await sleep(120); q = await at(); } }
+    if (!q) { bad++; console.log('FAIL', n, 'no town on the screen'); return; } await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: q[0] - 3, y: q[1] - 3 }); await sleep(200); await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: q[0], y: q[1] }); await sleep(900); console.log(n, 'at', q.map(Math.round).join(), 'path', await ev('!!V.path'), 'tip', await ev("document.getElementById('tip').style.display")); await B.shot(path.join(S, 'kadry', `${R}-${Z}-${n}.jpg`), { jpg: 1 }); };
+  await hover('pohod-dizaq', 'Dizak'); await hover('podskazka-kraj', 'Dizak', 1); await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: w / 2, y: 5 });
+  await go('soobshchenie', cam(100) + ";toast('These lands are unknown to us.')", 700); await go('sezon', cam(100) + ";document.getElementById('busy').style.display='flex'", 500); await ev("document.getElementById('busy').style.display='none';0");
   await go('3-prognoz', "(()=>{const o='shk';declareWar(G.player,o,{noCall:1});G.pend=[];const a=armiesOf(G.player)[0];V.army=a.id;center(F(o).cap);V.dist=100;refresh();foreSlip(a,{city:F(o).cap})})()", 2500);
+  await go('karta-vojna', cam(200), 2500);
   await begin('geo'); await go('letopis-geo', "A.chron('h')"); await go('imena-geo', cam(200), 2500);
   console.log(R, Z, 'failed', bad, 'errors', B.errs.length, B.errs.slice(0, 3).join('\n')); await B.close(); process.exit(bad || B.errs.length ? 1 : 0); })().catch(e => { console.log('DRIVER', e); process.exit(2); });
