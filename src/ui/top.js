@@ -11,7 +11,7 @@ function topTips() { // what stands behind the figures of the top bar, ready for
 function idleCanBuild(p) { for (const b in BUILD) if (!canBuild(p, b)) return true; return false; }
 function renderPanel() {
   const el = $('panel'), ar = V.army && G.armies[V.army]; if (V.sel == null || ar) { el.style.display = 'none'; el.dataset.p = ''; el.innerHTML = ''; return; }
-  const L = ['.k-town', '.k-town2'], same = el.dataset.p === String(V.sel), at = L.map(q => same && el.querySelector(q) ? el.querySelector(q).scrollTop : 0); el.style.display = 'block'; el.dataset.p = V.sel; el.innerHTML = provHtml(V.sel); L.forEach((q, i) => { const e = el.querySelector(q); if (e) e.scrollTop = at[i]; });
+  const L = ['.k-town', '.k-town2'], same = el.dataset.p === String(V.sel), fresh = [!same, !same || el.dataset.o !== TW.open], at = L.map(q => same && el.querySelector(q) ? el.querySelector(q).scrollTop : 0); el.style.display = 'block'; el.dataset.p = V.sel; el.dataset.o = TW.open; el.innerHTML = provHtml(V.sel); L.forEach((q, i) => { const e = el.querySelector(q); if (!e) return; e.scrollTop = at[i]; if (fresh[i]) e.classList.add('k-rise'); }); // only a slip that has just been opened rises, not one drawn anew
 }
 // our towns that may fall before the next season. Reckoned anew only when an army, a siege or a wall has changed
 function dangers() {
