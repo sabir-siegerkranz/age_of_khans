@@ -16,7 +16,7 @@ function divanPeople() {
     { k: 'ledger', t: 'The ledger', n: tr ? esc(tr.n) + ', treasurer' : 'no one keeps the book', s: `${sgn(n)} every season`, c: n < 0 ? 'bad' : 'good', go: "A.realm('fin')", on: 1 },
     est('bazaar', 'bazaar'), est('ulema', 'ulema'), est('nobles', 'bek'),
     { k: 'poet', t: 'Protégés', n: pro ? esc(pro.n) : 'an empty cushion', s: pro ? joyWord(pro)[0] : 'no one lives by our bread', c: pro ? joyWord(pro)[1] : '', go: "A.court('pat')", w: pro ? Math.abs(pro.joy - 50) * .6 : 0 },
-    { k: 'general', t: 'The army', n: gen ? esc(gen.n) + ', general' : 'no general leads our men', s: gen ? (gen.fam ? 'of our own house' : gen.loy < 35 ? 'his loyalty is failing' : gen.loy >= 60 ? 'loyal' : 'serves for his pay') : '', c: gen && !gen.fam && gen.loy < 35 ? 'bad' : gen ? 'good' : 'bad', go: gen ? `A.char('${gen.id}','court')` : 'A.showArmies()', w: gen && !gen.fam && gen.loy < 35 ? 40 : 0 },
+    { k: 'general', t: 'The army', n: gen ? esc(gen.n) + ', general' : armiesOf(me).length ? 'no general leads our men' : 'we have no army', s: gen ? (gen.fam ? 'of our own house' : gen.loy < 35 ? 'his loyalty is failing' : gen.loy >= 60 ? 'loyal' : 'serves for his pay') : '', c: gen && !gen.fam && gen.loy < 35 ? 'bad' : gen ? 'good' : armiesOf(me).length ? 'bad' : '', go: gen ? `A.char('${gen.id}','court')` : 'A.showArmies()', w: gen && !gen.fam && gen.loy < 35 ? 40 : 0 },
     { k: 'heir', t: 'The heir', n: h ? esc(h.n) : 'no one is named', s: h ? (age(h) < 16 ? `${age(h)} years old` : '') : 'the seat is empty', c: h ? '' : 'bad', go: h ? `A.char('${h.id}','court')` : "A.court('men')", w: h ? 0 : 45 },
     { k: 'petition', t: 'A petition', n: wait ? `${numWord(wait)} matter${wait === 1 ? '' : 's'} to hear` : 'no one asks for a hearing', s: wait ? 'waits for your word' : '', c: wait ? 'bad' : '', go: wait ? 'A.mb(0)' : '', w: wait ? 60 : 0 }];
   const loud = L.filter(x => !x.on && x.w).sort((a, b) => b.w - a.w).slice(0, 2); for (const x of loud) x.on = 1; return L; // never more than four names over the heads at once
@@ -27,7 +27,9 @@ function counsel() {
   const me = G.player, fs = F(me), L = lordOf(), n = income(me).net, ps = provsOf(me), tr = treasurer(), gen = topGeneral(), any = charsOf(me).filter(c => c.role !== 'ruler' && age(c) >= 16), wise = any.slice().sort((a, b) => cst(b, 'cun') - cst(a, 'cun'))[0], nm = p => esc(W.P[p].name), out = [], add = (k, c, t) => out.push([k, c || tr, t]);
   const sg = ps.find(p => G.prov[p].siege), low = risings()[0], tax = low != null ? orderParts(low).find(x => /taxes/.test(x[0]) && x[1] < -3) : null, dis = any.filter(c => !c.fam && c.loy < 30).sort((a, b) => a.loy - b.loy)[0], idle = idleTowns()[0], bare = armiesOf(me).find(a => !a.join && !a.gen), gov = ungoverned()[0], e = estAll(), sour = estList(me).filter(k => e[k].v < 35).sort((a, b) => e[a].v - e[b].v)[0];
   if (sg != null) add('siege', gen, `${nm(sg)} is shut in, my ${L}. Hunger opens gates that guns cannot.`);
-  if (n < 0 && fs.gold < -n * 4) add('bare', tr, `We spend more than we gather, my ${L}. Within the year the chest will be bare.`);
+  const owed = r0(-fs.gold), war = enemiesOf(me).length, still = !war && sg == null && !dangers().length; // an empty chest is spoken of as it is, not as a thing to come; below 150 of debt the soldiers go home (turn.js)
+  if (fs.gold < 1 && (n < 0 || owed > 0)) add('debt', tr, `The chest is empty${owed > 0 ? ` and we owe ${bigNum(owed)} gold` : ''}, my ${L}. ${fs.gold + n < -150 && armiesOf(me).length ? 'Unpaid soldiers will go home.' : n < 0 ? 'Every season takes more than it brings.' : n >= 1 && owed > 0 ? (k => k > 1 ? `In ${numWord(k)} seasons we may be clear of it.` : 'This season may clear it.')(Math.ceil(-fs.gold / n)) : 'It fills slowly.'}`);
+  else if (n < 0 && fs.gold < -n * 4) add('bare', tr, `We spend more than we gather, my ${L}. Within the year the chest will be bare.`);
   if (tax) add('tax', tr, `${nm(low)} can bear no more this year, my ${L}. Ease the tax, or send soldiers.`); else if (low != null) add('low', wise, `${nm(low)} mutters in the evenings, my ${L}. A good governor would hear it sooner.`);
   const teller = dis && [wise, tr, ...any].find(c => c && c !== dis); if (teller) add('dis', teller, `Watch ${esc(dis.n)}, my ${L}. He has stopped asking for favours.`);
   if (!heirOf()) add('heir', wise, `Men ask who will sit here after you, my ${L}. I have no answer for them.`);
@@ -36,8 +38,9 @@ function counsel() {
   if (bare) add('gen', gen || wise, `An army without a general is a crowd, my ${L}.`);
   if (gov != null) add('gov', tr, `${nm(gov)} has no governor, my ${L}. Its stewards are growing fat.`);
   if (idle != null) add('idle', tr, `The masons of ${nm(idle)} ask for work, my ${L}.`);
-  if (enemiesOf(me).length) add('war', gen, `War eats first and asks the price afterwards, my ${L}.`);
-  add('calm', tr, `The roads are quiet and the book is balanced, my ${L}. Use such a year well.`); add('calm2', wise, `No one has come to complain today, my ${L}. That is news too.`); add('calm3', tr, `Bread is cheap and the wells are full, my ${L}.`);
+  if (war) { add('war', gen, `War eats first and asks the price afterwards, my ${L}.`); add('war2', tr, `Every caravan asks me whether the road is safe, my ${L}. I do not know what to tell them.`); }
+  if (n <= -.5 && fs.gold >= -n * 4) add('less', tr, `We spend more than we gather, my ${L}. The chest bears it for now.`);
+  if (still && n >= 0 && fs.gold >= 0) add('calm', tr, `The roads are quiet and the book is balanced, my ${L}. Use such a year well.`); if (still && !G.pend.length && !G.reports.length) add('calm2', wise, `No one has come to complain today, my ${L}. That is news too.`); if (still && !armiesOf(me).some(hungryArmy)) add('calm3', tr, `Bread is cheap and the wells are full, my ${L}.`);
   const l = out.filter(x => x[1]); if (!l.length) return null; const s = G.say || (G.say = { t: -1, k: '', was: [] }); // kept with the game: the same words all season, and none of them three seasons running
   if (s.t !== G.turn || !l.some(x => x[0] === s.k)) { if (s.t !== G.turn) s.was = s.was.concat(s.k).slice(-2); s.t = G.turn; s.k = (l.find(x => !s.was.includes(x[0])) || l[0])[0]; }
   return l.find(x => x[0] === s.k);
