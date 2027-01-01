@@ -34,10 +34,32 @@ A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };
 // ---------- redrawing ----------
 function refresh() { if (!G || !started) return; renderTop(); renderHud(); renderPanel(); reqDraw(); letterSoon(); }
 function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toDataURL()); }
+// a realm inside a sentence: "the Gəncə Khanate", "the Kingdom of Imereti", but "Ardalan"; up: at the head of a sentence
+const theRealm = (f, up) => { const n = fname(f); return (/ of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom|Kingdom|Emirate|Principality|Grand Principality|Beylik|Shamkhalate|Confederation|Princely House|Province|Governorate|Viceroyalty|Sanjak|Eyalet|Seraskerate)$/.test(n) ? up ? 'The ' : 'the ' : '') + n; };
 // ---------- tips ----------
 let tipFrom = () => { };
+// a tip comes after a quarter of a second of pointing and goes at once. While one is seen, or has only just gone, the next comes without waiting: nothing blinks along a row of numbers
+let tipDue = null, tipSeen = -1e9;
+const tipStop = () => { if (tipDue) clearTimeout(tipDue.t); tipDue = null; };
+function tipHide() { tipStop(); const t = $('tip'); if (t.style.display === 'block') tipSeen = performance.now(); t.style.display = 'none'; }
+function tipSay(el, show) { // show() fills the tip and puts it in its place
+  if ($('tip').style.display === 'block' || performance.now() - tipSeen < 300) { tipStop(); show(); tipSeen = performance.now(); return; }
+  if (tipDue && tipDue.el === el) { tipDue.show = show; return; } tipStop();
+  const d = tipDue = { el, show }; d.t = setTimeout(() => { tipDue = null; if (el.isConnected && el.matches(':hover')) { d.show(); tipSeen = performance.now(); } }, 250);
+}
 // a tip never leaves the screen and never lies under the pointer
-function placeTip(x, y) { const t = $('tip'), w = t.offsetWidth, h = t.offsetHeight; t.style.left = (x + 16 + w > innerWidth - 6 ? Math.max(6, x - w - 12) : x + 16) + 'px'; t.style.top = (y + 18 + h > innerHeight - 6 ? Math.max(6, y - h - 12 < 6 ? innerHeight - h - 6 : y - h - 12) : y + 18) + 'px'; }
+function tipPlace(x, y, w, h, W_, H_, off, was) { // where a tip of w by h stands beside the pointer: the first place where all of it is seen and nothing in "off" is covered. "was" is its place a moment ago: it goes back to the right and below only when there is room to spare, so it does not jump along an edge
+  if (off && x >= off.left && x <= off.right && y >= off.top && y <= off.bottom) return [clamp(off.right - w, 6, Math.max(6, W_ - w - 6)), Math.max(6, off.top - h - 6), 6]; // the pointer is on the seal itself: the tip stands still above it
+  const R = x + 16, L = x - w - 12, D = y + 18, U = y - h - 12, side = clamp(D, 6, Math.max(6, H_ - h - 6)), at = [[R, D], [R, U], [L, D], [L, U], [R, side], [L, side], [L, off ? off.top - h - 6 : U]];
+  const fits = ([a, b], m) => a >= 6 && b >= 6 && a + w + m <= W_ - 6 && b + h + m <= H_ - 6 && !(off && a < off.right && a + w + m > off.left && b < off.bottom && b + h + m > off.top);
+  let i = at.findIndex((p, k) => fits(p, was && k < was ? 24 : 0)); if (i < 0) i = at.findIndex(p => fits(p, 0)); return i < 0 ? [Math.max(6, Math.min(R, W_ - w - 6)), side, 0] : [...at[i], i];
+}
+function placeTip(x, y, map) { // over the map it also keeps off the seal that ends the season, and the word of the seal itself never lies on it
+  const t = $('tip'), on = r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom, r = [...document.querySelectorAll(map ? '#endw .k-end' : '.k-end')].map(e => e.getBoundingClientRect()).find(r => r.width && (map || on(r))), [l, u, k] = tipPlace(x, y, t.offsetWidth, t.offsetHeight, innerWidth, innerHeight, r || null, map ? placeTip.was : 0); placeTip.was = map ? k : 0; t.style.left = l + 'px'; t.style.top = u + 'px';
+}
+// whether the next level of a building can be had here at all, gold and the work in hand apart; and what would lift the ceiling of the people of a town of ours
+const levelOpen = (p, b) => !/^(Fully|Capital|Coastal|Requires|No free)/.test(canQueue(p, b) || '');
+const ceilWay = p => { const s = G.prov[p]; if (s.o !== G.player) return ''; for (const [b, now, more] of [['farm', 'build irrigation', 'widen the irrigation'], ['market', 'build a bazaar', 'enlarge the bazaar'], ['works', 'build workshops', 'enlarge the workshops'], ['port', 'build a harbour', 'enlarge the harbour']]) if (levelOpen(p, b)) return s.b[b] ? more : now; return upVills(p) ? 'improve the villages' : ''; };
 // tips worked out only when they are looked at: "kind:number"
 const unesc = t => t.replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 function liveTip(k) { const [a, b] = k.split(':'); return a === 'pop' ? unesc(popTip(+b)) : a === 'order' ? unesc(orderTip(+b)) : a === 'income' ? unesc(incomeTip(+b)) : a === 'supply' ? unesc(supplyTip(+b, G.player)) : a === 'char' && typeof charTip === 'function' ? charTip(b) : ''; }
@@ -56,7 +78,7 @@ function orderTip(p) {
 }
 function popTip(p) {
   const s = G.prov[p], w = growthWhy(p), sl = slots(p), ind = s.o === 'ind', cap = !ind && F(s.o).cap === p, top = popCap(p), next = (Math.floor(s.pop / 7) + 1) * 7;
-  return esc(`<b>Population ${s.pop.toFixed(1)}k</b><table class="why">${whyRows(roundParts(w.parts, w.total, 2), 2, '%')}${sumRow('Growth a season', signed(w.total, 2) + '%')}</table>${w.stop ? '' : `<span class="dim">About +${(s.pop * w.total / 100 * 4).toFixed(2)}k people a year.</span><br>`}<b>Ceiling ${top.toFixed(1)}k</b> = ${W.P[p].pop0.toFixed(1)}k at the start ×<table class="why">${popCapParts(p).map(x => `<tr><td>${esc(x[0])}</td><td class="n">${x[1].toFixed(2)}</td></tr>`).join('')}</table>${ind ? '' : `Building slots: ${sl} of 10 — 3, one more for every 7k people${cap ? ', +2 for the capital' : ''}.${sl < 10 ? (next <= top ? ' Next slot at ' + next + 'k.' : ' <span class="bad">The next slot needs ' + next + 'k, above the ceiling: build irrigation.</span>') : ''}`}`);
+  return esc(`<b>Population ${s.pop.toFixed(1)}k</b><table class="why">${whyRows(roundParts(w.parts, w.total, 2), 2, '%')}${sumRow('Growth a season', signed(w.total, 2) + '%')}</table>${w.stop ? '' : `<span class="dim">About +${(s.pop * w.total / 100 * 4).toFixed(2)}k people a year.</span><br>`}<b>Ceiling ${top.toFixed(1)}k</b> = ${W.P[p].pop0.toFixed(1)}k at the start ×<table class="why">${popCapParts(p).map(x => `<tr><td>${esc(x[0])}</td><td class="n">${x[1].toFixed(2)}</td></tr>`).join('')}</table>${ind ? '' : `Places for buildings: ${sl} of 10 — 3, one more for every 7k people${cap ? ', +2 for the capital' : ''}.${sl < 10 ? (next <= top ? ' The next place at ' + next + 'k.' : ' <span class="bad">The next place needs ' + next + 'k, above the ceiling' + (ceilWay(p) ? ': ' + ceilWay(p) : '') + '.</span>') : ''}`}`);
 }
 const INC_GROUP = [['tax', 'Taxes'], ['res', 'Villages'], ['trade', 'Trade'], ['all', 'Lost over all three']];
 function incomeTip(p) {
@@ -64,5 +86,5 @@ function incomeTip(p) {
   return esc(`<b>Income of ${esc(W.P[p].name)}</b><table class="why">${INC_GROUP.map(([k, n]) => { const g = rows.filter(x => x[2] === k); return g.length ? `<tr class="grp"><td>${n}</td><td class="n">${signed(g.reduce((a, x) => a + x[1], 0), 1)}</td></tr>` + whyRows(g, 1) : ''; }).join('')}${sumRow('Gold a season', roundTo(w.total, 1).toFixed(1))}</table>${cor > .005 ? `<span class="bad">Of this the beylerbey's people steal ${Math.round(cor * 100)}%.</span><br>` : ''}<span class="dim">${s.order < 50 ? 'Bring order above 50 and nothing is lost to unrest. ' : ''}More people, irrigation, better villages, a bazaar and an able governor raise it.</span>`);
 }
 function supplyTip(p, f, free) { const s = G.prov[p], P = W.P[p], own = s.o === f, n = unitsIn(p, f), sup = supplyOf(p, f), rows = [['Base', '6'], ['Population ' + s.pop.toFixed(1) + 'k', '+' + (s.pop / 2).toFixed(1)]]; if (s.b.farm) rows.push([BUILD.farm.n[s.b.farm - 1], '+' + s.b.farm * 2]); rows.push([own ? 'Our own land' : 'Foreign land', own ? '×1.6' : '×0.8']); if (G.season === 3 && P.ter === 'm' && !own) rows.push(['Winter in foreign mountains', '×0.5']);
-  return esc(`<b>Supply in the district of ${P.name}</b><table>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join('')}<tr class="tot"><td>Units the land can feed</td><td style="text-align:right">${sup}</td></tr><tr><td>Our units here (all armies)</td><td style="text-align:right">${n}</td></tr></table>${free ? 'The general is a Quartermaster: his army never starves.' : n > sup ? '<span class="bad">Every unit loses 6% of its men each season.</span> Split the host between districts, move to a richer one, or build irrigation.' : 'Beyond this number every unit loses 6% of its men each season.'}`); }
+  return esc(`<b>Bread for armies in the district of ${P.name}</b><table>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join('')}<tr class="tot"><td>Units the land can feed</td><td style="text-align:right">${sup}</td></tr><tr><td>Our units here (all armies)</td><td style="text-align:right">${n}</td></tr></table>${free ? 'The general is a Quartermaster: his army never starves.' : n > sup ? '<span class="bad">Every unit loses 6% of its men each season.</span> Split the host between districts' + (G.prov[p].o === G.player && levelOpen(p, 'farm') ? ', move to a richer one, or ' + (G.prov[p].b.farm ? 'widen the' : 'build') + ' irrigation.' : ' or move to a richer one.') : 'Beyond this number every unit loses 6% of its men each season.'}`); }
 function bName(b, lvl, rel) { const r = rel === 'ar' ? 'ch' : rel; return b === 'faith' ? (FAITH_NAMES[r] || FAITH_NAMES.sh)[lvl - 1] : b === 'school' ? (SCHOOL_NAMES[r] || SCHOOL_NAMES.sh)[lvl - 1] : BUILD[b].n[lvl - 1]; }
