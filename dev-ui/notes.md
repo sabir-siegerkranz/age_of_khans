@@ -34,7 +34,7 @@ UI-61: ветка work/ui61 от a610422, папка khanates-ui-58. Код и �
 
 UI-64: код 9608c24 (к a898a49 добавлены казна: один город на обеих страницах, risings() в ledger.js, и чернила в сносе), work/ui64 от 6246326 (папка khanates-ui-vyn). Причина рядом с каждым отказом (whyNot, whyNone, whyNoVill в lands.js), снос «for good». Проверка всех видов отказов в ui-realm-test.js, та же в node чистая (u64.js); в игре не видел, ui64.sh в очереди. Потом свежий судья. В вершину окон не вливать.
 
-UI-66: поверх UI-64 в той же ветке. Общие счёты в realm.js: riseIn, risings, ungoverned, idleTowns, hungryArmy, naibCould, postsEmpty, townsEmpty. Порог бунта по turn.js 22, не 45: красное число, «!» и фильтр «near revolt» теперь по riseIn. Проверка на 1790 годе в ui-realm-test.js; слова сверены в node (u66.js), в игре не видел, снимки в ui64.sh.
+UI-66: 2412553, work/ui64 поверх UI-64. Общие счёты в realm.js: riseIn, risings, ungoverned, idleTowns, hungryArmy, naibCould, orderWay, postsEmpty, townsEmpty. Красное, «!» и «near revolt» по riseIn (бунт ниже 22, turn.js), «low order» от 50. Проверка на 1790 годе в ui-realm-test.js; слова сверены в node (u66.js), silence 0 на 1371dd0, в игре не видел, снимки в ui64.sh.
 
 UI-61: work/ui61 78c5915, silence 0, прогон в очереди.
 
