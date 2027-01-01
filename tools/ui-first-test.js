@@ -26,6 +26,8 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-first');
   await ev(`slipOff();refresh();0`); await sleep(800); ok('read once, it does not come back', await slip() !== 'good', await slip());
   await ev(`slipOff();localStorage.setItem('kh_letters','0');G.flags.own=null;refresh();0`); await sleep(800); ok('switched off in the settings, no letter opens', await slip() === '');
   await ev(`localStorage.setItem('kh_letters','1');G.flags.own=null;G.turn=4;refresh();0`); await sleep(800); ok('after the first year no letter opens', await slip() === '');
+  const keys = () => ev(`letterList().map(x=>x[0])`), few = await ev(`provsOf(G.player).length`), y2 = await keys(); await ev(`G.turn=3;0`); const y1 = await keys();
+  ok('a realm of ten towns or more: a letter for each matter in the first year, one for all its towns after it', few >= 10 && !y1.includes('care') && y1.includes('idle') && y1.includes('post') && y2.includes('care') && !y2.includes('idle'), few + ' towns: ' + y1.join(',') + ' | ' + y2.join(','));
   await ev(`G.turn=1;delete G.flags.first;refresh();0`); await sleep(800); ok('an older game is left alone', await slip() === '');
   await ev(`A.menu();0`); await sleep(300); await shot('6-settings'); ok('the switch stands in the settings', await ev(`$('modal').textContent.includes('Letters open by themselves in the first year')`));
   ok('no page errors', !B.errs.length, B.errs.slice(0, 3).join(' | ')); console.log(bad ? 'FIRST YEAR TEST: ' + bad + ' FAILED' : 'FIRST YEAR TEST CLEAN'); await B.close(); process.exit(bad ? 1 : 0);
