@@ -32,7 +32,7 @@
 | Продажа: 80% цены, +10 | diplo.js | Правда | `treat('sell')` |
 | «They will not ask again for two years» (заём) | diplo.js:86 | Не всегда | спросят раньше, если отношения выросли на 15 (`refused`, `NAY_REL`) |
 | «You may shine there and raise our prestige and culture, or not» | court.js:54 | **Молчит о потере**: не блеснул — минус 1 престиж | `FV.pres(ok ? 5 : -1)`; в новости «a guest among guests» потери тоже нет |
-| «Ə… may learn something» (наследник) | court.js:55 | Не всегда | при Cunning 9 и выше не выучит ничего |
+| «… may learn something» (наследник) | court.js:55 | Не всегда | при Cunning 9 и выше не выучит ничего |
 | «Without guests the evening warms our own courtiers and our name» | court.js:37 | Не всегда | плохой вечер: −3 верности и −5 престижа (`majEnd`) |
 | «those who enjoyed it are easier to talk to» | saves.js:27 | Правда два сезона | `majdip`, +15 только после удачного вечера |
 | Проценты тайного дела у придворного | court.js:16 | Правда | та же `missionChance`, по которой бросают кость |
