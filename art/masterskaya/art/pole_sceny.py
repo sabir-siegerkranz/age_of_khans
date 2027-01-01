@@ -221,7 +221,7 @@ def arkada(y, x0, n, w, st, zs, top, wall, gl=1.2, dno=None, kant=None, k=.62): 
 _zor, _arm, _mel = zorxana, armenians, meliks
 def zorxana():
     """пехлеван: яма зорханы под куполом. Столб света из круглого окна в своде падает на булавы, железный лук и вышитые штаны; в нишах сумрак, на возвышении барабан"""
-    global CAM, TGT, LN, FOC; starye(_zor, ('lamp',), 0, -.14); CAM, TGT, LN, FOC = (.44, -2.75, 1.42), (.32, .62, .30), 34, 3.4; quad([(-7, -5, -.004), (8, -5, -.004), (8, 9, -.004), (-7, 9, -.004)], mat('glina', (134, 96, 62), .95)); wall = kirpich('zk', (176, 126, 84), (146, 98, 64), (186, 164, 132)); iz = mat('izr', (30, 104, 122), .22, 0, .2, 20, .2)
+    global CAM, TGT, LN, FOC; starye(_zor, ('lamp',), 0, -.14); CAM, TGT, LN, FOC = (.55, -2.75, 1.42), (.43, .62, .30), 34, 3.0; quad([(-7, -5, -.004), (8, -5, -.004), (8, 9, -.004), (-7, 9, -.004)], mat('glina', (134, 96, 62), .95)); wall = kirpich('zk', (176, 126, 84), (146, 98, 64), (186, 164, 132)); iz = mat('izr', (30, 104, 122), .22, 0, .2, 20, .2)
     quad([(-6, 1.92, .424), (7, 1.92, .424), (7, 4.7, .424), (-6, 4.7, .424)], kirpich('pol', (168, 128, 92), (140, 102, 70), (118, 96, 74), 1, .5, .24, .24, 'XY', .6)); do = set(D.objects); arkada(4.0, -4.1, 6, 1.20, .42, .95, 4.5, wall, .7, mat('nisha', (120, 84, 60), .95, 0, .5, 8, .25), iz)
     for o in set(D.objects) - do: o.location.z += .424
     zk = mat('dere', (168, 84, 42), .4, 0, .3, 12, .3); kb = mat('kozhb', (226, 204, 164), .7, 0, .3, 7, .12); rr_, hh_ = .20, .36; do = set(D.objects)   # нагара: двусторонний барабан, стянут верёвкой, стоит на возвышении
@@ -229,7 +229,7 @@ def zorxana():
     E = D.objects.new('nagara', None); sc.collection.objects.link(E)
     for o in set(D.objects) - do - {E}: o.parent = E
     E.location = (-.50, 2.95, .424 + .216); E.rotation_euler = (math.pi / 2, 0, .5)   # лежит на боку
-    for e, p, t, w in ((3600, (-1.9, 1.5, 5.4), (-.05, .10, 0), .40), (700, (-1.3, 3.2, 5.2), (-.45, 2.9, .5), .16), (420, (1.5, 2.0, 5.2), (.75, 1.35, .2), .10)):   # отверстия купола: косые холодные лучи
+    for e, p, t, w in ((3900, (-1.9, 1.4, 5.4), (-.05, -.02, 0), .42), (700, (-1.3, 3.2, 5.2), (-.45, 2.9, .5), .16), (420, (1.5, 2.0, 5.2), (.75, 1.35, .2), .10)):   # отверстия купола: косые холодные лучи
         l = D.lights.new('sp', 'SPOT'); l.energy = e; l.color = (.92, .95, 1); l.spot_size = w; l.spot_blend = .22; l.shadow_soft_size = .04; o = D.objects.new('sp', l); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector(t) - o.location).to_track_quat('-Z', 'Y').to_euler()
     myagko(-1.7, -.9, 1.1, 20, .4, (1, .62, .32)); myagko(-.9, 2.6, 2.0, 26, .4, (1, .60, .30))
     m = D.materials.new('pylz'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (.95, .96, 1, 1); v.inputs['Density'].default_value = .016; v.inputs['Anisotropy'].default_value = .2; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-4, -2.2, .01, 5, 3.95, 5, m)
