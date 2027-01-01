@@ -110,8 +110,14 @@ function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'
 const minor = c => c.role === 'ruler' && c.f === G.player && age(c) < 16; // the divan rules in a child's name, and rules worse
 function cst(c, k) { let v = c[k] || 0; if (minor(c)) v = Math.floor(v / 2); for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } if (k === 'cmd' && hasTech(c.f, 'staff')) v += 1; return clamp(v, 0, 10); }
 function ctr(c, k) { let v = 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } return v; }
+// The Nogais are Muslims and the Afghans no Qajars: the lists are as long as those of their culture, so the same throw of the dice names the same man
+const NAMES_OF = {
+  nog: [['Arslan', 'Mansur', 'Kelmembet', 'Adil', 'Batyr', 'Temir', 'Musa', 'Kasbulat', 'Murat', 'Islam', 'Jan-Mambet'], ['Bey', 'Murza', 'Murza', 'Bey', 'Mirza']],
+  azd: [null, ['Khan', 'Mirza', 'Qoli Khan', 'Beg', 'Khan Ghilzai', 'Khan Hotak', 'Khan Kakar', 'Khan']],
+};
+const namesOf = f => { const N = NAMES[FACTIONS[f][3]], o = NAMES_OF[f]; return o ? [o[0] || N[0], o[1]] : N; };
 function rndName(f) { // no two men of a realm bear one name, or the dead would seem to serve on
-  const N = NAMES[FACTIONS[f][3]], a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
+  const N = namesOf(f), a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
   for (let i = 0; i < N[0].length; i++) { const n = N[0][(i0 + i) % N[0].length] + ' ' + b; if (!had.has(n)) return n; } return a + ' ' + b;
 }
 function mkChar(f, o) {
