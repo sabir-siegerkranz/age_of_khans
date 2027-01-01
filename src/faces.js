@@ -28,12 +28,12 @@ function pickFace(c) { // the entry of the manifest that suits him; later in lif
   if (c.face && yrs >= 16) { const l = M.filter(m => !m.ruler && m.people + m.face === c.face.k && m.role === c.face.r); if (l.length) return near(l); }
   const ex = (c.tr || []).map(t => EXPR[t]).find(Boolean), role = c.fam && yrs < 30 ? 'heir' : innateRole(c), h = faceHash(String(c.id) + c.n); let best = null, bv = -1e9;
   const near2 = { az: 'ir', ku: 'ir', nc: 'dg' }[cul], taken = {}; if (yrs < 16) { const l = M.filter(m => m.role === 'child' && (m.people === cul || m.people === near2)); return l.length ? l[h % l.length] : null; } // a boy has a boy's face
-  const hats = {}, men = charsOf(f).concat(G.cult && G.cult[f] ? G.cult[f].pro : []);
+  const hats = {}, looks = {}, tall = m => m.hat === 'brown' ? 'black' : m.hat, look = m => tall(m) + m.beard, men = charsOf(f).concat(G.cult && G.cult[f] ? G.cult[f].pro : []);
   for (const o of men) { if (o.id === c.id) continue; const own = knownFace(o, f), w = own || o.face && M.find(m => !m.ruler && (o.face.m ? m.id === o.face.m : m.people + m.face === o.face.k && m.role === o.face.r)); // what the others of this court look like
-    const k = own ? own.people + own.face : o.face && o.face.k; if (o.face && !own) taken[k + o.face.r] = 1; if (k) taken[k] = (taken[k] || 0) + 1; if (w && w.hat) hats[w.hat] = (hats[w.hat] || 0) + 1; }
+    const k = own ? own.people + own.face : o.face && o.face.k; if (o.face && !own) taken[k + o.face.r] = 1; if (k) taken[k] = (taken[k] || 0) + 1; if (w && w.hat) { hats[w.hat] = (hats[w.hat] || 0) + 1; looks[look(w)] = (looks[look(w)] || 0) + 1; } }
   const az = cul === 'az', fits = m => m.role === role ? 30 : (KIND[role] || []).includes(m.role) ? 24 : m.role === 'mullah' || role === 'mullah' ? -90 : WAR.includes(role) !== WAR.includes(m.role) ? -45 : 0;
   for (const m of M) { if (m.ruler || m.name || m.role === 'child' || isMaster(m) || (m.people !== cul && m.people !== near2)) continue;
-    const gap = Math.abs(m.age - yrs), same = taken[m.people + m.face] || 0, v = (m.people === cul ? 60 : az ? 45 : 25) - gap * .9 - (az ? Math.max(0, gap - 16) * 4 : 0) + (az ? fits(m) : m.role === role ? 14 : 0) + (ex && m.expr === ex ? 9 : 0) - (taken[m.people + m.face + m.role] ? 90 : 0) - same * (az ? 60 : 28) - (az && m.hat ? (m.hat === 'black' ? [0, 5, 45, 170] : [0, 15, 50, 170])[Math.min(3, hats[m.hat] || 0)] : 0) + (faceHash(m.id + h) % 100) / 9; if (v > bv) { bv = v; best = m; } }
+    const gap = Math.abs(m.age - yrs), same = taken[m.people + m.face] || 0, v = (m.people === cul ? 60 : az ? 45 : 25) - gap * .9 - (az ? Math.max(0, gap - 16) * 4 : 0) + (az ? fits(m) : m.role === role ? 14 : 0) + (ex && m.expr === ex ? 9 : 0) - (taken[m.people + m.face + m.role] ? 90 : 0) - same * (az ? 60 : 28) - (az && m.hat ? (m.hat === 'black' ? [0, 5, 45, 170] : [0, 15, 50, 170])[Math.min(3, hats[m.hat] || 0)] + (looks[look(m)] || 0) * 28 : 0) + (faceHash(m.id + h) % 100) / 9; if (v > bv) { bv = v; best = m; } }
   if (best && c.alive !== undefined) c.face = { k: best.people + best.face, r: best.role }; return best;
 }
 const drawnPortrait = portrait;

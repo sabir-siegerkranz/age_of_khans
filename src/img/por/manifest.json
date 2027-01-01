@@ -8,7 +8,8 @@
 "expr": "firm",
 "ruler": "kar",
 "name": "Panah Ali Khan Javanshir",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_gan",
@@ -19,7 +20,8 @@
 "expr": "firm",
 "ruler": "gan",
 "name": "Shahverdi Khan Ziyadoghlu",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_shk",
@@ -30,7 +32,8 @@
 "expr": "firm",
 "ruler": "shk",
 "name": "Haji Chalabi Khan",
-"hat": "turban"
+"hat": "turban",
+"beard": "brown"
 },
 {
 "id": "r_shr",
@@ -41,7 +44,8 @@
 "expr": "sly",
 "ruler": "shr",
 "name": "Haji Muhammad Ali Khan",
-"hat": "turban"
+"hat": "turban",
+"beard": "dark"
 },
 {
 "id": "r_qub",
@@ -52,7 +56,8 @@
 "expr": "proud",
 "ruler": "qub",
 "name": "Huseyn Ali Khan",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_bak",
@@ -63,7 +68,8 @@
 "expr": "merry",
 "ruler": "bak",
 "name": "Mirza Muhammad Khan",
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "r_der",
@@ -74,7 +80,8 @@
 "expr": "firm",
 "ruler": "der",
 "name": "Muhammad Huseyn Khan",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_jav",
@@ -85,7 +92,8 @@
 "expr": "firm",
 "ruler": "jav",
 "name": "Tala Hasan Khan",
-"hat": "shag"
+"hat": "shag",
+"beard": "dark"
 },
 {
 "id": "r_tal",
@@ -96,7 +104,8 @@
 "expr": "sly",
 "ruler": "tal",
 "name": "Jamaladdin \"Qara\" Khan",
-"hat": "turban"
+"hat": "turban",
+"beard": "dark"
 },
 {
 "id": "r_nax",
@@ -107,7 +116,8 @@
 "expr": "proud",
 "ruler": "nax",
 "name": "Heydar Qoli Khan Kangarli",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_eri",
@@ -118,7 +128,8 @@
 "expr": "proud",
 "ruler": "eri",
 "name": "Mir Mehdi Khan Qasimli",
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "r_ili",
@@ -149,7 +160,8 @@
 "expr": "proud",
 "ruler": "tab",
 "name": "Amir Aslan Khan Afshar",
-"hat": "helmet"
+"hat": "helmet",
+"beard": "dark"
 },
 {
 "id": "r_urm",
@@ -160,7 +172,8 @@
 "expr": "firm",
 "ruler": "urm",
 "name": "Fath-Ali Khan Afshar",
-"hat": "furhat"
+"hat": "furhat",
+"beard": "dark"
 },
 {
 "id": "r_khy",
@@ -181,7 +194,8 @@
 "expr": "firm",
 "ruler": "mak",
 "name": "Ahmad Sultan Bayat",
-"hat": "brown"
+"hat": "brown",
+"beard": "grey"
 },
 {
 "id": "r_qdg",
@@ -192,7 +206,8 @@
 "expr": "sly",
 "ruler": "qdg",
 "name": "Kazim Khan Qaradaghi",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_ard",
@@ -203,7 +218,8 @@
 "expr": "proud",
 "ruler": "ard",
 "name": "Nazar Ali Khan Shahsevan",
-"hat": "black"
+"hat": "black",
+"beard": "moustache"
 },
 {
 "id": "r_sar",
@@ -224,7 +240,8 @@
 "expr": "firm",
 "ruler": "mar",
 "name": "Ali Qoli Khan Muqaddam",
-"hat": "turban"
+"hat": "turban",
+"beard": "dark"
 },
 {
 "id": "r_zan",
@@ -445,7 +462,8 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "p_az_02",
@@ -456,7 +474,8 @@
 "expr": "pious",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "p_az_03",
@@ -467,7 +486,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "p_az_04",
@@ -478,7 +498,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "skull"
+"hat": "skull",
+"beard": "grey"
 },
 {
 "id": "p_az_05",
@@ -489,7 +510,8 @@
 "expr": "tired",
 "ruler": null,
 "name": null,
-"hat": "turban"
+"hat": "turban",
+"beard": "dark"
 },
 {
 "id": "p_az_06",
@@ -500,7 +522,8 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "turban"
+"hat": "turban",
+"beard": "grey"
 },
 {
 "id": "p_az_07",
@@ -511,7 +534,8 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "brown"
+"hat": "brown",
+"beard": "bare"
 },
 {
 "id": "p_az_08",
@@ -522,7 +546,8 @@
 "expr": "sly",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "brown"
 },
 {
 "id": "p_az_09",
@@ -533,7 +558,8 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "shag"
+"hat": "shag",
+"beard": "grey"
 },
 {
 "id": "p_az_10",
@@ -544,7 +570,8 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "grey"
 },
 {
 "id": "p_az_11",
@@ -555,7 +582,8 @@
 "expr": "pious",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "p_az_12",
@@ -566,7 +594,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "brown"
 },
 {
 "id": "p_az_13",
@@ -577,7 +606,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "shag"
+"hat": "shag",
+"beard": "dark"
 },
 {
 "id": "p_az_14",
@@ -588,7 +618,8 @@
 "expr": "tired",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "brown"
 },
 {
 "id": "p_az_15",
@@ -599,7 +630,8 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "p_az_16",
@@ -610,7 +642,8 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "moustache"
 },
 {
 "id": "p_az_17",
@@ -621,7 +654,8 @@
 "expr": "sly",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "p_az_18",
@@ -632,7 +666,8 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "turban"
+"hat": "turban",
+"beard": "brown"
 },
 {
 "id": "p_az_19",
@@ -643,7 +678,8 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "grey"
 },
 {
 "id": "p_az_20",
@@ -654,7 +690,8 @@
 "expr": "pious",
 "ruler": null,
 "name": null,
-"hat": "brown"
+"hat": "brown",
+"beard": "moustache"
 },
 {
 "id": "p_az_21",
@@ -665,7 +702,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "p_az_22",
@@ -676,7 +714,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "moustache"
 },
 {
 "id": "p_az_23",
@@ -687,7 +726,8 @@
 "expr": "tired",
 "ruler": null,
 "name": null,
-"hat": "helmet"
+"hat": "helmet",
+"beard": "grey"
 },
 {
 "id": "p_az_24",
@@ -698,7 +738,8 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "moustache"
 },
 {
 "id": "p_az_25",
@@ -709,7 +750,8 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "black"
+"hat": "black",
+"beard": "bare"
 },
 {
 "id": "p_az_26",
@@ -720,7 +762,8 @@
 "expr": "sly",
 "ruler": null,
 "name": null,
-"hat": "shag"
+"hat": "shag",
+"beard": "brown"
 },
 {
 "id": "p_ir_01",
@@ -731,7 +774,8 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "brown"
+"hat": "brown",
+"beard": "dark"
 },
 {
 "id": "p_ir_02",
@@ -742,7 +786,8 @@
 "expr": "pious",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "moustache"
 },
 {
 "id": "p_ir_03",
@@ -753,7 +798,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "moustache"
 },
 {
 "id": "p_ir_04",
@@ -764,7 +810,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "turban"
+"hat": "turban",
+"beard": "grey"
 },
 {
 "id": "p_ir_05",
@@ -775,7 +822,8 @@
 "expr": "tired",
 "ruler": null,
 "name": null,
-"hat": "turban"
+"hat": "turban",
+"beard": "dark"
 },
 {
 "id": "p_ir_06",
@@ -786,7 +834,8 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "turban"
+"hat": "turban",
+"beard": "grey"
 },
 {
 "id": "p_ir_07",
@@ -797,7 +846,8 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "skull"
+"hat": "skull",
+"beard": "bare"
 },
 {
 "id": "p_ir_08",
@@ -808,7 +858,8 @@
 "expr": "sly",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "brown"
 },
 {
 "id": "p_ir_09",
@@ -819,7 +870,8 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "grey"
 },
 {
 "id": "p_ir_10",
@@ -830,7 +882,8 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "helmet"
+"hat": "helmet",
+"beard": "grey"
 },
 {
 "id": "p_ir_11",
@@ -841,7 +894,8 @@
 "expr": "pious",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "p_ir_12",
@@ -852,7 +906,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "p_ir_13",
@@ -863,7 +918,8 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "kulah"
+"hat": "kulah",
+"beard": "moustache"
 },
 {
 "id": "p_ge_01",
@@ -1724,7 +1780,8 @@
 "expr": "sly",
 "ruler": "kar",
 "name": "Ibrahim Khalil Javanshir",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "g_kar_1",
@@ -1735,7 +1792,8 @@
 "expr": "firm",
 "ruler": "kar",
 "name": "Mehrali Bey Javanshir",
-"hat": "black"
+"hat": "black",
+"beard": "moustache"
 },
 {
 "id": "g_kar_2",
@@ -1746,7 +1804,8 @@
 "expr": "merry",
 "ruler": "kar",
 "name": "Molla Panah Vagif",
-"hat": "turban"
+"hat": "turban",
+"beard": "grey"
 },
 {
 "id": "r_kar_3",
@@ -1757,7 +1816,8 @@
 "expr": "tired",
 "ruler": "kar",
 "name": "Mehdi Qoli Javanshir",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_qub_2",
@@ -1768,7 +1828,8 @@
 "expr": "proud",
 "ruler": "qub",
 "name": "Fatali Khan of Quba",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_qub_3",
@@ -1779,7 +1840,8 @@
 "expr": "tired",
 "ruler": "qub",
 "name": "Ahmad Khan of Quba",
-"hat": "black"
+"hat": "black",
+"beard": "moustache"
 },
 {
 "id": "r_qub_4",
@@ -1790,7 +1852,8 @@
 "expr": "firm",
 "ruler": "qub",
 "name": "Sheikh Ali Khan",
-"hat": "furhat"
+"hat": "furhat",
+"beard": "dark"
 },
 {
 "id": "r_shk_2",
@@ -1801,7 +1864,8 @@
 "expr": "tired",
 "ruler": "shk",
 "name": "Aghakishi Bey",
-"hat": "brown"
+"hat": "brown",
+"beard": "brown"
 },
 {
 "id": "r_shk_3",
@@ -1812,7 +1876,8 @@
 "expr": "pious",
 "ruler": "shk",
 "name": "Muhammad Huseyn Khan Mushtaq",
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "r_shk_4",
@@ -1823,7 +1888,8 @@
 "expr": "proud",
 "ruler": "shk",
 "name": "Selim Khan",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_shr_2",
@@ -1834,7 +1900,8 @@
 "expr": "firm",
 "ruler": "shr",
 "name": "Aghasi Khan Sarkar",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_shr_3",
@@ -1845,7 +1912,8 @@
 "expr": "sly",
 "ruler": "shr",
 "name": "Mustafa Khan of Shirvan",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_gan_2",
@@ -1856,7 +1924,8 @@
 "expr": "firm",
 "ruler": "gan",
 "name": "Javad Khan Ziyadoghlu",
-"hat": "black"
+"hat": "black",
+"beard": "grey"
 },
 {
 "id": "r_bak_2",
@@ -1867,7 +1936,8 @@
 "expr": "firm",
 "ruler": "bak",
 "name": "Malik Muhammad Khan",
-"hat": "kulah"
+"hat": "kulah",
+"beard": "dark"
 },
 {
 "id": "r_bak_3",
@@ -1878,7 +1948,8 @@
 "expr": "sly",
 "ruler": "bak",
 "name": "Huseyn Qoli Khan of Baku",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_tal_2",
@@ -1889,7 +1960,8 @@
 "expr": "firm",
 "ruler": "tal",
 "name": "Mir Mustafa Khan",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_nax_2",
@@ -1900,7 +1972,8 @@
 "expr": "tired",
 "ruler": "nax",
 "name": "Kalb Ali Khan Kangarli",
-"hat": "black"
+"hat": "black",
+"beard": "grey"
 },
 {
 "id": "r_nax_3",
@@ -1911,7 +1984,8 @@
 "expr": "proud",
 "ruler": "nax",
 "name": "Ehsan Khan Kangarli",
-"hat": "black"
+"hat": "black",
+"beard": "dark"
 },
 {
 "id": "r_eri_2",
@@ -1962,7 +2036,8 @@
 "expr": "firm",
 "ruler": "urm",
 "name": "Imam Qoli Khan Afshar",
-"hat": "furhat"
+"hat": "furhat",
+"beard": "dark"
 },
 {
 "id": "r_khy_2",

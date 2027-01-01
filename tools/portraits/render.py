@@ -27,9 +27,9 @@ def one(pid):
 def manifest():
     import cast
     E = [m for c, m in cast.everyone() if os.path.exists(os.path.join(OUT, m['id'] + '.jpg'))]
-    mf = os.path.join(OUT, 'manifest.json'); old = json.load(open(mf)) if os.path.exists(mf) else []; ids = {m['id'] for m in E}; hats = {m['id']: m['hat'] for m in old if m.get('hat')}
-    for m in E:   # the hat is written by hand, by the finished picture: the court is dressed by it (src/faces.js)
-        if m['id'] in hats: m['hat'] = hats[m['id']]
+    mf = os.path.join(OUT, 'manifest.json'); old = json.load(open(mf)) if os.path.exists(mf) else []; ids = {m['id'] for m in E}; hats = {m['id']: {k: m[k] for k in ('hat', 'beard') if k in m} for m in old}
+    for m in E:   # the hat and the beard are written by hand, by the finished picture: the court is dressed by it (src/faces.js)
+        m.update(hats.get(m['id'], {}))
     E += [m for m in old if m['id'] not in ids and m['id'].startswith('m_')]   # the masters are painted elsewhere
     json.dump(E, open(os.path.join(OUT, 'manifest.json'), 'w'), ensure_ascii=False, indent=0); return E
 
