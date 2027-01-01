@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import re,subprocess,sys,os
-T=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); HASH='7709167'
+T=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); HASH='df632f4'
 def da(t): return ('да',t)
 def zh(t): return ('не проверено',t)
 def vid(t): return ('не касается','вид: мерит «Вид»; '+t)
@@ -50,7 +50,7 @@ for k in (sys.argv[1:] or C):
     subprocess.run(['node',T+'/tools/vorota.js','otchet','UI-'+k,'igra'],stdout=subprocess.DEVNULL,check=True)
     L=open(f).read().split('\n'); c=C[k]; c.setdefault('quick',QUICK); sec='';n=0;out=[];marks=[]
     for l in L:
-        if l.startswith('Коммит:'): l=f'Коммит: {HASH}'+('\nЧасть шагов прошла на 8a83dd3 (первый заход): код этих мест с тех пор не менялся, задетое проверяю повтором.' if k in ('44','47','53','54','55','56','57') else '')
+        if l.startswith('Коммит:'): l=f'Коммит: {HASH}'+('\nЧасть шагов прошла на 8a83dd3, часть на 7709167: код этих мест с тех пор не менялся, задетое проверяю повтором.' if k in ('44','47','53','54','55','56','57') else '\nШаги прошли на 7709167; df632f4 добавил только цену в подсказке постройки.')
         if l.startswith('## '):
             if sec=='Готово, когда' and c.get('extra'):
                 while out and not out[-1]: out.pop()
