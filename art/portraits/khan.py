@@ -128,7 +128,7 @@ class Man:
         E0 = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', E0); E0 = E0.reshape(-1, 2); dg0 = np.bincount(E0.ravel(), minlength=n)[:, None]; ps = p.copy()
         for _ in range(C.get('soft_it', 5)):
             t = np.zeros_like(ps); np.add.at(t, E0[:, 0], ps[E0[:, 1]]); np.add.at(t, E0[:, 1], ps[E0[:, 0]]); ps = ps * .4 + .6 * t / np.maximum(dg0, 1)
-        X = abs(p[:, 0]); Z = p[:, 2]; nz0 = ez - C.get('nosz', .46); mz0 = ez - C.get('rotz', .9); kr = (sm(.5, .78, X), sm(-.55, -.2, p[:, 1]), 1 - sm(6.6, 6.9, Z)) if C.get('kid') else ((X > .66) * 1., p[:, 1] > -.3, Z < 6.7)   # у ребёнка граница сглаживания плавная, иначе вокруг лица шов
+        X = abs(p[:, 0]); Z = p[:, 2]; nz0 = ez - C.get('nosz', .46); mz0 = self._guby(BV, F, UV, FU, hf_, ez - C.get('rotz', .9)); kr = (sm(.5, .78, X), sm(-.55, -.2, p[:, 1]), 1 - sm(6.6, 6.9, Z)) if C.get('kid') else ((X > .66) * 1., p[:, 1] > -.3, Z < 6.7)   # у ребёнка граница сглаживания плавная, иначе вокруг лица шов
         keep = np.clip(np.exp(-((X - ex) / .32) ** 4 - ((Z - ez) / .2) ** 4) * 1.6 + np.exp(-(X / .32) ** 4 - ((Z - mz0) / .12) ** 2) + np.exp(-(X / .22) ** 4 - ((Z - nz0) / .2) ** 2) + kr[0] + kr[1] + kr[2], 0, 1)[:, None]
         set_co(me, p + (ps - p) * (1 - keep) * C.get('soft', .75)); s_ = body.modifiers.new('s', 'SUBSURF'); s_.levels = s_.render_levels = 2 if self.lod >= 1 else 1
         me = fine(body); n = len(me.vertices); p = get_co(me); nr = get_no(me)
@@ -219,6 +219,10 @@ class Man:
         return self
 
     # ---------------------------------------------------------------- hair
+    def _guby(self, BV, F, UV, FU, hf_, mz):   # высота линии губ: шов между кожей и полостью рта
+        isl = {k for k in hf_ if (lambda u: u[0] > .74 and u[1] < .15)(np.mean([UV[i] for i in FU[k]], 0))}; iv = {v for k in isl for v in F[k]} & {v for k in hf_ if k not in isl for v in F[k]}
+        z = [BV[v][2] for v in iv if abs(BV[v][0]) < .1]; return float(np.mean(z)) if z else mz
+
     def moustache(self, H, hm):
         """Усы: каждый волос растёт к своему кончику, поэтому прядь сужается сама. tip = (вбок, вверх от линии рта), mo = сила уса"""
         rng = self.rng; nz, mz = self.nz, self.mz; mw = H.get('mow', .3); tx, tz = H.get('tip', (.46, -.06)); thick = H.get('mothick', 1.)
