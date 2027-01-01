@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # Отчёты «Игра» второй пачки правил. Меняй строки здесь, потом: python3 tester/otchet-pravila.py [46 51 …]
 import re,subprocess,sys,os
-T=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HASH='a8dc7e0'
+T=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HASH='303704b'
 da=lambda t:('да',t); zh=lambda t:('не проверено',t); CH='шаг put-pravila4.js в Chrome после выпуска окон'
 NODE='Node-проверки прогнал сам на пробном слиянии a8dc7e0 с вершиной окон 6246326.'
 ZD='досмотр put-pravila4.js, шаги 4–7, 13, 15, 16, 18 (в шагах была моя ошибка, не игры), в очереди Chrome'
