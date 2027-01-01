@@ -6,9 +6,9 @@
 
 - Третья пачка: 3991f7f (work/vypusk4), свой билет br3yfnmc7 → t/pravila55.sh, журналы put-prav55.log, put-osada-55.log; из work/ui58-r6 763445b (RUL-54, 55, UI-58) с вершиной окон сливается, собрана в t/r6, node чист. Окно битвы читает gone в work/ui57-gone 5fc02f8, t/r6 собрана с ней (дерево 32c4604). Chrome: put-pravila55.js, ждёт сдачи.
 - Карта, work/map-mosty 206116a (wip, не сдана): `goroda.js` 672 → 0 путей внутри стен, march.js OK, дороги 205, 210, 387 чисты, 43 касание 0,17 (сказал dev-map). Chrome: `put-karta.js`, 7 шагов, не запускался. Отчёты MAP-40, 42, 50 писать на сданном хэше.
-- Правила в Chrome: t/pravila4.sh идёт в ui59.sh у dev-ui, на слиянии 6246326 + a8dc7e0 (дерево fc7b12d, папка t/prav). Журналы put-prav4.log и put-prav4-15.log.
+- Правила, выпуск 3: a8dc7e0 разобран. RUL-53 ПРИНЯТЬ; RUL-51, 52 ВЕРНУТЬ. Жду один общий новый хэш work/rules4 (dev-rules + dev-ui-2), на нём put-pravila4.js, шаги 4–7, 12, 13, 15, 16, 18, потом `otchet-pravila.py` и пять вердиктов.
+- Выпуск 5: work/rules5 53834c1 (RUL-58, 59, 60) + work/vypusk5 771a348 (UI-64, 66, 67): пробное слияние чистое (e05e3cf), собрано в t/r7. Шаги `put-vypusk5.js`, 19 шт., в Chrome не запускались. В node: debt, nay, order 1, words, windows, promises, silence, battles 2 20 — 0; spelling на слиянии 5 ошибок (lands.js и ложная Said), на самой rules5 0.
 - Окна, 5bc557e: все 13 отчётов ПРИНЯТЬ (UI-41 на 6246326). Дальше полная проверка merger.
-- Правила, a8dc7e0: пять черновиков `tester/otchet-pravila.py`; node прогнан. Остался put-pravila4.js (17 шагов) после выпуска окон. Продажа, шаг 36: ошибался мой код клавиши, не игра.
 
 
 - Вторая пачка: RUL-46, 51, 52, 53, 56, put-pravila4.js (16 шагов). Третья: RUL-54, RUL-55, UI-58, put-pravila55.js. Оба в Chrome не запускались. Решено продактом 01.01. Третья проверяет и неверный город в окне битвы. UI-50 вынута из пачки окон, okna.sh идёт без неё.
