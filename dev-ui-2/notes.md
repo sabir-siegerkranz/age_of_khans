@@ -11,6 +11,7 @@
 ## Делаю сейчас
 
 **ГЛАВНОЕ.** Последняя вершина окон: 6246326, work/okna, папка khanates-ui-2-versh, сборка scratchpad/ui2/okna-8.html. Состав: 8a83dd3 + okna-listok + 0228d20 от dev-ui + чернила (кроме ступеней налога) + слова потери у каждой постройки, UI-50 вынута (цела в work/ui50-liniya; вернуть = откатить откаты). Больше ничего не класть, кроме ошибки из ворот. В node чисто; в Chrome не проверена. shot-l2 снят, листы готовы. Очередь: v6a (quick, ui2, ui, ui-first, ui-events), v6b (ui-diplo, ui-realm, ui-court, ui-menu, потом pered.sh для tester-2), v6c, v6d (ui-fit), posle.sh (rost, shot60, foto62, чернила). Итоги в одноимённых .log и v6-*.log: пути к ним послать tester, о конце pered написать tester-2.
+- Слияния d52859b готовы: work/vypusk4-hram 7590249 (3991f7f + правка), work/vypusk5-hram 3a0a82e (1c16540 + правка). В node чисто, Chrome нет. Придёт RUL-52 в rules4 — слить ещё раз.
 - RUL-51, правка в work/rules4: отправлена d52859b (храм по вере города, acar только у России), папка khanates-ui-2-r4. Дальше: vypusk4 и 5 берут её слиянием. Жду в очереди Chrome: posle, mak65, sovet.
 - **Писец поверх выпуска 5: 0496706**, work/vypusk5-pisec = bb9a092 + 1fe5943; sovet.html собран из неё (снимки и ui-court в очереди). Вычитка bb9a092 отдана dev-ui.
 - **Совет говорит и без двора: 1fe5943**, work/ui67-sovet (папка khanates-ui-2-sovet) поверх 70f8895, отдано dev-ui для work/vypusk5. Снимки sovet-*.jpg и ui-court (sovet-court.log) в очереди. ui-fit 1600 на 5bc557e чистый.
