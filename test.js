@@ -684,7 +684,7 @@ const T=ctx.T;let t0=Date.now();T.buildWorld();ctx.T.buildMoveGrid();console.log
 function nayProbe(){const bad=[],r0=rnd;newGame('gan',1,5);const me=G.player,f=neighborsOf(me).find(x=>!GREAT[x]&&alive(x)&&!atWar(x,me)),k=K(me,f);
   const ask=keep=>{const s=JSON.stringify(G);G.season=0;G.pend=[];for(const o of neighborsOf(f))if(o!==me)G.trade[K(f,o)]=1;delete G.trade[k];if(G.emb)delete G.emb[k];rnd=()=>.01;try{aiDiplo(f,[]);}finally{rnd=r0;}const n=G.pend.filter(p=>p.k==='offer'&&p.from===f).length,nay=G.nay;G=JSON.parse(s);if(keep)G.nay=nay;return n;};
   G.trade={};G.truce={};G.truce[k]=1e6;G.rel[k]=10;for(const o of neighborsOf(f))if(o!==me&&atWar(f,o))delete G.war[K(f,o)];
-  if(!ask())bad.push('no offer comes at all');const t=G.turn;G.turn=t-1;ask(1);G.turn=t;G=JSON.parse(JSON.stringify(G));
+  if(!ask())bad.push('no offer comes at all');const t=G.turn+8;G.turn=t-1;if(!ask(1))bad.push('no offer comes a little later');G.turn=t;G=JSON.parse(JSON.stringify(G));
   for(let i=0;i<12;i++){G.turn=t+i;const n=ask(),due=i+1>=8;if(!!n!==due)bad.push('season '+(i+1)+' after a no: '+(n?'asked again':'did not ask'));}
   G.turn=t+2;G.rel[k]=24;if(ask())bad.push('asked again with relations better by 14');G.rel[k]=25;if(!ask())bad.push('did not ask with relations better by 15');G.rel[k]=10;
   if(refused(f,'loan'))bad.push('a no to trade is a no to a loan');if(neighborsOf(me).some(o=>o!==f&&refused(o,'trade')))bad.push('another realm took our no');
