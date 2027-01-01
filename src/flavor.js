@@ -431,16 +431,16 @@ const FLAVOR = [
       ['Give her honour and a pension, not offices', '−100 gold. +4 order in the capital.', () => { FV.gold(-100); FV.capOrd(4); }, 100],
       ['Send her on the pilgrimage she has long desired', '−180 gold. +8 prestige; the divan breathes: +3% tax for 4 years.', () => { FV.gold(-180); FV.pres(8); FV.mod('tax', .03, 16, 'An honest treasury'); }, 180]] },
 ];
-function flavorOk(e) {
+function flavorOk(e, soon) { // soon: a scene may come again after that many seasons, though its own time is not yet up
   const me = G.player, F0 = FACTIONS[me]; if (e.own) { if (W.byName[e.own] === undefined || !owns(me, e.own)) return false; } else if (e.f && !e.f.includes(me)) return false; if (e.cul && !e.cul.includes(F0[3])) return false; if (e.rel && !e.rel.includes(F0[2])) return false;
   if (e.need && e.need.some(f => !alive(f) || f === me || atWar(f, me))) return false; // no one deals with a realm that is gone, nor in the middle of a war with it
-  const last = G.fl && G.fl[e.id]; if (last != null && (!e.rep || G.turn - last < e.rep)) return false;
+  const last = G.fl && G.fl[e.id]; if (last != null && (!e.rep || G.turn - last < Math.min(e.rep, soon || e.rep))) return false;
   if (F(me).cap < 0 || !ruler(me)) return false; try { return !e.if || !!e.if(); } catch (x) { return false; }
 }
 function flavorTick() { // at most one such scene every few seasons; a realm's own stories come first
   if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= EMB.quiet && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for long
  
-  const ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
+  let ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length && still) { const t = e => G.fl[e.id] || 0; ok = FLAVOR.filter(e => e.img !== 'poet' && flavorOk(e, EMB.again) && !flavorPoor(e)).sort((a, b) => t(a) - t(b)).slice(0, 1); } /* a court with few scenes of its own, as the kings' and the lamas', hears the one it heard longest ago */ if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
 }
 const REL_WHY = { // what the others remember of each answer, when it touched them: told among the reasons for their opinion of us
