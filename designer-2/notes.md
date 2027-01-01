@@ -4,11 +4,12 @@
 
 ## Делаю сейчас
 
-01.01, 12:23. ART-32, чистовые, «да» продакта на все семь есть; дальше ART-39.
-- В игре: kehriz 3115e4e, armenians e7b273e. Строки EVPIC на остальные просил продакта вставить разом.
-- В очереди рендера по порядку: meliks (чистовые, лист прижат к ковру), qarabagat (чистовые, шерсть из `sherst.py`, проба удачная), кусок armenians (шёлк пасмами, хорош — пересчитать и заменить), пробы qacaq, zorxana и головы барана, ткань Ширвана (готовы khan, general, scribe, petitioner; дальше bek heir bazaar ulema, потом poet guard1 guard2).
-- Чистовой: `ART=1 nice -n 10 bash heavy.sh bash art/masterskaya/art/sob_kuski.sh имя …`. Проба и кусок крупно: `sob_proby.sh имя имя:x0,x1,y0,y1` → `ev_имя_proba.png`, `kr_имя.png`. В экране события рядом с эталоном: `snimki.sh лист.jpg имя:событие`. Ткань: `lyudi/dvor/tkan_sirvan.sh`. Всё через `ochered.js zapusk`.
-- Письма снимает `art/style/shoot.js`, только через heavy.sh без LIGHT.
+01.01, день. ART-32, порядок продакта: кони, купцы, кягриз, мелики, качаги, пехлеван, Qurban; потом ART-39.
+- Кони: проба хороша, чистовая в очереди (`sob_kuski.sh qarabagat`). Дальше `v_igru.py qarabagat`, коммит с файлом, хэш продакту, dev-ui, tester-2.
+- Купцы: вторая проба в очереди (шерсть и холст мельче). Кягриз и мелики: код переписан, пробы в очереди, глазами не видел.
+- Новая библиотека `veshi2.py`: `polosa` ремень и лента, `brevno`, `obvyazka`, `kanat`, `koshel`, `podkova2`, `ochag` (огонь новым способом), `pechat`, `loskut`, `holst_mat`, `meh_verbl`, `luch` и `pol` ставят вещь на то, что под ней.
+- Качаги, пехлеван, Qurban: список правок в задании продакта и reviews/ART-32-vid.md, код ещё не тронут.
+- Имена меликов: `python teksty.py meliki`, без Chrome.
 
 ### Раньше
 
