@@ -1,0 +1,8 @@
+1366 kahriz {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":659,"left":862,"textLeft":"63% of the width"}
+   answers: “Hire them.” closed | “Let the villages pay for it.” closed | “Decline.” closed | page errors so far 0
+1600 kahriz {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":772,"left":1010,"textLeft":"63% of the width"}
+   answers: “Hire them.” closed | “Let the villages pay for it.” closed | “Decline.” closed | page errors so far 0
+2880 kahriz {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":1390,"left":1818,"textLeft":"63% of the width"}
+   answers: “Hire them.” closed | “Let the villages pay for it.” closed | “Decline.” closed | page errors so far 0
+page errors 0
+KART CLEAN
