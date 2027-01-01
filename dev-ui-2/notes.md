@@ -20,6 +20,7 @@
 6. UI-53: код написан (`tipSay`/`tipHide` в core.js, `.k-rise`, `A.dpick` в diplo.js). Ждёт check.sh и check2.sh.
    Все четыре карточки в work/2-ui: e49d1cb UI-44, ccf4fdc UI-47, 247efcb UI-54, 1fd5abe и d43accc UI-53, сверху правки продакта 4c97f34. Сдавать на 4c97f34.
    Проверка из папки khanates-ui-2-prov (сборка 4c97f34): check2.sh — снимки, ui-diplo, ui-court, ui-read; check3.sh — ui-first, ui-menu, ui-fit, ui2. Посмотрел снимки — сразу листы UI-44 и UI-53 продакту. После сдачи: `git worktree remove`, удалить work/2-ui-zapas.
+7. Ветка work/2-ui-osada от 4c97f34: f33251d и 3da30d1 (UI-55: осада сверху, «Lay siege» на печати), e952bae (UI-57). Слова «destroyed/beaten back» 3ca45d4 ждут Орхана, не вливать. Проверка: check55.sh (снимки v55, v57, ui-events, ui-first). Сдавать после первых четырёх.
    Стык с work/ui41 в ui.css: строка .k-town/.k-town2 от dev-ui, строка .k-orders/.k-fore моя.
 7. UI-55 разделена по слову продакта. Осада: f33251d, ветка work/2-ui-osada поверх 4c97f34, её и проверять (check55.sh). Слова прогноза: 3ca45d4, НЕ брать, пока Орхан не решит (ТЗ 4.10); «Besiege» не делать. Из work/2-ui обе правки откатаны (be591d5), дерево там равно 4c97f34; сами коммиты лежат в её истории, понадобятся — cherry-pick 3ca45d4.
 Порядок коммитов: UI-44, UI-47, UI-54, UI-43. Потом влить свежий origin/dev. Запас: ветка work/2-ui-zapas, не вливать, обновлять без --force.
