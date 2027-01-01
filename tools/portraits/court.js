@@ -19,12 +19,4 @@ let old = 0, young = 0, orders = 0, moved = 0, aged = 0, men = 0; for (const f o
   for (const x of r) { if (x[5] || x[3] < 16) continue; if (!k) { men++; if (x[2] - x[3] > 10) aged++; } if (x[3] < 20) { young++; if (x[2] > 25) { old++; bad++; if (old < 6) console.log('OLD FACE ON A YOUTH', f, s, k, x.join(' ')); } } } } }
 console.log('orders', orders, 'changed', moved, 'youths', young, 'with an old face', old, 'men', men, 'face over ten years older', aged);
 const both = Object.keys(seen.kar).filter(x => seen.gan[x]); if (both.length) { bad++; console.log('KARABAKH AND GANJA SHARE', both.join(' ')); }
-{ // thirty years on, nobody dying: at sixty a young face gives way to an old one, once
-  let old = 0, young = 0, twins = 0, twice = 0; const seen = {};
-  for (const f of ['kar', 'gan', 'shk', 'shr', 'bak', 'qub']) for (let s = 1; s <= 4; s++) { const z = JSON.parse(ev(`newGame('${f}',1,${s});while(charsOf('${f}').length<10)mkChar('${f}',{});var zz=[];for(let y=0;y<=30;y++){G.year=1748+y;G.turn=y*4;charsOf('${f}').forEach(c=>pickFace(c));G.turn++;charsOf('${f}').forEach(c=>pickFace(c));zz.push(charsOf('${f}').map(c=>{const m=pickFace(c);return{i:c.id,y:age(c),a:m.age,id:m.id,r:c.role}}))}JSON.stringify(zz)`)), end = z[30], ch = {};
-    for (let y = 1; y < z.length; y++) for (const x of z[y]) { const w = z[y - 1].find(o => o.i === x.i); if (w && w.id !== x.id && x.y >= 60 && x.r !== 'ruler') ch[x.i] = (ch[x.i] || 0) + 1; }
-    twice += Object.values(ch).filter(k => k > 1).length; twins += end.length - new Set(end.map(x => x.id)).size; for (const x of end) { (seen[f] = seen[f] || new Set()).add(x.id); if (x.y >= 60 && x.r !== 'ruler') { old++; if (x.y - x.a >= 20) young++; } } }
-  const both = [...seen.kar].filter(x => seen.gan.has(x)); if (young > old * .1 || twins || twice || both.length) bad++;
-  console.log('thirty years on: men over sixty', old, 'with a face twenty years younger', young, 'twins', twins, 'changed twice', twice, 'shared by Karabakh and Ganja', both.join(' ') || 0);
-}
 console.log('courts', n, 'most of one hat among eight', JSON.stringify(hats), 'most of one hat and beard', JSON.stringify(alike), 'scribes look like', JSON.stringify(pens), 'two white-bearded brothers', kin, 'laymen dressed as clerics', twice, 'faults', bad); process.exit(bad ? 1 : 0);

@@ -2,11 +2,11 @@
 // ===================== CARAVANS =====================
 // The people and camels of the road, and the merchants and guards of the towns, are the same models as the men of the armies (host.js): every kind of figure is one draw call. A string of camels is tied by ropes, halter to saddle.
 // The camel, its packs and what each man of a caravan wears come from the owner's workshop; sizes there are ten centimetres to a unit.
-const CVN = { K: .128, rope: null }, CV_COAT = [0x9a663a, 0xb08250, 0x764c2c, 0xa2713e, 0x885a30].map(h => new THREE.Color(h));
+const CVN = { K: .128, big: 1.6, men: 1.15, gap: 2.2, rope: null }, CV_COAT = [0x9a663a, 0xb08250, 0x764c2c, 0xa2713e, 0x885a30].map(h => new THREE.Color(h));
 // what a man of the road wears: coat, colour of his sash and trimming, hat and its height, what he carries, face (a grey beard is a matter of the face too)
 const CV_MEN = (() => { const B = HO_BIT, m = (coat, acc, hat, hh, wear, face, o) => Object.assign({ coat: new THREE.Color(coat), realm: new THREE.Color(acc), hat: HO_HAT[hat], hh, hw: 1, dye: 0, legs: 0, cut: 0, rich: 0, wear, face }, o || {}), war = B.beard | B.arms | B.gazyr;
   return { guard: m(0x5a261f, 0xc99a3a, 'papaq', 1.12, war | B.gun, 3), guard2: m(0x4a3022, 0xa3202c, 'papaq', 1.2, war | B.gun, 8, { dye: 2 }), cvmerch: m(0x27466e, 0xd8b45a, 'turban', 1, B.beard | B.sash, 5, { rich: 1 }), merchant: m(0x27466e, 0xd8b45a, 'turban', 1, B.beard | B.sash, 12, { rich: 1 }),
-    driver: m(0x6b5338, 0x8a7a55, 'papaq', .72, B.sash, 14, { dye: 2 }), driver2: m(0x3d3a2c, 0x6b2a22, 'papaq', .8, B.sash | B.beard, 1), cvold: m(0x77695a, 0x4a3a28, 'turban', 1, B.beard | B.sash, 10), cvboy: m(0x7a6a52, 0x7d1f1a, 'papaq', .62, B.sash, 17, { dye: 2 }),
+    driver: m(0x2f4a63, 0x8a7a55, 'papaq', .72, B.sash, 14, { dye: 2 }), driver2: m(0x6e2c22, 0x6b2a22, 'papaq', .8, B.sash | B.beard, 1), cvold: m(0xb0a78f, 0x4a3a28, 'turban', 1, B.beard | B.sash, 10), cvboy: m(0x4a6a80, 0x7d1f1a, 'papaq', .62, B.sash, 17, { dye: 2 }),
     // riders: a courier, a bey in madder and gold, a man of the steppe in his long cap
     rider: m(0x3a3a30, 0x8a6a3a, 'papaq', 1.05, war, 2, { dye: 0 }), bey: m(0x6a1a22, 0xd0a040, 'papaq', 1.45, war | B.sash, 6, { rich: 1, dye: 3 }), nomad: m(0x4a3f58, 0x9a6a1c, 'stcap', 1, B.arms | B.sash, 9, { cut: 4 }),
     // the folk about the towns: the parts of the owner's workshop (HOST.roli), each with what he holds
@@ -53,11 +53,11 @@ function hostAt(q, b, p) { const s = q.s, v = [0, 0, 0]; for (const [c, st, w] o
 const hostGrey = f => { const t = (f * .271 + .1) % 1; return t >= .7 && t < .86; }, hostKin = (f, u) => { const L = []; for (let i = 0; i < 23; i++) if (hostGrey(i) === hostGrey(f)) L.push(i); return L[(u * 7919 | 0) % L.length]; };
 // one figure of the road: at x, y, z looking th, ph the turns its legs have made, mv 0 standing … 1 walking; ax, az the slope a camel stands on
 function hostDraw(K, lv, x, y, z, th, s, ph, mv, t, o) {
-  o = o || {}; const H = K.host, D = H.d, idle = t * (H.t === 'man' || H.t === 'woman' ? .16 : .12) + (o.off || 0) + (o.beat || 0), step = ph + (o.off || 0), pose = (kind, go, stand) => mv < .02 ? [hostClip(kind, stand), idle, 0, 0] : [hostClip(kind, go), step, hostClip(kind, stand), 1 - mv], ax = o.ax || 0, az = o.az || 0;
+  o = o || {}; const H = K.host, D = H.d, idle = t * (H.t === 'man' || H.t === 'woman' ? .16 : .12) + (o.off || 0) + (o.beat || 0), gone = ph + (o.off || 0), step = H.t === 'man' || H.t === 'woman' ? walkPhase(gone) : gone, pose = (kind, go, stand) => mv < .02 ? [hostClip(kind, stand), idle, 0, 0] : [hostClip(kind, go), step, hostClip(kind, stand), 1 - mv], ax = o.ax || 0, az = o.az || 0;
   const man = (go, stand) => hostAdd('man', lv, { iA: pose('man', go, stand), iB: [x, y, z, th], iC: [D.hh, D.hw, D.hat, D.wear], iD: [D.coat.r, D.coat.g, D.coat.b, s], iE: [H.vary && o.off ? hostKin(D.face, o.off) : D.face, H.thing && mv >= .5 ? D.dye % 10 : D.dye, D.legs + 10 * D.cut, idle], iF: [D.realm.r, D.realm.g, D.realm.b, D.rich] });
-  if (H.t === 'man') { man(H.go, H.stand); return { kind: 'man', go: H.go, stand: H.stand, step, idle, mv, x, y, z, th, s }; }
+  if (H.t === 'man') { man(H.go, H.stand); return { kind: 'man', go: H.go, stand: H.stand, step, gone, idle, mv, x, y, z, th, s }; }
   if (H.t === 'woman') { const one = (n, x, z, s, step) => { const W = womanDress(n, H.veil), P = pose('man', H.go, H.stand); if (mv >= .02) P[1] = step; hostAdd('zhen', lv, { iA: P, iB: [x, y, z, th], iC: [W.scarf.r, W.scarf.g, W.scarf.b, (H.item || 0) + (H.veil ? 10 : 0)], iD: [W.arx.r, W.arx.g, W.arx.b, s], iE: [n % 23, 0, 0, idle], iF: [W.skirt.r, W.skirt.g, W.skirt.b, 0] }); }, u = H.vary && o.off ? Math.floor(o.off * 27) : 0; one(H.n + u, x, z, s, step);
-    if (H.child) one(H.n + u + 13, x + Math.cos(th) * 3.4 * s, z - Math.sin(th) * 3.4 * s, s * .62, step / .62); // the child at her side makes more steps to keep up
+    if (H.child) one(H.n + u + 13, x + Math.cos(th) * 3.4 * s, z - Math.sin(th) * 3.4 * s, s * .62, walkPhase(gone / .62)); // the child at her side makes more steps to keep up
     return { kind: 'man', go: H.go, stand: H.stand, step, idle, mv, x, y, z, th, s }; }
   if (H.t === 'beast') { const one = (kind, coat, x, y, z, th, s, step, idle, up) => { const c = HOST[hostBones(kind)].clips; hostAdd(kind, lv, { iA: mv < .02 ? [H.list && !up ? 2 : 1, idle, 0, 0] : [0, step, H.list && !up ? 2 : 1, 1 - mv], iB: [x, y, z, th], iC: [1, 0, 0, 0], iD: [...coat, s], iE: [H.list ? 0 : ax, H.list ? 0 : az, 0, idle], iF: [0, 0, 0, 0] }); return { kind, go: c[0], stand: c[1], step, idle, mv, x, y, z, th, s, ax, az }; };
     if (!H.list) return one(H.kind, H.coat, x, y, z, th, s, step, idle); const c = Math.cos(th), d = Math.sin(th); /* each sheep stands on its own piece of ground */ for (const b of H.list) { const X = x + (b.x * c + b.z * d) * s, Z = z + (b.z * c - b.x * d) * s; one(b.kind, b.coat, X, bridgeAt(X, Z) || Math.max(gAt(X, Z), 0), Z, th + b.th, s * b.k, ph / b.k + b.off, idle * .7 + b.off, b.up); } return null; }
@@ -106,7 +106,7 @@ const OAR_STROKE = 1.3; // how far a boat goes in one stroke; one that lies stil
 function hostHeld(K, q, y, s, bird) {
   if (K.host.load) { const b = [0, 14.5, 0], w = hostAt(Object.assign({}, q, { x: 0, y: 0, z: 0, th: 0, s: 1 }), 2, b); bird.position.set(w[0] - b[0], w[1] - b[1], w[2] - b[2]); return; } // the load goes up and down with the back
   if (K.host.up) { const h = HOST.hand, at = (dy, dz) => hostUp(q, h, dy, dz); if (K.host.hawk) bird.position.fromArray(hostUp(Object.assign({}, q, { x: 0, y: 0, z: 0, th: 0, s: 1 }), h, .4, .5)); else { rope(at(-11, .9), at(15, -1.2), 0, .17 * s, CV_WOOD); rope(at(15, -1.2), at(18, -1.45), 0, .42 * s, CV_STEEL, 1); } }
-  if (K.host.staff && !(K.host.thing && q.mv < .5)) { const h = HOST.hand, w = hostAt(q, h.i, h.p); const [along, up] = staffTip(q.step), f = along * q.mv * s, tip = [w[0] + Math.sin(q.th) * f, y + up * q.mv * s, w[2] + Math.cos(q.th) * f], l = 1 + 3.2 * s / (w[1] - tip[1]); const head = tip.map((v, i) => v + (w[i] - v) * l); rope(tip, head, 0, .16 * s, CV_WOOD); if (K.host.crook) { let a = head; for (const [dy, dz] of [[1.3, .5], [1.6, 1.7], [.7, 2.5]]) { const b = [head[0] + Math.sin(q.th) * dz * s, head[1] + dy * s, head[2] + Math.cos(q.th) * dz * s]; rope(a, b, 0, .16 * s, CV_WOOD); a = b; } } }
+  if (K.host.staff && !(K.host.thing && q.mv < .5)) { const h = HOST.hand, w = hostAt(q, h.i, h.p); const [along, up] = staffTip(q.gone != null ? q.gone : q.step), f = along * q.mv * s, tip = [w[0] + Math.sin(q.th) * f, y + up * q.mv * s, w[2] + Math.cos(q.th) * f], l = 1 + 3.2 * s / (w[1] - tip[1]); const head = tip.map((v, i) => v + (w[i] - v) * l); rope(tip, head, 0, .16 * s, CV_WOOD); if (K.host.crook) { let a = head; for (const [dy, dz] of [[1.3, .5], [1.6, 1.7], [.7, 2.5]]) { const b = [head[0] + Math.sin(q.th) * dz * s, head[1] + dy * s, head[2] + Math.cos(q.th) * dz * s]; rope(a, b, 0, .16 * s, CV_WOOD); a = b; } } }
 }
 // all figures of the road that are in sight; called after the armies have been placed and the living land has moved. HO.only: a painted scene draws its own people instead
 function caravanDraw(now) {
@@ -119,11 +119,12 @@ function caravanDraw(now) {
   hostEnd(); const R = CVN.rope; if (R) { R.m.visible = R.n > 0; R.g.setDrawRange(0, R.n * CV_SEG * 18); if (R.n) for (const k of ['position', 'normal', 'color']) R.g.attributes[k].needsUpdate = true; }
 }
 // a caravan in its order: guard, merchant, drover, the string of camels, those who walk beside it, the rear guard. n camels; o: guard, lost, goods, head (a rider of the realm's own)
-function caravanList(n, o) {
+function caravanList(n, o) { const L = caravanOrder(n, o), g = CVN.big; return L.map(q => [q[0], (q[1] || 0) * g, typeof q[2] === 'number' ? q[2] * g : q[2], Object.assign({ big: /^camel/.test(q[0]) ? g : CVN.men }, q[3] || {})]); } // a caravan is the largest thing on the road: seen from the height at which one plays
+function caravanOrder(n, o) {
   const U = CVN.K, W1 = { walk: 1 }, L = []; if (o.lost) return [['driver', -.1, null], ...Array.from({ length: n }, (_, i) => ['camelbare', 0, (i ? 1 : 3) * U, { tied: 1 }])]; // robbed: this alone is the camel without a load
   if (o.head) L.push([o.head, 0, null, W1]); if (o.guard) L.push(['guard', -.35, L.length ? U : null, W1]); L.push(['cvmerch', .4, L.length ? U : null, W1], ['driver', -.1, 3 * U]);
-  for (let k = 1; k <= n; k++) { L.push([camelKind(k, o.goods || 0), 0, (k === 1 ? 3 : 1) * U, { tied: 1 }]); if (k === 2) L.push(['driver2', -1.3, 'side']); if (k === Math.min(4, n)) L.push(['cvold', 1.3, 'side']); }
-  if (o.guard) L.push(['guard2', .3, 2 * U, W1]); return L;
+  for (let k = 1; k <= n; k++) { L.push([camelKind(k, o.goods || 0), 0, (k === 1 ? 3 : L[L.length - 1][0] === 'driver2' ? 5 : CVN.gap) * U, { tied: 1 }]); if (k === 2) L.push(['driver2', -1, 5 * U]); if (k === Math.min(4, n)) L.push(['cvold', 1, 5 * U]); } /* these two walk to the side, but each has a place of his own in the string: on a bridge, where nobody fits beside a laden camel, he steps into it */
+  if (o.guard) L.push(['guard2', .3, 4 * U, W1]); return L;
 }
 function caravanParty(P) { let prev = null; if (P.length) P[0].pt.string = 1; for (const e of P) if (e.tied) { e.tie = prev; prev = e; } else if (e.kind === 'driver') prev = e; return P; }
 // a point above or below the hand of a rider and a little before or behind it, in the units of the figure
