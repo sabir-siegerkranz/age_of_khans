@@ -106,6 +106,16 @@ def wig(M, c):
     rb = M.mat('ribbon', (.008, .008, .01), .5); ball(M, (0, yb + .1, ez - .5), .12, rb, (1.8, .6, .6)); ball(M, (.16, yb + .08, ez - .72), .07, rb, (.6, .5, 1.8)); ball(M, (-.16, yb + .08, ez - .72), .07, rb, (.6, .5, 1.8))
 
 
+def po_cherepu(M, prof, hz, tilt, sq=0, zap=.06):
+    """во сколько раз поднять шапку, чтобы весь череп выше края лежал внутри неё с запасом zap. Меряется по самой голове, с наклоном шапки"""
+    p = M.p2; p = p[p[:, 2] > hz + .05] - np.array([0, M.hcy, hz]); c, s = math.cos(tilt), math.sin(tilt); y = p[:, 1] * c + p[:, 2] * s; z = -p[:, 1] * s + p[:, 2] * c; rx, ry = M.hrx + .035, M.hry + .035
+    a = np.arctan2(y / ry, p[:, 0] / rx); q = 1.
+    if sq: n = 2 + sq * 6; q = (abs(np.cos(a)) ** n + abs(np.sin(a)) ** n) ** (-1 / n)
+    d = np.hypot(p[:, 0], y); u = np.stack([p[:, 0], y], 1) / np.maximum(d, 1e-6)[:, None]; nado = d + zap - 1 / np.hypot(u[:, 0] / rx, u[:, 1] / ry) * q; ok = z > .12 * max(q_[1] for q_ in prof); nado, z = nado[ok], z[ok]
+    i0 = max(range(len(prof)), key=lambda i: (prof[i][0], i)); R = [q_[0] for q_ in prof[i0:]][::-1]; Z_ = [q_[1] for q_ in prof[i0:]][::-1]; vys = np.interp(np.clip(nado, R[0], R[-1]), R, Z_)   # высота, до которой шапка шире этой точки
+    return float(max(1., ((z + zap) / np.maximum(vys, .05)).max())) if len(z) else 1.
+
+
 def make(M, h):
     k = h.get('k', 'none'); M.hat_top = M.pose(np.array([[0, M.hcy, M.top]]), True)[0][2]
     if k == 'none': return
@@ -119,6 +129,7 @@ def make(M, h):
         else:   # steppe hat: fur brim, cloth crown
             Hd = h.get('h', 1.); pr = [(-.03, 0), (.13, .05), (.17, .22), (.11, .42), (.0, .45), (-.02, .5), (-.12, .5 + .4 * Hd), (-.35, .5 + .62 * Hd), (-.79, .5 + .7 * Hd)]; top = .43; nside = 4
             if k == 'kalmyk': pr = [(-.03, 0), (.12, .05), (.16, .2), (.1, .36), (.0, .4), (.02, .5), (.1, .5 + .25 * Hd), (.05, .5 + .45 * Hd), (-.4, .5 + .5 * Hd), (-.79, .5 + .52 * Hd)]
+        kz = po_cherepu(M, pr, hz, tilt, h.get('sq', .25 if k == 'kalmyk' else 0)); pr = [(r, z * kz) for r, z in pr]; top *= kz if k in ('papaq', 'shaggy') else 1; M.kz = kz
         o, hp = lathe(M, 'hat', pr, hz, tilt, sq=h.get('sq', .25 if k == 'kalmyk' else 0)); _subs(o)
         o.data.materials.append(M.mat('hm', [q * .45 for q in c], .85) if k in ('papaq', 'shaggy') else clothmat(M, 'hm', lin(h.get('top', '7d1c22')), .7, 5, .3, .04, .5))
         Mn = int(h.get('n', 52000 if k != 'shaggy' else 46000)); a = rng.uniform(0, 2 * math.pi, Mn); P = np.array(pr); zmax = P[nside, 1] if k in ('papaq', 'shaggy') else top
@@ -146,8 +157,7 @@ def make(M, h):
                'kavuk': [(-.03, 0), (.04, .3), (.1, .8), (.12, 1.2), (-.02, 1.55), (-.42, 1.72), (-.79, 1.76)],
                'skull': [(-.02, 0), (.0, .15), (-.03, .42), (-.2, .66), (-.5, .8), (-.79, .84)]}[k]
         Hs = h.get('h', 1.)
-        if k == 'skull': Hs = max(Hs, (M.top + .10 - hz) / .80)   # шапочка закрывает макушку
-        cap = [(r, z * Hs) for r, z in cap]
+        cap = [(r, z * Hs) for r, z in cap]; M.kz = po_cherepu(M, cap, hz, tilt, h.get('sq', 0)); Hs *= M.kz; cap = [(r, z * M.kz) for r, z in cap]   # макушка закрыта всегда
         rib = (lambda a, j: .012 + .042 * abs(math.cos(a * 8)) ** .7 * (1, 1, 1, .8, .4, 0)[min(j, 5)]) if k == 'skull' and h.get('rib') else (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None   # тюбетейка простёгана клиньями: подушечки наружу, шов не проваливается под кожу
         o, hp = lathe(M, 'cap', cap, hz, tilt, mod=rib, sq=h.get('sq', 0)); _subs(o); o.data.materials.append(clothmat(M, 'capm', lin(h.get('top', '6d1f1f')), *((.97, 26, .6, .03, .15) if k == 'skull' else (.75, 9, .25, .03, .4))))
         for zb in h.get('bands', ()):   # flat gold bands lying on the cap

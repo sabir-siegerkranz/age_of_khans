@@ -225,25 +225,27 @@ class Man:
 
     def moustache(self, H, hm):
         """Усы: каждый волос растёт к своему кончику, поэтому прядь сужается сама. tip = (вбок, вверх от линии рта), mo = сила уса"""
-        rng = self.rng; nz, mz = self.nz, self.mz; mw = H.get('mow', .3); tx, tz = H.get('tip', (.46, -.06)); thick = H.get('mothick', 1.)
+        rng = self.rng; nz, mz = self.nz, self.mz; mw = H.get('mow', .3); tx, tz = H.get('tip', (.46, -.06)); thick = H.get('mothick', 1.); bor = H.get('len', 0) > .15 and H.get('kind', 'full') == 'full'
+        if bor: tx, tz = max(.36, min(tx, .46)), min(tz, -.24)   # при бороде концы усов уходят в неё
 
         def st_(q, _):
             x = abs(q[:, 0]); z = q[:, 2]; hi = nz - .085 - .10 * (x / mw) ** 1.5; lo = mz + .075 - .05 * sm(.12, mw, x)
             return sm(hi + .015, hi - .03, z) * sm(lo - .012, lo + .02, z) * (x < mw) * sm(.0, .03, x) * (q[:, 1] < -1.) * (1 - .55 * sm(mw * .45, mw, x))
-        V_ = self.C.get('volos'); pt, no = self.sample(st_, int((3600 if V_ else 7000) * thick)); s = np.sign(pt[:, 0]); ax = abs(pt[:, 0]); n = len(pt); T = np.zeros_like(pt)
+        V_ = self.C.get('volos'); pt, no = self.sample(st_, int((7600 if V_ and bor else 3600 if V_ else 7000) * thick)); s = np.sign(pt[:, 0]); ax = abs(pt[:, 0]); n = len(pt); T = np.zeros_like(pt)
         h = self.front(tx, mz + tz) or self.front(tx * .8, mz + tz); y = h[0][1] - .05 if h else -1.2
         reach = np.clip(ax / mw, 0, 1) ** .8                      # волос у носа ложится на губу, крайний уходит в кончик
         T[:, 0] = s * (ax + (tx - ax) * (.25 + .75 * reach)); T[:, 1] = pt[:, 1] * (1 - reach) + y * reach - .05; T[:, 2] = (mz + .035) * (1 - reach) + (mz + tz) * reach
         if V_:   # волосом, а не пластиной: пряди расходятся веером, концы разной длины, между прядями просвет
             kl = np.floor((pt[:, 2] - mz) * 42) + np.floor(ax * 26) * 17; hh = np.sin(kl * 12.9898) * 43758.5; hh -= np.floor(hh); h2 = np.sin(kl * 78.233) * 24634.6; h2 -= np.floor(h2)
-            T[:, 2] += (hh - .5) * (.05 + .05 * reach) + ((pt[:, 2] - mz - .11) * .55) * reach; T[:, 0] += s * (h2 - .6) * .11 * reach; T += rng.normal(0, .012, T.shape) * [1, .6, 1]
+            T[:, 2] += (hh - .5) * (.05 + .05 * reach) + ((pt[:, 2] - mz - .11) * .55) * reach; T[:, 0] += s * (h2 - .6) * .11 * reach; T += rng.normal(0, .030 if bor else .012, T.shape) * [1, .5, 1]
         d = T - pt; L = np.linalg.norm(d, axis=1); d /= L[:, None]; bow = H.get('bow', .5); dr = d + no * .28 + np.stack([0 * s, 0 * s, bow * .5 * (tz > 0) * -1. + .12 + 0 * s], 1); L *= rng.uniform(.35 if V_ else .55, 1.04, n)
         npts = 12; hc = bpy.data.hair_curves.new('mo'); hc.add_curves([npts] * n); t = np.linspace(0, 1, npts)[None, :, None]; dr /= np.linalg.norm(dr, axis=1)[:, None]
         E = pt + (T - pt) * (L / np.maximum(np.linalg.norm(T - pt, axis=1), 1e-6))[:, None] + rng.normal(0, .009, (n, 3)); M_ = pt + dr * (L * .5)[:, None] + rng.normal(0, .012, (n, 3))
         P = (1 - t) ** 2 * (pt - no * .004)[:, None] + 2 * t * (1 - t) * M_[:, None] + t ** 2 * E[:, None]
-        if V_: fl_ = mz + .050 + rng.normal(0, .022, (n, 1)) - .5 * np.maximum(0, abs(P[..., 0]) - mw * .6); k_ = P[..., 2] < fl_; P[..., 2] = np.where(k_, fl_ + (P[..., 2] - fl_) * .35, P[..., 2])   # край рваный, волос разной длины
+        if V_: fl_ = mz + .050 + rng.normal(0, .022, (n, 1)) - .5 * np.maximum(0, abs(P[..., 0]) - (.19 if bor else mw * .6)) * (2.6 if bor else 1); k_ = P[..., 2] < fl_; P[..., 2] = np.where(k_, fl_ + (P[..., 2] - fl_) * .35, P[..., 2])   # край рваный, волос разной длины
+        if V_: f1, f2 = rng.uniform(0, 6.28, (2, n, 1)); am = H.get('curl', .02) * (1. if bor else .5) * t[..., 0]; P[..., 0] += am * np.sin(t[..., 0] * 9 + f1); P[..., 2] += am * .6 * np.sin(t[..., 0] * 8 + f2)   # та же волна, что у бороды
         P = self.pose(P, True)
-        hc.points.foreach_set('position', P.reshape(-1).astype(np.float32)); rad = (.0026 if V_ else .0016) * (1 - .85 * t[0, :, 0] ** 1.6)[None] * rng.uniform(.7, 1.15, n)[:, None]
+        hc.points.foreach_set('position', P.reshape(-1).astype(np.float32)); rad = (.0018 if V_ and bor else .0024 if V_ else .0016) * (1 - .85 * t[0, :, 0] ** 1.6)[None] * rng.uniform(.7, 1.15, n)[:, None]
         at = hc.attributes.get('radius') or hc.attributes.new('radius', 'FLOAT', 'POINT'); at.data.foreach_set('value', rad.reshape(-1).astype(np.float32)); o = bpy.data.objects.new('mo', hc); hc.materials.append(hm); self.sc.collection.objects.link(o)
 
     def do_hair(self):
