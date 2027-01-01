@@ -32,6 +32,10 @@ UI-61: ветка work/ui61 от a610422, папка khanates-ui-58. Код и �
 
 Очередь Chrome: proba50.sh (в нём prav49.sh, идёт), proba50k.sh (проба UI-50 и ui-way на сборке с armyRest, way-b.html), ui59.sh, ui58.sh, ui61 (work/ui61 78c5915, уже на вершине 7709167). Ветки khanates-ui и khanates-ui-prov не трогать.
 
+UI-64: код a898a49, work/ui64 от 6246326 (папка khanates-ui-vyn). Причина рядом с каждым отказом (whyNot, whyNone, whyNoVill в lands.js), снос «for good». Проверка всех видов отказов в ui-realm-test.js, та же в node чистая (u64.js); в игре не видел, ui64.sh в очереди. Потом свежий судья. В вершину окон не вливать.
+
+UI-61: work/ui61 78c5915, silence 0, прогон в очереди.
+
 UI-50 из выпуска окон вынута, выйдет с MAP-46. Черновик 0cf26e5, work/ui50-liniya: линия до стоянки через armyRest(a, p); функцию dev-map напишет после цифр пробы (Dizaq: конец линии, место войска, высота, AR.k).
 
 UI-41, третье письмо: не чинить до повтора tester; смотреть G.flags.own.seen.post.
