@@ -72,7 +72,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const K = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const F = id => G.fac[id];
 const fname = id => (G && G.fac[id] && G.fac[id].rname) || FACTIONS[id][0]; // a realm that took a new rank carries a new name
-const LANDN = { ava: 'the Avars', che: 'the Chechens', nog: 'the Nogais', kal: 'the Kalmyks', qaj: 'the Qacars', znd: 'the Zands', afs: 'the Əfşars', rus: 'the Caucasus Line', ott: 'the Eastern Marches', azd: 'the Afghans' };
+const LANDN = { ava: 'the Avars', che: 'the Chechens', nog: 'the Nogais', kal: 'the Kalmyks', qaj: 'the Qacars', znd: 'the Zənds', afs: 'the Əfşars', rus: 'the Caucasus Line', ott: 'the Eastern Marches', azd: 'the Afghans' };
 const landName = id => LANDN[id] || fname(id).replace(/^(United Kingdom|Kingdom|Grand Principality|Principality|Shamkhalate|Emirate|Bekdom|Beylik|Confederation|Princely House) of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Great Horde|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom)$/g, ''); // the land without the word for its rank
 const alive = id => !!(G.fac[id] && G.fac[id].alive);
 const isAI = id => id !== G.player;
@@ -110,8 +110,14 @@ function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'
 const minor = c => c.role === 'ruler' && c.f === G.player && age(c) < 16; // the divan rules in a child's name, and rules worse
 function cst(c, k) { let v = c[k] || 0; if (minor(c)) v = Math.floor(v / 2); for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } if (k === 'cmd' && hasTech(c.f, 'staff')) v += 1; return clamp(v, 0, 10); }
 function ctr(c, k) { let v = 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } return v; }
+// The Nogais are Muslims and the Afghans no Qajars: the lists are as long as those of their culture, so the same throw of the dice names the same man
+const NAMES_OF = {
+  nog: [['Arslan', 'Mansur', 'Kelmembet', 'Adil', 'Batyr', 'Temir', 'Musa', 'Kasbulat', 'Murat', 'Islam', 'Jan-Mambet'], ['Bey', 'Murza', 'Murza', 'Bey', 'Mirza']],
+  azd: [null, ['Khan', 'Mirza', 'Qoli Khan', 'Beg', 'Khan Ghilzai', 'Khan Hotak', 'Khan Kakar', 'Khan']],
+};
+const namesOf = f => { const N = NAMES[FACTIONS[f][3]], o = NAMES_OF[f]; return o ? [o[0] || N[0], o[1]] : N; };
 function rndName(f) { // no two men of a realm bear one name, or the dead would seem to serve on
-  const N = NAMES[FACTIONS[f][3]], a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
+  const N = namesOf(f), a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
   for (let i = 0; i < N[0].length; i++) { const n = N[0][(i0 + i) % N[0].length] + ' ' + b; if (!had.has(n)) return n; } return a + ' ' + b;
 }
 function mkChar(f, o) {
@@ -218,7 +224,9 @@ function armyMP(a) {
   const g = a.gen && G.chars[a.gen]; let mp = (allCav ? 120 : 82) - (art ? 8 : 0) + (hasTech(a.f, 'staff') ? 10 : 0) + (g && ctr(g, 'logis') ? 12 : 0) + natV(a.f, 'mp') + estMarch(a.f);
   return Math.round(mp * (G.season === 3 && !natV(a.f, 'winter') ? .85 : 1));
 }
+let armyFell = false; // an army of ours was destroyed in the season now ending; endTurn clears it and reads it
 function destroyArmy(a, why) {
+  if (a.f === G.player) armyFell = true;
   const g = a.gen && G.chars[a.gen], dead = g && why === 'captured' && rnd() < .4; if (g) g.army = null;
   if (a.f === G.player) armyGone(a, why, g, dead); if (dead) killChar(g, 'was captured and put to death');
   delete G.armies[a.id];
@@ -494,7 +502,7 @@ function capture(p, by, how) {
   for (const a of armiesAt(p)) if (a.f === old && old !== 'ind') destroyArmy(a, 'captured');
   let g = null; for (const a of armiesAt(p)) if (a.f === by && a.gen) g = G.chars[a.gen];
   if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null;
-  s.prevO = old; s.o = by; s.capT = G.turn; s.siege = null; s.conq = 12; s.order = Math.min(s.order, 35); s.pop = Math.max(1, s.pop * .94); s.gov = null; s.q = null; s.gdm = .6;
+  s.prevO = old; s.o = by; if (p === pid('Tiflis')) rusNamed(); s.capT = G.turn; s.siege = null; s.conq = 12; s.order = Math.min(s.order, 35); s.pop = Math.max(1, s.pop * .94); s.gov = null; s.q = null; s.gdm = .6;
   if (how === 'stormed') for (const b in s.b) if (rnd() < .2 && b !== 'fort') { s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; }
   const loot = Math.round(s.pop * 3 * (g && ctr(g, 'loot') ? 2 : 1));
   if (by !== 'ind') { const fb = F(by); if (fb.cap < 0 || G.prov[fb.cap].o !== by) fb.cap = p; goHome(by); fb.gold += loot; fb.pres += 2; fb.st.taken++; if (G.flags.zubov && by === 'rus') (G.flags.zubovCap = G.flags.zubovCap || []).push(p); }
@@ -528,10 +536,10 @@ function destroyFaction(f, by, how) {
 }
 function annex(v, by, quiet) {
   if (!alive(v) || !alive(by)) return;
-  for (const p of provsOf(v)) { const s = G.prov[p]; s.prevO = v; s.o = by; s.siege = null; s.conq = 6; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; }
+  for (const p of provsOf(v)) { const s = G.prov[p]; s.prevO = v; s.o = by; if (p === pid('Tiflis')) rusNamed(); s.siege = null; s.conq = 6; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; }
   destroyFaction(v, quiet ? null : by, 'annexed'); UI.hook('map');
 }
-function transfer(name, to) { const p = pid(name), s = G.prov[p], old = s.o; if (old === to) return; for (const a of armiesAt(p)) if (a.f === old) { const fo = G.fac[old]; if (old !== 'ind' && fo.cap >= 0 && fo.cap !== p) place(a, fo.cap); else delete G.armies[a.id]; } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = old; s.o = to; s.siege = null; s.conq = 4; if (old !== 'ind' && alive(old)) { const ps = provsOf(old); if (!ps.length) destroyFaction(old, to); else if (G.fac[old].cap === p) G.fac[old].cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; } UI.hook('map'); }
+function transfer(name, to) { const p = pid(name), s = G.prov[p], old = s.o; if (old === to) return; for (const a of armiesAt(p)) if (a.f === old) { const fo = G.fac[old]; if (old !== 'ind' && fo.cap >= 0 && fo.cap !== p) place(a, fo.cap); else delete G.armies[a.id]; } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = old; s.o = to; if (p === pid('Tiflis')) rusNamed(); s.siege = null; s.conq = 4; if (old !== 'ind' && alive(old)) { const ps = provsOf(old); if (!ps.length) destroyFaction(old, to); else if (G.fac[old].cap === p) G.fac[old].cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; } UI.hook('map'); }
 function spawnArmy(f, where, types, gen, tag) {
   let p = typeof where === 'number' ? where : pid(where);
   const a = mkArmy(f, p, types); a.tag = tag || null; for (const u of a.units) u.xp = 2;
@@ -636,7 +644,7 @@ function oathOver(v, k, by) {
   const o = F(v).over; if (!o) return; F(v).over = null; if (v !== G.player || !k || !alive(v)) return;
   const w = { k, n: fname(o), by: by || null }, x = oathText(w); log(x, v, 'hist'); G.pend.push({ k: 'news', t: 'Our Oath Is Ended', x, oath: w });
 }
-function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x }); }
+function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x, bad: 1 }); }
 function setVassal(v, o) { peaceTold(() => vassalSet(v, o)); }
 function vassalSet(v, o) {
   if (!alive(v) || !alive(o) || v === o) return; makePeace(v, o, 8); for (const x of vassalsOf(v)) oathOver(x, x === o ? '' : 'bowed', o);
@@ -823,7 +831,7 @@ function checkTech(f, t) {
 }
 function orderParts(p) { // everything that pushes public order up or down, as [label, amount]
   const s = G.prov[p], P = W.P[p], f = s.o, out = [['Custom and habit', 60]]; if (f === 'ind') return out; const fs = F(f), T = fs.tech, bb = inBey(p), g = govOf(p), r = ruler(f);
-  if (s.b.faith) out.push([BUILD.faith.n[s.b.faith - 1], s.b.faith * 7]);
+  if (s.b.faith) out.push([builtName('faith', s.b.faith, p), s.b.faith * 7]);
   { const to = Math.round(taxAt(TAX_O, fs.tax)); if (to) out.push([taxName(fs.tax) + ' taxes (' + Math.round(fs.tax) + '%)', to]); }
   if (T.tribal) out.push(['Tribal Diplomacy', 5]); if (T.courts) out.push(['Courts of Law', 5]); if (T.taxcode) out.push(['Codified Taxation', 5]);
   if (fs.cap === p) out.push(['Seat of the court', 8 + (s.b.court || 0) * 3]);
