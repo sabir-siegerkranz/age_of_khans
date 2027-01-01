@@ -119,7 +119,7 @@ function lifeAdd(kind, o) {
 // a party on a road: each member keeps its place behind the head by the real length of the bodies before it
 function lifeParty(rp, s0, dir, sp, list, o) { // list: [kind, lat, gap | 'side', extra]
   const pt = { s: s0, dir, sp, t: -1, id: (LF.pid = (LF.pid || 0) + 1), vmax: 1e9 }, out = []; let back = 0, prev = null;
-  for (const it of list) { const K = lifeK(it[0]), len = K.hl * K.bs * ((it[3] || {}).big || 1); if (it[2] !== 'side') { if (prev != null) back += (prev + len) * 1.0 + (it[2] != null ? it[2] : .45); prev = len; } const e = lifeAdd(it[0], Object.assign({ rp, pt, back, s: s0 - dir * back, dir, sp, lat: it[1] || 0 }, o || {}, it[3] || {})); pt.vmax = Math.min(pt.vmax, e.vmax); pt.vmin = Math.max(pt.vmin || 0, e.vmin); out.push(e); }
+  for (const it of list) { const K = lifeK(it[0]), len = K.hl * K.bs * ((it[3] || {}).big || 1); if (it[2] !== 'side') { if (prev != null) back += (prev + len) * 1.0 + (it[2] != null ? it[2] : .45); prev = len; } const aft = it[2] === 'side' && (it[3] || {}).aft ? prev + it[3].aft : 0; /* beside the rope between two beasts, not beside the beast: on a bridge he has where to step in */ const e = lifeAdd(it[0], Object.assign({ rp, pt, back: back + aft, s: s0 - dir * (back + aft), dir, sp, lat: it[1] || 0 }, o || {}, it[3] || {})); pt.vmax = Math.min(pt.vmax, e.vmax); pt.vmin = Math.max(pt.vmin || 0, e.vmin); out.push(e); }
   pt.close = clamp((pt.vmax - pt.vmin * .9) / (.22 * (back + 1)), .012, .06); // how fast it closes up before a bridge: not so fast that its men have to creep
   return out;
 }

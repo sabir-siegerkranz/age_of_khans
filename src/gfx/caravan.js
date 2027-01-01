@@ -123,7 +123,7 @@ function caravanList(n, o) { const L = caravanOrder(n, o), g = CVN.big; return L
 function caravanOrder(n, o) {
   const U = CVN.K, W1 = { walk: 1 }, L = []; if (o.lost) return [['driver', -.1, null], ...Array.from({ length: n }, (_, i) => ['camelbare', 0, (i ? 1 : 3) * U, { tied: 1 }])]; // robbed: this alone is the camel without a load
   if (o.head) L.push([o.head, 0, null, W1]); if (o.guard) L.push(['guard', -.35, L.length ? U : null, W1]); L.push(['cvmerch', .4, L.length ? U : null, W1], ['driver', -.1, 3 * U]);
-  for (let k = 1; k <= n; k++) { L.push([camelKind(k, o.goods || 0), 0, (k === 1 ? 3 : CVN.gap) * U, { tied: 1 }]); if (k === 2) L.push(['driver2', -1.3, 'side']); if (k === Math.min(4, n)) L.push(['cvold', 1.3, 'side']); }
+  for (let k = 1; k <= n; k++) { L.push([camelKind(k, o.goods || 0), 0, (k === 1 ? 3 : CVN.gap) * U, { tied: 1 }]); if (k === 2) L.push(['driver2', -1.3, 'side', { aft: 1 }]); if (k === Math.min(4, n)) L.push(['cvold', 1.3, 'side', { aft: 1 }]); }
   if (o.guard) L.push(['guard2', .3, 2 * U, W1]); return L;
 }
 function caravanParty(P) { let prev = null; if (P.length) P[0].pt.string = 1; for (const e of P) if (e.tied) { e.tie = prev; prev = e; } else if (e.kind === 'driver') prev = e; return P; }
