@@ -8,6 +8,7 @@ fail=0
 T="${TMPDIR:-/tmp}"; T="${T%/}/kh-check-$(pwd | cksum | cut -d' ' -f1)"; mkdir -p "$T" || exit 1 # a place of its own for every working copy: two agents checking at once once tested each other's build
 if [ -f "$T/pid" ] && kill -0 "$(cat "$T/pid")" 2>/dev/null; then echo "another check of this copy is running (process $(cat "$T/pid")): not started"; exit 3; fi; echo $$ > "$T/pid"
 node tools/lint-comments.js || exit 1
+node tools/lint-names.js || exit 1
 ./build.sh || exit 1
 # what is tested and released is a copy of this build, so that work on the next one can go on meanwhile (the simulation is run from the sources as they stand at the start)
 KH_FILE="$T/kh-candidate.html"; export KH_FILE; cp Khanates.dev.html "$KH_FILE" || exit 1; SUM=$(cksum < "$KH_FILE")
