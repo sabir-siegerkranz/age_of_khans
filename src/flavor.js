@@ -309,7 +309,7 @@ const FLAVOR = [
     o: [['Feed him until he goes', '−70 gold. +6 prestige.', () => { FV.gold(-70); FV.pres(6); }, 70],
       ['Ask him to judge a few quarrels', '+4 order everywhere for 3 years. Nobles −6.', () => { FV.mod('order', 4, 12, 'A guest judged our quarrels'); FV.est('nobles', -6); }],
       ['Have his horse saddled for him', '+2% tax for 2 years. −5 prestige.', () => { FV.mod('tax', .02, 8, 'One guest fewer at the table'); FV.pres(-5); }]] },
-  { id: 'wat_gate', hall: 1, home: 1, f: WATTLE, rep: 72, img: 'mountain', t: 'One Gate', x: 'The village stands in a ring, with the cattle in the middle and one gate. Last night forty head went out by it. The gatekeeper says he saw nobody whom he did not know.',
+  { id: 'wat_gate', hall: 1, home: 1, f: ['kab', 'che', 'cir'], rep: 72, img: 'mountain', t: 'One Gate', x: 'The village stands in a ring, with the cattle in the middle and one gate. Last night forty head went out by it. The gatekeeper says he saw nobody whom he did not know.',
     o: [['Ask him whom he knew', '+5 order everywhere for 3 years. Nobles −9.', () => { FV.mod('order', 5, 12, 'The gatekeeper gave the names'); FV.est('nobles', -9); }],
       ['Make it good from your own herd', '−80 gold. +5 order everywhere for 2 years; +2 prestige.', () => { FV.gold(-80); FV.mod('order', 5, 8, 'The stolen cattle made good'); FV.pres(2); }, 80],
       ['Let the village pay for its gate', '+70 gold. −5 order everywhere for 2 years.', () => { FV.gold(70); FV.mod('order', -5, 8, 'A fine on the village gate'); }]] },
