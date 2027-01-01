@@ -32,7 +32,7 @@ UI-61: ветка work/ui61 от a610422, папка khanates-ui-58. Код и �
 
 Очередь Chrome: proba50.sh (в нём prav49.sh, идёт), proba50k.sh (проба UI-50 и ui-way на сборке с armyRest, way-b.html), ui59.sh, ui58.sh, ui61 (work/ui61 78c5915, уже на вершине 7709167). Ветки khanates-ui и khanates-ui-prov не трогать.
 
-UI-64: код a898a49, work/ui64 от 6246326 (папка khanates-ui-vyn). Причина рядом с каждым отказом (whyNot, whyNone, whyNoVill в lands.js), снос «for good». Проверка всех видов отказов в ui-realm-test.js, та же в node чистая (u64.js); в игре не видел, ui64.sh в очереди. Потом свежий судья. В вершину окон не вливать.
+UI-64: код 9608c24 (к a898a49 добавлены казна: один город на обеих страницах, risings() в ledger.js, и чернила в сносе), work/ui64 от 6246326 (папка khanates-ui-vyn). Причина рядом с каждым отказом (whyNot, whyNone, whyNoVill в lands.js), снос «for good». Проверка всех видов отказов в ui-realm-test.js, та же в node чистая (u64.js); в игре не видел, ui64.sh в очереди. Потом свежий судья. В вершину окон не вливать.
 
 UI-61: work/ui61 78c5915, silence 0, прогон в очереди.
 
