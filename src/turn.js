@@ -207,7 +207,7 @@ function resolveMission(c) {
 // ===================== END OF TURN =====================
 const SUCC = [[1758, 'qub', 'Fətəli'], [1763, 'kar', 'İbrahimxəlil'], [1762, 'geo', 'Erekle'], [1759, 'shk', 'Məhəmmədhüseyn'], [1780, 'shk', 'Əbdülqadir'], [1783, 'shk', 'Məhəmmədhəsən'], [1779, 'qaj', 'Agha Mohammad'], [1786, 'gan', 'Cavad'], [1777, 'ava', 'Umma'], [1789, 'znd', 'Lotf Ali'], [1797, 'qaj', 'Fath-Ali'], [1761, 'kal', 'Ubashi'], [1754, 'adl', 'Khosrow'], [1785, 'che', 'Mansur'], [1786, 'tal', 'Mir Mustafa'], [1792, 'shr', 'Mustafa'], [1752, 'ime', 'Solomon I'], [1765, 'urm', 'İmamqulu'], [1763, 'khy', 'Əhməd xan'], [1753, 'gil', 'Hedayatollah'], [1751, 'kai', 'Amir Hamza'], [1789, 'gaz', 'Surkhay'], [1784, 'eri', 'Məhəmməd xan'], [1807, 'eri', 'Hüseynqulu'], [1798, 'geo', 'Giorgi XII'], [1780, 'nax', 'Kəlbəli'], [1763, 'tab', 'Nəcəfqulu'], [1768, 'bak', 'Məlik Məhəmməd'], [1757, 'min', 'Katsia']];
 function endTurn() {
-  G.notes = [];
+  G.notes = []; armyFell = false; const held = G.player ? provsOf(G.player) : [];
   if (G.pass) for (const k of Object.keys(G.pass)) if (G.pass[k] <= G.turn + 1) { delete G.pass[k]; const me = G.player, o = k.split('|').find(x => x !== me); if (o && alive(me) && !friendly(me, o) && !atWar(me, o)) { plog(`Our right of passage through the lands of ${fname(o)} has run out.`, 'bad'); for (const ar of armiesOf(me)) if (G.prov[ar.p].o === o) { if (F(me).cap >= 0) { place(ar, F(me).cap); ar.dest = null; ar.mp = 0; } } } }
   if (G.player && alive(G.player)) { autoMove(); autoBuild(); } // standing orders are carried out only now, so the player had the whole season to change them
   for (const f of Object.keys(G.fac)) if (f !== G.player && alive(f) && f !== 'ind') aiTurn(f);
@@ -269,6 +269,7 @@ function endTurn() {
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
   for (const p of G.pend) if (p.oath) p.x = oathText(p.oath); // the season may have brought a peace since
   estSettle(); gatherNotes();
+  if (armyFell || held.some(p => G.prov[p].o !== G.player) || G.pend.some(isTrouble)) G.loss = G.turn; // a season of loss: see pendRank
 }
 // Works finished and towns lost in one season are told in one line each; the chronicle keeps every one of them
 function gatherNotes() {
@@ -371,10 +372,13 @@ function warNews(was, wars) {
   const m = warText(now.map(e => { const w = wars.find(w => w.a === e || w.b === e) || { a: me, b: e }; return Object.assign(w, { till: G.swar[K(me, e)] > G.turn ? G.swar[K(me, e)] : 0 }); }));
   plog(m, 'war'); return m + (al.length ? ` ${andList(al.map(fname))} may be called to our side: Diplomacy, "Call them against…".` : '');
 }
-// The order in which a season is read: first the events of the age and the wars, then the battles (G.reports), then what came of them, and last those who ask something of us.
+// The order in which a season is read: the wars and the events of the age, the battles (G.reports), our troubles (the capital lost, a betrayal, a beylerbey gone), the other news, and last those who ask something of us.
+// In a season of loss (G.loss: a town, the capital or an army is gone) an event of the age that brings us no war waits until the battles and the troubles are told.
 const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklend: 1, arrive: 1, cult: 1, invite: 1, beysucc: 1, beydemand: 1, fl: 1 };
 const isTiding = p => p.k === 'ev' || (p.k === 'news' && !!(p.war || p.oath || p.wars || p.t === 'War!' || (p.id && EVENTS.some(e => e.id === p.id))));
-const pendRank = p => isTiding(p) ? 0 : p.k === 'end' ? 3 : ASKS[p.k] ? 2 : 1;
+const isWarNews = p => !!(p.war || p.wars || p.t === 'War!');
+const isTrouble = p => p.k === 'capital' || (p.k === 'news' && (p.t === 'Betrayal!' || p.t === 'A Beylerbey Breaks Away'));
+const pendRank = p => isTiding(p) && (isWarNews(p) || G.loss !== G.turn) ? 0 : p.k === 'end' ? 4 : ASKS[p.k] ? 3 : isTrouble(p) ? 1 : 2;
 function takePend(tidings) { // takes the next window out of G.pend, or null; with `tidings` only what is to be read before the battles
   const me = G.player; G.pend = G.pend.filter(p => p.k !== 'call' || !(atWar(me, p.ally) || friendly(me, p.foe))); // an ally whom an oath of this very season has made our enemy asks nothing more of us
   let n = -1, best = 9; G.pend.forEach((p, i) => { const r = pendRank(p); if (r < best && !(tidings && r > 0)) { best = r; n = i; } }); return n < 0 ? null : G.pend.splice(n, 1)[0];
