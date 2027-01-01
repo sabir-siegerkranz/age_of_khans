@@ -37,7 +37,14 @@ function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toD
 // ---------- tips ----------
 let tipFrom = () => { };
 // a tip never leaves the screen and never lies under the pointer
-function placeTip(x, y) { const t = $('tip'), w = t.offsetWidth, h = t.offsetHeight; t.style.left = (x + 16 + w > innerWidth - 6 ? Math.max(6, x - w - 12) : x + 16) + 'px'; t.style.top = (y + 18 + h > innerHeight - 6 ? Math.max(6, y - h - 12 < 6 ? innerHeight - h - 6 : y - h - 12) : y + 18) + 'px'; }
+function tipPlace(x, y, w, h, W_, H_, off, was) { // where a tip of w by h stands beside the pointer: the first place where all of it is seen and nothing in "off" is covered. "was" is its place a moment ago: it goes back to the right and below only when there is room to spare, so it does not jump along an edge
+  const R = x + 16, L = x - w - 12, D = y + 18, U = y - h - 12, side = clamp(D, 6, Math.max(6, H_ - h - 6)), at = [[R, D], [R, U], [L, D], [L, U], [R, side], [L, side], [L, off ? off.top - h - 6 : U]];
+  const fits = ([a, b], m) => a >= 6 && b >= 6 && a + w + m <= W_ - 6 && b + h + m <= H_ - 6 && !(off && a < off.right && a + w + m > off.left && b < off.bottom && b + h + m > off.top);
+  let i = at.findIndex((p, k) => fits(p, was && k < was ? 24 : 0)); if (i < 0) i = at.findIndex(p => fits(p, 0)); return i < 0 ? [Math.max(6, Math.min(R, W_ - w - 6)), side, 0] : [...at[i], i];
+}
+function placeTip(x, y, map) { // over the map it also keeps off the seal that ends the season
+  const t = $('tip'), e = map && document.querySelector('#endw .k-end'), r = e && e.getBoundingClientRect(), [l, u, k] = tipPlace(x, y, t.offsetWidth, t.offsetHeight, innerWidth, innerHeight, r && r.width ? r : null, map ? placeTip.was : 0); placeTip.was = map ? k : 0; t.style.left = l + 'px'; t.style.top = u + 'px';
+}
 // tips worked out only when they are looked at: "kind:number"
 const unesc = t => t.replace(/&lt;/g, '<').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 function liveTip(k) { const [a, b] = k.split(':'); return a === 'pop' ? unesc(popTip(+b)) : a === 'order' ? unesc(orderTip(+b)) : a === 'income' ? unesc(incomeTip(+b)) : a === 'supply' ? unesc(supplyTip(+b, G.player)) : a === 'char' && typeof charTip === 'function' ? charTip(b) : ''; }
