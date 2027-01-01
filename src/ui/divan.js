@@ -12,7 +12,7 @@ function emptyOffices() { // [what stands empty, its deed]; the towns without a 
 function divanPeople() {
   const me = G.player, n = income(me).net, tr = treasurer(), gen = topGeneral(), h = heirOf(), pro = cultOf(me).pro.slice().sort((a, b) => b.skill - a.skill)[0], emp = emptyOffices().length, bare = ungoverned().length, wait = G.pend.length + G.reports.length, est = (k, seat) => { const e = estAll()[k]; return { k: seat, t: estName(me, k).replace(/^The [A-Z]/, x => x.toLowerCase().replace('t', 'T')), n: `favour ${r0(e.v)}`, s: moodOf(e.v).toLowerCase(), c: moodCls(e.v), go: `CV.est='${k}';A.court('est')`, w: Math.abs(e.v - 50) }; };
   const L = [
-    { k: 'khan', t: `The ${lordOf()}’s seat`, n: bare ? townsEmpty(bare).toLowerCase() : 'offices of the realm', s: emp ? postsEmpty(emp).toLowerCase() : bare ? '' : 'every office is filled', c: emp ? 'bad' : 'good', go: "A.realm('off')", on: 1 },
+    { k: 'khan', t: `The ${lordOf()}’s seat`, n: bare ? `${bare > 9 ? bare : numWord(bare)} town${bare === 1 ? '' : 's'} without a governor` : 'offices of the realm', s: emp ? postsEmpty(emp).toLowerCase() : bare ? '' : 'every office is filled', c: emp ? 'bad' : 'good', go: "A.realm('off')", on: 1 },
     { k: 'ledger', t: 'The ledger', n: tr ? esc(tr.n) + ', treasurer' : 'no one keeps the book', s: `${sgn(n)} every season`, c: n < 0 ? 'bad' : 'good', go: "A.realm('fin')", on: 1 },
     est('bazaar', 'bazaar'), est('ulema', 'ulema'), est('nobles', 'bek'),
     { k: 'poet', t: 'Protégés', n: pro ? esc(pro.n) : 'an empty cushion', s: pro ? joyWord(pro)[0] : 'no one lives by our bread', c: pro ? joyWord(pro)[1] : '', go: "A.court('pat')", w: pro ? Math.abs(pro.joy - 50) * .6 : 0 },
@@ -54,7 +54,11 @@ function divanScreen(fresh) {
   ${kFrame('realm')}${kTabs(DTABS, 'divan', 'A.dtab')}${c && c[1].scribe ? `<div class="k-say t sh" style="left:4rem">${quoted(c[2])}<small>${c[1].n}</small></div>` : c ? `<button class="k-min sayer hit" style="position:absolute;left:4rem;bottom:2.6rem;width:8rem" onclick="A.char('${c[1].id}','court')" data-tipf="char:${c[1].id}" aria-label="${esc(c[1].n)}"><img src="${portrait(c[1])}" alt=""></button><div class="k-say t sh" style="left:14rem">${quoted(c[2])}<small>${esc(c[1].n)}${c[1] === treasurer() ? ', treasurer' : ', ' + postOf(c[1])}</small></div>` : ''}${kSeal()}`, fresh); seatNames();
 }
 // a name over a man at the edge of the hall is moved in, so that all of it is on the screen
-function seatNames() { for (const e of document.querySelectorAll('.k-who>span')) { e.style.marginLeft = ''; const r = e.getBoundingClientRect(), u = parseFloat(document.documentElement.style.fontSize), d = r.left < u ? u - r.left : Math.min(0, innerWidth - 5 * u - r.right); if (d) e.style.marginLeft = d + 'px'; } }
+function seatNames() { for (const e of document.querySelectorAll('.k-who>span')) { e.style.marginLeft = ''; const r = e.getBoundingClientRect(), u = parseFloat(document.documentElement.style.fontSize), d = r.left < u ? u - r.left : Math.min(0, innerWidth - 5 * u - r.right); if (d) e.style.marginLeft = d + 'px'; }
+  // where two names that always stand would touch, they part: each half the way, as far as the screen lets it
+  const on = [...document.querySelectorAll('.k-who.on>span')], u = parseFloat(document.documentElement.style.fontSize), pad = 1.6 * u, box = e => { const r = e.getBoundingClientRect(); return [r.left + pad, r.top, r.right - pad, r.bottom]; }, mv = (e, d) => { const r = e.getBoundingClientRect(), x = Math.max(u - r.left, Math.min(innerWidth - 5 * u - r.right, d)); e.style.marginLeft = (parseFloat(e.style.marginLeft) || 0) + x + 'px'; return x; };
+  for (let k = 0; k < 3; k++) for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) { let [a, b] = [on[i], on[j]], A = box(a), B = box(b); if (A[1] >= B[3] || B[1] >= A[3]) continue; if (A[0] + A[2] > B[0] + B[2]) { [a, b] = [b, a]; [A, B] = [B, A]; } const o = A[2] + u - B[0]; if (o > 0) { const d = -mv(a, -o / 2); mv(b, o - d); } }
+}
 window.addEventListener('resize', () => { if (document.querySelector('.k-who')) seatNames(); });
 // while a man is pointed at, the standing words of a neighbour give way if the two would touch
 function seatClear() {
