@@ -188,7 +188,7 @@ function townMaterial(m) {
         float dark = step(lum, 0.03);                                               // doors and windows: leave them be
         vec2 hn = normalize(vWn.xz + vec2(1e-5)); float curved = step(1e-4, fwidth(vWn.x) + fwidth(vWn.z)), al = mix(dot(q.xz, vec2(-hn.y, hn.x)), atan(vWn.z, vWn.x) * 1.1, curved), px = max(fwidth(q.y), length(fwidth(q.xz)) * 0.7); // al: the way along the wall, whichever way it faces
         float rub = step(c.g * 1.005, c.b) * step(c.b, c.g * 1.06) * step(c.g * 1.17, c.r) * step(c.r, c.g * 1.35) * step(0.02, lum); // broken rock (RUB in villProps): grit and dust, never courses
-        if (rub > 0.5) { g = 0.74 + big * 0.2 + mid * 0.26 + fine * 0.2; c *= mix(vec3(1.03, 1.0, 0.9), vec3(1.0, 0.98, 0.84), mid); }
+        if (rub > 0.5) { g = 0.74 + big * 0.2 + mid * 0.26 + fine * 0.2; c = mix(c, lum * mix(vec3(1.06, 1.0, 0.84), vec3(1.16, 1.0, 0.72), mid), 0.9); } /* the hue only names it: as it was it looked pink */
         else if (up < 0.55) { g = 0.88 + big * 0.15 + mid * 0.07 + fine * 0.05;
           float adobe = (1.0 - clo) * (1.0 - stone) * (1.0 - redish) * (1.0 - wood) * (1.0 - green) * step(0.1, lum) * step(c.b, c.r), F = stone > 0.5 ? 6.5 : redish > 0.5 ? 13.0 : 10.0, see = clamp(1.5 - px * F * 2.6, 0.0, 1.0);
           float ry = q.y * F, rn = floor(ry), ax = al * F * (stone > 0.5 ? 0.52 : 0.42) + twH(vec3(rn, 5.0, 2.0)), bn = floor(ax), fy = fract(ry), fx = fract(ax), bh = twH(vec3(bn, rn, 1.0)), jw = 0.09 + 0.04 * fine;
