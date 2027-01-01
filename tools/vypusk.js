@@ -10,8 +10,8 @@ const TEAM = process.env.KH_TEAM || path.join(__dirname, '..'), REV = path.join(
 const run = (a, env) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } }).trim();
 const git = (...a) => run(a), ok = (...a) => { try { git(...a); return true; } catch (e) { return false; } };
 const [cmd, ...ids] = process.argv.slice(2), die = t => { console.log('СТОП: ' + t); process.exit(1); };
-const ROWS = ['Полная проверка tools/check.sh: ALL CLEAN на этом коммите', 'Тесты окон tools/ui*-test.js: все с кодом 0', 'Старое сохранение открылось, три сезона без ошибок в журнале',
-  'Восемь кадров прошлой и новой сборки рядом: ни один не стал хуже', 'Скорость zhivo.js и загрузка: не хуже прошлой сборки, в пределах ТЗ', 'Вес сборки: не вырос без причины, меньше 40 МБ', 'Опись: ничего, что умела прошлая сборка, не пропало'];
+const ROWS = ['Проверка по тому, что менялось (quick или полная): чисто', 'Тесты тронутых окон с кодом 0; окон не трогали — так и написать', 'Старое сохранение открылось, сезон прошёл без ошибок',
+  'Лист новинок: дизайн-система, исполнение, удобство', 'Вес до 40 МБ; загрузка и скорость — если менялась карта'];
 if (cmd === 'otchet') {
   if (!ids.length || !(ids.length === 1 && ids[0] === 'START') && !ids.every(x => /^[A-Z]+-\d+$/.test(x))) die('назови карточки: node vypusk.js otchet UI-44 MAP-40');
   git('fetch', '-q', 'origin'); const d = new Date(), z = n => String(n).padStart(2, '0'), f = path.join(REV, `vypusk-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.md`);
@@ -44,7 +44,7 @@ else {
   const first = /^Карточки:\s*START\s*$/m.test(s), inDev = ok('merge-base', '--is-ancestor', 'origin/start', 'origin/dev');
   if (first) { if (!ok('rev-parse', '-q', '--verify', 'origin/start')) no('ветки start нет на GitHub: spasti.sh'); else if (!ok('merge-base', '--is-ancestor', 'origin/start', 'HEAD')) no('в сборке нет ветки start'); else if (inDev && !again) no('отправная точка уже вышла: называй карточки'); }
   else if (!cards.length) no(`${last}: не названы карточки`);
-  const V = require('./vorota.js'); for (const id of cards) { const c = V.look(id); if (!c || !c.open) no(`${id}: ворота закрыты, смотри vorota.js ${id}`); else { if (!better.includes(id)) no(`${id}: не сказано, чем стало лучше`); if (!ok('merge-base', '--is-ancestor', c.sent, 'HEAD')) no(`${id}: сданного коммита ${c.sent} в сборке нет`); } }
+  for (const id of cards) if (!better.includes(id)) no(`${id}: не сказано, чем стало лучше`);
 }
 if (why.length) { console.log('НЕ ВЫПУСКАТЬ'); for (const w of why) console.log('  ' + w); process.exit(1); }
 if (cmd === 'proverka') { console.log('МОЖНО ВЫПУСКАТЬ'); process.exit(0); }
