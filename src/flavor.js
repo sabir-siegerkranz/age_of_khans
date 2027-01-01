@@ -234,6 +234,39 @@ const FLAVOR = [
     o: [['Give them seed', '−90 gold. Population grows 20% faster for 3 years.', () => { FV.gold(-90); FV.mod('growth', .2, 12, 'Seed from the king'); }, 90],
       ['Lend it until autumn', '−40 gold. +3% tax for 2 years; −3 order everywhere for 2 years.', () => { FV.gold(-40); FV.mod('tax', .03, 8, 'The seed debt'); FV.mod('order', -3, 8, 'The seed debt'); }, 40],
       ['Let no grain leave the kingdom', '−5% trade for 2 years. +3 order everywhere for 2 years.', () => { FV.mod('trade', -.05, 8, 'No grain leaves the kingdom'); FV.mod('order', 3, 8, 'No grain leaves the kingdom'); }]] },
+  // the courts of Baku and Shirvan. What is told as true is in docs/history-sources.md; the rest has no names and no dates
+  { id: 'bak_fleet', hall: 1, f: ['bak'], rep: 64, if: () => G.year <= 1768 && /^Mirzə Məhəmməd/.test(ruler('bak').n), img: 'ship', t: 'What the Ships Are For', x: 'Three ships of war and three merchantmen lie in the roads under your flag. You were an admiral before you were a khan, and the captains remember it. They have come up from the shore, smelling of tar, to ask what the ships are for.',
+    o: [['To see the merchants safe across', '−90 gold. +6% trade for 4 years.', () => { FV.gold(-90); FV.mod('trade', .06, 16, 'The khan\'s ships go with the merchants'); }, 90],
+      ['To carry other men\'s goods for hire', '+130 gold. −5 prestige.', () => { FV.gold(130); FV.pres(-5); }],
+      ['To be seen', '−50 gold. +8 prestige; −2% trade for 2 years.', () => { FV.gold(-50); FV.pres(8); FV.mod('trade', -.02, 8, 'The ships lie in the roads'); }, 50]] },
+  { id: 'bak_salt', hall: 1, f: ['bak'], rep: 72, if: () => FV.res('salt'), img: 'bazaar', t: 'Salt before the Rain', x: 'The salt lies white and dry in the pans, and the sky over the sea has gone dark. The rakers will bring it in tonight for double pay. The treasurer calls it robbery. The rakers say the rain will judge between them.',
+    o: [['Pay them double', '−70 gold. +3% tax for 4 years.', () => { FV.gold(-70); FV.mod('tax', .03, 16, 'The salt was brought in dry'); }, 70],
+      ['Let the merchants bring it in, and keep it', 'Bazaar +9. −3% tax for 2 years.', () => { FV.est('bazaar', 9); FV.mod('tax', -.03, 8, 'The salt went to the merchants'); }],
+      ['They will rake it for nothing, under guard', '+110 gold. −5 order everywhere for 2 years.', () => { FV.gold(110); FV.mod('order', -5, 8, 'Salt raked under guard'); }]] },
+  { id: 'bak_wreck', hall: 1, f: ['bak'], rep: 80, if: () => FV.coast(), img: 'ship', t: 'What the Sea Throws Up', x: 'A merchant ship broke on the shoals in the night. By morning the fishermen had her silk in their houses, and her master was sitting on your doorstep in one boot. He asks for his goods. They ask whose sea it is that feeds them.',
+    o: [['All of it goes back to him', '+6% trade for 4 years. −4 order everywhere for 2 years.', () => { FV.mod('trade', .06, 16, 'A wreck given back to its master'); FV.mod('order', -4, 8, 'The fishermen gave back the silk'); }],
+      ['The fishermen keep a third for their trouble', '−60 gold. +3% trade for 3 years; +2 order everywhere for 2 years.', () => { FV.gold(-60); FV.mod('trade', .03, 12, 'A wreck fairly divided'); FV.mod('order', 2, 8, 'A wreck fairly divided'); }, 60],
+      ['What the sea throws up is the khan\'s', '+170 gold. −5% trade for 4 years.', () => { FV.gold(170); FV.mod('trade', -.05, 16, 'Masters keep away from our shoals'); }]] },
+  { id: 'bak_garden', hall: 1, f: ['bak'], rep: 88, if: () => G.season === 1, img: 'court', t: 'The Pool in the Garden', x: 'It has not rained since spring, and the wells of the lower town have turned salt. In your garden there is a pool, and roses round it. The water-carriers have put their empty skins down before the gate, in a row, and are waiting politely.',
+    o: [['Open the gate', '+5 order everywhere for 2 years. −6 prestige.', () => { FV.mod('order', 5, 8, 'The khan opened his garden'); FV.pres(-6); }],
+      ['Dig them a well of their own', '−120 gold. The capital gains 4% population.', () => { FV.gold(-120); FV.capPop(1.04); }, 120],
+      ['The roses were here first', '+4 prestige. −5 order everywhere for 2 years.', () => { FV.pres(4); FV.mod('order', -5, 8, 'The roses were watered'); }]] },
+  { id: 'shr_cloth', hall: 1, f: ['shr'], rep: 72, if: () => owns('shr', 'Shamakhi'), img: 'bazaar', t: 'Three Cloths of Şamaxı', x: 'The weavers of Şamaxı have spread three cloths before you: qutnu, mov and qanovuz. Behind them stand the foreign merchants, who do not look at the cloth. They want the silk raw, and they pay in silver before a loom has moved.',
+    o: [['Sell the silk raw', '+150 gold. Craftsmen −10.', () => { FV.gold(150); FV.est('crafts', -10); }],
+      ['The silk stays with the looms', 'Craftsmen +9. −4% trade for 3 years.', () => { FV.est('crafts', 9); FV.mod('trade', -.04, 12, 'Raw silk kept for our looms'); }],
+      ['Half to each, and a duty on both', '+3% tax for 4 years. Bazaar −7.', () => { FV.mod('tax', .03, 16, 'The duty on silk'); FV.est('bazaar', -7); }]] },
+  { id: 'shr_hill', hall: 1, f: ['shr'], rep: 80, if: () => G.season === 1 && owns('shr', 'Shamakhi') && owns('shr', 'Aghsu'), img: 'land', t: 'The Court in Summer', x: 'On the plain at Ağsu the ink dries before the pen reaches the paper. In old Şamaxı, up in the hills, there is wind. The whole court has found reasons to be needed in the hills. The clerks ask who will stay with the account books.',
+    o: [['Everybody goes up', 'Courtiers\' loyalty +6. −3% tax for 2 years.', () => { for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 6); FV.mod('tax', -.03, 8, 'The books were left on the plain'); }],
+      ['Nobody goes up', '+3% tax for 3 years. Courtiers\' loyalty −6.', () => { FV.mod('tax', .03, 12, 'A summer with the account books'); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.max(0, c.loy - 6); }],
+      ['The court goes up, and riders carry the papers', '−80 gold. +4 order everywhere for 2 years.', () => { FV.gold(-80); FV.mod('order', 4, 8, 'Riders between the two towns'); }, 80]] },
+  { id: 'shr_rites', hall: 1, f: ['shr'], rep: 88, img: 'mosque', t: 'Beside Whom the Khan Stands', x: 'The townsmen of Şamaxı pray in one way, the Xançobanı horsemen of the plain in another. On the day of the feast both have sent to ask, very courteously, beside whom the khan will stand.',
+    o: [['Beside the townsmen', 'Ulema +8. Nobles −8.', () => { FV.est('ulema', 8); FV.est('nobles', -8); }],
+      ['Beside the horsemen', 'Nobles +8. Ulema −8.', () => { FV.est('nobles', 8); FV.est('ulema', -8); }],
+      ['First with the one, then with the other, and a feast for both', '−100 gold. +4 order everywhere for 3 years.', () => { FV.gold(-100); FV.mod('order', 4, 12, 'One feast for two rites'); }, 100]] },
+  { id: 'shr_wall', hall: 1, f: ['shr'], rep: 96, if: () => owns('shr', 'Shamakhi') && G.year <= 1792, img: 'court', t: 'Goats among the Cannon', x: 'The wall round the khan\'s house in Şamaxı is broken in places, and the goats of the upper town come in to look at the cannon. The kətxudas, headmen of the quarters, will lend men to mend it, if nothing else is asked of them this year.',
+    o: [['Take their men', '+6 prestige. −4% tax for 1 year.', () => { FV.pres(6); FV.mod('tax', -.04, 4, 'The quarters gave men for the wall'); }],
+      ['Hire masons', '−120 gold. +6 prestige; craftsmen +6.', () => { FV.gold(-120); FV.pres(6); FV.est('crafts', 6); }, 120],
+      ['The goats do no harm', '+2 order everywhere for 2 years. −5 prestige.', () => { FV.mod('order', 2, 8, 'Nobody was called to the wall'); FV.pres(-5); }]] },
   { id: 'geo_sayat', f: ['geo'], if: () => G.year <= 1765, img: 'poet', t: 'Sayat-Nova', x: 'The court aşıq sings in Georgian, Armenian and Azerbaijani, and all Tiflis sings after him. But the priests whisper that he looks too long at the king\'s sister.',
     o: [['Keep him at court', '+10 prestige; +1 Knowledge a season for 8 years; −3 order in the capital.', () => { FV.pres(10); FV.mod('know', 1, 32, 'Sayat-Nova at court'); FV.capOrd(-3); }],
       ['Send him to a monastery', '+5 order in the capital.', () => FV.capOrd(5)],
@@ -481,10 +514,11 @@ function flavorOk(e, soon) { // soon: a scene may come again after that many sea
   const last = G.fl && G.fl[e.id]; if (last != null && (!e.rep || G.turn - last < Math.min(e.rep, soon || e.rep))) return false;
   if (F(me).cap < 0 || !ruler(me)) return false; try { return !e.if || !!e.if(); } catch (x) { return false; }
 }
+const homeScene = e => !!e.f && e.f.length === 1 && e.f[0] === G.player; // written for this one court and for no other
 function flavorTick() { // at most one such scene every few seasons; a realm's own stories come first
   if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= EMB.quiet && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for long
  
-  let ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length && still) { const t = e => G.fl[e.id] || 0; ok = FLAVOR.filter(e => e.img !== 'poet' && flavorOk(e, EMB.again) && !flavorPoor(e)).sort((a, b) => t(a) - t(b)).slice(0, 1); } /* a court with few scenes of its own, as the kings' and the lamas', hears the one it heard longest ago */ if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
+  let ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length && still) { const t = e => G.fl[e.id] || 0; ok = FLAVOR.filter(e => e.img !== 'poet' && flavorOk(e, EMB.again) && !flavorPoor(e)).sort((a, b) => t(a) - t(b)).slice(0, 1); } /* a court with few scenes of its own, as the kings' and the lamas', hears the one it heard longest ago */ if (!ok.length) return; const own = ok.filter(e => e.f || e.own), home = ok.filter(homeScene), e = home.length && !FLAVOR.some(x => homeScene(x) && G.turn - (G.fl[x.id] ?? -99) < EMB.home) ? pick(home) : own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
 }
 const REL_WHY = { // what the others remember of each answer, when it touched them: told among the reasons for their opinion of us

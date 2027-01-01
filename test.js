@@ -512,6 +512,10 @@ function envoyProbe(){const bad=[],out=[];
   const seen={};for(const me of['kar','bak','geo','kal','tab'])for(let s=1;s<4;s++){newGame(me,1,s);let last=-9;for(let i=0;i<40&&!G.over;i++){endTurn();if(!alive(me))break;const l=G.pend.filter(p=>p.k==='envoy'&&p.what!=='loan');if(l.length>1)bad.push('two envoys at once');for(const p of l){if(G.turn-last<EMB.gap)bad.push('envoys too often');if(enemiesOf(me).some(e=>e!=='ind'))bad.push('an envoy of peace in time of war');last=G.turn;seen[p.what]=(seen[p.what]||0)+1;const q=envoyAsk(p);if(q)q.opts[i%2&&!q.opts[0][3]?0:1][2]();}G.pend=[];G.reports=[];}}
   out.push('came in 15 games of 40 seasons: '+JSON.stringify(seen));return{bad,out};}
 function envoys(){reignsLoad();const x=JSON.parse(vm.runInContext('JSON.stringify(('+envoyProbe+')())',ctx));for(const o of x.out)console.log(o);for(const b of x.bad.slice(0,12))console.log('AN ENVOY',b);console.log('envoys | faults',x.bad.length);return x.bad.length;}
+// the scenes written for one court: node test.js own [games]. In its first twenty seasons the court hears two of them at least, and no other court hears any
+function ownProbe(games){const bad=[],out=[],home=FLAVOR.filter(e=>e.f&&e.f.length===1),L=['bak','shr'];for(const me of L){const n=[];for(let s=1;s<=games;s++){newGame(me,1,s*7);let k=0,i=0;for(;i<20&&!G.over&&alive(me);i++){F(me).gold=Math.max(F(me).gold,300);endTurn();for(const p of G.pend)if(p.k==='fl'){if(home.some(e=>e.id===p.id))k++;flavorChoose(p.id,i%FLAVOR.find(e=>e.id===p.id).o.length,p.n);}G.pend=[];G.reports=[];}if(i===20){n.push(k);if(k<2)bad.push(me+', game '+s+': '+k+' scenes of its own in twenty seasons');}}if(!n.length)bad.push(me+': no game lasted twenty seasons');out.push(me+' | scenes of its own in twenty seasons: '+n.join(' '));}
+  for(const me in FACTIONS){if(me==='ind'||me==='azd'||GREAT[me])continue;newGame(me,1,3);for(const q of[0,1,2,3]){G.season=q;for(const e of home)if(e.f[0]!==me&&flavorOk(e))bad.push(e.id+' comes to '+me);}}return{bad,out};}
+function own(n){const x=JSON.parse(vm.runInContext('JSON.stringify(('+ownProbe+')('+n+'))',ctx));for(const o of x.out)console.log(o);for(const b of x.bad.slice(0,12))console.log('A COURT WITHOUT ITS OWN',b);console.log('scenes of one court | faults',x.bad.length);return x.bad.length;}
 // a debt is seen in the income: what the treasury promises for the season is what comes, every payment goes once and the last one closes the debt. node test.js debt
 function debtProbe(){const bad=[],out=[],me='kar',o='shk',near=(a,b)=>Math.abs(a-b)<.01;
   const still=go=>{const t=[aiTurn,aiSpy,aiTreat,askLoan,embassy,randomEvent,yearly];aiTurn=aiSpy=aiTreat=askLoan=embassy=randomEvent=yearly=()=>{};try{go();}finally{[aiTurn,aiSpy,aiTreat,askLoan,embassy,randomEvent,yearly]=t;}};
@@ -821,6 +825,7 @@ else if(mode==='relief'){process.exitCode=relief(+process.argv[3]||20)?1:0;}
 else if(mode==='envoys'){process.exitCode=envoys()?1:0;}
 else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
 else if(mode==='heirs')process.exitCode=heirs(process.argv[3]===undefined?4:+process.argv[3])?1:0;
+else if(mode==='own')process.exitCode=own(+process.argv[3]||6)?1:0;
 else if(mode==='debt')process.exitCode=debt()?1:0;
 else if(mode==='nay')process.exitCode=nays()?1:0;
 else if(mode==='heard')process.exitCode=heard(+process.argv[3]||6,+process.argv[4]||80)?1:0;

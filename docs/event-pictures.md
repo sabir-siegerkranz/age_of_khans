@@ -142,6 +142,14 @@ Not painted yet; until then the carpet:
 | fl | ime_road | The Road over the Mountains | pohod |
 | fl | ime_feud | Blood between Neighbours | hall |
 | fl | ime_seed | The Seed Corn | hall |
+| fl | bak_fleet | What the Ships Are For | hall |
+| fl | bak_salt | Salt before the Rain | hall |
+| fl | bak_wreck | What the Sea Throws Up | hall |
+| fl | bak_garden | The Pool in the Garden | hall |
+| fl | shr_cloth | Three Cloths of Şamaxı | hall |
+| fl | shr_hill | The Court in Summer | hall |
+| fl | shr_rites | Beside Whom the Khan Stands | hall |
+| fl | shr_wall | Goats among the Cannon | hall |
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |

@@ -681,8 +681,9 @@ const BLIND_ODDS = .88; // the best the forecast promises for a town we do not s
 const FORE_WORD = [.97, .7, .3, .03]; // the share of such battles we win from which the forecast says "We cannot lose", "We should win", "It could go either way", "We should lose"; below the last, "We will be destroyed". "Cannot" is said only of what fails less than once in thirty
 const IDLE_MEN = 200; // an army smaller than this could not have saved a town, and the news of the loss does not speak of it: a town keeps a watch of 200 men and more
 // Envoys in time of peace. gap: seasons between two of them, chance: that one comes in a season when somebody has a reason, quiet: seasons of silence after which a small scene comes
+// home: a court that has heard no scene written for it alone in so many seasons hears one of them first
 // Every answer has its price: [gold to us, relations with him who asks, relations with the one it touches]; the no costs relations with him who asks
-const EMB = { gap: 3, chance: .6, quiet: 3, again: 32, pass: { yes: [60, 8, -15], no: -6, rel: -10, t: 8 }, marry: { yes: [-100, 20, -8], no: -8, rel: 10 }, ally: { yes: [0, 10, -12], no: -8, rel: 35 }, loan: { yes: [-300, 12, -8], no: -4, back: [50, 6] } }; // loan: what comes back a season and for how many seasons: as much as was given, no more
+const EMB = { gap: 3, chance: .6, quiet: 3, again: 32, home: 8, pass: { yes: [60, 8, -15], no: -6, rel: -10, t: 8 }, marry: { yes: [-100, 20, -8], no: -8, rel: 10 }, ally: { yes: [0, 10, -12], no: -8, rel: 35 }, loan: { yes: [-300, 12, -8], no: -4, back: [50, 6] } }; // loan: what comes back a season and for how many seasons: as much as was given, no more
 const LOAN = { purse: 120, ours: 500, rel: -10, gap: 32 }; // a realm at war asks us for gold when its own chest is under `purse`, ours holds `ours` (the loan of 300 leaves us 200), it likes us better than `rel`; one request in `gap` seasons, so a long game sees one or two. The price of the answers is in EMB.loan
 if (typeof module !== 'undefined') module.exports = {};
 // ===================== WHAT EACH REALM IS GOOD AND BAD AT =====================
