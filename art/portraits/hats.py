@@ -111,9 +111,9 @@ def po_cherepu(M, prof, hz, tilt, sq=0, zap=.06):
     p = M.p2; p = p[p[:, 2] > hz + .05] - np.array([0, M.hcy, hz]); c, s = math.cos(tilt), math.sin(tilt); y = p[:, 1] * c + p[:, 2] * s; z = -p[:, 1] * s + p[:, 2] * c; rx, ry = M.hrx + .035, M.hry + .035
     a = np.arctan2(y / ry, p[:, 0] / rx); q = 1.
     if sq: n = 2 + sq * 6; q = (abs(np.cos(a)) ** n + abs(np.sin(a)) ** n) ** (-1 / n)
-    d = np.hypot(p[:, 0], y); u = np.stack([p[:, 0], y], 1) / np.maximum(d, 1e-6)[:, None]; nado = d + zap - 1 / np.hypot(u[:, 0] / rx, u[:, 1] / ry) * q; ok = z > .12 * max(q_[1] for q_ in prof); nado, z = nado[ok], z[ok]
-    i0 = max(range(len(prof)), key=lambda i: (prof[i][0], i)); R = [q_[0] for q_ in prof[i0:]][::-1]; Z_ = [q_[1] for q_ in prof[i0:]][::-1]; vys = np.interp(np.clip(nado, R[0], R[-1]), R, Z_)   # высота, до которой шапка шире этой точки
-    return float(max(1., ((z + zap) / np.maximum(vys, .05)).max())) if len(z) else 1.
+    off = np.hypot(p[:, 0], y) - 1 / np.maximum(np.hypot(p[:, 0] / rx, y / ry), 1e-6) * q * np.hypot(p[:, 0], y)   # насколько точка уже стенки шапки; виски не в счёт: их закрывает ширина, а не высота
+    ok = off < -.16; off, z = off[ok], z[ok]; i0 = max(range(len(prof)), key=lambda i: (prof[i][0], i)); R = [q_[0] for q_ in prof[i0:]][::-1]; Z_ = [q_[1] for q_ in prof[i0:]][::-1]; vys = np.interp(np.clip(off, R[0], R[-1]), R, Z_)
+    return float(np.clip(((z + zap) / np.maximum(vys, .05)).max(), 1., 1.6)) if len(z) else 1.
 
 
 def make(M, h):
@@ -158,10 +158,17 @@ def make(M, h):
                'skull': [(-.02, 0), (.0, .15), (-.03, .42), (-.2, .66), (-.5, .8), (-.79, .84)]}[k]
         Hs = h.get('h', 1.)
         cap = [(r, z * Hs) for r, z in cap]; M.kz = po_cherepu(M, cap, hz, tilt, h.get('sq', 0)); Hs *= M.kz; cap = [(r, z * M.kz) for r, z in cap]   # макушка закрыта всегда
-        rib = (lambda a, j: .012 + .042 * abs(math.cos(a * 8)) ** .7 * (1, 1, 1, .8, .4, 0)[min(j, 5)]) if k == 'skull' and h.get('rib') else (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None   # тюбетейка простёгана клиньями: подушечки наружу, шов не проваливается под кожу
-        o, hp = lathe(M, 'cap', cap, hz, tilt, mod=rib, sq=h.get('sq', 0)); _subs(o); o.data.materials.append(clothmat(M, 'capm', lin(h.get('top', '6d1f1f')), *((.97, 26, .6, .03, .15) if k == 'skull' else (.75, 9, .25, .03, .4))))
+        rib = (lambda a, j: .012 + .024 * abs(math.cos(a * 6)) ** .6 * (1, 1, 1, .8, .4, 0)[min(j, 5)] + (.035 * math.sin(a * 2 + 1.1) + .022 * math.sin(a * 5 + j * 1.7)) * (0, .1, .5, 1, 1, .2)[min(j, 5)]) if k == 'skull' and h.get('rib') else (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None   # тюбетейка простёгана клиньями: подушечки наружу, шов не проваливается под кожу
+        o, hp = lathe(M, 'cap', cap, hz, tilt, mod=rib, sq=h.get('sq', 0)); _subs(o); o.data.materials.append(clothmat(M, 'capm', lin(h.get('top', '6d1f1f')), *((.99, 34, .75, .035, .45) if k == 'skull' else (.75, 9, .25, .03, .4))))
         for zb in h.get('bands', ()):   # flat gold bands lying on the cap
             rb_ = float(np.interp(zb * Hs, [p[1] for p in cap], [p[0] for p in cap])); tube(M, [hp(i / 64 * 2 * math.pi, rb_ + .012, zb * Hs) for i in range(64)], .03, M.mat('bandg', lin(h.get('bandc', 'c9a24a')), .4, Metallic=.85), True)
+        if k == 'skull' and h.get('rib'):   # сукно: строчка вдоль каждого шва, верх примят
+            nit_ = M.mat('nitk', [min(1, q_ * 2.6 + .03) for q_ in lin(h.get('top', '6d1f1f'))], .95)
+            for m_ in range(12):
+                for da in (-.035, .035):
+                    a_ = (m_ + .5) * math.pi / 6 + da; J = np.linspace(.9, len(cap) - 1.25, 44); pt_ = []
+                    for t_ in J: j0 = int(t_); w_ = t_ - j0; r0, z0 = cap[j0]; r1, z1 = cap[min(j0 + 1, len(cap) - 1)]; pt_.append(hp(a_, r0 + (r1 - r0) * w_ + rib(a_, j0) * (1 - w_) + rib(a_, min(j0 + 1, len(cap) - 1)) * w_ + .004, z0 + (z1 - z0) * w_ + .004))
+                    for q_ in range(0, 42, 3): tube(M, pt_[q_:q_ + 3], .0065, nit_)
         if k == 'skull' and h.get('band'):
             bm_ = clothmat(M, 'bandm', lin(h['band']), .95, 40, .6, .02, .2)   # край обшит тесьмой, а не железным обручем
             for zb, rr in ((.03, .03), (.075, .036), (.12, .034)): tube(M, [hp(i / 60 * 2 * math.pi, rr + .012, zb) for i in range(60)], .03, bm_, True)
