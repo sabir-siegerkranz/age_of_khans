@@ -327,7 +327,7 @@ function motionStep(t) {
   if (AUD.moN % 10 === 0) for (let i = 0; i < LF.list.length; i++) for (let j = i + 1; j < LF.list.length; j++) { const a = LF.list[i], b = LF.list[j]; if (a.kind !== b.kind || !a.rig || a.graze || a.mvk < .5 || b.mvk < .5 || Math.hypot(a.px - b.px, a.py - b.py) > 4) continue; const d = Math.abs(Math.atan2(Math.sin(a.ph - b.ph), Math.cos(a.ph - b.ph))), k = a.kind + '@' + Math.round(a.px / 6) + ',' + Math.round(a.py / 6), c = AUD.clock[k] || (AUD.clock[k] = [0, 0, a]); c[0]++; if (d < .2) c[1]++; }
 }
 function motionEnd() {
-  const out = [], add = (t, r, v) => out.push({ t, x: +r.x.toFixed(1), y: +r.y.toFixed(1), s: r.kind, v: +(+v).toFixed(2) }), beast = k => /camel|mule|donkey|flock|sheep|ox|cart/.test(k), human = e => e.K.rig && lifeMan(e.K);
+  const out = [], add = (t, r, v) => out.push({ t, x: +r.x.toFixed(1), y: +r.y.toFixed(1), s: r.kind, v: +(+v).toFixed(2) }), beast = k => /camel|mule|donkey|flock|sheep|ox|cart/.test(k), human = e => e.K.rig && lifeMan(e.K), leads = e => human(e) || /^w?rider$/.test((e.K.host || {}).t); // a rider leads beasts as well as a man on foot
   for (const [e, r] of AUD.mo) {
     if (r.tm > 1.5 && r.dist > 1) { const cyc = r.dph / 6.2832, got = r.dist / cyc, want = audStride(e), slip = Math.abs(got - want) / want; if (slip > .1) add('feet-slide', r, slip); const cad = cyc / r.tm, small = (e.K.geo.userData.st || {}).leg && e.K.geo.userData.st.leg < 3.2; if (cad < (human(e) ? .42 : .25) || cad > (small ? 5.4 : e.pace ? 3 : 1.45)) add(cad < 1 ? 'walks-in-slow-motion' : 'legs-too-fast', r, cad); }
     if (r.turn > 3.3) add('turns-with-a-jerk', r, r.turn);
@@ -336,7 +336,7 @@ function motionEnd() {
   }
   for (const k in AUD.clock) { const c = AUD.clock[k]; if (c[0] >= 12 && c[1] / c[0] > .9) out.push({ t: 'in-step-like-clockwork', x: +c[2].px.toFixed(1), y: +c[2].py.toFixed(1), s: c[2].kind, v: +(c[1] / c[0]).toFixed(2) }); }
   // a beast with nobody to answer for it; work out of season
-  for (const e of LF.list) { if (e.ghost || e.px == null) continue; if (beast(e.kind) && e.m.visible && !(e.kind === 'cart') && !LF.list.some(o => o !== e && o.K.rig && (human(o) || (o.K.geo.userData.an || []).some(a => a.k === 'hip')) && Math.hypot(o.px - e.px, o.py - e.py) < 14 && (o.pt === e.pt || (e.vill && o.vill === e.vill) || (e.town != null && o.town === e.town)))) out.push({ t: 'animal-without-keeper', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 0 });
+  for (const e of LF.list) { if (e.ghost || e.px == null) continue; if (beast(e.kind) && e.m.visible && !(e.kind === 'cart') && !LF.list.some(o => o !== e && o.K.rig && (leads(o) || (o.K.geo.userData.an || []).some(a => a.k === 'hip')) && Math.hypot(o.px - e.px, o.py - e.py) < 14 && (o.pt === e.pt || (e.vill && o.vill === e.vill) || (e.town != null && o.town === e.town)))) out.push({ t: 'animal-without-keeper', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 0 });
     if (G.season === 3 && e.m.visible && (e.work || /^(chay|nard|weaver)$/.test(e.kind) || (/^flock8?$/.test(e.kind) && e.vill))) out.push({ t: 'out-of-season', x: +e.px.toFixed(1), y: +e.py.toFixed(1), s: e.kind, v: 3 }); }
   return out;
 }
