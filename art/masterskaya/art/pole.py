@@ -65,6 +65,11 @@ def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.)
     I = L.HRS; bad = [i for i, n in enumerate(I['names']) if n in ('tack', 'rein', 'stir', 'saddle')]; me = o.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); import bmesh; pt = I['part']
     if pose == 'paset':   # грива ложится к шее, а не торчит гребнем
         from scipy.spatial import cKDTree; V = V.reshape(-1, 3); w = I['W'][:, 3:11].sum(1); g = (pt == I['names'].index('hair')) & (w > .5); B = V[pt == I['names'].index('hbody')]; q = B[cKDTree(B).query(V[g])[1]]; V[g] = q + (V[g] - q) * .35 - [0, 0, .12]; me.vertices.foreach_set('co', V.ravel()); me.update()
+    V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3); hi = np.where(pt == I['names'].index('hair'))[0]; wn = I['W'][:, 3:11].sum(1); rr = random.Random(7); cu = D.curves.new('gr', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .055; cu.bevel_resolution = 1   # гривы и хвосты прядями поверх модели
+    for _ in range(420):
+        k = rr.choice(hi); p = Vector(V[k]); gr = wn[k] > .5; l = rr.uniform(1.0, 2.2) if gr else rr.uniform(1.4, 3.2); d = Vector((rr.gauss(0, .30), rr.gauss(0, .30) + (0 if gr else .12), -1)); sp = cu.splines.new('POLY'); sp.points.add(4)
+        for i in range(5): t = i / 4; w = p + Vector((d.x * l * t * (1.2 - t) + .10 * math.sin(5 * t + k), d.y * l * t * (1.2 - t), d.z * l * t ** 1.25 + (.12 if gr else 0))); w.z = max(w.z, .5); sp.points[i].co = (*w, 1); sp.points[i].radius = 1.1 - .85 * t
+    gm = D.materials.get('griva_' + mast) or mat('griva_' + mast, dict(qizil=(104, 52, 22), sari=(168, 112, 58), kumral=(52, 26, 16), tund=(20, 15, 13), boz=(92, 90, 88))[mast], .5, 0, 0, 1, .15); cu.materials.append(gm); h = D.objects.new('griva', cu); sc.collection.objects.link(h); h.parent = o
     b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s * sz); return o
 exec(open(H0 + 'pole_sceny.py').read())
 E_ = globals()[NAME]() or {}

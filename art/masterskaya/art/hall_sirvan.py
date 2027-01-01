@@ -3,7 +3,7 @@
 import os
 import numpy as np
 _h = open(HERE + 'hall_baku.py').read(); _a = open(HERE + 'hall.py').read(); exec(compile(_a[_a.index('\n') + 1:_a.index("if mode=='hall'")], 'hall', 'exec')); H0 = HERE; HERE = HERE + 'sirvan/'; SVOE = os.environ.get('MESTNOE', '1') != '0'
-R, B, Z = 4.1, 6.3, 2.95; Y0_ = -1.9; YC, LY = (B + Y0_) / 2 + .0, (B - Y0_) / 2   # свод над квадратом 8,2 × 8,2
+R, B, Z = 4.1, 6.3, 2.95; Y0_ = .5; YC, LY = (B + Y0_) / 2 + .0, (B - Y0_) / 2   # свод над квадратом 8,2 × 8,2
 gs = mat('gips', (226, 218, 200), .88, 0, .25, 5, .07); gs2 = mat('gips2', (236, 229, 212), .85, 0, .2, 9, .06); st, st2 = gs, gs2; wine = mat('vwine', (132, 24, 52), .55, 0, .4, 60, .22); ind = mat('vind', (30, 46, 98), .85, 0, .4, 60, .22); gold = mat('vgold', (196, 150, 66), .6, 0, .4, 60, .22); krem = mat('vkrem', (222, 206, 170), .8, 0, .4, 60, .15); far = mat('farf', (226, 230, 230), .18, 0, .1, 9, .06); sin_ = mat('sin', (40, 72, 138), .22, 0, .2, 14, .25); ser = mat('serb', (196, 196, 190), .25, 1, .2, 40, .1)
 exec(compile(_h[_h.index('def ARC('):_h.index('def arched(')], 'baku', 'exec'))
 BK = lambda u, d, z: (u, B + d, z); LF = lambda u, d, z: (-R - d, u, z); RT = lambda u, d, z: (R + d, u, z)
@@ -32,7 +32,7 @@ def stena(T, u0, u1, n, posuda=1, pust=()):   # гладкий низ, резн�
         if posuda and i not in pust: (lathe((JUG, POT, BOWL, JUG)[(i * 3 + posuda) % 4], *T(m, .06, 0)[:2], 2.11, (sin_, far, cop, cer)[(i + posuda) % 4], (.70, .95, 1.1, .7)[(i * 3 + posuda) % 4]))
     bx(T, u0, u1, -.15, 0, 2.02, 2.07, gs2, .012); plosk(T, u0, u1, 1.90, 2.01, fz, ((0, 0), ((u1 - u0) / .88, 0), ((u1 - u0) / .88, 1), (0, 1))); plosk(T, u0, u1, Z - .13, Z, fz, ((0, 0), ((u1 - u0) / 1.04, 0), ((u1 - u0) / 1.04, 1), (0, 1))); bx(T, u0, u1, -.05, 0, .30, .34, gs2, .008)
 # ---- свод: поверхность, восьмиконечная звезда рёбрами {8/3}, меньшая звезда внутри, фонарь
-ZV, RF = 1.55, .62   # подъём свода и радиус фонаря
+ZV, RF = .98, .50   # подъём свода и радиус фонаря
 def hv(x, y): r = (np.abs(x / R) ** 3.2 + np.abs((y - YC) / LY) ** 3.2) ** (1 / 3.2); return Z + ZV * np.clip(1 - r ** 2.1, 0, 1) ** .72
 def kv(a, k=1.): c, s = math.cos(a), math.sin(a); q = k / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7); return (R * q * c, YC + LY * q * s)   # точка на почти квадрате
 V8 = [kv(math.pi / 8 + k * math.pi / 4, .995) for k in range(8)]; RB = [(V8[k], V8[(k + 3) % 8], .060) for k in range(8)]; oc = [((V8[k][0] + V8[(k + 3) % 8][0]) / 2, (V8[k][1] + V8[(k + 3) % 8][1]) / 2) for k in range(8)]
@@ -50,12 +50,13 @@ for a, b, w in RB:
 for x, y in IN + oc: lathe([(0, -.10), (.05, -.09), (.085, -.05), (.10, .0), (.10, .03)], x, y, float(hv(np.array(x), np.array(y))) - .02, gs2, 1, 20)   # розетки на перекрестьях
 zf = float(hv(np.array(RF), np.array(YC))); N8 = lambda r, z: [(r * math.cos(k * math.pi / 4 + math.pi / 8), YC + r * math.sin(k * math.pi / 4 + math.pi / 8), z) for k in range(8)]; rf = RF * 1.06; truba(N8(rf, zf + .02), .07, gs2, True); truba(N8(rf, zf + .62), .05, gs2, True)   # гранёный фонарь: столбики, стекло, шатёр
 [truba([a, b], .035, gs2) for a, b in zip(N8(rf, zf), N8(rf, zf + .62))]; nb = mat('svet', (255, 246, 226), 1, 0, 0, 1, 0, ((255, 246, 226), 5.0)); q = N8(rf + .05, zf + .05) + N8(rf + .05, zf + .60); f_ = ob('fon', q, [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k) for k in range(8)], nb); f_.visible_shadow = False; ob('sha', N8(rf + .08, zf + .62) + [(0, YC, zf + 1.0)], [(k, (k + 1) % 8, 8) for k in range(8)], gs)
+quad([(-R, -3, Z), (R, -3, Z), (R, Y0_, Z), (-R, Y0_, Z)], rs)   # над зрителем, в кадр не входит
 # ---- пол и ковры
 quad([(-R, -3, 0), (R, -3, 0), (R, B, 0), (-R, B, 0)], mat('fl', (168, 148, 120), .7, 0, .2, 5, .15)); c1 = imat('c1', 'carpet1.png') if SVOE else imat('c1', '../baku/carpet1.png'); c2 = imat('c2', 'carpet2.png')
 for s in (-1, 1): quad([(s * 2.85 - 1.05, -.6, .010), (s * 2.85 + 1.05, -.6, .010), (s * 2.85 + 1.05, 6.0, .010), (s * 2.85 - 1.05, 6.0, .010)], c2)
 box(-1.85, -.55, 0, 1.85, 5.15, .018, ind); quad([(-1.85, -.55, .022), (1.85, -.55, .022), (1.85, 5.15, .022), (-1.85, 5.15, .022)], c1)
 # ---- стены: глухая за ханом, справа от него камин, слева окно
-BX = 2.55; stena(BK, -R, 1.55, 5, 1); stena(BK, 1.55, R - .0, 2, 0, (0, 1)); stena(RT, Y0_ - 1.1, B, 7, 2, (5,))
+BX = 2.55; stena(BK, -R, 1.55, 5, 1); stena(BK, 1.55, R - .0, 2, 0, (0, 1)); stena(RT, -3, B, 7, 2, (3,))
 bd = mat('sazha', (30, 24, 20), 1, 0, .3, 9, .2); xk = BX + .25   # камин buxarı: белый, колпак острый, гранёный
 for s in (-1, 1): box(xk + s * .58 - .13, B - .46, 0, xk + s * .58 + .13, B, 1.02, gs2, .02)
 Pk = [(u, z) for u, z in ZUB(xk - .47, xk + .47, .58, .96)]; m_ = len(Pk); ob('ust', [(u, B - .44, z) for u, z in Pk] + [(u, B - .44, 1.03) for u, z in Pk], [(i, i + 1, m_ + i + 1, m_ + i) for i in range(m_ - 1)], gs2); box(xk - .46, B - .06, 0, xk + .46, B - .01, 1.0, bd); box(xk - .78, B - .52, 1.0, xk + .78, B, 1.09, gs2, .018)
