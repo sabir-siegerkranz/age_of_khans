@@ -15,8 +15,17 @@ A.rank = () => { const me = G.player, r = rankOf(me) + 1, n = rankNeeds(me); if 
 A.taxSet = t => { F(G.player).tax = t; if ($('ledger')) $('ledger').innerHTML = ledger(); taxShow(t); mapDirty = true; refresh(); };
 
 // ---------- provinces ----------
-const FILT = [['', 'All'], ['idle', 'Idle'], ['nogov', 'No governor'], ['low', 'Low order'], ['burnt', 'Burnt']];
-const FILTF = { '': () => true, idle: p => !G.prov[p].q, nogov: p => !govOf(p), low: p => G.prov[p].order < 45, burnt: p => W.P[p].vill.some(i => G.vill[i].d) };
+// ---------- what every screen counts alike: the divan, the treasury, the book and the letters all ask here, so that no two lines name different towns or different numbers ----------
+// in how many seasons the town may rise, 0 if it will not: below 22 the people may revolt (turn.js), and order goes three tenths of its way in a season. A town under siege does not rise
+function riseIn(p) { const s = G.prov[p], t = orderTarget(p); if (s.siege) return 0; let o = s.order, n = 0; do { o += (t - o) * .3; n++; } while (o >= 22 && n < 40 && t < 22); return o < 22 ? n : 0; }
+const orderWay = p => { const d = orderTarget(p) - G.prov[p].order; return trend(d / 2).replace(/ class="\w+"/, riseIn(p) ? ' class="bad"' : d > 0 && G.prov[p].order >= 50 ? ' class="good"' : ''); }; // red only where the town may rise
+const risings = () => provsOf(G.player).map(p => [p, riseIn(p)]).filter(x => x[1]).sort((a, b) => a[1] - b[1] || G.prov[a[0]].order - G.prov[b[0]].order).map(x => x[0]); // the one that may rise first stands first
+const byPeople = l => l.sort((a, b) => G.prov[b].pop - G.prov[a].pop), ungoverned = () => byPeople(provsOf(G.player).filter(FILTF.nogov)), idleTowns = () => byPeople(provsOf(G.player).filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)));
+const hungryArmy = a => unitsIn(a.p, a.f) > supplyOf(a.p, a.f) && !(a.gen && G.chars[a.gen] && ctr(G.chars[a.gen], 'logis')); // a quartermaster's men never go hungry
+const naibCould = () => { const me = G.player, keep = G.auto && G.auto.keep != null ? G.auto.keep : 500; return provsOf(me).some(p => !inBey(p) && !queued(p).length && planPick(p, AUTO_PLANS.bal, me, keep)); }; // is there gold for one building above what the naibs leave us
+const nWord = n => numWord(n)[0].toUpperCase() + numWord(n).slice(1), postsEmpty = n => n === 1 ? 'One office stands empty' : `${nWord(n)} offices stand empty`, townsEmpty = n => n === 1 ? 'One town has no governor' : `${nWord(n)} towns have no governor`; // an office is a seat at court or the head of an army; a town is a town
+const FILT = [['', 'All'], ['idle', 'Idle'], ['nogov', 'No governor'], ['rise', 'Near revolt'], ['low', 'Low order'], ['burnt', 'Burnt']];
+const FILTF = { '': () => true, idle: p => !G.prov[p].q, nogov: p => !govOf(p) && !inBey(p), rise: riseIn, low: p => G.prov[p].order < 50, burnt: p => W.P[p].vill.some(i => G.vill[i].d) };
 const upVills = p => W.P[p].vill.filter(i => !G.vill[i].d && G.vill[i].l < 3).length;
 const freeSlots = p => { const s = G.prov[p], n = {}; if (s.q) n[s.q.b] = 1; for (const b of queued(p)) n[b] = 1; for (const b in s.b) n[b] = 1; return Math.max(0, slots(p) - Object.keys(n).length); };
 const SORTF = { name: p => W.P[p].name, pop: p => G.prov[p].pop, order: p => G.prov[p].order, inc: incOf, gov: p => { const g = govOf(p); return g ? cst(g, 'adm') : -1; }, q: p => G.prov[p].q ? G.prov[p].q.t : 0, slots: freeSlots, vill: upVills };
