@@ -74,7 +74,7 @@ function pictures(list){
   const md=fs.readFileSync(__dirname+'/docs/event-pictures.md','utf8').split('\n'),names=new Set(md.filter(l=>l.startsWith('- `')).map(l=>l.split('`')[1])),later=new Set(md.filter(l=>l.startsWith('- waits: `')).map(l=>l.split('`')[1])),used=new Set(),rows=new Map();
   for(const l of md.filter(l=>/^\| (ev|fl|cult|news|window) \|/.test(l))){const c=l.split('|').map(s=>s.trim()),k=c[1]+' '+c[2];if(rows.has(k))say('TWICE IN THE TABLE',k);rows.set(k,c);if(c[4]!=='carpet'){const w=c[4].replace('waits for ',''),L=w===c[4]?names:later;if(!L.has(w))say('NO SUCH PICTURE',k,c[4]);used.add(w);}}
   for(const[a,b,t]of out){const k=a+' '+b,c=rows.get(k);if(!c)say('NOT IN THE TABLE',k,t);else if(t&&c[3]!==t)say('ANOTHER TITLE IN THE GAME',k,'|',t,'|',c[3]);rows.delete(k);}
-  for(const k of rows.keys())say('NO SUCH EVENT IN THE GAME',k);for(const n of[...names,...later])if(!used.has(n))say('A PICTURE FOR NO EVENT',n);
+  for(const[id,h]of vm.runInContext('FLAVOR.map(e=>[e.id,!!e.hall])',ctx)){const c=md.find(l=>l.startsWith('| fl | '+id+' |'));if(c&&/\| hall \|$/.test(c.trim())!==h)say('THE HALL IN THE TABLE AND IN THE GAME DISAGREE',id);}for(const k of rows.keys())say('NO SUCH EVENT IN THE GAME',k);for(const n of[...names,...later])if(!used.has(n))say('A PICTURE FOR NO EVENT',n);
   console.log('events',out.length,'pictures',names.size,'faults',bad);return bad;
 }
 function words(){const out=JSON.parse(vm.runInContext('JSON.stringify(('+wordsProbe+')())',ctx));let bad=0,n=0;for(const x of out){if(x.miss){bad++;console.log('AN EVENT WAS NOT REACHED',x.id);continue;}n++;for(const b of wordsFaults(x)){bad++;console.log('THE CAPTION IS WRONG',x.id,'answer',x.i+1,'|',x.t,'|',b);}}console.log('captions checked',n,'faults',bad);return bad;}

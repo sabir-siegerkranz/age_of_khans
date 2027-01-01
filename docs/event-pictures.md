@@ -25,6 +25,8 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `maas` a patent with a gold seal, sable, roubles
 - `duz` blocks of rock salt, pick
 - `neft` leather bucket at an oil well, a torch
+- `pohod` an army on the march
+- `hall` no painting: the hall of our own court, for what is asked of the ruler to his face (the field `hall` of the event)
 
 Not painted yet; until then the carpet:
 
@@ -129,17 +131,17 @@ Not painted yet; until then the carpet:
 | fl | ard_shrine | The Shrine of Şeyx Səfi | carpet |
 | fl | urm_nestor | The Christians of the Plain | carpet |
 | fl | geo_press | The Printing House of Tiflis | carpet |
-| fl | geo_silver | Whose Name on the Silver | carpet |
-| fl | geo_mouravi | The Mouravi's Keys | carpet |
-| fl | geo_watch | The Watch on the Alazani | carpet |
-| fl | geo_cocoon | The Price of a Cocoon | carpet |
-| fl | geo_granary | The Granaries of the Monasteries | carpet |
-| fl | geo_houses | Two Houses, One Wedding | carpet |
-| fl | ime_castle | The Keys of the Castle | carpet |
-| fl | ime_ransom | A Plate for the Captives | carpet |
-| fl | ime_road | The Road over the Mountains | carpet |
-| fl | ime_feud | Blood between Neighbours | carpet |
-| fl | ime_seed | The Seed Corn | carpet |
+| fl | geo_silver | Whose Name on the Silver | monety |
+| fl | geo_mouravi | The Mouravi's Keys | hall |
+| fl | geo_watch | The Watch on the Alazani | pohod |
+| fl | geo_cocoon | The Price of a Cocoon | ipek |
+| fl | geo_granary | The Granaries of the Monasteries | hall |
+| fl | geo_houses | Two Houses, One Wedding | hall |
+| fl | ime_castle | The Keys of the Castle | hall |
+| fl | ime_ransom | A Plate for the Captives | monety |
+| fl | ime_road | The Road over the Mountains | pohod |
+| fl | ime_feud | Blood between Neighbours | hall |
+| fl | ime_seed | The Seed Corn | hall |
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |
@@ -265,7 +267,6 @@ Not painted yet; until then the carpet:
 | window | spy | A spy at our court | carpet |
 | window | ransom | Our man is taken | carpet |
 | window | call | A call to arms | carpet |
-| window | asklend | A neighbour asks for a loan | carpet |
 | window | envoy | An envoy asks for the road, a marriage, an alliance or a loan | carpet |
 | window | crisis | A disputed succession | carpet |
 | window | skill | A commander has grown in renown | carpet |
