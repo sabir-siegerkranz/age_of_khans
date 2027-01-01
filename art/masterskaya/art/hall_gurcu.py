@@ -66,13 +66,13 @@ def derevo(x, y, h, kip=False):
 for _ in range(150):
     x, y = rg.uniform(-26, 28), 13 + 46 * rg.random() ** .8
     if abs(x - 7) < 6.6 and y < 44: continue   # церковь открыта
-    derevo(x, y, rg.uniform(1.8, 3.4))
+    h = rg.uniform(1.8, 3.4); [(y := c + math.copysign(.56 * h, y - c)) for c in (20, 25, 45, 58) if abs(y - c) < .55 * h]; derevo(x, y, h)   # крона не пересекает слой дымки
 for x, y, h in ((-4.3, 29, 8.2), (-5.2, 28, 8.8), (-3.5, 30, 7.6), (.9, 33, 5.6), (13.2, 35, 6.2), (12.0, 31, 4.6), (-5.5, 30, 6.0), (-6.4, 31.5, 5.0)): derevo(x, y, h, True)
 def dymka(y, a):   # светлая утренняя дымка слоями
     m = D.materials.new('dym'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); x = t.nodes.new('ShaderNodeMixShader'); p = t.nodes.new('ShaderNodeBsdfTransparent'); e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (1, .90, .74, 1); e.inputs[1].default_value = .85; g = t.nodes.new('ShaderNodeTexCoord'); s_ = t.nodes.new('ShaderNodeSeparateXYZ'); c = t.nodes.new('ShaderNodeMapRange'); c.inputs[1].default_value = -6; c.inputs[2].default_value = 5; c.inputs[3].default_value = a; c.inputs[4].default_value = 0
     for f, k in ((g.outputs['Object'], s_.inputs[0]), (s_.outputs[2], c.inputs[0]), (c.outputs[0], x.inputs[0]), (p.outputs[0], x.inputs[1]), (e.outputs[0], x.inputs[2]), (x.outputs[0], o.inputs[0])): t.links.new(f, k)
     q = quad([(-45, y, -8), (45, y, -8), (45, y, 6), (-45, y, 6)], m); q.visible_shadow = False; q.visible_diffuse = False
-for y, a in ((20, .10), (28, .14), (45, .28), (58, .30)): dymka(y, a)
+for y, a in ((20, .10), (25, .14), (45, .28), (58, .30)): dymka(y, a)   # кипарисы y 27..36 и церковь целиком между слоями: слой на 28 колол дерево пополам
 # ---- церковь: крест в плане, двускатные крыши, гранёный барабан с узкими окнами, острый конус
 kam = mat('kam', (206, 178, 132), .95, 0, .5, 1.6, .16); kry = mat('kry', (128, 92, 74), .9, 0, .5, 3, .2); tem = mat('tem', (34, 28, 26), 1); kre = mat('kre', (214, 164, 70), .3, 1)
 def cerkov(X, Y, Z0, s, yaw):
@@ -97,7 +97,17 @@ cerkov(7.0, 37, gz(7, 37) + .2, 1.02, .42)
 box(-1.3, 3.3, 0, 1.3, 5.15, .20, woodl, .02); box(-1.1, 3.6, .20, 1.1, 5.1, .42, woodl, .02)   # ступень и помост ближе к зрителю: царь крупнее стоящих у стены
 quad([(-1.03, 3.62, .432), (1.03, 3.62, .432), (1.03, 5.06, .432), (-1.03, 5.06, .432)], c3, ((0, 0), (0, 1), (1, 1), (1, 0)))
 for y_, a, b, w in ((3.585, .23, .432, 1.03), (3.285, .02, .20, 1.24)): quad([(-w, y_, a), (w, y_, a), (w, y_, b), (-w, y_, b)], blk, ((0, 0), (1.2, 0), (1.2, 1), (0, 1)))
-pillow(0, 4.38, .51, 1.25, 1.0, .17, wine); [cyl(s * .78, 4.55, .60, .15, .58, gold, 'Y') for s in (-1, 1)]; pillow(0, 4.92, .80, .96, .24, .56, grn, (-.16, 0, 0))
+vin2 = mat('vin_b', (96, 20, 34), .78, 0, .35, 70, .2); zg = mat('galun', (206, 160, 78), .42, .35, .5, 90, .2)
+def valik(x, y, z, r, L):   # мутака: винное сукно, золотой галун у концов, торец собран складками к пуговице, кисть
+    O_ = []; n = 96; V = []; pr = [(-L / 2 - .004, .020, 1.), (-L / 2 - .010, .050, 1.), (-L / 2 - .006, .095, .8), (-L / 2 + .012, .130, .35), (-L / 2 + .040, .147, .08)] + [(-L / 2 + .07 + (L - .14) * i / 10, .150 + .004 * math.sin(math.pi * i / 10), 0) for i in range(11)]; pr += [(-a, b, c) for a, b, c in pr[4::-1]]
+    for a, q, f in pr:
+        for k in range(n): t = 2 * math.pi * k / n; w = 1 + .055 * f * math.cos(16 * t); V.append((r / .15 * q * w * math.cos(t), a + .008 * f * math.cos(16 * t) * (1 if a < 0 else -1), r / .15 * q * w * math.sin(t) * (.94 if math.sin(t) < 0 else 1)))
+    O_.append(ob('val', V, [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(len(pr) - 1) for k in range(n)], vin2, None, True))
+    for a, w in ((-L / 2 + .085, .030), (-L / 2 + .135, .009), (L / 2 - .085, .030), (L / 2 - .135, .009), (-.035, .009), (.035, .009)):   # полосы галуна
+        R_ = r * 1.032; O_.append(ob('gal', [(R_ * math.cos(2 * math.pi * k / n), a + e * w / 2, R_ * math.sin(2 * math.pi * k / n) * (.94 if math.sin(2 * math.pi * k / n) < 0 else 1)) for e in (-1, 1) for k in range(n)], [(k, (k + 1) % n, n + (k + 1) % n, n + k) for k in range(n)], zg, None, True))
+    e = -L / 2 - .012; O_.append(sph(0, e, 0, .024, zg, 1)); O_.append(ob('kist', [(w * math.cos(2 * math.pi * k / 20) * (1 + .12 * (k % 2)), e - .020 + .6 * w * math.sin(2 * math.pi * k / 20), h) for h, w in ((-.012, .007), (-.036, .010), (-.046, .016), (-.085, .019), (-.125, .024)) for k in range(20)], [(i * 20 + k, i * 20 + (k + 1) % 20, (i + 1) * 20 + (k + 1) % 20, (i + 1) * 20 + k) for i in range(4) for k in range(20)], zg, None, True))
+    for o in O_: M_ = o.matrix_basis.copy(); o.matrix_basis = Matrix.Translation((x, y, z)) @ M_
+pillow(0, 4.38, .51, 1.25, 1.0, .17, wine); [valik(s * .78, 4.55, .575, .150, .62) for s in (-1, 1)]; pillow(0, 4.92, .80, .96, .24, .56, grn, (-.16, 0, 0))
 # ---- очаг справа: гладкий белый колпак, малый огонь
 FY = 3.35; kub(RT, FY - .62, FY - .42, -.34, 0, 0, 1.15, st2, .03); kub(RT, FY + .42, FY + .62, -.34, 0, 0, 1.15, st2, .03); kub(RT, FY - .68, FY + .68, -.40, 0, 1.12, 1.26, st2, .03); plosk(RT, FY - .42, FY + .42, 0, 1.14, mat('sazha', (28, 22, 19), 1, 0, .3, 9, .2), d=-.01)
 ob('kolp', [(R - .34, FY - .6, 1.26), (R - .34, FY + .6, 1.26), (R, FY + .6, 1.26), (R, FY - .6, 1.26), (R - .10, FY - .2, 3.0), (R - .10, FY + .2, 3.0), (R, FY + .2, 3.0), (R, FY - .2, 3.0)], [(0, 1, 5, 4), (1, 2, 6, 5), (3, 0, 4, 7)], st)

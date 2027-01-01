@@ -69,14 +69,20 @@ def dal(W=3600, H=1300):
         for o in range(6): k = 2 ** o; s += a * np.asarray(Image.fromarray(q.rand(5 * k, 7 * k).astype('float32')).resize((W, H), Image.BICUBIC)); a *= .55
         return s / 2.2
     g = lambda c: np.array(c, float); t = yy[..., None]; im = g((116, 158, 196)) * (1 - t * 1.6).clip(0, 1) + g((226, 218, 196)) * (t * 1.6).clip(0, 1); cl = np.clip((cloud(3) - .52) * 5, 0, 1)[..., None] * np.clip(1.1 - t * 1.5, 0, 1); im = im * (1 - cl * .8) + g((246, 238, 222)) * cl * .8
-    def ridge(base, h, n, seed, lit, sha, p=.5, snow=None, haze=0, tex=.2):
+    mm = W / 3600; AIR = g((216, 212, 198))
+    def pole(x, y, sg, seed):   # мягкий шум, 0 в среднем, 1 в разбросе
+        k = 6 if W > 2000 else 2; q = np.random.RandomState(seed).randn(H // k + 1, W // k + 1); z = gaussian_filter(q, sg * mm / k); z = np.asarray(Image.fromarray((z / z.std()).astype('float32')).resize((W, H), Image.BICUBIC)); i = np.clip(x, 0, W - 1).astype(int); j = np.clip(y, 0, H - 1).astype(int); return z[j, i]
+    def ridge(base, h, n, seed, lit, sha, p=.5, snow=None, haze=0, con=.3, air=2.2, les=0):   # гряда: отроги расходятся от гребня наискось, внизу тонет в воздухе
         nonlocal im
-        y = base - h * (noise(n, 8, p, seed) + .5); gx = np.convolve(np.gradient(y), np.ones(9) / 9, 'same') * W / H; mask = yy > y[None]; dep = (yy - y[None]) / max(h, .01); q = np.random.RandomState(seed + 9); nz = np.zeros((H, W)); a = 1
-        for sg in (60, 30, 15, 7, 3): z = gaussian_filter(q.randn(H, W).astype('float32'), (sg * 1.5, sg)); z /= z.std(); nz += a * (.30 - .5 * np.abs(z + .4 * np.roll(z, 9, 1))) * .8; a *= .7   # скалы: гребни там, где шум проходит через ноль
-        l = np.clip(.5 + np.roll(gx, 0)[None] * .9 * np.exp(-dep * 1.6) + (nz - np.roll(nz, 14, 1)) * 1.6, 0, 1)[..., None]; c = g(sha) * (1 - l) + g(lit) * l; c = c * (1 + tex * nz[..., None])
-        if snow is not None: s = np.clip((snow - dep + nz * .5) * 5, 0, 1)[..., None]; c = c * (1 - s) + (g((150, 168, 196)) * (1 - l) + g((252, 246, 234)) * l) * s
-        hz = np.clip(haze + dep * .25, 0, .9)[..., None]; c = c * (1 - hz) + g((214, 212, 200)) * hz; im = np.where(mask[..., None], c, im)
-    ridge(.60, .42, 5, 21, (150, 148, 150), (86, 98, 126), .52, .55, .22); ridge(.70, .20, 6, 4, (126, 136, 122), (78, 96, 106), .5, None, .34); ridge(.79, .14, 5, 8, (122, 134, 84), (62, 84, 66), .48, None, .20); ridge(.88, .09, 4, 15, (146, 146, 84), (70, 92, 52), .45, None, .08, .5)
+        y = base - h * (noise(n, 8, .5, seed) + .5); y = gaussian_filter(y, 3 * mm); mask = np.clip((yy - y[None]) * H / (2.5 * mm), 0, 1)[..., None]; dep = np.clip((yy - y[None]) / h, 0, 9)
+        px, py = xx * W, yy * H; vx = pole(px, py, 90, seed + 1) * 46 * mm; l = np.zeros((H, W))
+        for sg, am in ((70, 1.), (34, .55), (16, .28)):   # склон читается крупной светотенью: наклон отрога меняет знак от места к месту
+            Q = lambda d: pole(px + vx + d - (dep * h * H * .22 if sg > 40 else 0), py * (.9 if snow is None else .62) + vx * .8, sg, seed + sg); l += am * (Q(0) - Q(-max(1, int(sg * .6 * mm))))
+        l = np.clip(.5 + con * gaussian_filter(l, 2.5 * mm) + .9 * np.clip(np.gradient(gaussian_filter(y, 22 * mm)) * W / H, -.5, .5)[None] * np.exp(-dep * 1.2) * con * 2, 0, 1)[..., None]; c = g(sha) * (1 - l) + g(lit) * l
+        if les: c = c * (1 + les * gaussian_filter(np.random.RandomState(seed).randn(H, W), (2.2 * mm, 3. * mm))[..., None] * 3)
+        if snow is not None: s_ = np.clip((snow - dep + .22 * pole(px + vx, py, 26, seed + 7) + .12 * pole(px, py, 9, seed + 8)) * 3.2, 0, 1)[..., None]; c = c * (1 - s_) + (g((168, 182, 206)) * (1 - l) + g((252, 244, 230)) * l) * s_
+        hz = (haze + (1 - haze) * (1 - np.exp(-(dep * air * .42) ** 1.5)))[..., None]; c = c * (1 - hz) + AIR * hz; im = im * (1 - mask) + c * mask
+    ridge(.60, .42, 5, 21, (158, 156, 160), (104, 114, 140), .5, .62, .34, .55, 1.5); ridge(.655, .17, 5, 31, (150, 160, 166), (120, 134, 150), .42, None, .52, .16, 1.6); ridge(.72, .17, 6, 4, (140, 152, 140), (98, 116, 122), .42, None, .34, .20, 1.5); ridge(.80, .13, 5, 8, (134, 146, 100), (82, 104, 84), .42, None, .16, .24, 1.1, .05); ridge(.885, .08, 4, 15, (146, 148, 88), (80, 102, 60), .42, None, .05, .34, .7, .10)
     # поля и река внизу
     m = Image.fromarray(np.clip(im, 0, 255).astype('uint8')); d = ImageDraw.Draw(m); q = random.Random(5)
     for _ in range(260):
