@@ -43,13 +43,26 @@ def svet(n, f, e):
 q_ = quad([(-40, 64, -6.4), (40, 64, -6.4), (40, 64, 22.5), (-40, 64, 22.5)], svet('dal', 'dal.png', 1.55)); q_.visible_shadow = False; q_.visible_diffuse = False
 rg = random.Random(7); gr = mat('trava', (112, 126, 62), 1, 0, .6, .6, .35); gz = lambda x, y: -2.2 - 3.6 * min(1, (y - 8) / 30) + .5 * math.sin(x * .21 + 1) + .4 * math.sin(y * .33) + 1.5 * math.exp(-((x - 7) / 7) ** 2 - ((y - 36) / 7) ** 2)
 nx, ny = 70, 56; V = [(-34 + 68 * i / nx, 7.6 + 56 * (j / ny) ** 1.3, 0) for j in range(ny + 1) for i in range(nx + 1)]; ob('sklon', [(x, y, gz(x, y)) for x, y, _ in V], [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], gr, None, True)
-ls = [mat('list%d' % i, c, 1, 0, .9, 2.5, .45) for i, c in enumerate(((62, 84, 40), (84, 102, 46), (48, 72, 44)))]; stv = mat('stvol', (70, 52, 38), 1)
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=6, radius=1); i0 = bpy.context.object; me_ = i0.data; nz_ = __import__('mathutils').noise; [setattr(v, 'co', v.co * (1 + .22 * nz_.noise(v.co * 2.1) + .20 * (.55 - min(1, nz_.voronoi(v.co * 4.2)[0][0] * 1.7)) + .09 * (.5 - min(1, nz_.voronoi(v.co * 11)[0][0] * 1.7)) + .05 * nz_.noise(v.co * 26))) for v in me_.vertices]; [setattr(p, 'use_smooth', True) for p in me_.polygons]; MS = []
-for m in ls: c = me_.copy(); c.materials.clear(); c.materials.append(m); MS.append(c)
-D.objects.remove(i0)
+# листва: тёмное ядро и тысячи листьев на бугристой оболочке, у каждого дерева свой оттенок, свет просвечивает
+def listm(n, c, tr=.35):
+    a = D.materials.new(n); a.use_nodes = True; t = a.node_tree; b = t.nodes['Principled BSDF']; o = next(q for q in t.nodes if q.type == 'OUTPUT_MATERIAL'); L = t.links.new; h = t.nodes.new('ShaderNodeHueSaturation'); i = t.nodes.new('ShaderNodeObjectInfo'); g = t.nodes.new('ShaderNodeNewGeometry'); m1 = t.nodes.new('ShaderNodeMapRange'); m2 = t.nodes.new('ShaderNodeMapRange')
+    m1.inputs[3].default_value = .47; m1.inputs[4].default_value = .525; m2.inputs[3].default_value = .6; m2.inputs[4].default_value = 1.45; L(i.outputs['Random'], m1.inputs[0]); L(g.outputs['Random Per Island'], m2.inputs[0]); L(m1.outputs[0], h.inputs['Hue']); L(m2.outputs[0], h.inputs['Value']); h.inputs['Color'].default_value = lin(c)
+    b.inputs['Roughness'].default_value = .75; b.inputs['Specular IOR Level'].default_value = .15; L(h.outputs[0], b.inputs['Base Color']); x = t.nodes.new('ShaderNodeBsdfTranslucent'); L(h.outputs[0], x.inputs[0]); mx = t.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = tr; L(b.outputs[0], mx.inputs[1]); L(x.outputs[0], mx.inputs[2]); L(mx.outputs[0], o.inputs[0]); return a
+import numpy as np
+from mathutils import noise as nz_
+yadro = mat('yadro', (26, 36, 18), 1, 0, 0, 1, .2); stv = mat('stvol', (70, 52, 38), 1); ng_ = np.random.default_rng(11)
+def krona(m, n, sz, up):   # единичный шар: n листьев размером sz; up=1 - кипарис, листья вверх вдоль ствола
+    bm = __import__('bmesh').new(); __import__('bmesh').ops.create_icosphere(bm, subdivisions=3, radius=.80); V = [v.co.copy() for v in bm.verts]; F = [tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); bug = lambda q: 1 + (.10 if up else .30) * nz_.noise(q * 2.3) + (.06 if up else .16) * nz_.noise(q * 5.7)
+    V = [tuple(v * bug(v.normalized())) for v in V]; nf = len(F)
+    for _ in range(n):
+        d = Vector(ng_.normal(size=3)).normalized(); r = bug(d) * ng_.uniform(.80, 1.06); c = d * r; a = (d * .5 + Vector(ng_.normal(size=3)) * .6 + Vector((0, 0, 2.2 if up else -.1))).normalized(); w = a.cross(d + Vector(ng_.normal(size=3)) * .5).normalized(); l = sz * ng_.uniform(.7, 1.4); h_ = w * l * .34; k = len(V)
+        V += [tuple(c - a * l * .5), tuple(c + h_), tuple(c + a * l * .6), tuple(c - h_)]; F.append((k, k + 1, k + 2, k + 3))
+    me = D.meshes.new('krona'); me.from_pydata(V, [], F); me.materials.append(yadro); me.materials.append(m); me.polygons.foreach_set('material_index', np.r_[np.zeros(nf, int), np.ones(n, int)]); me.update(); return me
+MS = [krona(listm('list%d' % i, c), 7000, .115, False) for i, c in enumerate(((92, 116, 44), (126, 136, 54), (74, 104, 52)))]; KP = krona(listm('kiparis', (46, 70, 38), .2), 9000, .10, True)
 def derevo(x, y, h, kip=False):
-    z = gz(x, y); parts = [(0, 0, .55, .17, .55)] if kip else [(rg.uniform(-.2, .2), rg.uniform(-.2, .2), .45 + .13 * k, .24 - .03 * k, .2) for k in range(5)]; k_ = rg.randrange(3)
-    for a, b, c, r, s in parts: o = D.objects.new('krona', MS[2 if kip else k_]); sc.collection.objects.link(o); o.location = (x + a * h, y + b * h, z + c * h); o.scale = (r * h, r * h, s * h); o.rotation_euler = (0, 0, rg.uniform(0, 6))
+    z = gz(x, y); k_ = rg.randrange(3); parts = [(0, 0, .52, .115, .52)] if kip else [(rg.uniform(-.24, .24), rg.uniform(-.24, .24), .42 + .12 * k + rg.uniform(-.04, .04), .25 - .03 * k, .19) for k in range(6)]
+    for a, b, c, r, s in parts: o = D.objects.new('krona', KP if kip else MS[k_]); sc.collection.objects.link(o); o.location = (x + a * h, y + b * h, z + c * h); o.scale = (r * h, r * h, s * h); o.rotation_euler = (0, 0, rg.uniform(0, 6))
+    if not kip: cylu(x, y, z - .2, z + .5 * h, .035 * h, .02 * h, stv, 8)
 for _ in range(150):
     x, y = rg.uniform(-26, 28), 13 + 46 * rg.random() ** .8
     if abs(x - 7) < 6.6 and y < 44: continue   # церковь открыта
@@ -96,7 +109,7 @@ for y, m in ((1.3, grn), (2.3, wine)): pillow(3.35, y, .12, .85, .9, .22, m)
 # ---- книга писца: как в Баку
 _b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b.replace('.80, 2.22', '.86, 2.18'), 'kniga', 'exec'))
 # ---- кто где: царь спиной к колоннам, наследник справа от него, католикос слева; тавады стоят у белой стены
-PLACES = {'khan': (0, 5.70, .385, .06), 'heir': (-1.72, 4.92, .03, .55), 'ulema': (1.98, 5.05, .03, -.55), 'general': (-3.00, 5.20, 0, .55), 'bek': (-3.10, 4.55, 0, .85), 'poet': (-3.02, 3.62, 0, 1.1), 'bazaar': (2.78, 3.55, .03, -1.05), 'scribe': (1.38, 2.60, .03, -1.75), 'petitioner': (-.60, 3.45, .03, math.pi + .16), 'guard1': (-3.42, 6.25, 0, .4), 'guard2': (2.95, 4.62, 0, -.75)}
+PLACES = {'khan': (0, 5.70, .385, .06), 'heir': (-1.72, 4.92, .03, .55), 'ulema': (1.98, 5.05, .03, -.55), 'general': (-3.00, 5.20, 0, .55), 'bek': (-3.10, 4.55, 0, .85), 'poet': (-3.02, 3.62, 0, 1.1), 'bazaar': (2.78, 3.55, .03, -1.05), 'scribe': (1.38, 2.60, .03, -1.75), 'petitioner': (-.60, 3.45, .03, math.pi + .16), 'guard1': (-2.75, 6.3, 0, .4), 'guard2': (2.6, 4.45, 0, -.75)}
 PEOPLE = 'lyudi_gurcu'; CAM = ((1.15, -1.55, 1.68), (-.10, 5, 1.42), 26.5); FOG = .0015; EXP = .0; SKY = 1.0; BACK = B - .2
 LIGHTS = [((1.6, .6, 3.4), (0, 5.7, 1.1), 60, 1.2, (1, .90, .76), 60), ((2.7, .0, 3.0), (-2.9, 4.6, 1.0), 34, 1.5, (1, .92, .80)), ((-2.6, .0, 3.0), (2.5, 4.4, .8), 30, 1.5, (1, .90, .78))]
 # ---- солнце спереди справа: сквозь невидимые зрителю столбы ложится полосами на ковёр и стену, снаружи освещает церковь
