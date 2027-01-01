@@ -454,12 +454,12 @@ function resolveProvince(a) {
   const hold = fort > 0 && (dS === 0 || dS < aS * .8 || defs[0].st === 2);
   if (!hold) {
     const D = mkSide(s.o, defs, fort ? null : garrison(p)); if (!D.units.length) { capture(p, f, 'occupied'); return; }
-    const m0 = D.units.filter(u => u.gar).reduce((t, u) => t + u.men, 0);
+    const m0 = D.units.filter(u => u.gar).reduce((t, u) => t + u.men, 0), was = fightStr(p, f);
     const rep = battle(mkSide(f, atk), D, p, {});
     if (!fort) { const m1 = D.units.filter(u => u.gar).reduce((t, u) => t + u.men, 0); s.gdm = clamp(1 - (1 - s.gdm) * (m0 ? m1 / m0 : 1), 0, .9); }
     if (rep.win !== 'A') { for (const b of atk) if (G.armies[b.id]) retreat(b); return; }
     for (const b of defs) if (G.armies[b.id]) retreat(b);
-    if (!fort) { capture(p, f, 'stormed'); return; }
+    if (!fort) { capture(p, f, 'stormed', was); return; }
   }
   if (!armiesAt(p).some(b => b.f === f)) return;
   if (s.siege && s.siege.f !== f && armiesAt(p).some(b => b.f === s.siege.f)) return; // someone else already besieges
@@ -473,13 +473,14 @@ function siegeNeed(p) { // how many seasons hunger needs to open the gates; of a
   n -= Math.min(2, Math.floor(art / 2)); if (f && hasTech(f, 'mining')) n -= 2; if (g) n -= 2; if (hasTech(s.o, 'bastion')) n += 1;
   return Math.max(2, n);
 }
+const fightStr = (p, f) => [armiesAt(p).filter(a => a.f === f || friendly(a.f, f) && G.prov[p].o !== a.f && atWar(a.f, G.prov[p].o)).reduce((t, a) => t + aStr(a), 0), defStr(p, f)];
 function assault(p) {
   const s = G.prov[p]; if (!s.siege) return null; const f = s.siege.f, atk = armiesAt(p).filter(a => a.f === f); if (!atk.length) return null;
   const defs = armiesAt(p).filter(b => (b.f === s.o || friendly(b.f, s.o)) && atWar(b.f, f) && b.f !== 'ind');
-  const gar = garrison(p), D = mkSide(s.o, defs, gar), m0 = gar.reduce((t, u) => t + u.men, 0);
+  const gar = garrison(p), D = mkSide(s.o, defs, gar), m0 = gar.reduce((t, u) => t + u.men, 0), was = fightStr(p, f);
   const rep = battle(mkSide(f, atk), D, p, { assault: true });
   const m1 = gar.reduce((t, u) => t + u.men, 0); s.gdm = clamp(1 - (1 - s.gdm) * (m0 ? m1 / m0 : 1), 0, .9);
-  if (rep.win === 'A') capture(p, f, 'stormed');
+  if (rep.win === 'A') capture(p, f, 'stormed', was);
   else { let left = false; for (const b of atk) if (G.armies[b.id]) { if (b.units.reduce((t, u) => t + u.men, 0) < 60 * b.units.length) retreat(b); else left = true; b.mp = 0; } if (!left || !armiesAt(p).some(b => b.f === f)) s.siege = null; }
   return rep;
 }
@@ -497,8 +498,8 @@ function goHome(f) { // a court that had to flee returns as soon as its own town
   const fs = F(f), h = homeOf(f); if (!fs.alive || h < 0 || fs.cap === h || G.prov[h].o !== f || G.prov[h].siege) return;
   const b = inBey(h); if (b) beyRemove(b.id, h); fs.cap = h; if (f === G.player) plog(`Our court returns to ${W.P[h].name}.`, 'good');
 }
-function capture(p, by, how) {
-  const s = G.prov[p], old = s.o, P = W.P[p];
+function capture(p, by, how, was) { // was: [the strength of those who came, the strength that held the town] before the fight, for idleNear
+  const s = G.prov[p], old = s.o, P = W.P[p]; if (!was && old === G.player) was = fightStr(p, by);
   for (const a of armiesAt(p)) if (a.f === old && old !== 'ind') destroyArmy(a, 'captured');
   let g = null; for (const a of armiesAt(p)) if (a.f === by && a.gen) g = G.chars[a.gen];
   if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null;
@@ -509,7 +510,7 @@ function capture(p, by, how) {
   if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10, 'Towns taken by the sword'); }
   log(`${fname(by)} ${have(by)} taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
   if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
-  if (old === G.player && by !== 'ind') { const near = idleNear(p); plog(`We have lost ${P.name} to ${fname(by)}!${near ? idleSay(near, [P.name]) : ''}`, 'bad'); G.notes[G.notes.length - 1].lost = [P.name, by, near]; } // a rising has its own word: "Rebels have seized"
+  if (old === G.player && by !== 'ind') { const near = idleNear(p, was[0], was[1], !(s.b.fort > 0)); plog(`We have lost ${P.name} to ${fname(by)}!${near ? idleSay(near, [P.name]) : ''}`, 'bad'); G.notes[G.notes.length - 1].lost = [P.name, by, near]; } // a rising has its own word: "Rebels have seized"
   if (old !== 'ind' && G.fac[old].alive) {
     const fo = G.fac[old], ps = provsOf(old);
     if (!ps.length) destroyFaction(old, by);
@@ -644,7 +645,7 @@ function oathOver(v, k, by) {
   const o = F(v).over; if (!o) return; F(v).over = null; if (v !== G.player || !k || !alive(v)) return;
   const w = { k, n: fname(o), by: by || null }, x = oathText(w); log(x, v, 'hist'); G.pend.push({ k: 'news', t: 'Our Oath Is Ended', x, oath: w });
 }
-function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x }); }
+function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x, bad: 1 }); }
 function setVassal(v, o) { peaceTold(() => vassalSet(v, o)); }
 function vassalSet(v, o) {
   if (!alive(v) || !alive(o) || v === o) return; makePeace(v, o, 8); for (const x of vassalsOf(v)) oathOver(x, x === o ? '' : 'bowed', o);
