@@ -33,14 +33,15 @@ def stena(T, u0, u1, n, posuda=1, pust=()):   # гладкий низ, резн�
     bx(T, u0, u1, -.15, 0, 1.72, 1.77, gs2, .012); plosk(T, u0, u1, 1.60, 1.71, fz, ((0, 0), ((u1 - u0) / .88, 0), ((u1 - u0) / .88, 1), (0, 1))); plosk(T, u0, u1, Z - .10, Z, fz, ((0, 0), ((u1 - u0) / 1.04, 0), ((u1 - u0) / 1.04, 1), (0, 1))); bx(T, u0, u1, -.05, 0, .24, .28, gs2, .008)
 # ---- свод: поверхность, восьмиконечная звезда рёбрами {8/3}, меньшая звезда внутри, фонарь
 ZV, RF = .58, .46   # подъём свода и радиус фонаря
-def hv(x, y): r = (np.abs(x / R) ** 3.2 + np.abs((y - YC) / LY) ** 3.2) ** (1 / 3.2); return Z + ZV * np.clip(1 - r ** 2.1, 0, 1) ** .72
-def kv(a, k=1.): c, s = math.cos(a), math.sin(a); q = k / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7); return (R * q * c, YC + LY * q * s)   # точка на почти квадрате
+_g = np.linspace(-1, 1, 801); WV = lambda u: np.asarray(u) * (1 + 1.7 * np.clip(-np.asarray(u), 0, 1) ** 2); UW = lambda y: np.interp((np.asarray(y) - YC) / LY, WV(_g), _g)   # ближняя половина плавно вытянута за камеру: в свод смотрим изнутри
+def hv(x, y): r = (np.abs(x / R) ** 3.2 + np.abs(UW(y)) ** 3.2) ** (1 / 3.2); return Z + ZV * np.clip(1 - r ** 2.1, 0, 1) ** .72
+def kv(a, k=1.): c, s = math.cos(a), math.sin(a); q = k / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7); return (R * q * c, YC + LY * float(WV(q * s)))   # точка на почти квадрате
 V8 = [kv(math.pi / 8 + k * math.pi / 4, .995) for k in range(8)]; RB = [(V8[k], V8[(k + 3) % 8], .060) for k in range(8)]; oc = [((V8[k][0] + V8[(k + 3) % 8][0]) / 2, (V8[k][1] + V8[(k + 3) % 8][1]) / 2) for k in range(8)]
 def per(a, b, c, d): r = (b[0] - a[0], b[1] - a[1]); s = (d[0] - c[0], d[1] - c[1]); q = r[0] * s[1] - r[1] * s[0]; t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / q; return (a[0] + t * r[0], a[1] + t * r[1])
 IN = [per(*RB[k][:2], *RB[(k + 1) % 8][:2]) for k in range(8)]; RB += [(IN[k], IN[(k + 3) % 8], .036) for k in range(8)]   # меньшая звезда
-g = np.linspace(-1, 1, 321); X, Y = np.meshgrid(g * R, YC + g * LY); dmin = np.full(X.shape, 9.)
+g = np.linspace(-1, 1, 321); X, Y = np.meshgrid(g * R, YC + WV(g) * LY); dmin = np.full(X.shape, 9.)
 for (x0, y0), (x1, y1), w in RB: L2 = (x1 - x0) ** 2 + (y1 - y0) ** 2; t = np.clip(((X - x0) * (x1 - x0) + (Y - y0) * (y1 - y0)) / L2, 0, 1); dmin = np.minimum(dmin, np.hypot(X - x0 - t * (x1 - x0), Y - y0 - t * (y1 - y0)))
-ro = np.hypot(X, Y - YC); edge = np.clip((1 - np.maximum(np.abs(X / R), np.abs((Y - YC) / LY))) / .06, 0, 1); ZZ = hv(X, Y) + .11 * (1 - np.exp(-(dmin / .22) ** 1.5)) * edge; n = len(g); I = np.arange(n * n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = ro[:-1, :-1].ravel() > RF - .02; ob('svod', np.stack([X, Y, ZZ], -1).reshape(-1, 3).tolist(), F[keep].tolist(), rs, None, True)
+ro = np.hypot(X, Y - YC); edge = np.clip((1 - np.maximum(np.abs(X / R), np.abs(UW(Y)))) / .06, 0, 1); ZZ = hv(X, Y) + .11 * (1 - np.exp(-(dmin / .22) ** 1.5)) * edge; n = len(g); I = np.arange(n * n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = ro[:-1, :-1].ravel() > RF - .02; ob('svod', np.stack([X, Y, ZZ], -1).reshape(-1, 3).tolist(), F[keep].tolist(), rs, None, True)
 for a, b, w in RB:
     P = [(a[0] + (b[0] - a[0]) * i / 60, a[1] + (b[1] - a[1]) * i / 60) for i in range(61)]; S = []
     for x, y in P:
@@ -50,7 +51,7 @@ for a, b, w in RB:
 for x, y in IN + oc: lathe([(0, -.10), (.05, -.09), (.085, -.05), (.10, .0), (.10, .03)], x, y, float(hv(np.array(x), np.array(y))) - .02, gs2, 1, 20)   # розетки на перекрестьях
 zf = float(hv(np.array(RF), np.array(YC))); N8 = lambda r, z: [(r * math.cos(k * math.pi / 4 + math.pi / 8), YC + r * math.sin(k * math.pi / 4 + math.pi / 8), z) for k in range(8)]; rf = RF * 1.06; truba(N8(rf, zf + .02), .07, gs2, True); truba(N8(rf, zf + .40), .05, gs2, True)   # гранёный фонарь: столбики, стекло, шатёр
 [truba([a, b], .035, gs2) for a, b in zip(N8(rf, zf), N8(rf, zf + .40))]; nb = mat('svet', (255, 246, 226), 1, 0, 0, 1, 0, ((255, 246, 226), 5.0)); q = N8(rf + .05, zf + .05) + N8(rf + .05, zf + .38); f_ = ob('fon', q, [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k) for k in range(8)], nb); f_.visible_shadow = False; ob('sha', N8(rf + .08, zf + .40) + [(0, YC, zf + .7)], [(k, (k + 1) % 8, 8) for k in range(8)], gs)
-quad([(-R, -3, Z), (R, -3, Z), (R, Y0_, Z), (-R, Y0_, Z)], rs)   # над зрителем, в кадр не входит
+quad([(-R, -3, Z), (R, -3, Z), (R, YC - 2.7 * LY, Z), (-R, YC - 2.7 * LY, Z)], gs)   # над зрителем, в кадр не входит
 # ---- пол и ковры
 quad([(-R, -3, 0), (R, -3, 0), (R, B, 0), (-R, B, 0)], mat('fl', (168, 148, 120), .7, 0, .2, 5, .15)); c1 = imat('c1', 'carpet1.png') if SVOE else imat('c1', '../baku/carpet1.png'); c2 = imat('c2', 'carpet2.png')
 for s in (-1, 1): quad([(s * 2.85 - 1.05, -.6, .010), (s * 2.85 + 1.05, -.6, .010), (s * 2.85 + 1.05, 6.0, .010), (s * 2.85 - 1.05, 6.0, .010)], c2)
@@ -72,20 +73,20 @@ for z in (.50, 1.36, 2.24): bx(LF, ya, yb, -.05, .14, z - .045, z + .045, woodl,
 for i in range(n_):
     for z0, z1 in ((.50, 1.60), (1.36, 2.24)): plosk(LF, ya + i * w, ya + i * w + w, z0, z1, G, ((i % 2 * .3, 0), (i % 2 * .3 + .7, 0), (i % 2 * .3 + .7, .42), (i % 2 * .3, .42)), d=.04)
 # ---- место хана: низкий помост с тюфяком и подушками, без трона
-box(-1.42, 4.72, 0, 1.42, B - .02, .17, mat('pomost', (120, 76, 44), .6, 0, .6, 9, .3), .015); quad([(-1.40, 4.705, .01), (1.40, 4.705, .01), (1.40, 4.705, .165), (-1.40, 4.705, .165)], fz, ((0, 0), (2.6, 0), (2.6, 1), (0, 1))); pillow(0, 5.42, 0.28, 2.5, 1.35, .22, wine); pillow(0, 5.40, 0.44, 1.35, 1.0, .14, gold); pillow(0, 5.98, 0.79, 1.05, .28, .74, wine, (-.16, 0, 0)); [pillow(s * .86, 5.92, 0.67, .62, .26, .52, (krem, ind)[s > 0], (-.2, 0, s * -.18)) for s in (-1, 1)]; [cyl(s * .88, 5.42, 0.53, .13, .72, ind, 'Y') for s in (-1, 1)]
+box(-1.16, 4.72, 0, 1.16, B - .02, .17, mat('pomost', (120, 76, 44), .6, 0, .6, 9, .3), .015); quad([(-1.14, 4.705, .01), (1.14, 4.705, .01), (1.14, 4.705, .165), (-1.14, 4.705, .165)], fz, ((0, 0), (2.6, 0), (2.6, 1), (0, 1))); pillow(0, 5.42, 0.28, 2.2, 1.35, .22, wine); pillow(0, 5.40, 0.44, 1.35, 1.0, .14, gold); pillow(0, 5.98, 0.79, 1.05, .28, .74, wine, (-.16, 0, 0)); [pillow(s * .86, 5.92, 0.67, .62, .26, .52, (krem, ind)[s > 0], (-.2, 0, s * -.18)) for s in (-1, 1)]; [cyl(s * .88, 5.42, 0.53, .13, .72, ind, 'Y') for s in (-1, 1)]
 for s in (-1, 1):
     for y, m, b in ((.9, ind, krem), (2.5, wine, ind), (4.1, ind, gold)): pillow(s * 3.62, y, .11, .92, 1.45, .20, m); cyl(s * 3.94, y, .36, .15, 1.15, b, 'Y')
 truba([(R - .04, .98, 2.0), (R - .04, 2.30, 2.0)], .018, bra); za = [(R - .07 - .035 * math.sin(i * 1.15), 1.02 + i * .0250, z) for z in (.03, 2.0) for i in range(51)]; ob('zan', za, [(i, i + 1, 52 + i, 51 + i) for i in range(50)], wine, None, True)   # малиновая завеса у двери
 # ---- местное: мотки шёлка, свёртки ткани, лахичская медь, кольчужная стража отдельно в людях
 if SVOE:
-    lathe([(0, 0), (.38, 0), (.45, .03), (.46, .05), (.43, .04), (.36, .02), (0, .02)], .98, 1.95, .025, cop, 1.); sh = [mat('sh%d' % i, c, .32, 0, .6, 90, .2, None, .1) for i, c in enumerate(((236, 222, 184), (206, 168, 84), (150, 30, 62), (52, 88, 150)))]
-    for i, (x, y, a) in enumerate(((.84, 1.90, .3), (1.04, 2.06, 1.1), (1.12, 1.84, -.5), (.96, 1.78, .1))): o = cyl(x, y, .10 + .02 * (i == 1), .055, .32, sh[i], 'X'); o.rotation_euler = (0, math.pi / 2, a)
+    lathe([(0, 0), (.38, 0), (.45, .03), (.46, .05), (.43, .04), (.36, .02), (0, .02)], -.95, 2.45, .025, cop, 1.); sh = [mat('sh%d' % i, c, .32, 0, .6, 90, .2, None, .1) for i, c in enumerate(((236, 222, 184), (206, 168, 84), (150, 30, 62), (52, 88, 150)))]
+    for i, (x, y, a) in enumerate(((-1.09, 2.40, .3), (-.89, 2.56, 1.1), (-.81, 2.34, -.5), (-.97, 2.28, .1))): o = cyl(x, y, .10 + .02 * (i == 1), .055, .32, sh[i], 'X'); o.rotation_euler = (0, math.pi / 2, a)
     for i, (y, z) in enumerate(((5.35, .09), (5.53, .09), (5.44, .24))): cyl(3.35, y, z, .085, .85, sh[(i + 1) % 4], 'X')
-    lathe(JUG, -.98, 2.05, .025, ser, .85, 56); lathe([(0, 0), (.10, 0), (.13, .05), (.25, .10), (.26, .11), (.20, .10), (0, .06)], -1.18, 1.72, .025, ser, 1., 48)
+    lathe(JUG, .98, 3.05, .025, ser, .85, 56); lathe([(0, 0), (.10, 0), (.13, .05), (.25, .10), (.26, .11), (.20, .10), (0, .06)], 1.20, 2.75, .025, ser, 1., 48)
 # ---- подставка и книга писца
-_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b, 'kniga', 'exec'))
-PLACES = {'khan': (0, 5.40, .515, .0), 'general': (-2.10, 4.90, .03, .62), 'bek': (-2.72, 4.0, .03, 1.0), 'scribe': (-2.85, 3.05, .03, 1.30), 'heir': (1.72, 4.95, .03, -.50), 'bazaar': (2.30, 4.15, .03, -.85), 'ulema': (2.80, 3.45, .03, -1.1), 'poet': (2.95, 2.75, .03, -1.3), 'petitioner': (-1.05, 3.2, .03, math.pi + .3), 'guard1': (-3.45, 5.75, 0, .5), 'guard2': (3.85, 5.1, 0, -.9)}
-PEOPLE = 'lyudi_sirvan'; CAM = ((.12, -2.62, 1.10), (.0, 5.4, 1.285), 27); FOG = .012; EXP = .0; SKY = .6; BACK = B - .02
+_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1').replace('.80, 2.22', '.32, 1.22'); H1 = H0 + 'baku/'; exec(compile(_b, 'kniga', 'exec'))
+PLACES = {'khan': (0, 5.40, .515, .0), 'general': (-2.35, 4.75, 0.03, 0.62), 'bazaar': (-3.01, 3.85, 0.03, 1.0), 'bek': (-2.79, 2.1, 0.03, 1.25), 'scribe': (0.84, 1.75, 0.03, -1.45), 'heir': (2.4, 4.75, 0.03, -0.6), 'ulema': (2.76, 3.9, 0.03, -0.95), 'poet': (2.62, 1.75, 0.03, -1.2), 'petitioner': (-1.3, 3.7, 0.03, math.pi + .36), 'guard1': (-1.4, 5.9, 0, 0.12), 'guard2': (1.37, 5.9, 0, -0.15)}
+PEOPLE = 'lyudi_sirvan'; CAM = ((.12, -2.62, 1.70), (.0, 5.4, 1.30), 27); FOG = .012; EXP = .0; SKY = .6; BACK = B - .02
 LIGHTS = [((.4, -1.2, 2.5), (0, 5, 1.1), 34, 1.6, (1, .92, .80)), ((0, 3.6, .9), (0, 4.0, 3.0), 26, 2.2, (1, .95, .86)), ((2.6, .6, 2.3), (-2.4, 4, .8), 16, 1.2, (1, .88, .72)), ((xk, B - .5, .35), (xk - .6, 3, .6), 14, .3, (1, .50, .20))]
 # ---- свет: небо за окном, луч из фонаря на ковёр перед ханом
 sk = mat('sky', (236, 242, 255), 1, 0, 0, 1, 0, ((226, 236, 255), 2.6)); q_ = quad([(-R - 1.6, -3.5, -.5), (-R - 1.6, B + 1, -.5), (-R - 1.6, B + 1, 4), (-R - 1.6, -3.5, 4)], sk); q_.visible_shadow = False
