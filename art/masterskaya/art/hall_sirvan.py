@@ -85,9 +85,8 @@ bd = mat('sazha', (30, 24, 20), 1, 0, .3, 9, .2); xk = BX + .25   # камин b
 for s in (-1, 1): box(xk + s * .58 - .13, B - .46, 0, xk + s * .58 + .13, B, 1.02, gs2, .02)
 Pk = [(u, z) for u, z in ZUB(xk - .47, xk + .47, .58, .96)]; m_ = len(Pk); ob('ust', [(u, B - .44, z) for u, z in Pk] + [(u, B - .44, 1.03) for u, z in Pk], [(i, i + 1, m_ + i + 1, m_ + i) for i in range(m_ - 1)], gs2); box(xk - .46, B - .06, 0, xk + .46, B - .01, 1.0, bd); box(xk - .78, B - .52, 1.0, xk + .78, B, 1.09, gs2, .018)
 K6 = lambda w, d, z: [(xk - w, B, z), (xk - w, B - d * .55, z), (xk - w * .5, B - d, z), (xk + w * .5, B - d, z), (xk + w, B - d * .55, z), (xk + w, B, z)]; kl = K6(.70, .48, 1.09) + K6(.52, .36, 1.45) + K6(.09, .08, 2.20) + K6(.0, .01, 2.36); ob('kolpak', kl, [(6 * j + i, 6 * j + i + 1, 6 * j + i + 7, 6 * j + i + 6) for j in range(3) for i in range(5)], gs2); [truba([kl[6 * j + i] for j in range(4)], .016, gs2) for i in range(1, 5)]
-dr = mat('drova', (70, 48, 34), .9, 0, .8, 14, .4); zh = mat('zhar', (70, 26, 10), .9, 0, .5, 20, .3, ((255, 92, 24), 9))
-for a, b, z in ((-.28, .26, .07), (-.22, .30, .12), (-.10, .16, .18)): o = cyl(xk + (a + b) / 2, B - .22, z, .045, b - a, dr); o.rotation_euler = (0, math.pi / 2, .15 * (1 if z > .1 else -1))
-[sph(xk + random.uniform(-.24, .24), B - .24 + random.uniform(-.06, .06), .04 + random.uniform(0, .05), random.uniform(.015, .03), zh) for _ in range(26)]
+_n = dict(globals()); _p = open(H0 + 'pole.py').read(); _k = _p.index('def shum('); exec(compile(_p[_k:_p.index('def teren(', _k)], 'shum', 'exec'), _n); exec(compile(open(H0 + 'veshi2.py').read(), 'veshi2', 'exec'), _n)   # свои имена отдельно: здесь уже есть polosa и truba
+_n['ochag'](xk, B - .25, .004, .26, 3, 40, 70., .26, .045)   # прогоревший очаг, как в картинах событий: поленья в раскалённых трещинах, угли в золе, низкое пламя
 # окно слева: решётка в два ряда, прямой верх
 ya, yb, n_ = -2.6, 5.35, 6; w = (yb - ya) / n_; G = glass(); G.node_tree.nodes['Gamma'].inputs[1].default_value = 1.1; [setattr(q.inputs[7], 'default_value', (1, .98, .94, 1)) for q in G.node_tree.nodes if q.type == 'MIX']
 plosk(LF, yb, B, 0, Z, gs, d=0); plosk(LF, -3, yb, 0, .50, gs, d=0); plosk(LF, -3, yb, 2.24, Z, gs, d=0); plosk(LF, yb, B, .40, 1.57, pn, d=-.012); plosk(LF, -3, B, Z - .13, Z, fz, ((0, 0), (8.9, 0), (8.9, 1), (0, 1)))
