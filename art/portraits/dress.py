@@ -60,7 +60,7 @@ def _mundir(M, d, shell, tree, vline, clothmat, stand):
             h = hit(s * (flap(z) - .09), z)
             if h[0]: ball(M, np.array(h[0]) + np.array(h[1]) * .02, .058, gold, (1, .55, 1), None)
     if d.get('cravat', 1):   # белый галстук в вырезе воротника
-        N = 40; A = np.linspace(-1.1, 1.1, N); V = []; rf = float(np.median(rt))
+        N = 40; A = np.linspace(-1.1, 1.1, N); V = []; rf = float(np.min(rt)) - .05
         for zc, dr in ((6.62, .00), (6.76, .03), (6.9, .02), (7.0, -.03)): V += [(cx + (rf - .03 + dr) * np.sin(a), cy - (rf - .03 + dr) * np.cos(a), zc + .03 * np.sin(a * 5 + zc * 9)) for a in A]
         o, _ = mesh('cravat', np.array(V), [(j * N + i, j * N + i + 1, (j + 1) * N + i + 1, (j + 1) * N + i) for j in range(3) for i in range(N - 1)], sub=2); o.data.materials.append(clothmat(M, 'crv', lin('dedacd'), .85, 5, .3, .05, .2))
 
@@ -77,7 +77,7 @@ def _mundir(M, d, shell, tree, vline, clothmat, stand):
         C_ = [];
         for a in np.linspace(0, 2 * np.pi, 40, endpoint=False):
             x = 1.24 + .36 * np.cos(a); y = -.02 + .31 * np.sin(a); h = tc_.ray_cast(Vector((s * x, y - .05, 8)), Vector((0, 0, -1)))
-            C_.append([s * x, y - .05, h[0].z + .07 if h[0] else 6.2])
+            C_.append([s * x, y - .05, h[0].z + .13 if h[0] else 6.2])
         C_ = np.array(C_)
         for _ in range(8): C_[:, 2] = (np.roll(C_[:, 2], 1) + 2 * C_[:, 2] + np.roll(C_[:, 2], -1)) / 4
         m_ = C_.mean(0) + [0, 0, .05]; o, _ = mesh('epol', np.vstack([C_, m_ + (C_ - m_) * .55 + [0, 0, .03], m_[None]]), [(i, (i + 1) % 40, 40 + (i + 1) % 40, 40 + i) for i in range(40)] + [(40 + i, 40 + (i + 1) % 40, 80) for i in range(40)], sub=1); o.data.materials.append(gth)

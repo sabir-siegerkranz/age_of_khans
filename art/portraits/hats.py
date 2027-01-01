@@ -45,6 +45,15 @@ def ball(M, c, r, material, scale=(1, 1, 1), rigid=True):
     v = get_co(me) * np.array(scale) + np.array(c); set_co(me, M.pose(v, True) if rigid is not None else v); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new('b', me); me.materials.append(material); M.sc.collection.objects.link(o); return o
 
 
+def kaima(M, c, c2):
+    """Расшитая полоса чалмы: мелкие цветы и золотая нить по тому же полотну (портрет Теймураза II, Антропов, 1761: вышивка по белому)."""
+    import bpy
+    if 'kaima' in bpy.data.materials: return bpy.data.materials['kaima']
+    m = clothmat(M, 'kaima', c, .8, 7, .4, .04, .3); nt = m.node_tree; b = nt.nodes['Principled BSDF']; tc = nt.nodes.new('ShaderNodeTexCoord'); v = nt.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 9.; r = nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'; e = r.color_ramp.elements
+    e[0].position = 0; e[0].color = (*lin('d8b050'), 1); e[1].position = .12; e[1].color = (*lin(c2), 1); q = e.new(.34); q.color = (*lin('5a6a3a'), 1); q = e.new(.42); q.color = (*c, 1); q = e.new(.66); q.color = (*lin('b08a3a'), 1); q = e.new(.72); q.color = (*c, 1)
+    nt.links.new(tc.outputs['Object'], v.inputs['Vector']); nt.links.new(v.outputs['Distance'], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs['Base Color']); return m
+
+
 def wrap(M, h, hz, tilt, c, turns, lev0=.08, lev1=.7, bulk=1., thick=(.1, .135), sl=(.10, .2), dr=0.):
     """Turban: crossed bands, each a flattened tube with its own slant."""
     rng = M.rng; cl = clothmat(M, 'wrap', c, .78, 7, .5, .05, .4); ct, st = math.cos(tilt), math.sin(tilt); n = 90; cy = M.hcy; rx = M.hrx + .035 + dr; ry = M.hry + .035 + dr
@@ -52,7 +61,7 @@ def wrap(M, h, hz, tilt, c, turns, lev0=.08, lev1=.7, bulk=1., thick=(.1, .135),
         s = (-1) ** j; lev = lev0 + (lev1 - lev0) * j / max(1, turns - 1); slj = s * rng.uniform(*sl); ph = rng.uniform(-.3, .3); R0 = .06 + .13 * math.sin(math.pi * (j + 1) / (turns + 1)) * bulk; P = []; rad = []
         for i in range(n):
             a = i / n * 2 * math.pi; x = (rx + R0) * math.cos(a); y = (ry + R0) * math.sin(a); z = lev + slj * math.cos(a + ph) + .02 * math.sin(5 * a + j); P.append((x, cy + y * ct - z * st, hz + y * st + z * ct)); rad.append(1 + .16 * math.sin(3 * a + j * 1.7))
-        o = tube(M, P, rng.uniform(*thick), cl, True, rad, 5); M.hat_top = max(M.hat_top, np.array(M.pose(np.array(P), True))[:, 2].max() + .12)
+        o = tube(M, P, rng.uniform(*thick), kaima(M, c, h['c2']) if h.get('c2') and j % 3 == 1 else cl, True, rad, 5); M.hat_top = max(M.hat_top, np.array(M.pose(np.array(P), True))[:, 2].max() + .12)
     return cl
 
 

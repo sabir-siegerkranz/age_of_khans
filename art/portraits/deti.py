@@ -27,7 +27,7 @@ def spec_of(pid):
     pe, face, y, t, ex, F, hat, hair, (coat, shirt), yaw = D[pid]
     sg = 1 if yaw > 0 else -1
     C = spec(pid, pe, face, 12, 'child', ex, ruler=False, idn=0, hat=hat, pose=dict(yaw=yaw, cam=yaw - 11 * sg, pitch=1, roll=sg * 1.5, el=1),
-             hair=dict(hair, grey=0, head='short' if hat['k'] == 'none' else 'temples', hdens=1.5, recede=-.12), dress=suk(coat, shirt, shirt, fur=None, brocade=None))
+             hair=dict(hair, grey=0, head='short' if hat['k'] == 'none' else 'temples', hdens=1.5, recede=-.12), dress=suk(coat, shirt, shirt, fur=None, brocade=None, shirt_top=7.02 if y < 6 else 6.9, stz=6.98 if y < 6 else 6.9))
     eth = {}   # у африканской детской цели шов вокруг лица и рта не сходится: её доля отдана кавказской
     for e, v in FACES[pe][face - 1][1].items(): e = 'caucasian' if e == 'african' else e; eth[e] = eth.get(e, 0) + v
     P = {k: v for k, v in C['P'].items() if k.startswith('X:')}
@@ -37,7 +37,7 @@ def spec_of(pid):
         P[f'macrodetails/universal-male-{kind}-averagemuscle-averageweight'] = w
     for k, v in F.items(): P[ALIAS[k]] = P.get(ALIAS[k], 0) + v
     C.update(P=P, kid=1, nosz=.33 - .13 * t, rotz=.63 - .2 * t, years=y, age=0., texage=0., naso=0, wr=0, flush=.9, soft=.6, bezrta=1, role='child'); C['hair'].update(len=0, side=0, mo=0, stubble=0)
-    C['brow'].update(thick=.62, tilt=min(.02, C['brow'].get('tilt', 0))); C['gaze'] = (0, 0, 0); return C
+    C['brow'].update(x1=.47, thick=.62, tilt=min(.02, C['brow'].get('tilt', 0))); C['gaze'] = (0, 0, 0); return C
 
 
 def seraya(M, out, w=288, h=360):   # серая проба: видно форму, посадку шапки и ворота; волос нет

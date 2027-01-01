@@ -297,7 +297,7 @@ class Man:
         # brows
         bw = C.get('brow', {}); b0, b1, b2 = bw.get('z', .16), bw.get('arch', .06), bw.get('tilt', .02); R = []; Dv = []; Ln = []; th = bw.get('thick', 1.); x0 = bw.get('x0', .1)
         for _ in range(int(bw.get('n', 820) * th)):
-            t = rng.beta(1.2, 1.35); s = rng.choice([-1, 1]); xx = x0 + t * (.6 - x0) + (.01 if s > 0 else 0); z = ez + b0 + b1 * math.sin(min(1, t * 1.15) * 2.3) - b2 * (1 - t) + bw.get('lift', .03) * t + rng.normal(0, .02 * th ** .5 * (1.2 - t * .8)) + (bw.get('asym', .0) if s > 0 else 0)
+            t = rng.beta(1.2, 1.35); s = rng.choice([-1, 1]); xx = x0 + t * (bw.get('x1', .6) - x0) + (.01 if s > 0 else 0); z = ez + b0 + b1 * math.sin(min(1, t * 1.15) * 2.3) - b2 * (1 - t) + bw.get('lift', .03) * t + rng.normal(0, .02 * th ** .5 * (1.2 - t * .8)) + (bw.get('asym', .0) if s > 0 else 0)
             r = self.front(s * xx, z)
             if r is None: continue
             R.append(r[0] - r[1] * .003); Dv.append(r[1] * .22 + np.array([s * (.45 + t * .75), 0, .75 * (1 - t) ** 1.5 - .35 * t])); Ln.append(rng.uniform(.06, .11) * (1.1 - t * .4) * bw.get('len', 1.))

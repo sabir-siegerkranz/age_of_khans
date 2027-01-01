@@ -22,7 +22,7 @@ def romby(nx=8, ny=8, S=150):   # низ окна: ромбы на синем
                 for a in range(4): p, u = z(s * .5)[a], z(s * .27)[a]; e.line([p, u], fill=255, width=9)
     return g, l
 def zvezdy(nx=8, ny=8, S=150):   # верх окна: мелкие восьмиконечные звёзды
-    K = 2; s = S * K; W, H = nx * s, ny * s; g = Image.new('RGB', (W, H), (240, 222, 170)); d = ImageDraw.Draw(g); l = Image.new('L', (W, H), 0); e = ImageDraw.Draw(l); C = [(24, 62, 168), (190, 24, 28), (232, 168, 30), (96, 186, 206)]
+    K = 2; s = S * K; W, H = nx * s, ny * s; g = Image.new('RGB', (W, H), (58, 104, 190)); d = ImageDraw.Draw(g); l = Image.new('L', (W, H), 0); e = ImageDraw.Draw(l); C = [(24, 62, 168), (190, 24, 28), (232, 168, 30), (96, 186, 206)]
     for j in range(-1, ny + 1):
         for i in range(-1, nx + 1):
             x, y = (i + .5) * s, (j + .5) * s; P = [(x + (.5 if a % 2 == 0 else .36) * s * math.cos(a * math.pi / 8), y + (.5 if a % 2 == 0 else .36) * s * math.sin(a * math.pi / 8)) for a in range(17)]; c = C[(i + 2 * j) % 4]
@@ -48,7 +48,16 @@ def potolok(n=5, S=420):
     r = np.random.RandomState(3); a = np.asarray(m.filter(ImageFilter.GaussianBlur(1))).astype(float); v = np.asarray(Image.fromarray((r.rand(W, W // 60) * 255).astype('uint8')).resize((W, W), Image.BICUBIC)).astype(float) / 255; Image.fromarray(np.clip(a * (.82 + .3 * v[..., None]), 0, 255).astype('uint8')).save(D + 'potolok.png')
 potolok()
 # ---- роспись: тона мягче, фон оливковый; синее по белому для сталактитов
-o_ = open(O.HERE + '/ornament.py').read(); BG = '#8f9163'; o_ = o_[o_.index('def panel('):o_.index('# ---- фриз и цоколь')].replace("P(ar(24), IVO, INK, 14)", "P(ar(24), BG, INK, 14)"); ns = {**vars(O), 'BG': BG, 'GRN': '#31583a'}; exec(o_, ns)   # XVIII век: букет на оливковом, не на белом
-for n, a, b, sd, bg in (('panel', '#7a3b2a', '#a2572f', 5, '#8f9163'), ('panel2', '#3f6470', '#8a3a3a', 4, '#a3a070'), ('panel3', '#a07c3a', '#57406a', 7, '#7f8a68')): ns['BG'] = bg; ns['panel'](n, a, b, sd)
+o_ = open(O.HERE + '/ornament.py').read(); BG = '#69713f'; o_ = o_[o_.index('def panel('):o_.index('# ---- фриз и цоколь')].replace("P(ar(24), IVO, INK, 14)", "P(ar(24), BG, INK, 14)"); ns = {**vars(O), 'BG': BG, 'GRN': '#31583a'}; exec(o_, ns)   # XVIII век: букет на оливковом, не на белом
+for n, a, b, sd, bg in (('panel', '#7a3b2a', '#a2572f', 5, '#69713f'), ('panel2', '#3f6470', '#8a3a3a', 4, '#7b7c46'), ('panel3', '#a07c3a', '#57406a', 7, '#586a45')): ns['BG'] = bg; ns['panel'](n, a, b, sd)
+def ptica(n, pts, c1, c2):   # птицы среди букета
+    m = Image.open(D + n + '.png').convert('RGB'); d = ImageDraw.Draw(m); W, H = m.size
+    for u, v, f in pts:
+        x, y, s = u * W, v * H, W * .085; X = lambda a: x + f * s * a; Y = lambda b: y + s * b; ink = (40, 28, 22)
+        d.polygon([(X(-.5), Y(.05)), (X(-1.6), Y(.55)), (X(-1.4), Y(.75)), (X(-.35), Y(.36))], fill=c2, outline=ink); d.polygon([(X(.62 * math.cos(t)), Y(.34 * math.sin(t) + .05 - .28 * math.cos(t))) for t in np.linspace(0, 6.28, 30)], fill=c1, outline=ink)
+        b = sorted((X(.42), X(.94))); d.ellipse([b[0], Y(-.62), b[1], Y(-.12)], fill=c1, outline=ink, width=3); d.polygon([(X(.9), Y(-.44)), (X(1.2), Y(-.34)), (X(.9), Y(-.28))], fill=(160, 60, 40)); d.ellipse([X(.74) - s * .05, Y(-.43), X(.74) + s * .05, Y(-.33)], fill=ink)
+        d.polygon([(X(.3), Y(-.12)), (X(-.25), Y(-.18)), (X(-.75), Y(.22)), (X(-.15), Y(.24))], fill=c2, outline=ink)
+    m.save(D + n + '.png')
+ptica('panel', ((.25, .30, 1), (.75, .30, -1)), (206, 190, 150), (70, 104, 120)); ptica('panel3', ((.24, .52, 1), (.77, .36, -1)), (190, 120, 62), (120, 50, 40))
 O.frieze(); O.dado()
 for i, n in enumerate(('panel', 'panel2', 'panel3', 'frieze', 'dado')): wear(n, i + 20, .26, (206, 190, 150))

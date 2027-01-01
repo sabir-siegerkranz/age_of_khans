@@ -4,11 +4,11 @@ import sys, os, time, hashlib, json
 from masters import utochnit, HERE
 from people import spec, ALIAS
 ID = ('nose/', 'chin/', 'head/', 'LR:cheek/', 'LR:eyes/', 'mouth/', 'forehead/', 'neck/', 'LR:ears/', 'eyebrows/')
-BRIT = dict(len=0, side=0, mo=0, stubble=.18, wig=False, hdens=1.5)
+BRIT = dict(len=0, side=0, mo=0, stubble=.18, wig=False, hdens=1.6, hlen=(.10, .24))
 M_ = dict(_replace=True, k='mundir', v4=1, shirt='dedacd', stoyka=0, stgap=.26, stz=7.0, btop=6.3)
 P = {   # начальник 1802-1809: сухой, длинное лицо, седеющие короткие волосы; генерал 1810-1830: широкий, бакенбарды, дубовое шитьё
- 'r_rus_2': ('ru', 2, 54, 'sly', 'ruler', dict(hlong=.2, hrect=.35, nlong=.3, hump=.5, nnarrow=.25, chprom=.4, fhh=.1, **{'cvol-': .5, 'lipu-': .3}), dict(weight=.3, eye='grey', hat=dict(_replace=True, k='none'), hair=dict(BRIT, c='3a3028', grey=.65, head='short', recede=.16, hcurl=.02, hc='3a3028'), dress=dict(M_, coat='16281e', stc='16281e', thick=0, ordena=((.62, 5.35, .15, '7a1a1e'),)), pose=dict(yaw=-16, cam=-3, pitch=3, roll=0, bot=2.6)), (1802, 1809)),
- 'g_rus_1': ('ru', 3, 46, 'firm', 'general', dict(hsquare=.6, hwide=.3, chw=.6, jaw=.35, nwide=.35, nvol=.4, bdown=.5, chcleft=.5, nkw=.5), dict(weight=.62, muscle=1., eye='bluegreen', hat=dict(_replace=True, k='none'), hair=dict(BRIT, side=.16, c='2c1f16', b='2c1f16', grey=.15, head='short', recede=.03, hcurl=.045, hc='2c1f16'), dress=dict(M_, coat='14261c', stc='7e1b20', oak=1, thick=1, ordena=((.62, 5.35, .17, '2a4a8a'), (.62, 4.9, .11, '7a1a1e'))), pose=dict(yaw=17, cam=3, pitch=2, roll=-1, bot=2.6)), (1810, 1830)),
+ 'r_rus_2': ('ru', 2, 54, 'firm', 'ruler', dict(hlong=.2, hrect=.35, nlong=.3, hump=.5, nnarrow=.25, chprom=.4, fhh=.1, **{'cvol-': .5, 'lipu-': .3}), dict(weight=.3, eye='grey', hat=dict(_replace=True, k='none'), hair=dict(BRIT, c='3a3028', grey=.65, head='short', recede=.16, hcurl=.02, hc='3a3028'), dress=dict(M_, coat='16281e', stc='16281e', thick=0, ordena=((.62, 5.35, .15, '7a1a1e'),)), pose=dict(yaw=-16, cam=-3, pitch=3, roll=0, bot=2.6)), (1802, 1809)),
+ 'g_rus_1': ('ru', 3, 46, 'firm', 'general', dict(hsquare=.6, hwide=.3, chw=.6, jaw=.35, nwide=.35, nvol=.4, bdown=.5, chcleft=.5, nkw=.5), dict(weight=.62, muscle=1., eye='bluegreen', hat=dict(_replace=True, k='none'), hair=dict(BRIT, c='2c1f16', b='2c1f16', grey=.15, head='short', recede=.03, hcurl=.045, hc='2c1f16'), dress=dict(M_, coat='14261c', stc='7e1b20', oak=1, thick=1, ordena=((.62, 5.35, .17, '2a4a8a'), (.62, 4.9, .11, '7a1a1e'))), pose=dict(yaw=17, cam=3, pitch=2, roll=-1, bot=2.6)), (1810, 1830)),
 }
 
 

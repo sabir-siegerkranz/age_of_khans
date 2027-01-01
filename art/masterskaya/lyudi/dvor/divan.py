@@ -33,7 +33,7 @@ for n,x,y,z,yaw in T:
             u=q/30*2*math.pi;bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=.0075,location=(a[0]+.038*math.sin(u),a[1]-.012+.012*math.sin(u),a[2]-.105+.105*math.cos(u)));bpy.context.object.data.materials.append(bm);bpy.ops.object.shade_smooth()
     if spec(n).get('prop')=='scroll':   # свиток в кулаке
         a=hand('R');w=R[n](b.pt(M,'wrist.R'));f=unit(a-w);ax=unit(np.cross(f,[0,-1,.25])+np.array([0,0,.25]));pm=PS.mat('scroll',lin('e2d3a6'),.8);[(bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=rr,depth=dd,location=tuple(a+ax*.02+np.array([0,-.018,0])),rotation=Vector(ax).to_track_quat('Z','Y').to_euler()),bpy.context.object.data.materials.append(mm)) for rr,dd,mm in((.016,.24,pm),(.0175,.03,PS.mat('ribbon',lin('8a1c1c'),.6)))]
-    if n=='scribe':
+    if n=='scribe' and spec(n)['hands']=='write':
         a=hand('R');f=np.array([math.sin(yaw),-math.cos(yaw),0]);c=a+f*.03;bpy.ops.mesh.primitive_cube_add(size=1,location=(c[0],c[1],a[2]-.05));q=bpy.context.object;q.scale=(.30,.24,.014);q.rotation_euler=(.18,0,yaw);q.data.materials.append(N['woodl']);bpy.ops.mesh.primitive_cube_add(size=1,location=(c[0],c[1],a[2]-.04));q=bpy.context.object;q.scale=(.24,.19,.004);q.rotation_euler=(.18,0,yaw);q.data.materials.append(N['pg'])
         cu=D.curves.new('pen','CURVE');cu.dimensions='3D';cu.bevel_depth=.0032;s=cu.splines.new('POLY');s.points.add(1);s.points[0].co=(*(a+f*.02+[0,0,-.035]),1);s.points[1].co=(*(a-f*.05+[0,0,.12]),1);cu.materials.append(N['wood']);sc.collection.objects.link(D.objects.new('pen',cu))
     if spec(n).get('prop')=='kubok':   # чаша на ладони, рог в другой руке
