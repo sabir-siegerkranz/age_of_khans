@@ -221,7 +221,7 @@ def zorxana():
     lathe([(0, 0), (rr_ - .01, 0), (rr_, .02), (rr_ + .012, hh_ / 2), (rr_, hh_ - .02), (rr_ - .01, hh_), (0, hh_)], 0, 0, 0, zk, 1., 64); [lathe([(0, z), (rr_ - .004, z), (rr_ + .006, z - s * .01), (rr_ + .008, z - s * .05)], 0, 0, 0, kb, 1., 64) for z, s in ((hh_ + .004, 1), (-.004, -1))]; [ring(0, 0, z, rr_ + .010, .010, zk) for z in (.045, hh_ - .045)]; curve([((rr_ + .018) * math.cos(6.28318 * i / 28), (rr_ + .018) * math.sin(6.28318 * i / 28), (.05, hh_ - .05)[i % 2]) for i in range(28)], .0055, rope, True).data.splines[0].type = 'POLY'
     E = D.objects.new('nagara', None); sc.collection.objects.link(E)
     for o in set(D.objects) - do - {E}: o.parent = E
-    E.location = (-.50, 2.95, .64); E.rotation_euler = (1.05, 0, .5)
+    E.location = (-.50, 2.95, .424 + .216); E.rotation_euler = (math.pi / 2, 0, .5)   # лежит на боку
     for e, p, t, w in ((3600, (-1.9, 1.5, 5.4), (-.05, .10, 0), .40), (700, (-1.3, 3.2, 5.2), (-.45, 2.9, .5), .16), (420, (1.5, 2.0, 5.2), (.75, 1.35, .2), .10)):   # отверстия купола: косые холодные лучи
         l = D.lights.new('sp', 'SPOT'); l.energy = e; l.color = (.92, .95, 1); l.spot_size = w; l.spot_blend = .22; l.shadow_soft_size = .04; o = D.objects.new('sp', l); sc.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector(t) - o.location).to_track_quat('-Z', 'Y').to_euler()
     myagko(-1.7, -.9, 1.1, 20, .4, (1, .62, .32)); myagko(-.9, 2.6, 2.0, 26, .4, (1, .60, .30))
