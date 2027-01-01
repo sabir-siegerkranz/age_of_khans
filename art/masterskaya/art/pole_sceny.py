@@ -126,8 +126,12 @@ def burka(x, y, z, opora, R0=1.02, seed=3, n=26000):   # бурка брошен
     pol = quad([(x - 3, y - 3, z + .01), (x + 3, y - 3, z + .01), (x + 3, y + 3, z + .01), (x - 3, y + 3, z + .01)], fe)
     for q in (*opora, pol): q.modifiers.new('k', 'COLLISION'); q.collision.thickness_outer = .012; q.collision.cloth_friction = 30
     m = o.modifiers.new('t', 'CLOTH'); c = m.settings; c.quality = 7; c.mass = .6; c.bending_stiffness = 6; c.tension_stiffness = c.compression_stiffness = c.shear_stiffness = 25; c.air_damping = 2; c.vertex_group_mass = 'pin'; m.collision_settings.use_self_collision = True; m.collision_settings.self_distance_min = .012; m.collision_settings.distance_min = .012; m.point_cache.frame_end = 70
-    for k in range(1, 71): sc.frame_set(k)
-    me = D.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me; sc.frame_set(1); print('БУРКА x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f' % tuple(g([v.co[k] for v in me.vertices]) for k in range(3) for g in (min, max))); D.objects.remove(pol, do_unlink=True); g = o.modifiers.new('s', 'SUBSURF'); g.levels = g.render_levels = 1; g = o.modifiers.new('h', 'SOLIDIFY'); g.thickness = .014; P = [v.co.copy() for v in me.vertices]; at = lambda i, j: P[i * (B + 1) + j]
+    import hashlib; os.makedirs(H0 + 'cache', exist_ok=True); kf = H0 + 'cache/burka_' + hashlib.md5(repr(([tuple(round(a, 4) for a in v) for v in V], [tuple(round(a, 4) for a in v) for v in kv], c.quality, c.mass, c.bending_stiffness)).encode()).hexdigest()[:10] + '.npy'   # форма считается один раз
+    if os.path.exists(kf): o.modifiers.clear(); me = o.data; me.vertices.foreach_set('co', np.load(kf).ravel()); me.update()
+    else:
+        for k in range(1, 71): sc.frame_set(k)
+        me = D.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me; sc.frame_set(1); np.save(kf, np.array([tuple(v.co) for v in me.vertices]))
+    print('БУРКА x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f' % tuple(g([v.co[k] for v in me.vertices]) for k in range(3) for g in (min, max))); D.objects.remove(pol, do_unlink=True); g = o.modifiers.new('s', 'SUBSURF'); g.levels = g.render_levels = 1; g = o.modifiers.new('h', 'SOLIDIFY'); g.thickness = .014; P = [v.co.copy() for v in me.vertices]; at = lambda i, j: P[i * (B + 1) + j]
     for j, r in ((0, .012), (2, .006)): curve([tuple(at(i, j) + Vector((0, 0, .010))) for i in range(0, A + 1, 2)], r, gl_)
     for i in (1, A - 1): curve([tuple(at(i, j) + Vector((0, 0, .010))) for j in range(0, B + 1, 2)], .008, gl_)
     q = random.Random(seed); M = []; from mathutils import Matrix
