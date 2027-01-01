@@ -22,7 +22,7 @@ function knownFace(c, f) { // a man history knows has his own face, once he has 
 }
 const BROTHERS = { p_ir_04: 'p_az_04', p_az_04: 'p_ir_04' }; // two white beards too alike to sit in one court
 const GANJA = new Set(['p_az_03', 'p_az_06', 'p_az_09', 'p_az_10', 'p_az_11', 'p_az_12', 'p_az_14', 'p_az_19', 'p_az_20', 'p_az_21', 'p_az_22', 'p_az_24', 'p_az_26', 'p_ir_01', 'p_ir_03', 'p_ir_04', 'p_ir_07', 'p_ir_08', 'p_ir_10', 'p_ir_13']); // Karabakh and Ganja are seen side by side: each has its own faces, these are Ganja's
-const PEN = ['p_az_17', 'p_az_04', 'p_az_27', 'p_ir_14', 'p_ir_16']; // a reed pen in the cap: only for a man who lives by writing
+const PEN = ['p_az_17', 'p_az_04', 'p_az_27', 'p_ir_14', 'p_ir_16']; // a reed pen in the cap: only for a man who lives by writing, and not while he leads an army
 const ofYear = m => !m.years || G.year >= m.years[0] && G.year <= m.years[1]; // a portrait in the dress of certain years is shown only in them
 let dealing = false, greying = false, AGE = [0, 300, 900, 6000], TRADE = 1300, HAT4 = 1400; // what it costs to give a face 11 to 15, 16 to 20 or more years off; a face of another trade; a fourth hat of one kind
 
@@ -32,7 +32,8 @@ const OLD = 60, youngLook = (m, y) => m.age <= 45 || y >= 70 && m.age < 60; // a
 function growOld(f) {
   const M = PORM.filter(ofYear), seen = o => M.filter(m => !m.ruler && m.people + m.face === o.face.k && m.role === o.face.r).sort((a, b) => b.age - a.age)[0];
   const due = charsOf(f).filter(o => o.face && !o.face.m && !o.face.o && age(o) >= OLD && o.role !== 'ruler' && !o.craft && !knownFace(o, f)).filter(o => { const m = seen(o); if (!m || !youngLook(m, age(o))) return false; if (o.face.y == null) o.face.y = G.turn; return o.face.y < G.turn; }); if (!due.length) return;
-  dealing = greying = true; try { for (const o of inTurn(due, f)) { const was = o.face; delete o.face; const m = pickFace(o); if (m && !youngLook(m, age(o)) && o.face) o.face.o = 1; else { o.face = was; was.y = G.turn; } } } finally { dealing = greying = false; }
+  const now = G.turn || 1; let left = 2 - charsOf(f).filter(o => o.face && o.face.o === now).length; // no more than two in a season, or the court would seem to have been changed for another
+  dealing = greying = true; try { for (const o of inTurn(due, f)) { if (left <= 0) break; const was = o.face; delete o.face; const m = pickFace(o); if (m && !youngLook(m, age(o)) && o.face) { o.face.o = now; left--; } else { o.face = was; was.y = G.turn; } } } finally { dealing = greying = false; }
 }
 
 function pickFace(c) { // the entry of the manifest that suits him; later in life the same face, older
@@ -53,7 +54,7 @@ function pickFace(c) { // the entry of the manifest that suits him; later in lif
   const az = cul === 'az', fits = m => m.role === role ? 30 : (KIND[role] || []).includes(m.role) ? 24 : m.role === 'mullah' || role === 'mullah' ? -TRADE : role === 'scribe' && ['heir', 'agent'].includes(m.role) ? (m.age < 25 ? -TRADE : m.hat === 'kulah' ? -20 : -60): WAR.includes(role) !== WAR.includes(m.role) ? -45 : 0;
   const may = M.filter(m => !(m.ruler || m.name || m.role === 'child' || isMaster(m) || (m.people !== cul && m.people !== near2)));
   // age comes first: within ten years of the man, or within fifteen when that saves the trade or a fourth hat of one kind; further only when every face nearer is taken. Men of forty leave the younger faces to the young, who have few. Never one face twice in a court, never a face of Karabakh in Ganja, never a grey beard under thirty five
-  const never = m => taken[m.people + m.face + m.role] || ids[BROTHERS[m.id]] || yrs < 35 && m.beard === 'grey' || yrs < 20 && m.age > 25 || PEN.includes(m.id) && !['scribe', 'merchant', 'poet'].includes(role);
+  const never = m => taken[m.people + m.face + m.role] || ids[BROTHERS[m.id]] || yrs < 35 && m.beard === 'grey' || yrs < 20 && m.age > 25 || PEN.includes(m.id) && (c.army || !['scribe', 'merchant', 'poet'].includes(role));
   const alien = m => f === 'gan' && !GANJA.has(m.id) || f === 'kar' && GANJA.has(m.id); // stronger than the rest: when a court has used up its own faces, it still does not borrow its neighbour's
   const tier = m => { const g = Math.abs(m.age - yrs); return g <= 10 ? 0 : g <= 15 ? 1 : g <= 20 ? 2 : 3; };
   for (const m of may) {
