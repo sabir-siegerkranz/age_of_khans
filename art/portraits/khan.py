@@ -289,6 +289,10 @@ class Man:
                 self.hairs('shet', pf - nf * .004, nf * .6 + np.array([0, -.05, -.8]), rng.uniform(.016, .034, len(pf)), 4, .0013, hm, grav=.05, jit=.3, tip=.3)
             if st:
                 x = X; ln = np.interp(x, edge_x, edge_z); shadow += st * sm(ln + .1, ln - .15, Z) * fr * (Z > chin - .35) * (1 - np.exp(-((x / .25) ** 4 + ((Z - mz) / .08) ** 4)))
+        if H.get('pushok'):   # первый пушок: редкий тонкий волос над губой, сквозь него видна кожа
+            mw = H.get('mow', .24); pf, nf = self.sample(lambda q, _: sm(nz - .07, nz - .12, q[:, 2]) * sm(mz + .035, mz + .07, q[:, 2]) * (abs(q[:, 0]) < mw) * (abs(q[:, 0]) > .03) * (q[:, 1] < -1.) * (.45 + .55 * sm(.05, .17, abs(q[:, 0]))), int(900 * H['pushok']))
+            self.hairs('pushok', pf - nf * .003, nf * .25 + np.stack([np.sign(pf[:, 0]) * .75, 0 * pf[:, 0], -.6 + 0 * pf[:, 0]], 1), rng.uniform(.03, .065, len(pf)), 5, .0011, hm, grav=.1, jit=.2, tip=.1)
+            shadow += .10 * H['pushok'] * np.exp(-(X / mw) ** 4) * sm(nz - .07, nz - .13, Z) * (Z > mz + .03) * fr
         if H.get('mo', 0) and C.get('v4'): self.moustache(H, hm); shadow += .3 * np.exp(-(X / (H.get('mow', .3))) ** 4) * sm(nz - .06, nz - .15, Z) * (Z > mz + .03) * fr
         elif H.get('mo', 0):
             mw = H.get('mow', .3); thick = H.get('mothick', 1.)

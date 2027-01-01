@@ -748,13 +748,13 @@
 "id": "p_az_25",
 "people": "az",
 "face": 2,
-"age": 20,
+"age": 17,
 "role": "heir",
 "expr": "merry",
 "ruler": null,
 "name": null,
 "hat": "low",
-"beard": "moustache"
+"beard": "bare"
 },
 {
 "id": "p_az_26",
@@ -845,7 +845,7 @@
 "people": "ir",
 "face": 2,
 "age": 20,
-"role": "scribe",
+"role": "agent",
 "expr": "sly",
 "ruler": null,
 "name": null,

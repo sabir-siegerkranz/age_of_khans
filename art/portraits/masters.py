@@ -125,7 +125,7 @@ def veshi(M, L):
         for t_, r_ in ((0, 1.), (.06, 1.), (.14, 1.), (.40, .98), (.415, 1.16), (.43, 1.), (.74, .97), (.755, 1.15), (.77, .98), (1., .95), (1., .55), (.985, .5)):
             kol.append([np.array(a) + e * (t_ * dl + (.065 * dl * (1 + math.cos(q)) * max(0, 1 - t_ / .14))) + (u1 * math.sin(q) + u2 * math.cos(q)) * Rk * r_ for q in (2 * math.pi * i / K for i in range(K))])
         V = M.pose(np.array([p for r_ in kol for p in r_]), True); F = [[j * K + i, j * K + (i + 1) % K, (j + 1) * K + (i + 1) % K, (j + 1) * K + i] for j in range(len(kol) - 1) for i in range(K)] + [list(range(K))[::-1]]
-        o, _ = mesh('kalam', V, F); o.data.materials.append(clothmat(M, 'trost', lin('6e4c2a'), .92, 14, .35, .01, 0)); o.data.materials.append(M.mat('cher', lin('0e0b0a'), .7)); [setattr(p, 'material_index', 1) for p in o.data.polygons if p.index < K or p.index == len(F) - 1]
+        o, _ = mesh('kalam', V, F); o.data.materials.append(clothmat(M, 'trost', lin('6e4c2a'), .92, 14, .35, .01, 0)); [(o.data.materials.append(M.mat('cher', lin('0e0b0a'), .7)), [setattr(p, 'material_index', 1) for p in o.data.polygons if p.index < K or p.index == len(F) - 1]) for _ in range('kalam' in L)]   # за ухом чернил не видно: тёмный кончик читался дыркой
     if 'list' in L:   # лист насталика в нижнем углу
         c = np.array([-s * .95, -1.80, 5.52]); w, h = .82, .62; ang = s * .22; rl = s * .10; V = []; U = []; n = 16
         for j in range(n + 1):
@@ -180,7 +180,7 @@ BROVI = {   # шесть форм брови; все ложатся на над�
 }
 BROV = dict(r_bak='perelom', m_dervis_1='mohnataya', m_dervis_2='pryamaya', m_dervis_3='duga', m_asiq_1='mohnataya', m_asiq_2='redkaya', m_asiq_3='pokataya', m_xanende_1='perelom', m_xanende_2='duga', m_xanende_3='pryamaya', m_axund_1='mohnataya', m_axund_2='sroslaya', m_axund_3='redkaya',
             m_xettat_1='pokataya', m_xettat_2='pryamaya', m_xettat_3='redkaya', m_alim_1='duga', m_alim_2='perelom', m_alim_3='mohnataya',
-            r_kar='pokataya', r_qub='pryamaya', r_shk='mohnataya', r_shr='redkaya', r_gan='mohnataya', r_geo='duga', r_qaj='perelom', r_eri='duga', r_tal='sroslaya', r_urm='pryamaya', p_ge_02='pokataya', p_ru_09='redkaya', p_az_09='perelom', p_az_25='duga', p_ir_07='perelom', p_az_17='duga', p_ir_04='mohnataya', p_az_04='pryamaya', r_rus_2='redkaya', g_rus_1='pryamaya')
+            r_kar='pokataya', r_qub='pryamaya', r_shk='mohnataya', r_shr='redkaya', r_gan='mohnataya', r_geo='duga', r_qaj='perelom', r_eri='duga', r_tal='sroslaya', r_urm='pryamaya', p_ge_02='pokataya', p_ru_09='redkaya', p_az_09='perelom', p_az_25='duga', p_ir_07='pryamaya', p_az_17='duga', p_ir_04='mohnataya', p_az_04='pokataya', r_rus_2='redkaya', g_rus_1='pryamaya')
 
 
 def brov(C, pid, k=1.):   # выражение поднимало всем одну и ту же бровь: от него остаётся четверть
