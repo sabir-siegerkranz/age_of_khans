@@ -27,7 +27,7 @@ for n,x,y,z,yaw in T:
     hand=lambda L,b=b,M=M,f=R[n]:f(b.pt(M,'finger3-2.'+L));print('PUT',n,flush=True)
     q=np.array([wcv(sc,x_,Vector(R[n](p)))[:2] for x_ in (sc.camera,) for p in np.r_[o['top'][::7],o['skirt'][::7]]]);hd=[wcv(sc,sc.camera,Vector(R[n](b.pt(M,'head',b.H('head')+np.array(p)))))[:2] for p in((0,-.6,1.6),(0,-.6,3.6))]
     BX[n]=dict(left=round((q[:,0].min()+q[:,0].max())*80,1),top=round((1-hd[1][1])*90,1),width=round((q[:,0].max()-q[:,0].min())*160,1),height=round((hd[1][1]-q[:,1].min())*90,1),head=[round(hd[0][0]*160,1),round((1-hd[0][1])*90,1)],feet=round((1-q[:,1].min())*90,1))
-    if spec(n)['hands']=='beads':
+    if spec(n)['hands'] in('beads','chetki'):
         a=hand('R');bm=PS.mat('bead',lin('7a3d16'),.3)
         for q in range(30):
             u=q/30*2*math.pi;bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=.0075,location=(a[0]+.038*math.sin(u),a[1]-.012+.012*math.sin(u),a[2]-.105+.105*math.cos(u)));bpy.context.object.data.materials.append(bm);bpy.ops.object.shade_smooth()
