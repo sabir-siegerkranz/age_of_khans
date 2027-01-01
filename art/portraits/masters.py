@@ -164,6 +164,11 @@ def spec_of(pid):
     if rem in ('alim', 'xanende'): C['brow'] = {**C.get('brow', {}), 'tilt': .0, 'z': .185, 'arch': .085}
     if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
     C.update(bezrta=1, rovno=.5, blik=.24, mat=.20, nosok=0)   # кожа матовая (ТЗ 6.5: шероховатость не ниже 0,55), складка у носа без красного
+    C['P'] = {k: v for k, v in C['P'].items() if not k.startswith(('asym/asym-mouth', 'asym/asym-jaw', 'asym/asym-eye'))}   # рот съезжал вбок, глаза врозь
+    C['volos'] = 1; C['hair']['var'] = .55; C['brow']['thick'] = min(C['brow'].get('thick', 1.), 1.)
+    for k in ('c', 'b'):   # чёрный волос чуть светлее: иначе пряди сливаются в пятно
+        if C['hair'].get(k) in (BLACK, DBROWN): C['hair'][k] = {BLACK: '211812', DBROWN: '2c1e15'}[C['hair'][k]]
+    if C['dress'].get('stoyka'): C['dress']['shirt_top'] = 6.56   # рубаха торчала обрывками из-под стойки
     C.setdefault('soft', .5); return C, L
 
 
@@ -175,9 +180,9 @@ if __name__ == '__main__':
         for pid in sys.argv[2:] or P:
             f = f'{WS}/out/{pid}.jpg'
             if not os.path.exists(f): continue
-            p = os.path.join(D, pid + '.jpg'); im = Image.open(f); q = im.width // 160; post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), p, (400, 500), 85); E = [m for m in E if m['id'] != pid] + [dict(id=pid, people=P[pid][0], face=P[pid][1], age=P[pid][2], role=pid.split('_')[1], expr=VYRAZ.get(pid.split('_')[1], P[pid][3]), ruler=None, name=None)]; print(pid, os.path.getsize(p) // 1024, 'KB')
+            p = os.path.join(D, pid + '.jpg'); im = Image.open(f); q = im.width // 160; post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), p, (300, 375), 86); E = [m for m in E if m['id'] != pid] + [dict(id=pid, people=P[pid][0], face=P[pid][1], age=P[pid][2], role=pid.split('_')[1], expr=VYRAZ.get(pid.split('_')[1], P[pid][3]), ruler=None, name=None)]; print(pid, os.path.getsize(p) // 1024, 'KB')
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     from mh import eyes
     pid = sys.argv[1]; lo = 'lo' in sys.argv; C, L = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'
-    M = khan.Man(C, seed).build(); veshi(M, L); fc = M.shoot(png, *((360, 450, 24) if lo else (640, 800, 72))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
+    M = khan.Man(C, seed).build(); veshi(M, L); fc = M.shoot(png, *((360, 450, 24) if lo else (720, 900, 72))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)
