@@ -63,7 +63,7 @@ A.lpage = k => { RV.raze = RV.ord = null; RV.lp = k; RV.men = false; A.realm(); 
 function landPage(p) {
   const me = G.player, s = G.prov[p], P = W.P[p], gi = growthInfo(p), st = (k, v, n, c) => `<span data-tipf="${k}:${p}"><b class="${c || ''}">${v}</b> ${n}</span>`;
   return `<h2 style="margin-bottom:.4rem">${esc(P.name)}</h2><div class="dim" style="line-height:1.2;margin-bottom:1rem">${F(me).cap === p ? 'our capital, ' : ''}${TER_NAME[P.ter].toLowerCase()}, ${REL_NAME[P.rel]}, ${peopleOf(p) === 'st' ? 'steppe people' : PPL_NAME[peopleOf(p)]}</div>
-  <div class="k-stat">${st('pop', s.pop.toFixed(1), 'thousand' + trend(gi.rate * 1000))}${st('order', r0(s.order), 'order' + orderWay(p), riseIn(p) ? 'bad' : '')}${st('income', sgn(incOf(p)), 'gold')}${st('supply', `${unitsIn(p, me)} of ${supplyOf(p, me)}`, 'bread')}</div>
+  <div class="k-stat">${st('pop', s.pop.toFixed(1), 'thousand' + trend(gi.rate * 1000))}${st('order', r0(s.order), 'order' + orderWay(p), riseIn(p) ? 'bad' : '')}${st('income', sgn(incOf(p)), 'gold')}${st('supply', unitsIn(p, me) > supplyOf(p, me) ? `${supplyOf(p, me)} of ${unitsIn(p, me)}` : `up to ${supplyOf(p, me)}`, 'units fed')}</div>
   <div class="scroll k-page">${s.siege ? `<p class="bad">Besieged by ${esc(fname(s.siege.f))}: season ${s.siege.t} of ${siegeNeed(p)}.</p>` : ''}${RV.men && !inBey(p) ? govList(p) : { town: townPart, vill: villPart, build: buildPart, men: menPart }[RV.lp](p)}</div>
   <div class="k-word k-sort">${words(LPAGE, RV.men ? 'town' : RV.lp, k => `A.lpage('${k}')`)}<button style="margin-left:auto" onclick="A.selProv(${p})">On the map</button></div>`;
 }
