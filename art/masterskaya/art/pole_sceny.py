@@ -33,6 +33,7 @@ def kehriz():
         for a, b, q in K: r = np.hypot(x - a, y - b); w = (sm_(1.45, .9, r) * (.8 if q == 1. else .62))[..., None]; c = c * (1 - w) + np.array((120, 84, 58)) * w; c = np.where((r < .50)[..., None], np.array((40, 40, 42)), c); w = (sm_(.86, .58, r) * (.75 if q == 1. else 0))[..., None]; c = c * (1 - w) + np.array((52, 42, 38)) * w   # у края земля сырая
         return c
     teren(hf, cf, bump=.9); far_ = lambda x, y: min(math.hypot(x - a, y - b) for a, b, _ in K); kusty(900, hf, lambda x, y: far_(x, y) > 1.5 and not (-1.3 < x < 1.3 and y < .2), ((150, 136, 92), (132, 128, 84)), (.35, .9)); kamni(900, hf, lambda x, y: far_(x, y) > .6 and not (-.60 < x < .62 and -.45 < y < .30), ((168, 146, 118), (138, 118, 96), (186, 166, 138)), (.008, .030))
+    for o in [o for o in sc.objects if o.name.split('.')[0] == 'k' and math.hypot(o.location.x + .62, o.location.y + .13) < .20]: D.objects.remove(o)   # камни у левой лампы убраны после раскладки: исключение внутри kamni сдвинуло бы все остальные
     gora(70, 6, 21, (136, 112, 88), (196, 176, 172), .25, 240); gora(130, 24, 9, (104, 98, 104), (172, 172, 196), .42, 420); gora(230, 66, 14, (240, 240, 246), (186, 192, 218), .34, 620, .86, 2)
     zh = mat('zherd', (140, 106, 74), .9, 0, .7, 14, .4); zt = mat('zherd2', (108, 78, 52), .85, 0, .7, 14, .4); Zw = 1.02; h_ = lambda x, y: float(hf(np.array(x), np.array(y)))
     for s in (-1, 1):   # козлы: две ноги накрест, вал лежит в развилке
