@@ -22,9 +22,11 @@ function divanPeople() {
   const loud = L.filter(x => !x.on && x.w).sort((a, b) => b.w - a.w).slice(0, 2); for (const x of loud) x.on = 1; return L; // never more than four names over the heads at once
 }
 const quoted = t => `“${t}”`;
+// in the first years many courts have no grown man but the ruler. Of debt, an empty chest, revolt and siege somebody must speak all the same: then the scribe reads it out, and he has no face to show
+const SCRIBE = { n: 'the scribe', scribe: 1 }, READ = ['siege', 'debt', 'bare', 'tax', 'low', 'war'];
 // what weighs most on the realm now, and who says it: [key, who, words]. The first that has not been heard in the last two seasons is spoken
 function counsel() {
-  const me = G.player, fs = F(me), L = lordOf(), n = income(me).net, ps = provsOf(me), tr = treasurer(), gen = topGeneral(), any = charsOf(me).filter(c => c.role !== 'ruler' && age(c) >= 16), wise = any.slice().sort((a, b) => cst(b, 'cun') - cst(a, 'cun'))[0], nm = p => esc(W.P[p].name), out = [], add = (k, c, t) => out.push([k, c || tr, t]);
+  const me = G.player, fs = F(me), L = lordOf(), n = income(me).net, ps = provsOf(me), tr = treasurer(), led = topGeneral(), gen = led && led.role !== 'ruler' ? led : null, any = charsOf(me).filter(c => c.role !== 'ruler' && age(c) >= 16), wise = any.slice().sort((a, b) => cst(b, 'cun') - cst(a, 'cun'))[0], nm = p => esc(W.P[p].name), out = [], add = (k, c, t) => out.push([k, c || tr || (READ.includes(k) ? SCRIBE : null), t]);
   const sg = ps.find(p => G.prov[p].siege), low = risings()[0], tax = low != null ? orderParts(low).find(x => /taxes/.test(x[0]) && x[1] < -3) : null, dis = any.filter(c => !c.fam && c.loy < 30).sort((a, b) => a.loy - b.loy)[0], idle = idleTowns()[0], bare = armiesOf(me).find(a => !a.join && !a.gen), gov = ungoverned()[0], e = estAll(), sour = estList(me).filter(k => e[k].v < 35).sort((a, b) => e[a].v - e[b].v)[0];
   if (sg != null) add('siege', gen, `${nm(sg)} is shut in, my ${L}. Hunger opens gates that guns cannot.`);
   const owed = r0(-fs.gold), war = enemiesOf(me).length, still = !war && sg == null && !dangers().length; // an empty chest is spoken of as it is, not as a thing to come; below 150 of debt the soldiers go home (turn.js)
@@ -46,10 +48,10 @@ function counsel() {
   return l.find(x => x[0] === s.k);
 }
 function divanScreen(fresh) {
-  const c = counsel();
+  const c = counsel(); // the ruler never speaks here: he would call himself my khan
   const hall = hallOf(G.player); big('realm', `<div class="k-cover"><div class="k-scene" style="background-image:${hall.pic}"></div></div><div class="k-shade" style="background:linear-gradient(#0b0603d8 0,#0b060366 15%,#0b060300 28%,#0b060300 74%,#0b0603e0 96%)"></div>
   <div class="k-cover">${divanPeople().map(x => { const s = hall.seats[x.k], hd = hall.head[x.k]; return `<button class="k-who sh ${x.on ? 'on' : ''}" data-who="${x.k}" style="left:${s[0] / 1.6}%;top:${s[1] / .9}%;height:${s[2] / .9}%;width:${s[3] / 1.6}%" onclick="${x.go}"><span ${hd ? `style="left:${(hd[0] - s[0]) / s[3] * 100 + 50}%"` : ''}><i class="t">${esc(x.t)}</i><small>${x.n}</small>${x.s ? `<b class="${x.c}">${x.s}</b>` : ''}</span></button>`; }).join('')}</div>
-  ${kFrame('realm')}${kTabs(DTABS, 'divan', 'A.dtab')}${c ? `<button class="k-min sayer hit" style="position:absolute;left:4rem;bottom:2.6rem;width:8rem" onclick="A.char('${c[1].id}','court')" data-tipf="char:${c[1].id}" aria-label="${esc(c[1].n)}"><img src="${portrait(c[1])}" alt=""></button><div class="k-say t sh" style="left:14rem">${quoted(c[2])}<small>${esc(c[1].n)}${c[1] === treasurer() ? ', treasurer' : ', ' + postOf(c[1])}</small></div>` : ''}${kSeal()}`, fresh); seatNames();
+  ${kFrame('realm')}${kTabs(DTABS, 'divan', 'A.dtab')}${c && c[1].scribe ? `<div class="k-say t sh" style="left:4rem">${quoted(c[2])}<small>${c[1].n}</small></div>` : c ? `<button class="k-min sayer hit" style="position:absolute;left:4rem;bottom:2.6rem;width:8rem" onclick="A.char('${c[1].id}','court')" data-tipf="char:${c[1].id}" aria-label="${esc(c[1].n)}"><img src="${portrait(c[1])}" alt=""></button><div class="k-say t sh" style="left:14rem">${quoted(c[2])}<small>${esc(c[1].n)}${c[1] === treasurer() ? ', treasurer' : ', ' + postOf(c[1])}</small></div>` : ''}${kSeal()}`, fresh); seatNames();
 }
 // a name over a man at the edge of the hall is moved in, so that all of it is on the screen
 function seatNames() { for (const e of document.querySelectorAll('.k-who>span')) { e.style.marginLeft = ''; const r = e.getBoundingClientRect(), u = parseFloat(document.documentElement.style.fontSize), d = r.left < u ? u - r.left : Math.min(0, innerWidth - 5 * u - r.right); if (d) e.style.marginLeft = d + 'px'; } }
