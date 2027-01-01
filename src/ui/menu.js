@@ -106,6 +106,7 @@ function enter(fresh) {
   V.dist = 105; V.yaw = 0; gfxSeason(G.season); const me = G.player; center(F(me).cap >= 0 ? F(me).cap : provsOf(me)[0] ?? Math.max(0, homeOf(me))); refresh();
   if (fresh) { G.flags.first = 1; const C = CAMPAIGNS.find(c => c.f === me); tale({ pic: 'throne', hall: 1, place: `${esc(fname(me))}, spring 1748`, title: C ? esc(C.title) : esc(fname(me)), text: [C ? esc(C.txt) : esc(azText(STORY[me] || '')), `Choose what to study under ${bookWord('scroll', 'Knowledge', 'tech')}. Click a town to build in it. The deeds your house may be remembered for stand in the ${bookWord('book', 'Chronicle', 'chron')}.`], opts: [['Let us begin', '', null], ['Tell me first how a realm is ruled', '', () => A.help()]] }, { force: 0 }); }
   else pump();
+  idleWarm();
 }
 let flagsT = 0;
 function flagsLoaded(f) { delete TX['fu_' + f]; clearTimeout(flagsT); flagsT = setTimeout(() => { if (started) refresh(); else if (MN.scr) showMenu(); }, 60); }
