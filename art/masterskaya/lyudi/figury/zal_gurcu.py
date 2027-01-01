@@ -1,6 +1,6 @@
 from zal import *
 from PIL import ImageChops
-N=dict(PL); N.update(petitioner=(-.74,3.72,.03,math.pi+.22),scribe=(1.16,2.55,.03,-1.9),ulema=(2.10,5.0,.03,-.55),guard2=(2.86,4.55,0,-.8),poet=(-3.02,3.34,0,1.05),bek=(-3.12,4.50,0,.95),general=(-2.78,5.40,0,.5),guard1=(1.62,6.25,0,-.25),heir=(-1.80,4.90,.03,.5))
+N=dict(PL); N.update(petitioner=(-.74,3.72,.03,math.pi+.22),scribe=(1.16,2.55,.03,-1.9),ulema=(2.10,5.0,.03,-.55),guard2=(2.58, 4.55, 0, -.8),poet=(-3.02,3.34,0,1.05),bek=(-3.12,4.50,0,.95),general=(-3.10, 5.40, 0, .5),guard1=(1.62,6.25,0,-.25),heir=(-1.80,4.90,.03,.5))
 a=Image.open(T+'shots/art-40-gurcu-proba.jpg').convert('RGB'); 
 def grade(im):
     im=im.resize((W,H_),Image.LANCZOS); q=np.asarray(im).astype(float)/255
