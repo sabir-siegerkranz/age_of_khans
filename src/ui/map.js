@@ -160,7 +160,8 @@ function drawOverlay() {
     const step = Math.ceil(Math.log(px / 14) / Math.log(1.15) - 1e-6), big = 14 * Math.pow(1.15, Math.max(0, step)), N = nameImg(nm, big, TITLE_F, '#f4e3c0'), k1 = px / (Math.round(big * 2) / 2); // painted in a few sizes only and drawn a little smaller, or every turn of the wheel would paint all of them again
     if (N) cx.drawImage(N.c, q[0] - N.w * k1 / 2, q[1] - N.h * k1 / 2, N.w * k1, N.h * k1); else { cx.font = `400 ${px}px ${TITLE_F}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = px * .15; cx.strokeStyle = 'rgba(11,6,3,.45)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = '#f4e3c0'; cx.fillText(nm, q[0], q[1]); reqDraw(); }
   }
-  // the road the selected army would take
+  // the road the selected army would take; its seal with the number of seasons is put down last, and the names step aside from it
+  let seal = null;
   const ar = V.army && G.armies[V.army];
   const line = pts => { const l = pts.filter(Boolean); if (l.length > 1) road(cx, l, '#ffd98c', parseFloat(document.documentElement.style.fontSize) / 10); };
   if (ar && V.path && V.path.cells.length > 1) {
@@ -168,7 +169,7 @@ function drawOverlay() {
     const c = wayOf(ar, pc.length + ':' + pc[0] + ':' + pc[pc.length - 1], () => pc.map(q => [cellX(q), cellY(q)]), foe), pts = c.map(wayDot); let m = c.length - 1;
     if (n1 < pc.length - 1) { let b = 1e18; const x = cellX(pc[n1]), y = cellY(pc[n1]); c.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) { b = d; m = i; } }); } // as far as this season carries it
     const pa = pts.slice(0, m + 1).filter(Boolean), pb = pts.slice(m).filter(Boolean);
-    if (pb.length > 1) { cx.globalAlpha = .5; road(cx, pb, col, u); cx.globalAlpha = 1; } if (pa.length > 1) road(cx, pa, col, u); const e = pts[pts.length - 1]; if (e) roadEnd(cx, e[0], e[1], V.path.seasons, u);
+    if (pb.length > 1) { cx.globalAlpha = .5; road(cx, pb, col, u); cx.globalAlpha = 1; } if (pa.length > 1) road(cx, pa, col, u); const e = pts[pts.length - 1]; if (e) seal = [e[0] - 17 * u, e[1] - 17 * u, e[0] + 17 * u, e[1] + 17 * u, () => roadEnd(cx, e[0], e[1], V.path.seasons, u)];
   } else if (ar && ar.f === me && ar.dest && !anims[ar.id]) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y; if (tx != null) line(wayOf(ar, [r0(ar.x), r0(ar.y), r0(tx), r0(ty), G.turn].join(), () => cellWay(ar, tx, ty), db && placeSeen(db.x, db.y) ? db : null).map(wayDot)); }
   // recruits on the road to their army
   for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; if (!anims[b.id]) line(wayOf(b, [r0(b.x), r0(b.y), r0(a.x), r0(a.y), G.turn].join(), () => cellWay(b, a.x, a.y), a).map(wayDot)); }
@@ -185,6 +186,7 @@ function drawOverlay() {
     const size = Math.max(15, 23 * u); const w2 = wide(P.name, `400 ${size}px ${TITLE_F}`) / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
     at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } else if (p !== V.sel && !thr && !cap) continue; } } // it steps aside from an army's cloth and banner, or is not written
+    if (seal && at[0] < seal[2] && at[2] > seal[0] && at[1] < seal[3] && at[3] > seal[1]) { const l = seal[0] - at[2] - 3 * u, r = seal[2] - at[0] + 3 * u, d = -l < r ? l : r; q[0] += d; at[0] += d; at[2] += d; }
     if (at[1] < 46 * u && !MN.scr || p !== V.sel && !thr && covered(at, w, h, u)) continue;
     V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ef8f68' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#d9a24a' : '#8f1d16'), note: s.siege ? `under siege, ${fallsIn(p)}` : '' }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#a9cf83'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
@@ -202,8 +204,9 @@ function drawOverlay() {
   }
   drawCloths(list, far, u);
   // the names of villages come last and give way: to the armies with their banners, to the walls and flags of towns, to other names and to the interface
-  const taken = V.plC.map(r => r[0]).concat(V.plA.map(([r, id]) => { const t = V.hitA.find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * 1.2), r[1], Math.max(r[2], t[0] + t[2] * 1.2), t[1] + t[2]] : r; }), V.hitC.map(c => [c[0] - c[2] * .85, c[1] - c[2] * .9, c[0] + c[2] * .85, c[1] + c[2] * .5]));
+  const taken = V.plC.map(r => r[0]).concat(V.plA.map(([r, id]) => { const t = V.hitA.find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * 1.2), r[1], Math.max(r[2], t[0] + t[2] * 1.2), t[1] + t[2]] : r; }), V.hitC.map(c => [c[0] - c[2] * .85, c[1] - c[2] * .9, c[0] + c[2] * .85, c[1] + c[2] * .5]), seal ? [seal] : []);
   for (const [i, t, x, y, o] of names) { const w2 = wide(t, `500 ${o.size}px ${TEXT_F}`) / 2 + 3, h2 = o.size * .6; if (i !== V.vill && (covered([x - w2, y - h2, x + w2, y + h2], w, h, u) || taken.some(r => x - w2 < r[2] && x + w2 > r[0] && y - h2 < r[3] && y + h2 > r[1]))) continue; const b = plaque(t, x, y, o); taken.push(b); V.plV.push([b, i]); }
+  if (seal) seal[4]();
 }
 // one element for every army in sight; it is moved by transform alone and written anew only when its words change
 const CL = { by: {}, box: null }, CLV = new THREE.Vector3();
