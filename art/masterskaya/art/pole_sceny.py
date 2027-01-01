@@ -66,7 +66,7 @@ def kehriz():
     ox, oy, oa = -1.72, 1.62, .5; K_ = [(.21 * math.cos(t) * math.cos(oa) - .44 * math.sin(t) * math.sin(oa), .21 * math.cos(t) * math.sin(oa) + .44 * math.sin(t) * math.cos(oa)) for t in [math.pi * i / 12 for i in range(24)]]; A_ = np.array([(u, v, 1) for u, v in K_]); B_ = np.array([h_(ox + u, oy + v) for u, v in K_]); g1, g2, g0 = np.linalg.lstsq(A_, B_, rcond=None)[0]; o = obruch((ox, oy, g0 - .012), (0, 0, 0)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(Vector((-g1, -g2, 1)).normalized()) @ Vector((1, 0, 0)).rotation_difference(Vector((math.cos(oa), math.sin(oa), 0)))   # третий лежит на ровной земле за отвалом, целиком
     for k in range(5): ring(.05 + R(-.012, .012), .04 + R(-.012, .012), h_(.10, .04) + .02 + k * .032, .185 - .006 * k, .0165, rope)
     curve([(.22, .02, h_(.1, .04) + .17), (.27, -.08, .12), (.23, -.17, .04), (.12, -.22, .025), (.0, -.19, .025)], .0165, rope)
-    chiraq(.36, -.03, h_(.36, -.03) - .004, -.25, gl2, 1.10); chiraq(-.62, -.13, h_(-.62, -.13) - .004, -2.7, gl2, 1.0, False)   # две лампы: одна горит
+    chiraq(.36, -.03, h_(.36, -.03) - .004, -.25, gl2, 1.10, False); chiraq(-.62, -.13, h_(-.62, -.13) - .004, -2.7, gl2, 1.0, False)   # две лампы, днём не горят
     lathe(JUG, -.37, -.10, h_(-.37, -.10) - .012, gl1, .62, 96)   # один кувшин слева, у колец
     sn = holst_mat('kushak', (40, 66, 122), 60, 130, .6, .006); n, k = 46, 22; x0 = cx - .47; V = []   # синий кушак мастера переброшен через вал
     for i in range(n + 1):
