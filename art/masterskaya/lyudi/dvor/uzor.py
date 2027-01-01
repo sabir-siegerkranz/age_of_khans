@@ -16,7 +16,9 @@ def motiv(d, kind, X, Y, s, c):   # один цветок с центром X,Y;
 def kusok(kind, c, n=512):
     from PIL import Image, ImageDraw
     im = Image.new('RGBA', (n, n), (*rgb(c[1]), 0)); d = ImageDraw.Draw(im); h = n // 2
-    if kind == 'gvozdika':   # сетка из двух волн, как у парчи
+    if kind == 'gvozdika' and len(c) > 4:   # между цветами мелкая золотая ветка в тон ткани, без сетки: сетка на плечах ломалась, как трещины
+        for X, Y in ((h, 0), (0, h), (h, n), (n, h)): motiv(d, 'vetka', X, Y, n * .085, [c[4], c[1]])
+    elif kind == 'gvozdika':   # сетка из двух волн
         for sgn in (-1, 1):
             for ox in (-n, 0, n):
                 for w, col in ((26, c[1]), (10, c[3])): d.line([(ox + h + sgn * h * .5 * (1 - math.cos(t * 2 * math.pi)), t * n) for t in np.linspace(0, 1, 60)], fill=(*rgb(col), 255), width=w)

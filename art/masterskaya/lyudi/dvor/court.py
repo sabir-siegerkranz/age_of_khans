@@ -98,12 +98,12 @@ def build(n,fast=0):
     pros=n=='petitioner' and leg=='stand'
     if pros:o=prositel_tkan(C,o,zw)
     # ---- the coat above the belt
-    A=o['topA'];R=A[:,:3];x=R[:,0];front=R[:,1]<-.25;gz=C.get('gaz',0);zv=5.62 if C.get('zakr') else zw+C.get('vyrez',1.15 if gz else 2.05);k=.30 if gz else .42;w0=.0
+    A=o['topA'];R=A[:,:3];x=R[:,0];front=R[:,1]<-.25;gz=C.get('gaz',0);zv=6.05 if C.get('zakr') else zw+C.get('vyrez',1.15 if gz else 2.05);k=.30 if gz else .42;w0=.0
     sd=np.where(front,np.abs(x-.0)-(w0+k*np.maximum(0,R[:,2]-zv)),1.);sd=np.where((R[:,2]<=zv)|(~front),1,sd);sdc=np.where(front,np.abs(x)-k*np.maximum(-.05,R[:,2]-zv),1)
     tr=np.where(front,.5+8*(.055-sdc),0);arm=A[:,3];cuff=.5+ (arm-.93)*20;tr=np.maximum(tr,cuff)*1.
     top=mobj('top',o['top'],o['topF']);attr(top,'sd',np.where(front,sdc,1));attr(top,'tr',tr);solid(top,.05);smooth_mod(top,1);attr(top,'st',R[:,0]*2.6);cm=fabric('coat'+n,C['coat'],C['trim'],cutv=1,pol=C.get('polosa'));add(top,cm)
     if C.get('uzor'):import uzor;u_,v_=uzor.razvertka(A);attr(top,'ua',u_);attr(top,'va',v_);uzor.tkan(D,cm,lin,*C['uzor'])
-    if C.get('zaplata'):import uzor;q=np.where(R[:,1]>0,.46-np.maximum(abs(R[:,0]-.72+.12*(R[:,2]-4.2)),abs(R[:,2]-4.2-.1*R[:,0])),-1);attr(top,'zp',q);uzor.pyatno(cm,'zp',0,lin('2a221a'));uzor.pyatno(cm,'zp',.06,lin(C['zaplata']))
+    if C.get('zaplata'):import uzor;q=np.where(R[:,1]>0,.46-np.maximum(abs(R[:,0]-.72+.12*(R[:,2]-4.2)),abs(R[:,2]-4.2-.1*R[:,0])),-1);attr(top,'zp',q);uzor.pyatno(cm,'zp',0,lin('453a2e'));uzor.pyatno(cm,'zp',.035,lin(C['zaplata']))
     # ---- the robe under it
     S,F,WS,ar,bd=shell(b,lambda a:.055+0*a,zw-.3,cut=.99,ztop=6.85,neck=.0,it=10);tight=(R[:,2]<9)
     if C.get('zaplata'):S[:,1]-=.30*np.clip((S[:,1]-.1)/.5,0,1)*np.clip((6.3-S[:,2])/.4,0,1)   # спина рубахи не пробивает кафтан согнутого
@@ -125,7 +125,7 @@ def build(n,fast=0):
     if pros:prositel_veshi(C,n,M,ang,rr,cy,zw,add,cm,sm_)
     if C.get('galun'):   # поперечный галун и крупные пуговицы по борту
         ng,gc=C['galun'];bt=BVHTree.FromPolygons([tuple(v) for v in o['top']],[f_ for f_ in o['topF'] if A[f_,3].max()<.3]);Mc=M[IX['spine02']];gm=fabric('galun'+n,gc,gc,90,.3,.45);pm=PS.mat('pugov'+n,lin('d9b45c'),.25,Metallic=1.);d=Mc[:3,:3]@np.array([0,1,0.])
-        for i in range(ng):
+        for i in range(1,ng+1):
             Pg=[]
             for x_ in np.linspace(-.86,.86,15):
                 h=bt.ray_cast(Vector(Mc[:3,:3]@np.array([x_,-4,zw+.72+.56*i-.10*abs(x_)])+Mc[:3,3]),Vector(d))
