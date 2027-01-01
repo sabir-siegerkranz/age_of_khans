@@ -199,10 +199,10 @@ def _make(M, d):
         G = np.maximum(G, G[3] * .98); out = [(G[j] + (.125, .11, .09, .07, .06)[j], zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
         zt = d.get('stz', 6.88) + .10 * np.sin(an); rt = G[4] + .06; zb = np.full(N, 6.48); rb = rt + .06   # низ воротника ложится на плечи и грудь, а не торчит лепестком
         for i, t in enumerate(an):
-            h = bt.ray_cast(Vector((cx + rb[i] * np.cos(t), cy + rb[i] * np.sin(t), 6.98)), Vector((0, 0, -1))); zb[i] = np.clip(h[0].z + .04 if h[0] else 6.48, 6.48, zt[i] - .13)
+            h = bt.ray_cast(Vector((cx + rb[i] * np.cos(t), cy + rb[i] * np.sin(t), 6.98)), Vector((0, 0, -1))); zb[i] = np.clip(h[0].z + .02 if h[0] else 6.44, 6.44, zt[i] - .13)
         for _ in range(10): zb = (np.roll(zb, 1) + 2 * zb + np.roll(zb, -1)) / 4
         for i, t in enumerate(an):
-            h = bt.ray_cast(Vector((cx, cy, zb[i])), Vector((np.cos(t), np.sin(t), 0))); rb[i] = min(rb[i], h[3] + .14) if h[0] else rb[i]
+            h = bt.ray_cast(Vector((cx, cy, zb[i])), Vector((np.cos(t), np.sin(t), 0))); rb[i] = min(rb[i], h[3] + .05) if h[0] else rb[i]
         for _ in range(10): rb = (np.roll(rb, 1) + 2 * rb + np.roll(rb, -1)) / 4
         out = [(rb + (rt - rb) * k ** .8, zb + (zt - zb) * k) for k in (0, .25, .5, .75, 1)] + [(rt - .018, zt + .02), (rt - .035, zt + .012), (rt - .048, zt - .05)]
         V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z[i]) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N) if not d.get('stgap') or abs((an[i] - 1.5 * np.pi + np.pi) % (2 * np.pi) - np.pi) > d['stgap']]
