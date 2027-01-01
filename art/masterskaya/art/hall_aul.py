@@ -71,12 +71,8 @@ def shkura(x, y, z, a, s, n=900):   # овчина: неровное пятно 
 if DVOR != 'jar': shkura(SX + .15, 4.98, .525, .1, .95)
 # ---- очаг: тёсаные камни, жар, дрова, огонь; котёл на цепи из дыры
 for a, b, c, d in ((-.44, -.44, .44, -.33), (-.44, .33, .44, .44), (-.44, -.33, -.33, .33), (.33, -.33, .44, .33)): box(HX + a, HY + b, 0, HX + c, HY + d, .13, kam[1], .018)
-quad([(HX - .34, HY - .34, .03), (HX + .34, HY - .34, .03), (HX + .34, HY + .34, .03), (HX - .34, HY + .34, .03)], mat('zola', (96, 88, 80), 1, 0, .8, 30, .3)); zh = mat('zhar', (70, 26, 10), .9, 0, .5, 20, .3, ((255, 92, 24), 9)); [sph(HX + rn.gauss(0, .13), HY + rn.gauss(0, .13), .04 + rn.uniform(0, .04), rn.uniform(.018, .036), zh) for _ in range(40)]
-for i in range(6): a = i * 1.047 + .3; rod_ = [(HX + .36 * math.cos(a), HY + .36 * math.sin(a), .07), (HX + .05 * math.cos(a), HY + .05 * math.sin(a), .20)]; truba(rod_, .034, brv)
-_f = open(HERE + 'sceny7.py').read(); _i = _f.index('def plamya('); exec(compile(_f[_i:_f.index('\ndef ', _i + 5)], 'plamya', 'exec')); _v = open(HERE + 'veshi.py').read(); _i = _v.index('def curve('); exec(compile(_v[_i:_v.index('\ndef ', _i + 5)], 'curve', 'exec')); og = plamya(.06, .48); ro = random.Random(3)   # языки сходятся к середине, как у качагов
-for i in range(15):
-    a = i * 2.4; q = .030 * math.sqrt(i); x, y = HX + q * 1.3 * math.cos(a), HY + q * math.sin(a); h = (.50 - 2.3 * q) * ro.uniform(.55, 1.15); w = ro.uniform(.018, .05) * ro.choice((1, -1)); f = ro.uniform(4, 8); g = ro.uniform(0, 6)
-    curve([(x + w * math.sin(f * t + g) * t ** .8 - (x - HX) * .5 * t, y + .5 * w * math.cos(f * t + g) * t, .09 + h * t) for t in [k / 18 for k in range(19)]], ro.uniform(.020, .036), og, taper=lambda t, g=g, f=f: max(.01, (1.3 * math.sin(math.pi * min(.999, .24 + .76 * t)) * (1 - .8 * t ** .7)) * (1 + .35 * math.sin(f * 2.3 * t + g))))
+_n = dict(globals()); _p = open(HERE + 'pole.py').read(); _k = _p.index('def shum('); exec(compile(_p[_k:_p.index('def teren(', _k)], 'shum', 'exec'), _n); exec(compile(open(HERE + 'veshi2.py').read(), 'veshi2', 'exec'), _n)   # свои имена отдельно, как в зале Ширвана
+_n['ochag'](HX, HY, .006, .27, 5, 46, 80., .50, .046)   # тот же очаг, что в картинах событий: тлеющие поленья, угли в золе, пламя до дна котла
 CZ = .74; lathe([(0, 0), (.10, .005), (.19, .05), (.235, .13), (.225, .22), (.205, .255), (.225, .275), (.215, .28), (.19, .25), (.20, .14), (0, .03)], HX, HY, CZ, med, 1, 56); truba([(HX + .215 * math.cos(a), HY, CZ + .26 + .20 * math.sin(a)) for a in [i * math.pi / 16 for i in range(17)]], .010, zhel)
 i = 0; z = CZ + .46
 while z < Z + .5: truba([(HX + (.020 * math.cos(a) if i % 2 else 0), HY + (0 if i % 2 else .020 * math.cos(a)), z + .030 + .034 * math.sin(a)) for a in [k * .5236 for k in range(12)]], .0065, zhel, True); z += .052; i += 1
