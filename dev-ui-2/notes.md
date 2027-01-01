@@ -17,7 +17,7 @@
 5. UI-54 (раньше UI-43): `tipPlace`/`placeTip` в core.js, `say` в input.js, `cmdTip` в army.js, проверка в ui-first-test. Расчёт без Chrome (tip54.js, 6,6 млн положений, два размера): за край не выходит, печать не накрывает, под указатель не попадает, на месте не дрожит. Ждёт снимков и ui-first-test (check3.sh). Коммит отдельный, этих файлов нет в UI-44 и UI-47.
 6. UI-53: код написан (`tipSay`/`tipHide` в core.js, `.k-rise`, `A.dpick` в diplo.js). Ждёт check4.sh и check5.sh (печать на трёх размерах, листок, список, тесты).
    Коммиты четырёх карточек лежат ЛОКАЛЬНО в khanates-ui-2 по порядку UI-44, UI-47, UI-54, UI-53, не отправлены в work/2-ui: найду ошибку — поправлю нужный до отправки. Копия всего — work/2-ui-zapas.
-   Проверка UI-44, UI-47 и UI-54 идёт из папки khanates-ui-2-prov (коммит UI-54, своя сборка). После сдачи: `git worktree remove`.
+   По слову продакта одна проверка на все четыре: check.sh на вершине 1fd5abe, папка khanates-ui-2-prov (своя сборка); check2–check5 сняты. Сдавать все на 1fd5abe. После неё zoom.js и okna43. После сдачи: `git worktree remove`.
 7. reviews/bolshie-funkcii.md: дописать итог профиля приближения карты.
 Порядок коммитов: UI-44, UI-47, UI-54, UI-43. Потом влить свежий origin/dev. Запас: ветка work/2-ui-zapas, не вливать, обновлять без --force.
 
