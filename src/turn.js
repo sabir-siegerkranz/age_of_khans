@@ -271,11 +271,18 @@ function endTurn() {
   estSettle(); gatherNotes();
   if (armyFell || held.some(p => G.prov[p].o !== G.player) || G.pend.some(isTrouble)) G.loss = G.turn; // a season of loss: see pendRank
 }
+// The town p has fallen: the strongest army of ours that stood still all the season without an order, though it could have come there in time. { a: its id, who: with how many men and where } or null, for idleSay. An army on the march, at a siege, shut up in a town or of fewer than IDLE_MEN is not spoken of
+function idleNear(p) {
+  const me = G.player, to = cellAt(W.P[p].x, W.P[p].y), men = a => Math.round(a.units.reduce((s, u) => s + u.men, 0)), busy = a => a.dest || a.join || a.city === p || besiegedInside(a) || (a.city != null && G.prov[a.city].siege && G.prov[a.city].siege.f === me);
+  const a = armiesOf(me).filter(a => !busy(a) && men(a) >= IDLE_MEN && a.mp >= armyMP(a)).sort((x, y) => aStr(y) - aStr(x)).find(a => reach(a).includes(to)); if (!a) return null;
+  const g = a.gen && G.chars[a.gen]; return { a: a.id, who: `${g ? g.n : 'An army of ours'} stood with ${men(a)} men ${a.city != null ? 'at' : 'near'} ${W.P[a.p].name}` };
+}
+const idleSay = (x, towns) => ` ${x.who}, within a season's march of ${andList(towns)}, and had no orders.`;
 // Works finished and towns lost in one season are told in one line each; the chronicle keeps every one of them
 function gatherNotes() {
   const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c }; G.notes = G.notes.filter(x => !x[k]); };
   one('built', l => `Completed this season: ${andList(l.map(x => `${x[0]} in ${x[1]}`))}.`);
-  one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!`; });
+  one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!${[...new Set(l.filter(x => x[2]).map(x => x[2].a))].map(a => { const q = l.filter(x => x[2] && x[2].a === a); return idleSay(q[0][2], [...new Set(q.map(x => x[0]))]); }).join('')}`; });
 }
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;
