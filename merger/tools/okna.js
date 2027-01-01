@@ -11,11 +11,11 @@ const { open } = require(path.join(__dirname, '../../../khanates-vypusk/tools/cd
   await go('1-karta-armiya', `A.selArmy(${ar}.id);` + cam(100), 2500); await go('2-karta-gorod', `A.selProv(${cap});A.town('order');` + cam(100), 1500);
   await go('4-divan', "A.realm('divan')"); await go('5-kazna', "A.realm('fin')"); await go('6-dvor', "A.court('men')"); await go('8-podopechnye', "A.court('pat')");
   await go('7-sobytie', "{const f=FLAVOR.find(q=>/affron/.test(JSON.stringify([q.t,String(q.x)])))||FLAVOR[0];showPend({k:'fl',id:f.id,t:f.t,x:typeof f.x==='function'?f.x():f.x})}", 1500);
-  for (const d of [100, 200, 320]) await go('imena-' + d, cam(d), 2500);
+  for (const d of [100, 200, 320, 800]) await go('imena-' + d, cam(d), 2500);
   await go('letopis', "A.chron('h')"); await go('dela', "A.chron('q')"); await go('derzhavy', "A.chron('s')");
   await go('tajnye', "A.diplo(null,null,'secret')"); await go('diplomatiya', "A.diplo(null,null,'open')");
   await go('vopros-o-vojne', "A.diplo('gan',null,'open');A.dip('war','gan');if(!document.querySelector('#mbody .k-event'))throw new Error('the question did not open')"); await go('ultimatum', "A.diplo('gan',null,'open');A.dip('ultim','gan');if(!document.querySelector('#mbody .k-event'))throw new Error('the question did not open')");
-  await go('provincii', `F(G.player).gold=900;RV.sel=${cap};A.realm('prov')`); await go('gorod-stroit', `F(G.player).gold=900;A.selProv(${cap});A.town('build')`);
+  await go('rasskaz', `RV.sel=${cap};A.realm('prov');A.lpage('town')`); await go('provincii', `F(G.player).gold=900;RV.sel=${cap};A.realm('prov')`); await go('gorod-stroit', `F(G.player).gold=900;A.selProv(${cap});A.town('build')`);
   // the pointer over a town with the army in hand: the line of the march and the tip at the lower edge
   const hover = async (n, name, low) => { if (ONLY && !ONLY.split(',').includes(n)) return; await ev(`closeModal();slipOff();A.desel();A.selArmy(${ar}.id);` + cam(100) + ';0'); await sleep(1500);
     const at = () => ev(`(()=>{const P=W.P[pid('${name}')];if(!P)return null;const q=proj(P.x,typeof hAt==='function'?hAt(P.x,P.y):0,P.y);return q&&[q[0],q[1]]})()`); let q = await at(); if (q && low) { for (let i = 0; i < 40 && q && q[1] < h - 60; i++) { await ev('V.tz-=3;reqDraw();0'); await sleep(120); q = await at(); } }
