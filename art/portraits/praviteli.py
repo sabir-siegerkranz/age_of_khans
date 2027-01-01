@@ -27,7 +27,10 @@ P = {
  'r_tal': ('az', 1, 40, 'sly', dict(hump=.3, nvol=.25, hwide=.2, hround=.4, cbone=.35, bdown=.2, jaw=.25, chprom=.3), dict(weight=.5, skin='946a4e', eye='brown', hat=kulah('b07a30', '24201c', t=6, h=.8, hh=.8, bulk=1.2), hair=boroda(.34, BLACK, 0, side=.2, curl=.045, mow=.28, tip=(.38, -.10)), dress=suk('1a2c20', '5a4024', 'c8bca0', brocade=('54391f', 'a87a3a', '24382a'), buttons='8a8a86', btop=6.1), pose=dict(yaw=-16, cam=4, pitch=-1, roll=3))),
  # Урмия: воин, квадратная челюсть, глубокие глаза, сломанный нос, шрам; рыжие усы вверх и короткая борода; красная шапка с мехом
  'r_urm': ('az', 6, 38, 'fierce', dict(hrect=.7, jaw=.6, chw=.6, chcleft=.5, bfwd=.9, bdown=.6, nwide=.25, hump=.5, nflat=.25, chbone=.4, nkw=.5), dict(weight=.55, muscle=1., eye='green', scar=dict(side=-1), hat=furcap('2a1c14', 'a01e22', 1.5, jiqqa=dict(z=.55, gem='8a1220', plume=None)), hair=boroda(.18, RED, 0, side=.10, mow=.36, tip=(.56, .28), mothick=1.2), dress=suk('1c2638', '6e2620', brocade=('68221e', 'b08a3a', '1c2638'), trim=GOLD, edgec=GOLD, buttons=GOLD, btop=6.1), pose=dict(yaw=14, cam=-5, pitch=3, roll=-3))),
+ # Баку: лицо прежнее, из cast.py, его знают по портрету; исправлены полоса в бороде и щель рта. 21 год, бывший моряк: загар, короткая мягкая борода
+ 'r_bak': ('az', 2, 21, 'merry', {}, dict(weight=.3, skin='b98562', texage=.06, wr=.35, hat=kulah('b89a5a', '1e2a3a', h=.9, jiqqa=JQ), hair=boroda(.13, BLACK, 0, side=.05, mow=.20, tip=(.36, -.10), mothick=.55, dens=.7, curl=.012), eye='brownlight', dress=suk('24406a', '8a7a30', 'e6dec8', fur='3a2a1e', furlen=(.12, .24), stoyka=0, obtach=0))),
 }
+SVOE = {'r_bak'}   # черты не ослаблять: лицо должно остаться тем же
 RYAD = {   # «лица из хлеба» из той же карточки: не правители, роль и возраст прежние
  'p_ge_02': ('ge', 2, 50, 'sly', dict(hsquare=.4, hump=.5, nvol=.3, cbone=.45, chw=.35, jaw=.2, bdown=.2), dict(weight=.55, hair=usy(DBROWN, .55, mow=.36, tip=(.54, -.10), mothick=1.2, stubble=.45, head='mid', hcurl=.03), dress=suk('2a2622', '2a3f66', 'd8ccb2', buttons=GOLD, btop=6.1), pose=dict(yaw=-14, cam=-2, pitch=1, roll=1)), 'courtier'),
  # ART-38: вождь в белой папахе (сидит на лбу, крупный завиток), два безусых юноши с разной костью, писцы с пером за ухом или в складке чалмы
@@ -47,8 +50,8 @@ LISH = lambda pid: (RYAD.get(pid) or ())[7:] and RYAD[pid][7] or ()
 
 def spec_of(pid):
     from people import spec
-    pe, face, y, ex, F, ov, *ro = (P.get(pid) or RYAD[pid]); ro = ro[0] if ro else 'ruler'; C = spec(pid, pe, face, y, ro, ex, ruler=ro == 'ruler', idn=0, **ov); C['v4'] = 1; Q = C['P']
-    for k in [k for k in Q if k.startswith(ID)]: Q[k] *= .25   # от основы и выражения остаётся намёк
+    pe, face, y, ex, F, ov, *ro = (P.get(pid) or RYAD[pid]); ro = ro[0] if ro else 'ruler'; C = spec(pid, pe, face, y, ro, ex, ruler=ro == 'ruler', idn=4 if pid in SVOE else 0, **ov); C['v4'] = 1; Q = C['P']
+    for k in [k for k in Q if k.startswith(ID) and pid not in SVOE]: Q[k] *= .25   # от основы и выражения остаётся намёк
     for k, v in F.items(): Q[ALIAS[k]] = Q.get(ALIAS[k], 0) + v
     Q.update({'X:eye-left-closure': 0, 'X:eye-right-closure': 0}); Q[ALIAS['hold']] = 0; C['naso'] = 0; C['flush'] = .45
     for k in list(Q):   # косой рот читался гримасой
@@ -63,7 +66,7 @@ def spec_of(pid):
 if __name__ == '__main__':
     from mh import WS
     if sys.argv[1] == '--card':
-        VID = dict(r_kar='black grey', r_qub='low moustache', r_shk='turban brown', r_shr='kulah dark', r_gan='brown moustache', r_eri='turban dark', r_tal='kulah dark', r_urm='furhat brown', p_az_09='low grey', p_az_25='low bare', p_ir_07='low bare', p_az_17='kulah grey', p_ir_04='turban grey', p_az_04='skull grey')   # силуэт шапки и борода: по ним src/faces.js раздаёт лица двору
+        VID = dict(r_bak='kulah dark', r_kar='black grey', r_qub='low moustache', r_shk='turban brown', r_shr='kulah dark', r_gan='brown moustache', r_eri='turban dark', r_tal='kulah dark', r_urm='furhat brown', p_az_09='low grey', p_az_25='low bare', p_ir_07='low bare', p_az_17='kulah grey', p_ir_04='turban grey', p_az_04='skull grey')   # силуэт шапки и борода: по ним src/faces.js раздаёт лица двору
         import post; from PIL import Image
         D = os.path.join(HERE, '..', '..', 'src', 'img', 'por'); mf = os.path.join(D, 'manifest.json'); E = json.load(open(mf))
         for pid in sys.argv[2:] or [*P, *RYAD]:

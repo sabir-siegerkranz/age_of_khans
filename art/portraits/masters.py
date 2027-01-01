@@ -173,7 +173,7 @@ BROVI = {   # шесть форм брови; все ложатся на над�
  'redkaya': dict(z=.145, arch=.030, pik=1., tilt=.005, lift=-.025, thick=.50, x0=.13, x1=.45),
  'sroslaya': dict(z=.118, arch=.034, pik=1.2, tilt=.012, lift=-.030, thick=1.2, x0=.035, x1=.50),
 }
-BROV = dict(m_dervis_1='mohnataya', m_dervis_2='pryamaya', m_dervis_3='duga', m_asiq_1='mohnataya', m_asiq_2='redkaya', m_asiq_3='pokataya', m_xanende_1='perelom', m_xanende_2='duga', m_xanende_3='pryamaya', m_axund_1='mohnataya', m_axund_2='sroslaya', m_axund_3='redkaya',
+BROV = dict(r_bak='perelom', m_dervis_1='mohnataya', m_dervis_2='pryamaya', m_dervis_3='duga', m_asiq_1='mohnataya', m_asiq_2='redkaya', m_asiq_3='pokataya', m_xanende_1='perelom', m_xanende_2='duga', m_xanende_3='pryamaya', m_axund_1='mohnataya', m_axund_2='sroslaya', m_axund_3='redkaya',
             m_xettat_1='pokataya', m_xettat_2='pryamaya', m_xettat_3='redkaya', m_alim_1='duga', m_alim_2='perelom', m_alim_3='mohnataya',
             r_kar='pokataya', r_qub='pryamaya', r_shk='mohnataya', r_shr='redkaya', r_gan='mohnataya', r_geo='duga', r_qaj='perelom', r_eri='duga', r_tal='sroslaya', r_urm='pryamaya', p_ge_02='pokataya', p_ru_09='redkaya', p_az_09='perelom', p_az_25='redkaya', p_ir_07='pryamaya', p_az_17='duga', p_ir_04='mohnataya', p_az_04='pokataya', r_rus_2='redkaya', g_rus_1='pryamaya')
 
