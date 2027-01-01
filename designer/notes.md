@@ -20,8 +20,8 @@
 ## Делаю сейчас
 
 01.01, 12:16.
-- ART-38: пять чистовых в игре (p_az_09, p_az_17, p_ir_04, p_az_04, p_ir_07), p_az_25 досчитывается. У p_ir_04 висящий калам стёрт с рендера, `art/portraits/bez_kalama.py`. Дальше: `praviteli.py --card p_az_25`, в VID у него `low moustache`, `sh build.sh`, `court.js`, `test.js faces`, `ui-court-test.js`, `node art/snimki/dvor.js папка kar gan shk shr`, лист с эталоном 6, сдача. `masters.py` и `praviteli.py` не править, пока p_az_25 не вышел.
-- ART-40: ткань `zsh art/tkan.sh gurcu khan general guard2 ulema heir petitioner bek poet bazaar scribe guard1` ставить только после p_az_25. Листва из листьев, стража не под колоннами: глазами не видел. Потом `proba_zala.sh`, `HALL=hall_gurcu.py zsh kuski.sh`, `gotovo.py` в `src/img/court_geo`; игра берёт зал сама, он же у Имеретии. SEATS: писец верх +19,3, bek верх -10,5.
+- ART-38: все шесть лиц в игре, коммит 529895d. p_ir_04 и p_az_04 встречались в 10 дворах из 228, правило BROTHERS в `src/faces.js` их разводит, стало 0. `court.js` 0 нарушений, `test.js faces` 9977 без ошибок. В очереди: `ui-court-test.js` и снимки дворов (`scratchpad/sdacha38.sh`). Потом листы `shots/art-38-qarabag.jpg` и `art-38-gence.jpg`, свежий судья на роли, запись в «Сдано», `ochered.js zhdu`, строка продакту.
+- ART-40: ткань `zsh art/tkan.sh gurcu khan general guard2 ulema heir petitioner bek poet bazaar scribe guard1` стоит в очереди с 12:18. Листва из листьев, стража не под колоннами: глазами не видел. Потом `proba_zala.sh`, `HALL=hall_gurcu.py zsh kuski.sh`, `gotovo.py` в `src/img/court_geo`; игра берёт зал сама, он же у Имеретии. SEATS: писец верх +19,3, bek верх -10,5.
 - ART-51, слабые места: конь, одежда, швы текстур, ещё оранжевые верблюды. `lyudi/shvy.py` и `lyudi/host_js_pravki4.py папка_игры`; конь и ткань видел, хорошо; верблюд на съёмке. Снимает `art/snimki/figury.js`. Вставляет dev-map.
 - ART-35: ворот без щели у всех, папаха m_asiq_3, тюбетейка m_xettat_2 исправлены в коде; проба `zsh art/mastera.sh lo`, чистовые `hi`. Не ставить раньше зала Грузии.
 Потом ART-35. Остальные ART не открывать. Старые скрипты в чужом scratchpad больше не нужны.
