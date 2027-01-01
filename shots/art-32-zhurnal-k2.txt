@@ -1,0 +1,32 @@
+1366 kahriz {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":659,"left":862}
+   answers: “Hire them.” closed | “Let the villages pay for it.” closed | “Decline.” closed | page errors so far 0
+1366 meliks {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":686,"left":862}
+   answers: “Ally with Şahnəzər and confirm the rest.” closed | “Break the four who intrigue.” closed | “Leave them be and watch.” closed | page errors so far 0
+1366 A Caravan Plundered {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":395,"left":862}
+   answers: Go on closed | page errors so far 0
+1440 kahriz {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":695,"left":909}
+   answers: “Hire them.” closed | “Let the villages pay for it.” closed | “Decline.” closed | page errors so far 0
+1440 meliks {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":724,"left":909}
+   answers: “Ally with Şahnəzər and confirm the rest.” closed | “Break the four who intrigue.” closed | “Leave them be and watch.” closed | page errors so far 0
+1440 A Caravan Plundered {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":417,"left":909}
+   answers: Go on closed | page errors so far 0
+1600 kahriz {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":772,"left":1010}
+   answers: “Hire them.” closed | “Let the villages pay for it.” closed | “Decline.” closed | page errors so far 0
+1600 meliks {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":804,"left":1010}
+   answers: “Ally with Şahnəzər and confirm the rest.” closed | “Break the four who intrigue.” closed | “Leave them be and watch.” closed | page errors so far 0
+1600 A Caravan Plundered {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":463,"left":1010}
+   answers: Go on closed | page errors so far 0
+1920 kahriz {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":927,"left":1212}
+   answers: “Hire them.” closed | “Let the villages pay for it.” closed | “Decline.” closed | page errors so far 0
+1920 meliks {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":965,"left":1212}
+   answers: “Ally with Şahnəzər and confirm the rest.” closed | “Break the four who intrigue.” closed | “Leave them be and watch.” closed | page errors so far 0
+1920 A Caravan Plundered {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":556,"left":1212}
+   answers: Go on closed | page errors so far 0
+2880 kahriz {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":1390,"left":1818}
+   answers: “Hire them.” closed | “Let the villages pay for it.” closed | “Decline.” closed | page errors so far 0
+2880 meliks {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":1448,"left":1818}
+   answers: “Ally with Şahnəzər and confirm the rest.” closed | “Break the four who intrigue.” closed | “Leave them be and watch.” closed | page errors so far 0
+2880 A Caravan Plundered {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":834,"left":1818}
+   answers: Go on closed | page errors so far 0
+page errors 0
+KART CLEAN
