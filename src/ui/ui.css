@@ -222,3 +222,4 @@ html{font-size:min(.625vw,1.1111vh)}
 .k-years .dim,.k-call .k-odds{color:var(--ink)}.k-call .k-odds{font-weight:700}.k-who .t{white-space:nowrap}
 .k-event p+.k-sides{margin-top:2.2rem}.k-event p+.k-trows{margin-top:2.2rem}
 .k-slip:is(.k-town,.k-town2){padding-top:.8rem;padding-bottom:.8rem}.k-town hr{margin:.45rem 0 .35rem}.k-town2 .k-call{padding:.2rem 0}
+.k-book th,.k-book .k-lands td.dim,.k-book .k-lfoot :is(.k-wait .bad,.dim),.k-book .r>.dim,.k-book .k-page>p.dim,.k-book .k-page small.dim,.k-book .k-wrap>.dim{color:var(--ink)}
