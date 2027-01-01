@@ -1,4 +1,5 @@
 """Каменный аул: зал Аварии, Казикумуха, Кайтага, Тарков, Илису и Джара. Знание: znaniya/gorcy.md. Камень в саже, крыша на брёвнах с дырой, очаг с котлом посреди, столб-дерево за правителем.  HALL=hall_aul.py [DVOR=tarki|jar] python3 ../lyudi/dvor/divan.py 720 405 6 proba.png"""
+import os, math, random, numpy as np
 _a = open(HERE + 'hall.py').read(); exec(compile(_a[_a.index('\n') + 1:_a.index("if mode=='hall'")], 'hall', 'exec')); DVOR = os.environ.get('DVOR', '')
 _h = open(HERE + 'hall_sirvan.py').read(); exec(compile(_h[_h.index('def truba('):_h.index('def nisha(')], 'sirvan', 'exec'))
 R, B, Z = 3.9, 6.3, 2.72; HX, HY, HS = -.72, 3.35, .46; rn = random.Random(11); TX = 1.05   # дыра и очаг под ней, столб

@@ -1,4 +1,5 @@
 """Плетёный аул: зал Кабарды, Черкесии, Чечни и Абхазии. Знание: znaniya/gorcy.md, «Зал второй». Белёная плетёная стена, циновка, оружие на колышках (главное — лук и колчан), очаг под плетёным колпаком слева, дверь во двор справа.  HALL=hall_pleten.py [DVOR=abk|che] python3 ../lyudi/dvor/divan.py 720 405 6 proba.png"""
+import os, math, random, numpy as np
 _a = open(HERE + 'hall.py').read(); exec(compile(_a[_a.index('\n') + 1:_a.index("if mode=='hall'")], 'hall', 'exec')); DVOR = os.environ.get('DVOR', '')
 _h = open(HERE + 'hall_sirvan.py').read(); exec(compile(_h[_h.index('def truba('):_h.index('def nisha(')], 'sirvan', 'exec')); _v = open(HERE + 'veshi.py').read(); _i = _v.index('def curve('); exec(compile(_v[_i:_v.index('\ndef ', _i + 5)], 'curve', 'exec'))
 B, Z, RL, RR = 5.7, 2.45, 3.55, 4.15; rn = random.Random(21); rs_ = np.random.RandomState(5); DX0, DX1, DZ = 2.90, 4.00, 2.02; OX, OY = -2.95, 3.75   # дверь; очаг
