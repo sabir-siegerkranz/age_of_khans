@@ -1,13 +1,17 @@
 from garment import *
-def fabric(n,c,trim,weave=60,sheen=.35,rough=.85,cutv=None):
+def fabric(n,c,trim,weave=60,sheen=.35,rough=.85,cutv=None,pol=None):
     """wool or silk: the front is cut open and edged by the attributes sd (distance to the opening) and tr (edging)"""
     m=D.materials.new(n);m.use_nodes=True;t=m.node_tree;b=t.nodes['Principled BSDF'];N=t.nodes.new;K=t.links.new;b.inputs['Roughness'].default_value=rough;b.inputs['Sheen Weight'].default_value=sheen;b.inputs['Sheen Roughness'].default_value=.4;b.inputs['Specular IOR Level'].default_value=.25
     tc=N('ShaderNodeTexCoord');ns=N('ShaderNodeTexNoise');ns.inputs['Scale'].default_value=1.3;ns.inputs['Detail'].default_value=6;K(tc.outputs['Object'],ns.inputs['Vector']);mr=N('ShaderNodeMapRange');mr.inputs['From Min'].default_value=.3;mr.inputs['From Max'].default_value=.7;mr.inputs['To Min'].default_value=.78;mr.inputs['To Max'].default_value=1.18;K(ns.outputs[0],mr.inputs[0]);hs=N('ShaderNodeHueSaturation');hs.inputs['Color'].default_value=(*lin(c),1);K(mr.outputs[0],hs.inputs['Value'])
-    at=N('ShaderNodeAttribute');at.attribute_name='tr';mx=N('ShaderNodeMix');mx.data_type='RGBA';gt=N('ShaderNodeMath');gt.operation='GREATER_THAN';gt.inputs[1].default_value=.5;K(at.outputs['Fac'],gt.inputs[0]);K(gt.outputs[0],mx.inputs[0]);K(hs.outputs[0],mx.inputs[6]);mx.inputs[7].default_value=(*lin(trim),1);K(mx.outputs[2],b.inputs['Base Color'])
+    at=N('ShaderNodeAttribute');at.attribute_name='tr';mx=N('ShaderNodeMix');mx.data_type='RGBA';gt=N('ShaderNodeMath');gt.operation='GREATER_THAN';gt.inputs[1].default_value=.5;K(at.outputs['Fac'],gt.inputs[0]);K(gt.outputs[0],mx.inputs[0]);K(hs.outputs[0],mx.inputs[6]);pol and polosy(t,hs,mx,pol);mx.inputs[7].default_value=(*lin(trim),1);K(mx.outputs[2],b.inputs['Base Color'])
     w=N('ShaderNodeTexNoise');w.inputs['Scale'].default_value=weave;w.inputs['Detail'].default_value=2;K(tc.outputs['Object'],w.inputs['Vector']);bp=N('ShaderNodeBump');bp.inputs['Strength'].default_value=.25;bp.inputs['Distance'].default_value=.012;K(w.outputs[0],bp.inputs['Height']);K(bp.outputs[0],b.inputs['Normal'])
     if cutv:
         a2=N('ShaderNodeAttribute');a2.attribute_name='sd';g2=N('ShaderNodeMath');g2.operation='GREATER_THAN';g2.inputs[1].default_value=0;K(a2.outputs['Fac'],g2.inputs[0]);K(g2.outputs[0],b.inputs['Alpha'])
     return m
+def polosy(t,hs,mx,c):   # полосатая ткань: атрибут st растёт поперёк полос, на четыре полосы одна узкая
+    N=t.nodes.new;K=t.links.new;a=N('ShaderNodeAttribute');a.attribute_name='st';f=N('ShaderNodeMath');f.operation='FRACT';K(a.outputs['Fac'],f.inputs[0]);g=N('ShaderNodeValToRGB');e=g.color_ramp;e.interpolation='CONSTANT'
+    for p,v in ((.44,1),(.66,0),(.74,1),(.79,0)):q=e.elements.new(p);q.color=(v,v,v,1)
+    e.elements[0].color=(0,0,0,1);e.elements[-1].color=(0,0,0,1);K(f.outputs[0],g.inputs[0]);m=N('ShaderNodeMix');m.data_type='RGBA';K(g.outputs[0],m.inputs[0]);K(hs.outputs[0],m.inputs[6]);m.inputs[7].default_value=(*lin(c),1);K(m.outputs[2],mx.inputs[6])
 def attr(o,n,v):a=o.data.attributes.new(n,'FLOAT','POINT');a.data.foreach_set('value',np.asarray(v,np.float32))
 def smooth_mod(o,k=1):s=o.modifiers.new('s','SUBSURF');s.levels=s.render_levels=k;return o
 def solid(o,t):s=o.modifiers.new('w','SOLIDIFY');s.thickness=t;s.offset=-1;return o
@@ -88,15 +92,16 @@ def build(n,fast=0):
     for L in 'LR':
         e,w=b.H('lowerarm01.'+L),b.H('wrist.'+L);t=((b.V-e)@(w-e))/((w-e)@(w-e));lw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('lowerarm','wrist','finger','metac'))]].sum(1);fs=[b.F[i] for i in b.bf if all(lw[v]>.6 and t[v]>.55 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};add(smooth_mod(mobj('hand',PB[u],[[m[v] for v in f] for f in fs]),2),hs)
         fw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe','lowerleg'))]].sum(1);fs=[b.F[i] for i in b.bf if all(fw[v]>.6 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};vn=vnorm(PB,[b.F[i] for i in b.bf]);FB=PB[u]+vn[u]*.06
-        if leg=='stand':FB=boot(PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u])
-        x=smooth_mod(mobj('boot',FB,[[m[v] for v in f] for f in fs]),1);lm=PS.mat('leather'+n,lin(C.get('boot','3a2417')),.5);add(x,lm);x.hide_render=leg=='cross'   # the skirts cover them
+        if C.get('bos'):FB=PB[u]   # босой: своя ступня, без сапога
+        elif leg=='stand':FB=boot(PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u])
+        x=smooth_mod(mobj('boot',FB,[[m[v] for v in f] for f in fs]),1);lm=hs if C.get('bos') else PS.mat('leather'+n,lin(C.get('boot','3a2417')),.5);add(x,lm);x.hide_render=leg=='cross'   # the skirts cover them
     pros=n=='petitioner' and leg=='stand'
     if pros:o=prositel_tkan(C,o,zw)
     # ---- the coat above the belt
     A=o['topA'];R=A[:,:3];x=R[:,0];front=R[:,1]<-.25;gz=C.get('gaz',0);zv=zw+(1.15 if gz else 2.05);k=.30 if gz else .42;w0=.0
     sd=np.where(front,np.abs(x-.0)-(w0+k*np.maximum(0,R[:,2]-zv)),1.);sd=np.where((R[:,2]<=zv)|(~front),1,sd);sdc=np.where(front,np.abs(x)-k*np.maximum(-.05,R[:,2]-zv),1)
     tr=np.where(front,.5+8*(.055-sdc),0);arm=A[:,3];cuff=.5+ (arm-.93)*20;tr=np.maximum(tr,cuff)*1.
-    top=mobj('top',o['top'],o['topF']);attr(top,'sd',np.where(front,sdc,1));attr(top,'tr',tr);solid(top,.05);smooth_mod(top,1);cm=fabric('coat'+n,C['coat'],C['trim'],cutv=1);add(top,cm)
+    top=mobj('top',o['top'],o['topF']);attr(top,'sd',np.where(front,sdc,1));attr(top,'tr',tr);solid(top,.05);smooth_mod(top,1);attr(top,'st',R[:,0]*2.6);cm=fabric('coat'+n,C['coat'],C['trim'],cutv=1,pol=C.get('polosa'));add(top,cm)
     # ---- the robe under it
     S,F,WS,ar,bd=shell(b,lambda a:.055+0*a,zw-.3,cut=.99,ztop=6.85,neck=.0,it=10);tight=(R[:,2]<9);Pn=b.skin(M,S,WS);rb=mobj('robe',Pn,F);attr(rb,'tr',np.where((S[:,1]<-.2),.5+8*(.045-abs(S[:,0]-.0)),0));smooth_mod(rb,2);add(rb,fabric('robe'+n,C['robe'],C['trim'],90,.5,.55))
     # a standing collar
@@ -105,7 +110,7 @@ def build(n,fast=0):
         for i in range(48):a=2*math.pi*i/48;nk.append((( .60+rr)*math.sin(a),-.30-(.68+rr)*math.cos(a)+dz*.0,6.42+dz-.24*math.cos(a)))
     WN=np.zeros((len(nk),len(BONES)));WN[:,IX['neck01']]=.6;WN[:,IX['spine01']]=.4;cl=smooth_mod(mobj('collar',b.skin(M,np.array(nk),WN),[(j*48+i,j*48+(i+1)%48,(j+1)*48+(i+1)%48,(j+1)*48+i) for j in range(5) for i in range(48)]),1);attr(cl,'tr',[1. if 2<=i//48<=3 else 0 for i in range(len(nk))]);add(cl,fabric('collar'+n,C['robe'],C['trim'],90,.5,.55))
     # ---- skirts
-    sk=mobj('skirt',o['skirt'],o['skF']);U=o['skU'];q=np.minimum(U[:,0],1-U[:,0]);attr(sk,'tr',np.maximum(.5+90*(.0036-q),.5+30*(U[:,1]-.984)));attr(sk,'sd',np.ones(len(U)));solid(sk,.05);smooth_mod(sk,1);add(sk,cm)
+    sk=mobj('skirt',o['skirt'],o['skF']);U=o['skU'];q=np.minimum(U[:,0],1-U[:,0]);attr(sk,'tr',np.maximum(.5+90*(.0036-q),.5+30*(U[:,1]-.984)));attr(sk,'sd',np.ones(len(U)));attr(sk,'st',U[:,0]*30);solid(sk,.05);smooth_mod(sk,1);add(sk,cm)
     # ---- the sash, wound over the seam
     Mb=M[IX['spine05']];Mi=np.linalg.inv(Mb);loc=o['top']@Mi[:3,:3].T+Mi[:3,3];sel=loc[(abs(R[:,2]-zw-.05)<.3)&(A[:,3]<.08)];cy=(sel[:,1].min()+sel[:,1].max())/2;an=np.arctan2(sel[:,0],-(sel[:,1]-cy));rd=np.hypot(sel[:,0],sel[:,1]-cy);ang=np.linspace(-math.pi,math.pi,73)[:-1];rr=np.array([np.percentile(rd[np.abs((an-a+math.pi)%(2*math.pi)-math.pi)<.13],96) for a in ang]);rr=np.convolve(np.r_[rr[-3:],rr,rr[:3]],np.ones(5)/5,'same')[3:-3]
     sm_=fabric('sash'+n,C['sash'],C['sash'],40,.6,.6);rg=np.random.default_rng(len(n))
