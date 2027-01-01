@@ -117,8 +117,8 @@ function plaque(text, x, y, o) {
   cx.textAlign = 'center'; cx.textBaseline = 'middle'; const w = say(text, y, o.size, o.title ? TITLE_F : TEXT_F, o.col); let b = y + o.size * .5;
   if (o.on) { cx.fillStyle = '#d9a24a'; cx.fillRect(x - w / 2, b + u, w, 2 * u); b += 3 * u; }
   if (o.walls != null) { b += 3 * u; for (let i = 0; i < 3; i++) { const a = x + (i - 1) * 11 * u - 4.5 * u; cx.fillStyle = i < o.walls ? '#ffe6b0' : 'rgba(255,230,176,.33)'; cx.fillRect(a, b, 2.2 * u, 3 * u); cx.fillRect(a + 3.4 * u, b, 2.2 * u, 3 * u); cx.fillRect(a + 6.8 * u, b, 2.2 * u, 3 * u); cx.fillRect(a, b + 3 * u, 9 * u, 3 * u); cx.fillRect(a, b + 6 * u, 3.2 * u, 3 * u); cx.fillRect(a + 5.8 * u, b + 6 * u, 3.2 * u, 3 * u); } b += 9 * u; }
-  if (o.note) { say(o.note, b + 11 * u, Math.max(14, 18 * u), TEXT_F, '#ff9a6a'); b += 20 * u; }
-  if (o.mark) { const a = x + w / 2 + 12 * u; cx.fillStyle = o.mark; cx.beginPath(); cx.arc(a, y, 7.5 * u, 0, 7); cx.fill(); cx.fillStyle = '#fff6dc'; cx.fillRect(a - 1.2 * u, y - 4.5 * u, 2.4 * u, 5.5 * u); cx.fillRect(a - 1.2 * u, y + 2.5 * u, 2.4 * u, 2.2 * u); }
+  if (o.note) { say(o.note, b + 11 * u, Math.max(14, 18 * u), TEXT_F, '#ef8f68'); b += 20 * u; }
+  if (o.mark) { const a = x + w / 2 + 12 * u; cx.fillStyle = o.mark; cx.beginPath(); cx.arc(a, y, 7.5 * u, 0, 7); cx.fill(); cx.fillStyle = '#ffe6b0'; cx.fillRect(a - 1.2 * u, y - 4.5 * u, 2.4 * u, 5.5 * u); cx.fillRect(a - 1.2 * u, y + 2.5 * u, 2.4 * u, 2.2 * u); }
   return [x - w / 2 - 4, y - o.size * .6, x + w / 2 + 4 + (o.mark ? 18 * u : 0), b + 2];
 }
 // what of the interface lies over the land: a name half hidden by it is not written. b: [left, top, right, bottom]
@@ -148,11 +148,15 @@ function drawOverlay() {
   // realm names when looking from afar
   const laid = [], cloths = (V.plA || []).map(([r, id]) => { const t = (V.hitA || []).find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * .7), r[1] - 16, Math.max(r[2], t[0] + t[2] * .7), Math.max(r[3], r[3] + (t[1] - r[3]) * .55)] : r; }); // where the armies hung their cloths and banners a frame ago
   if (MN.scr === 'pick') V.labels.sort((a, b) => (b.f === pickF) - (a.f === pickF) || b.s - a.s);
+  const nu = parseFloat(document.documentElement.style.fontSize) / 10;
   if (V.dist > 380) for (const L of V.labels) {
     if (!placeSeen(L.x, L.y)) continue;
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
-    const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', '').toUpperCase(), fs = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.25, 11, 44);
-    cx.font = `400 ${fs * 1.15}px ${TITLE_F}`; { const w2 = cx.measureText(nm).width / 2, b = [q[0] - w2, q[1] - fs * .55, q[0] + w2, q[1] + fs * .55], c = (V.plA || []).map(r => r[0]).find(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]); if (c) { const d = q[1] < (c[1] + c[3]) / 2 ? c[1] - b[3] - 2 : c[3] - b[1] + 2; q[1] += d; b[1] += d; b[3] += d; } if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]) || covered(b, w, h, parseFloat(document.documentElement.style.fontSize) / 10)) continue; laid.push(b); } cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 3; cx.strokeStyle = 'rgba(20,14,8,.5)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = 'rgba(255,246,222,.86)'; cx.fillText(nm, q[0], q[1]);
+    const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', ''), px = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.44, 14 * Math.max(1, nu), 50 * Math.max(1, nu)), w2 = wide(nm, `400 ${px}px ${TITLE_F}`) / 2, b = [q[0] - w2, q[1] - px * .5, q[0] + w2, q[1] + px * .5];
+    { const c = (V.plA || []).map(r => r[0]).find(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]); if (c) { const d = q[1] < (c[1] + c[3]) / 2 ? c[1] - b[3] - 2 : c[3] - b[1] + 2; q[1] += d; b[1] += d; b[3] += d; } } // it steps off an army's cloth
+    if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]) || covered(b, w, h, nu)) continue; laid.push(b); // no room: a small realm waits until he comes nearer
+    const step = Math.ceil(Math.log(px / 14) / Math.log(1.15) - 1e-6), big = 14 * Math.pow(1.15, Math.max(0, step)), N = nameImg(nm, big, TITLE_F, '#f4e3c0'), k1 = px / (Math.round(big * 2) / 2); // painted in a few sizes only and drawn a little smaller, or every turn of the wheel would paint all of them again
+    if (N) cx.drawImage(N.c, q[0] - N.w * k1 / 2, q[1] - N.h * k1 / 2, N.w * k1, N.h * k1); else { cx.font = `400 ${px}px ${TITLE_F}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = px * .15; cx.strokeStyle = 'rgba(11,6,3,.45)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = '#f4e3c0'; cx.fillText(nm, q[0], q[1]); reqDraw(); }
   }
   // the road the selected army would take
   const ar = V.army && G.armies[V.army];
@@ -173,7 +177,7 @@ function drawOverlay() {
     const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
     if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
-    if (cap && V.dist >= 800) { cx.fillStyle = '#ffd76a'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
+    if (cap && V.dist >= 800) { cx.fillStyle = '#e3b765'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
     const thr = s.o === me && dg.find(t => t.p === p);
     if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
@@ -181,13 +185,13 @@ function drawOverlay() {
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
     at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } else if (p !== V.sel && !thr && !cap) continue; } } // it steps aside from an army's cloth and banner, or is not written
     if (at[1] < 46 * u && !MN.scr || p !== V.sel && !thr && covered(at, w, h, u)) continue;
-    V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ffc9a6' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#c98a2c' : '#c4322a'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
-    if (s.q && s.o === me) { cx.fillStyle = '#58c878'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
+    V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ef8f68' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#d9a24a' : '#8f1d16'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
+    if (s.q && s.o === me) { cx.fillStyle = '#a9cf83'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
   // villages
   V.hitV = []; const names = [];
-  if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if (!provShown(v.p)) continue; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ff6a3c' : 'rgba(250,240,210,.9)'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
-    if (V.dist < 150 && V.dist > 15 || i === V.vill) names.push([i, (v.real ? v.name : RES[v.res][0]) + (st.d ? ', burnt' : ''), q[0], q[1] + rad + 9 * u, { u, size: Math.max(14, 16 * u), col: st.d ? '#ff9a6a' : i === V.vill ? '#ffe6b0' : '#cdb48a', on: i === V.vill }]); } }
+  if (V.dist < 300) { const r2 = Math.pow(V.dist * 1.7 + 60, 2); for (let i = 0; i < W.vill.length; i++) { const v = W.vill[i]; if (!provShown(v.p)) continue; if ((v.x - V.tx) * (v.x - V.tx) + (v.y - V.tz) * (v.y - V.tz) > r2) continue; const vh = hAt(v.x, v.y), q = proj(v.x, vh, v.y); if (!q || q[0] < -30 || q[0] > w + 30 || q[1] < -30 || q[1] > h + 30) continue; const st = G.vill[i], rad = Math.max(9, 2.2 * pxPerUnit(v.x, vh, v.y)); V.hitV.push([q[0], q[1], rad, i]); if (V.dist >= 150 && i !== V.vill) { cx.fillStyle = st.d ? '#ef8f68' : '#f4e3c0'; cx.strokeStyle = 'rgba(20,14,8,.8)'; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(q[0], q[1] - rad - 9); cx.lineTo(q[0] + 4, q[1] - rad - 5); cx.lineTo(q[0], q[1] - rad - 1); cx.lineTo(q[0] - 4, q[1] - rad - 5); cx.closePath(); cx.fill(); cx.stroke(); }
+    if (V.dist < 150 && V.dist > 15 || i === V.vill) names.push([i, (v.real ? v.name : RES[v.res][0]) + (st.d ? ', burnt' : ''), q[0], q[1] + rad + 9 * u, { u, size: Math.max(14, 16 * u), col: st.d ? '#ef8f68' : i === V.vill ? '#ffe6b0' : '#cdb48a', on: i === V.vill }]); } }
   // armies: a cloth over the banner with the number of men
   V.hitA = []; V.plA = []; const k = AR.k || 1, list = [], far = V.dist > 900 ? 2 : V.dist > 520 ? 1 : 0;
   for (const id in AR.pos) {
@@ -225,9 +229,10 @@ function drawCloths(list, far, u) {
 function drawMini() {
   const m = $('mini'); if (!m) return; const x = m.getContext('2d'), w = m.width, h = m.height; x.imageSmoothingEnabled = true; x.drawImage(miniCv, 0, 0, w, h);
   const sx = w / MAP.W, sy = h / MAP.H, me = G.player;
-  for (const id in G.armies) { const a = G.armies[id]; if (a.f !== me && !placeSeen(a.x, a.y)) continue; if (a.f === me) { x.fillStyle = '#fff'; x.fillRect(a.x * sx - 1.5, a.y * sy - 1.5, 3, 3); } else if (me && atWar(a.f, me)) { x.fillStyle = '#ff3020'; x.fillRect(a.x * sx - 1, a.y * sy - 1, 2, 2); } }
-  const c = [[0, 0], [GFX.w, 0], [GFX.w, GFX.h], [0, GFX.h]].map(p => pickPlane(p[0], p[1], 0)); if (c.every(Boolean)) { x.strokeStyle = '#c4322a'; x.lineWidth = 2.4; x.beginPath(); c.forEach((p, i) => i ? x.lineTo(p[0] * sx, p[1] * sy) : x.moveTo(p[0] * sx, p[1] * sy)); x.closePath(); x.stroke(); }
-  else { x.strokeStyle = '#c4322a'; x.lineWidth = 2.4; x.strokeRect(V.tx * sx - 8, V.tz * sy - 6, 16, 12); }
+  for (const id in G.armies) { const a = G.armies[id]; if (a.f !== me && !placeSeen(a.x, a.y)) continue; const foe = me && atWar(a.f, me), ax = a.x * sx, ay = a.y * sy; if (a.f !== me && !foe) continue; x.fillStyle = foe ? '#ffe6b0' : '#0b0603'; x.fillRect(ax - 3, ay - 3, 6, 6); x.fillStyle = foe ? '#8f1d16' : '#ffe6b0'; x.fillRect(ax - 2, ay - 2, 4, 4); /* ours light on dark, the enemy wax on light */ }
+  const c = [[0, 0], [GFX.w, 0], [GFX.w, GFX.h], [0, GFX.h]].map(p => pickPlane(p[0], p[1], 0)); if (c.every(Boolean)) {  x.beginPath(); c.forEach((p, i) => i ? x.lineTo(p[0] * sx, p[1] * sy) : x.moveTo(p[0] * sx, p[1] * sy)); x.closePath(); }
+  else {  x.beginPath(); x.rect(V.tx * sx - 8, V.tz * sy - 6, 16, 12); }
+  x.strokeStyle = 'rgba(255,230,176,.6)'; x.lineWidth = 4.4; x.stroke(); x.strokeStyle = '#8f1d16'; x.lineWidth = 2.4; x.stroke(); // wax, with a thin light edge: the land of the small map is dark
 }
 function provAt(x, y) { if (x < 0 || y < 0 || x >= MAP.W || y >= MAP.H) return -1; const id = W.grid[(y | 0) * MAP.W + (x | 0)]; return id >= 0xFFF0 ? -1 : id; }
 function armyHit(sx, sy) { const pl = onPlate(V.plA, sx, sy); if (pl !== -1 && G.armies[pl]) return G.armies[pl]; let best = null, bd = 1e9; for (const h of V.hitA || []) { const d = Math.hypot(sx - h[0], sy - h[1]); if (d < h[2] && d < bd) { bd = d; best = h[3]; } } return best ? G.armies[best] : null; }
