@@ -202,6 +202,7 @@ def _make(M, d):
         for i, t in enumerate(an):
             h = bt.ray_cast(Vector((cx + rb[i] * np.cos(t), cy + rb[i] * np.sin(t), 6.98)), Vector((0, 0, -1))); zb[i] = np.clip(h[0].z - .075 if h[0] else 6.44, 6.44, zt[i] - .13)
         for _ in range(10): zb = (np.roll(zb, 1) + 2 * zb + np.roll(zb, -1)) / 4
+        zb = zb - d.get('stn', 0) * np.clip(-np.sin(an), 0, 1) ** 2   # спереди низ воротника уходит под борт архалука: без бороды там видна щель
         for i, t in enumerate(an):
             h = bt.ray_cast(Vector((cx, cy, zb[i])), Vector((np.cos(t), np.sin(t), 0))); rb[i] = min(rb[i], h[3] + .05) if h[0] else rb[i]
         for _ in range(10): rb = (np.roll(rb, 1) + 2 * rb + np.roll(rb, -1)) / 4
