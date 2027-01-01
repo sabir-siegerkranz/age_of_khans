@@ -67,4 +67,5 @@ def kon(x, y, z, a, t=0., pose='stoit', mul=1.1, s=.1, nod=0):   # конь ка
 exec(open(H0 + 'pole_sceny.py').read())
 E_ = globals()[NAME]() or {}
 c = D.cameras.new('c'); c.lens = LN; o = D.objects.new('c', c); sc.collection.objects.link(o); o.location = CAM; o.rotation_euler = (Vector(TGT) - Vector(CAM)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; c.dof.use_dof = True; c.dof.focus_distance = FOC; c.dof.aperture_fstop = E_.get('f', 6)
+if os.environ.get('SUHO'): print('СОБРАНО', NAME, len(D.objects), 'вещей'); sys.exit()   # SUHO=1: только собрать сцену, без рендера
 _t = _s[_s.index("sc.render.engine = 'CYCLES'"):].replace('.80 * st(.46, .80, xx)', '%s * st(.46, .80, xx)' % E_.get('ten', .74)).replace('.35 * st(.16, 0, yy)', '%s * st(.16, 0, yy)' % E_.get('verh', .12)).replace('float(sys.argv[5]) if len(sys.argv) > 5 else .2', "float(sys.argv[5]) if len(sys.argv) > 5 else E_.get('exp', 0.)"); exec(compile(_t, 'rend', 'exec'))
