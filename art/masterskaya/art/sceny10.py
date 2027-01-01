@@ -27,7 +27,7 @@ def zorxana():   # пехлеван: на утоптанном полу зорх
     for v0, v1 in ((.0, .275), (.285, .56)):   # две штанины, у пояса сходятся
         k, l = 40, 18; V = []
         for i in range(k + 1):
-            u = .62 * i / k; e = .020 * sm_(u); a0, a1 = (v0 + (.02 * i / k), v1 - e * 1.6) if v0 == 0 else (v0 + e * 1.6, v1 - .02 * i / k)
+            u = .62 * i / k; e = .020 * sm10_(u); a0, a1 = (v0 + (.02 * i / k), v1 - e * 1.6) if v0 == 0 else (v0 + e * 1.6, v1 - .02 * i / k)
             V += [G(u, a0 + (a1 - a0) * j / l, max(0, hh(u, a0 + (a1 - a0) * j / l)) * (0 if j in (0, l) else 1)) for j in range(l + 1)]
         ob('shtan', V, [(i * (l + 1) + j, (i + 1) * (l + 1) + j, (i + 1) * (l + 1) + j + 1, i * (l + 1) + j + 1) for i in range(k) for j in range(l)], kz, None, True)
     S_ = lambda P, m, r=.0042: curve([G(u, v, max(0, hh(u, v)) + .003) for u, v in P], r, m)
@@ -35,7 +35,7 @@ def zorxana():   # пехлеван: на утоптанном полу зорх
     for v in (.135, .425):   # бута на колене, кайма внизу
         [S_([(.37 + s * (.075 * math.cos(t) * (1 - .25 * math.sin(t))), v + s * (.050 * math.sin(t) + .018 * math.cos(t) ** 2)) for t in [6.2832 * i / 30 for i in range(31)]], nit[k]) for s, k in ((1, 0), (.66, 1), (.34, 2))]; [S_([(u, v - .085 + .17 * i / 10) for i in range(11)], nit[k]) for u, k in ((.555, 0), (.580, 1))]
     curve([G(.012, .02, .05), G(-.06, .16, .02), G(-.05, .32, .012), G(-.13, .40, .012), G(-.10, .55, .010)], .009, rope); lamp(-.06, 1.06, .004)
-def sm_(u): t = max(0, min(1, (u - .16) / .14)); return t * t * (3 - 2 * t)
+def sm10_(u): t = max(0, min(1, (u - .16) / .14)); return t * t * (3 - 2 * t)
 def kolokol(x, y, z, d, m, s=1.):   # небольшой колокол стоит, видны плечо и ушко
     P = [(0, .300), (.040, .298), (.085, .280), (.104, .240), (.112, .17), (.126, .10), (.150, .045), (.176, .012), (.178, 0), (.166, 0), (.140, .040), (.112, .10), (.098, .17), (.090, .23), (.070, .262), (0, .272)]; o = lezhit(lathe(P, 0, 0, 0, m, s, 72), (x, y, z), d); D_ = Vector(d).normalized(); O = Vector((x, y, z))
     for t, r in ((.030, .166), (.072, .140), (.205, .1115), (.222, .1090)): k = O + D_ * t * s; ring(k.x, k.y, k.z, r * s, .0036 * s, m, (0, math.acos(D_.z), math.atan2(D_.y, D_.x)))

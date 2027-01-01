@@ -49,7 +49,7 @@ def solnce(d, e, c, a=.012): l = D.lights.new('s', 'SUN'); l.energy = e; l.color
 def dymka(y0, y1, z1, d, c=(1, .84, .64), an=.5):   # дымка в низине: рассеяние в ящике
     m = D.materials.new('dymka'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (*c, 1); v.inputs['Density'].default_value = d; v.inputs['Anisotropy'].default_value = an; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-60, y0, -2, 60, y1, z1, m)
 _L = []
-MAST = dict(qizil=(.50, .205, .060), sari=(.60, .300, .105), kumral=(.33, .118, .042), tund=(.115, .052, .030), boz=(.66, .63, .58))   # золотисто-рыжая, светлая, тёмно-рыжая, тёмно-гнедая, серая
+MAST = dict(qizil=(.50, .172, .034), sari=(.60, .260, .066), kumral=(.33, .118, .042), tund=(.115, .052, .030), boz=(.46, .44, .41))   # золотисто-рыжая, светлая, тёмно-рыжая, тёмно-гнедая, серая
 def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.):   # конь карабахской породы из модели карты, в позе: stoit, paset (голова к траве), idet
     if not _L: sys.path.insert(0, H0 + '../lyudi/'); cw = os.getcwd(); import lib; os.chdir(cw); _L.append(lib)
     L = _L[0]; M = np.array((L.R_walk if pose == 'idet' else L.hidle)[int(t * 24) % 24]); M = np.array([np.asarray(q) for q in M]); J = [(4, 0, -2.6, 13.6), (5, 0, -4.6, 15.6), (6, 0, -6.6, 17.2), (7, 0, -9.9, 18.2)]; A = {'paset': (44, 36, 24, -66)}.get(pose, (nod, nod * .6, 0, -nod)); G = np.eye(4)
