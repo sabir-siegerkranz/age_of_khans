@@ -30,7 +30,7 @@ const canRaze = p => { const s = G.prov[p]; return s.siege ? [] : Object.keys(BU
 const byPurse = (p, busy) => { const s = G.prov[p], can = b => (s.b[b] || 0) < BUILD[b].n.length && !(busy ? canQueue(p, b) : canBuild(p, b)); return Object.keys(BUILD).sort((a, b) => can(b) - can(a)); }; // the buildings, what he can pay for first
 // what the next level adds to a building that already stands, in the words of its rules
 const RAISE = { market: 'more income from trade', works: 'more income from the villages', fort: 'a larger garrison, longer sieges', barracks: 'better troops, more recruits', stable: 'the nobles will be pleased', faith: 'more order', court: 'better taxes, more knowledge and order', lib: 'one more place for a protégé', port: 'more trade by sea' };
-const raiseOf = (b, n) => b === 'school' ? `knowledge: ${BUILD.school.d.match(/\+[\d.]+/g)[n - 1]} a season` : RAISE[b] || gainOf(BUILD[b]);
+const raiseOf = (b, n) => b === 'school' ? (k => `knowledge: +${+(k[n - 1] - (k[n - 2] || 0)).toFixed(1)} a season`)(BUILD.school.d.match(/\+[\d.]+/g)) : RAISE[b] || gainOf(BUILD[b]);
 // the list of buildings shows three whole rows, the rest lies under More: a row is never cut in two
 function townList() {
   const e = document.querySelector('#panel .k-tl'), m = document.querySelector('#panel .k-tmore'); if (!e || !m) return; const r = e.children, n = 3;
