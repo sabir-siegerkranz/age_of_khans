@@ -1,5 +1,7 @@
 // Ворота «Вид»: UI-42, 48, 49, 50, 51, 52. Только то, чего нет в svod.js у dev-ui: замеры, настоящая мышь, Tiflis и Gəncə, поворот, снег, загрузка.
 // Из папки с собранной вершиной: bash ../khanates-team/heavy.sh node ../khanates-team/tester-2/kadry-moe.js <папка> <сохранение 1790> 42,48,49,50,51,52
+// Сборку берёт из <папка>/sborka.txt, полный путь к файлу: её можно сменить, не теряя места в очереди
+const SB=require('path').join(process.argv[2],'sborka.txt');if(!require('fs').existsSync(SB)){console.log('СТОП: новой вершины ещё нет, нет '+SB);process.exit(3)}process.env.KH_FILE=require('fs').readFileSync(SB,'utf8').trim();console.log('сборка',process.env.KH_FILE);
 const fs=require('fs'),path=require('path'),{open}=require(path.join(process.cwd(),'tools/cdp.js')),[,,O,SAVE,L]=process.argv,LIST=(L||'42,48,49,50,51,52').split(',');
 (async()=>{fs.mkdirSync(O,{recursive:true});const B=await open({w:1600,h:900}),{ev,sleep}=B;let W=1600,H=900;
 const S=(n,o)=>B.shot(path.join(O,`${n}-${W}.jpg`),{jpg:1,...o}),log=(n,x)=>console.log(`${n}-${W}`,typeof x==='string'?x:JSON.stringify(x)),size=async(w,h)=>{W=w;H=h;await B.cdp('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:false});await sleep(900)};

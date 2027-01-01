@@ -1,5 +1,7 @@
 // Кадры и замеры для ворот «Вид»: UI-44, UI-47, UI-54, UI-53.
 // Из папки с собранным сданным коммитом: bash ../khanates-team/heavy.sh node ../khanates-team/tester-2/kadry-ui2.js <папка снимков> 44,47,54,53 (все одним запуском или часть)
+// Сборку берёт из <папка>/sborka.txt, полный путь к файлу: её можно сменить, не теряя места в очереди
+const SB=require('path').join(process.argv[2],'sborka.txt');if(!require('fs').existsSync(SB)){console.log('СТОП: новой вершины ещё нет, нет '+SB);process.exit(3)}process.env.KH_FILE=require('fs').readFileSync(SB,'utf8').trim();console.log('сборка',process.env.KH_FILE);
 const fs = require('fs'), path = require('path'), { open } = require(path.join(process.cwd(), 'tools/cdp.js')), O = process.argv[2], LIST = (process.argv[3] || '44,47,54,53').split(','); let N = '';
 (async () => {
   fs.mkdirSync(O, { recursive: true }); const B = await open({ w: 1600, h: 900 }), { ev, sleep } = B;
