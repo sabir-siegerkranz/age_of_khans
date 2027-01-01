@@ -1,4 +1,4 @@
-"""ART-51, третий круг: караван крупнее в 1,6 раза, верблюдов меньше, шаг между ними шире; пеший выходит из-за белого коня.
+"""ART-51, третий круг: верблюд с грузом крупнее в 1,6 раза, люди и всадники каравана в 1,15 (иначе погонщик выше стены дома, счёт dev-map), верблюдов меньше, шаг между ними шире; пеший выходит из-за белого коня.
 python3 krupnee.py папка_игры [1.6] — после host_js_pravki5.py. Это проба, число в игру вносит dev-map."""
 import sys
 D = sys.argv[1] + '/src/gfx/'; B = sys.argv[2] if len(sys.argv) > 2 else '1.6'
@@ -8,8 +8,8 @@ def ed(f, L):
         assert s.count(a) == 1, (f, s.count(a), a[:90]); s = s.replace(a, b)
     open(D + f, 'w').write(s)
 ed('caravan.js', [
- ("const CVN = { K: .128, rope: null }", "const CVN = { K: .128, big: %s, gap: 2.2, rope: null }" % B),
- ("function caravanList(n, o) {\n", "function caravanList(n, o) { const L = caravanOrder(n, o), g = CVN.big; return L.map(q => [q[0], (q[1] || 0) * g, typeof q[2] === 'number' ? q[2] * g : q[2], Object.assign({ big: g }, q[3] || {})]); } // a caravan is the largest thing on the road: seen from the height at which one plays\nfunction caravanOrder(n, o) {\n"),
+ ("const CVN = { K: .128, rope: null }", "const CVN = { K: .128, big: %s, men: 1.15, gap: 2.2, rope: null }" % B),
+ ("function caravanList(n, o) {\n", "function caravanList(n, o) { const L = caravanOrder(n, o), g = CVN.big; return L.map(q => [q[0], (q[1] || 0) * g, typeof q[2] === 'number' ? q[2] * g : q[2], Object.assign({ big: /^camel/.test(q[0]) ? g : CVN.men }, q[3] || {})]); } // a caravan is the largest thing on the road: seen from the height at which one plays\nfunction caravanOrder(n, o) {\n"),
  ("(k === 1 ? 3 : 1) * U, { tied: 1 }]); if", "(k === 1 ? 3 : CVN.gap) * U, { tied: 1 }]); if"),
 ])
 ed('life.js', [
