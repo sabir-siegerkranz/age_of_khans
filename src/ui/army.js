@@ -7,7 +7,7 @@ const armOf = t => { const T = UNITS[t]; return ['noker', 'gren', 'jan'].include
 const ARMS = { musket: 'Musketeers', sabre: 'Swordsmen', horse: 'Horse', shield: 'The guard', cannon: 'Guns' }, STANCE = ['Balanced', 'Aggressive', 'Defensive'];
 const unitNums = T => `melee ${T.m}, fire ${T.f}, charge ${T.ch}, defence ${T.d}, morale ${T.mo}${T.sg ? ', siege ' + T.sg : ''}<br>upkeep ${T.up}`;
 const unitTip = u => esc(`<b>${UNITS[u.t].n}</b><br>${u.men} men of 100${u.xp ? `, experience ${u.xp}: +${u.xp * 5}% strength` : ', raw recruits'}<br>${unitNums(UNITS[u.t])}`);
-const armyTraits = c => c.tr.map(t => `<span class="k-why" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + TRAITS[t].d)}">${TRAITS[t].n}</span>`).join(', ');
+const armyTraits = c => c.tr.map(t => `<span class="k-why" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + traitSaid(t, c.f))}">${TRAITS[t].n}</span>`).join(', ');
 const checked = () => Object.keys(AW.pick).filter(i => AW.pick[i]).map(Number);
 A.aw = k => { AW.open = AW.open === k ? '' : k; tipHide(); renderHud(); const s = document.querySelector('#armyw .k-aslip'); if (s) s.classList.add('k-rise'); };
 A.pickUnit = i => { AW.pick[i] = !AW.pick[i]; renderHud(); };
