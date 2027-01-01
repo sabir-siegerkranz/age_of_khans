@@ -17,5 +17,5 @@ for(const t of ['war','ultim','protect','break','sell'])for(const f of Object.ke
  if(/disabled/.test(__html.split('class="opt')[1]||''))continue;
  const kn=knowsOf(me,f),r=rel(me,f),p=F(me).pres,g=F(me).gold;(t==='ultim'||t==='sell')?treat(t,me,f,arg):doDiplo(t,f);n++;
  const dr=rel(me,f)-r,want=Math.max(-100-r,nm(b,'relations')-(/truce is broken/.test(b)?8:0)),dp=F(me).pres-p,dg=F(me).gold-g,w=atWar(me,f);
- if(Math.abs(dr-want)>1||Math.abs(dp-nm(b,'prestige'))>.01||(t==='sell'&&Math.abs(dg-nm(b,'gold'))>1)||(t==='ultim'&&!w&&(kn?Math.abs(dg-nm(b,'gold'))>1:/\\d gold/.test(b)||(mess&&dg!==+(b.match(/up to (\\d+)/)||[])[1])))||(t!=='war'&&/War at once/.test(b)!==w)||(t==='war'&&!w))bad.push([t,f,mess,b,'rel',dr,'pres',dp,'gold',dg,'war',w].join(' '));}
+ if(Math.abs(dr-want)>1||Math.abs(dp-nm(b,'prestige'))>.01||(t==='sell'&&Math.abs(dg-nm(b,'gold'))>1)||(t==='ultim'&&!w&&(kn?Math.abs(dg-nm(b,'gold'))>1:/\\d gold/.test(b)||(mess&&Math.round(dg)!==+(b.match(/up to (\\d+)/)||[])[1])))||(t!=='war'&&/War at once/.test(b)!==w)||(t==='war'&&!w))bad.push([t,f,mess,b,'rel',dr,'pres',dp,'gold',dg,'war',w].join(' '));}
 return out.filter(o=>/ultim/.test(o[0])).map(o=>'['+o[0]+'] '+o[1]).join('\\n')+'\\nchecked '+n+'\\nbad '+bad.length+'\\n'+bad.slice(0,12).join('\\n');})()`));
