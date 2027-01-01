@@ -200,3 +200,4 @@
 .k-book .k-short td,.k-book .k-short th{white-space:nowrap}.k-book .k-short td:first-child{max-width:20rem;overflow:hidden;text-overflow:ellipsis}
 .k-chron .k-open{margin:.4rem 0 1rem}.k-chron .k-open .k-min{width:12rem;flex:none}.k-chron .k-nat{margin-bottom:.3rem}.k-years+.k-opening{margin-top:1.6rem}.k-opening.k-first{font-size:2.3rem}
 .k-rise,.k-letter{animation:krise .12s ease-out}@keyframes krise{from{opacity:0;translate:0 .6rem}}.k-up{animation:none}
+.k-fsiege{line-height:1.22}.k-fsiege .dim{float:none;margin-top:.5rem}
