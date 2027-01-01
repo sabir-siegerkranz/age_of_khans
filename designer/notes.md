@@ -20,7 +20,8 @@
 ## Делаю сейчас
 
 01.01, 14:45.
-- **ART-40.** Царь, парча, валики, кипарис, левая группа приняты продактом, не трогать. Снег без пятен (16685d3b). Чистовая считается с 15:10: `lyudi/dvor/gurcu_zal-1…5.png`, `KUSKI="0,0,.34,1 .66,0,1,1 .30,.72,.70,1 .30,0,.70,.28 0.30,.24,.70,.76" HALL=hall_gurcu.py GAME=папка_игры zsh art/masterskaya/art/kuski.sh gurcu_zal 48 env ART=1 bash heavy.sh`, готовые куски пропускает. Потом посмотреть целиком, `zsh art/gurcu_v_igru.sh gurcu_zal.png gurcu_zal-1.json` (четыре сдвига подписей внутри), коммит `court_geo.jpg` и `.json`, один хэш dev-ui и tester-2, лист продакту, designer-2 «готово», судья, «Сдано».
+- **ART-40.** Сдан 15:32: 9889c360. Ждёт съёмки подписей dev-ui и ворот tester-2. Вернут — кадр пересобирается: `tex_gurcu.py`, `kuski.sh`, `gurcu_v_igru.sh`.
+- **ART-56.** Пробы p_az_23, p_ir_10, p_az_08 в очереди (`SCR=starshie.py FORCE=1 zsh art/ryad.sh lo …`), потом ART-55.
 - **ART-51.** Размеры 1,6 и 1,15 решены, вид фигур одной командой `lyudi/vid_figur.sh` (5522a0b8), оба у dev-map в work/map-karavan; кадры моста снимает dev-map.
 - **Четыре картины** (reviews/kartiny-dalshe.md, все мои): `art/pole_sceny3.py` — mugham, dervish (зима), bilik, ov (охота, сокол в `art/sokol.py`) написаны, вещи сверены с znaniya/veshchi-sobytij.md, раздел 8; рендера не было. Проба: `ART=1 heavy.sh bash art/sob_proby.sh mugham dervish bilik ov`. В рендер после чистовой зала и ART-56.
 - Порядок рендера: зал → портреты ART-56 (`SCR=starshie.py FORCE=1 zsh ../khanates-art/art/ryad.sh lo p_az_23 p_ir_10 p_az_08 p_ir_17 p_az_32 p_ir_18 p_az_33 p_az_34`) → пробы трёх картин → чистовые ART-56 → ART-55 (вместе с ART-54, выпуск 8) → ART-53 → три старика → ART-35.
@@ -56,6 +57,7 @@
 - Мелкие правки, не сделаны: battle (папаха), matem (ножны), acar (печатка), тёплая свеча у sarancha, multan, ipek, xalca. Вышедшие картины продакт переделывать не велел.
 
 ## Сдано
+- **ART-40, 01.01.** 9889c360, work/art. Зал Грузии с людьми, 1920×1080, 413 КБ, и места людей. Задевает: диван Картли-Кахети и Имеретии (файл общий), подписи. Проверить: F2, The divan, 1366, 1600 и 2880, с просителем и без. Лист shots/art-40-list.jpg; стыки: тон до 0,09 из 255. Не уверен: подписи bazaar, petition и ledger на чистовой в игре не сняты.
 
 ### [ART-52] Портреты и раздача — 01.01, 13:16
 Портреты: a1d97ea4, только p_ir_04, p_az_17, p_ir_07. p_az_04 с изъяном, чистовая заново в очереди, будет отдельным коммитом.
