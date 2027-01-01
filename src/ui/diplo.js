@@ -24,13 +24,27 @@ function warSides(a, b) {
   return `${foes.size ? `<b>With them will stand:</b> ${l(foes)}.` : 'No one is bound to stand with them.'}${may.length ? `<br><b>May join them:</b> ${l(may)}.` : ''}${ours.length ? `<br><b>With us:</b> ${l(ours)}.` : ''}<br>Strength of all: ours ${r0(my)}, theirs ${r0(st)}.`;
 }
 // what else a war with them costs us, beyond the men in the field
-const warCost = (a, b) => [vassalOf(b, a) && 'They are our vassal: the bond is broken.', vassalOf(a, b) && 'We renounce our allegiance to them.', allied(a, b) && 'Our alliance ends.', hostageOf(b, a) && 'Our son is in their hands. −10 prestige.', guards(a, b) && 'We have sworn to protect them. −12 prestige.'].filter(Boolean).map(x => `<br><span class="bad">${x}</span>`).join('');
+const warLoss = (a, b) => [vassalOf(b, a) && 'They are our vassal: the bond is broken.', vassalOf(a, b) && 'We renounce our allegiance to them.', allied(a, b) && 'Our alliance ends.', hostageOf(b, a) && 'Our son is in their hands. −10 prestige.', guards(a, b) && 'We have sworn to protect them. −12 prestige.'].filter(Boolean);
+const warCost = (a, b) => warLoss(a, b).map(x => `<br><span class="bad">${x}</span>`).join('');
+// how far the relations really move: they never go beyond 100 either way
+const relBy = (a, b, v) => { const d = r0(clamp(rel(a, b) + v, -100, 100) - rel(a, b)); return d ? `${sgn(d)} relations.` : ''; };
+const ULT_MAX = 600; // the most an ultimatum can bring, the same as in treat(); ui-diplo-test goes red if the rule moves away from it
+const ultGold = (a, b) => knowsOf(a, b) ? `+${Math.round(clamp(F(b).gold * .6, 0, ULT_MAX))} gold` : `Gold from their treasury, up to ${ULT_MAX}`; // a treasury nobody has counted is not told
+// what a question of state brings, told under the answers by the same numbers the rules use: [the words over the answers, what "So be it" brings, why it cannot be]
+function stateAsk(t, me, f, arg) {
+  const all = a => a.filter(Boolean).join(' '), war = [trading(me, f) && 'Trade between us ends.', ...warLoss(me, f)];
+  if (t === 'war') return [warSides(me, f), all([relBy(me, f, -40), (G.truce[K(me, f)] || 0) > G.turn && 'The truce is broken. −10 prestige. −8 relations with every realm.', ...war])];
+  if (t === 'ultim') { const a = answer('ultim', me, f); return a.why ? ['', '', a.why] : a.ok ? ['They will yield.', all([ultGold(me, f) + '.', '+5 prestige.', relBy(me, f, -25), 'A truce of two years.'])] : ['They will refuse.', all(['War at once.', relBy(me, f, -40), ...war])]; }
+  if (t === 'protect') { const w = wouldAccept('protect', me, f); return ['They will protect us, and their wars will be ours.', w === 1 ? all(['−15% of our revenue.', relBy(me, f, 15), oathTip(me, f).trim(), freeTip().trim()]) : '', w === 1 ? '' : w]; }
+  if (t === 'break') { const fight = isAI(f) && fStr(f) > fStr(me) * .8; return [`Our strength ${r0(fStr(me))}, theirs ${r0(fStr(f))}.${fight ? '' : ' They are too weak to march on us now.'}`, all([fight && 'War at once.', relBy(me, f, fight ? -80 : -40), 'We stop paying them 15% of our revenue.'])]; }
+  const a = answer('sell', me, f, arg); return ['The province and its people will be theirs.', a.ok ? all([`+${Math.round(provPrice(arg) * .8)} gold.`, relBy(me, f, 10)]) : '', a.ok ? '' : a.why || 'They refuse.'];
+}
 function oathTip(v, o) { // what else a vassal's oath changes: an alliance, a war between the two, the wars of each
   const own = v === G.player ? 'Our' : 'Their', l = a => a.map(x => esc(fname(x))).join(', '), end = enemiesOf(v).filter(x => x !== 'ind' && x !== o && !atWar(o, x)), join = enemiesOf(o).filter(x => x !== 'ind' && x !== v && !atWar(v, x));
   return `${allied(v, o) ? ' The oath takes the place of our alliance.' : ''}${atWar(v, o) ? ' A truce of two years.' : ''}${end.length ? ` ${own} war with ${l(end)} ends in a truce of two years.` : ''}${join.length ? ` ${v === G.player ? 'We join' : 'They join'} the war against ${l(join)}.` : ''}`;
 }
 // an ultimatum is weighed beforehand: the scribes know what will come of it
-const ultTip = (a, b) => answer('ultim', a, b).ok ? `They will yield: ${r0(clamp(F(b).gold * .6, 0, 600))} gold, +5 prestige, −25 relations and a truce of two years.` : 'They will refuse, and it is war at once.' + warCost(a, b);
+const ultTip = (a, b) => answer('ultim', a, b).why ? '' : answer('ultim', a, b).ok ? `They will yield. ${ultGold(a, b)}, +5 prestige, −25 relations and a truce of two years.` : 'They will refuse, and it is war at once.' + warCost(a, b);
 const freeTip = () => vassalsOf(G.player).length ? ' Our own vassals go free.' : '';
 const breakTip = f => isAI(f) && fStr(f) > fStr(G.player) * .8 ? `<b class="bad">This means war at once.</b> Our strength ${r0(fStr(G.player))}, theirs ${r0(fStr(f))}. We stop paying them 15% of our revenue.` : `They are too weak to march on us now: our strength ${r0(fStr(G.player))}, theirs ${r0(fStr(f))}. Relations −40.`;
 const yr = t => 1748 + (t >> 2);
@@ -63,8 +77,8 @@ A.watch = id => { if (id) setWatch(G.chars[id]); else for (const c of charsOf(G.
 A.mission = (k, tf) => { const c = G.chars[DV.man], ch = c && missionChance(c, k, tf); if (!c) return; c.guard = 0; if (!startMission(c, k, tf, DV.prov)) { toast('Not enough gold.'); return; } DV.msg = { ok: 1, msg: `${c.n} sets out: ${MISSIONS[k].n.toLowerCase()}, ${r0(ch * 100)}% that he succeeds.` }; DV.man = null; refresh(); A.diplo(tf); };
 A.dip = (t, f, arg) => {
   const me = G.player, go = () => { let r; if (t === 'embargo') { const n = embargo(me, f); r = { ok: 1, msg: `The roads are shut${n ? `, and ${n} other realm${n > 1 ? 's follow' : ' follows'} us` : ''}.` }; } else if (['call', 'guar', 'league', 'loan', 'lend', 'buy', 'sell', 'med', 'host', 'ultim'].includes(t)) r = treat(t, me, f, arg); else r = doDiplo(t, f, arg); mapDirty = true; refresh(); if (alive(f)) { A.diplo(f); DV.msg = r && r.msg ? r : null; A.diplo(f); } else closeModal(); };
-  const q = { war: [`Declare war on ${fname(f)}?`, warSides(me, f) + warCost(me, f)], protect: [`Become a vassal of ${fname(f)}?`, 'We will pay 15% of our revenue and follow them into their wars.' + oathTip(me, f) + freeTip()], break: [`Renounce ${fname(f)}?`, breakTip(f)], ultim: [`Send ${fname(f)} an ultimatum?`, ultTip(me, f)], sell: arg ? [`Sell ${W.P[arg] ? W.P[arg].name : ''}?`, 'The province and its people will be theirs.'] : null }[t];
-  if (q) tale({ hall: 1, face: ruler(f) ? portrait(ruler(f)) : '', title: esc(q[0]), text: [q[1]], opts: [['So be it', '', go], ['Not today', '', () => A.diplo(f)]] }, { force: 0 }); else go();
+  const q = { war: `Declare war on ${fname(f)}?`, protect: `Become a vassal of ${fname(f)}?`, break: `Renounce ${fname(f)}?`, ultim: `Send ${fname(f)} an ultimatum?`, sell: arg != null && W.P[arg] && `Sell ${W.P[arg].name}?` }[t];
+  if (q) { const [words, brings, no] = stateAsk(t, me, f, arg); tale({ hall: 1, face: ruler(f) ? portrait(ruler(f)) : '', title: esc(q), text: [words], opts: [['So be it', brings, go, no], ['Not today', 'Nothing changes', () => A.diplo(f)]] }, { force: 0 }); } else go();
 };
 function pendSpy(p) {
   const me = G.player, c = G.chars[p.c]; if (p.k === 'asklend') { if (!alive(p.from) || F(me).gold < 300 || atWar(me, p.from)) return pump(); return tale({ hall: 1, face: ruler(p.from) ? portrait(ruler(p.from)) : '', title: `${esc(fname(p.from))} asks for a loan`, text: ['War has emptied their chests. 300 gold now; they promise 45 a season for eight seasons.'], opts: [['Lend it', '−300 gold. +12 relations', () => { F(me).gold -= 300; F(p.from).gold += 300; lend(me, p.from); addRel(me, p.from, 12, 'Gold we lent them'); }], ['We have none to spare', '−4 relations. They will not ask again for two years', () => addRel(me, p.from, -4, 'We refused them a loan')]] }); }
