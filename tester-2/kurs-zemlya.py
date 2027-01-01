@@ -1,5 +1,5 @@
 # Сколько цвета кладёт на землю заливка хода войска, как видит глаз: kurs-zemlya.py <папка kurs.js>
-# k: доля цвета #ffd98c в готовом кадре; ТЗ 5.5 и DECISIONS 31.12: на траве 14 %. За зоной земля темнее на 12-15 %.
+# k: доля цвета #ffd98c в готовом кадре; ТЗ 4.8 и DECISIONS 31.12: на траве 14 %. За зоной земля темнее на 12-15 %.
 import sys, json, statistics as st
 from PIL import Image, ImageFilter
 D = sys.argv[1]; f = lambda n: Image.open(f'{D}/zemlya-{n}.png').convert('RGB').filter(ImageFilter.BoxBlur(3))
