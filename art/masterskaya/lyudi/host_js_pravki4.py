@@ -13,4 +13,7 @@ RL = "vec3 rl = max(mix(vec3(dot(vF.rgb, vec3(.333))), vF.rgb, 1.45), vec3(0.)) 
 z("vec3 trim = mix(vF.rgb, mix(", RL + "vec3 trim = mix(rl, mix(")
 z("vF.rgb * (lm / .5), kb);", "rl * (.55 + .9 * min(lm, .6)), kb);")
 z("vF.rgb * (.55 + lm * 1.5), vC.z);", "max(mix(vec3(dot(vF.rgb, vec3(.333))), vF.rgb, 1.45), vec3(0.)) * .45 * (.55 + lm * 1.5), vC.z);")
+# верблюд: бурая шерсть вместо оранжевой
+z("* vC.x * (.93 + .07 * sin(vOb.x * 5.1 + sin(vOb.z * 3.3) * 2.) * sin(vOb.y * 4.3)); }`",
+  "* vC.x * (.93 + .07 * sin(vOb.x * 5.1 + sin(vOb.z * 3.3) * 2.) * sin(vOb.y * 4.3)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .62) * .74; }`")
 open(p, 'w').write(s); print('host.js поправлен')
