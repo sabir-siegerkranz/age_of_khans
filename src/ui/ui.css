@@ -221,3 +221,4 @@ html{font-size:min(.625vw,1.1111vh)}
 .k-fsiege{line-height:1.22}.k-fsiege .k-ink{margin-top:.5rem}.k-slip .k-ink{color:var(--ink);font-weight:600}
 .k-years .dim,.k-call .k-odds{color:var(--ink)}.k-call .k-odds{font-weight:700}.k-who .t{white-space:nowrap}
 .k-event p+.k-sides{margin-top:2.2rem}.k-event p+.k-trows{margin-top:2.2rem}
+.k-slip:is(.k-town,.k-town2){padding-top:.8rem;padding-bottom:.8rem}.k-town hr{margin:.45rem 0 .35rem}.k-town2 .k-call{padding:.2rem 0}
