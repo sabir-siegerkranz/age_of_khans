@@ -57,7 +57,7 @@ function aiDiplo(f, en) {
   }
   if (G.season === 0 && rnd() < .5) for (const nb of nbs) {
     if (trading(f, nb) || embargoed(f, nb) || atWar(f, nb) || rel(f, nb) < -5 || (nb === G.player && refused(f, 'trade'))) continue;
-    if (nb === G.player) { if (rnd() < .3 && rel(f, nb) >= 0) G.pend.push({ k: 'offer', from: f, what: 'trade' }); } else G.trade[K(f, nb)] = 1; break;
+    if (nb === G.player) { if (rnd() < .3 && rel(f, nb) >= 0) { G.pend.push({ k: 'offer', from: f, what: 'trade' }); asked(f, 'trade', 1); } } else G.trade[K(f, nb)] = 1; break;
   }
   if (G.season === 2 && rnd() < .25) {
     const threat = nbs.find(t => fStr(t) > my * 1.6 && rel(f, t) < 0);
@@ -400,11 +400,11 @@ function takePend(tidings) { // takes the next window out of G.pend, or null; wi
 }
 // A realm remembers our no: it does not ask for the same thing again for eight seasons, unless it has come to like us better by 15. G.nay: { 'realm trade': { t, r } }
 const NAY = 8, NAY_REL = 15;
-const asked = (f, what) => { (G.nay || (G.nay = {}))[f + ' ' + what] = { t: G.turn, r: rel(f, G.player) }; }; // written when the question is put; a yes strikes it out
+const asked = (f, what, next) => { (G.nay || (G.nay = {}))[f + ' ' + what] = { t: G.turn + (next || 0), r: rel(f, G.player) }; }; // written when the envoy sets out, not when his letter is read: reading changes nothing in the game. next: he is heard in the season to come. A yes strikes it out
 const refused = (f, what) => { const x = G.nay && G.nay[f + ' ' + what]; return !!x && G.turn + 1 - x.t < NAY && rel(f, G.player) < x.r + NAY_REL; }; // what is decided in this turn is read in the next
 // All who offer trade this season, in one window. Takes the other offers out of G.pend; p is the first of them. gain: gold a season the agreement would bring today
 function tradeOffers(p) {
-  const me = G.player, l = [...new Set([p, ...G.pend.filter(x => x.k === 'offer')].map(x => x.from))].filter(f => alive(f) && !atWar(f, me) && !trading(f, me)); G.pend = G.pend.filter(x => x.k !== 'offer'); for (const f of l) asked(f, 'trade');
+  const me = G.player, l = [...new Set([p, ...G.pend.filter(x => x.k === 'offer')].map(x => x.from))].filter(f => alive(f) && !atWar(f, me) && !trading(f, me)); G.pend = G.pend.filter(x => x.k !== 'offer');
   return l.map(f => { const k = K(me, f), n0 = income(me).net; G.trade[k] = 1; const gain = income(me).net - n0; delete G.trade[k]; return { f, gain, rel: rel(me, f) }; });
 }
 function tradeAccept(fs) { for (const f of fs) if (alive(f) && !atWar(f, G.player) && !trading(f, G.player)) { G.trade[K(G.player, f)] = 1; if (G.nay) delete G.nay[f + ' trade']; addRel(G.player, f, 5, 'Trade between us'); } } // our yes to each of these; the rest go home with nothing, and nothing changes between us
