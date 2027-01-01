@@ -34,10 +34,13 @@ mat3 hoLie() { float a = cos(iE.x), b = sin(iE.x), c = cos(iE.y), d = sin(iE.y);
 const HO_BIT = { beard: 1, gun: 2, gazyr: 4, arms: 8, sash: 16, belts: 32, epaul: 64, burka: 128, boy: 256 }, HO_THING = { crook: 10, staff: 20, bundle: 30, bolt: 40, length: 50, glass: 60, hoe: 70, sack: 80, yoke: 90, hammer: 100 }, HO_HAT = { papaq: 0, turban: 1, tricorn: 2, shako: 3, stcap: 4 };
 // the beasts of the workshop, and by whose bones a kind moves: a pack by the camel's, the yoke by the ox's, a woman by a man's
 const HO_BEAST = /^(camel|pack|ox|yarmo|sheep|ram|dog)/, hostBones = kind => kind.startsWith('pack') ? 'camel' : kind === 'yarmo' ? 'ox' : kind === 'zhen' ? 'man' : kind;
+// the baked walk lets the toe of the right boot trail on the ground for an eighth of the round while the leg already swings forward, and that reads as a foot that slides; its heel and toe (bones 17 and 18) are picked up as the left ones are
+const TOE_UP = [.1, .25, .25, .22, .12, .05];
+function liftToe(D, an) { const c = D.clips.indexOf('mc'); TOE_UP.forEach((h, f) => { for (const b of [17, 18]) an[((c * D.nf + f) * D.nb + b) * 12 + 7] += h; }); }
 // the table of poses of a kind and its pictures; a pack moves with the bones of the camel
 function hostPoses(kind) {
   if (kind === 'zhen' || kind === 'yarmo') return hostPoses(hostBones(kind)); const pk = kind.startsWith('pack'), k0 = pk ? 'camel' : kind, D = HOST[k0], K = pk ? 'pack' : kind; if (HO[K]) return HO[K]; if (pk) { const c = hostPoses('camel'); return HO.pack = { an: c.an, t: c.t, a: hostPic(HOST.packs, 1) }; }
-  const an = hostNums(D.anim, Float32Array), t = new THREE.DataTexture(an, D.nb * 3, D.clips.length * D.nf, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
+  const an = hostNums(D.anim, Float32Array); if (k0 === 'man') liftToe(D, an); const t = new THREE.DataTexture(an, D.nb * 3, D.clips.length * D.nf, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
   return HO[K] = { an, t, a: D.ta && hostPic(D.ta, 1), m: D.tm && hostPic(D.tm), n: D.tn && hostPic(D.tn) };
 }
 function hostPic(src, srgb) { const x = new THREE.Texture(), im = new Image(); x.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; x.anisotropy = 4; HO.wait = (HO.wait || 0) + 1; im.onload = () => { x.image = im; x.needsUpdate = true; HO.wait--; reqDraw(); }; im.src = src; return x; }

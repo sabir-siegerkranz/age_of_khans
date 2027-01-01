@@ -120,7 +120,9 @@ function wallPts(st, R, fort) {
 }
 // how far a town reaches from its middle, in map units: toward a point, and at its widest
 function wallReach(p, x, y) { const w = CT.wp && CT.wp[p]; return w ? wallAt(w, Math.atan2(y - W.P[p].y, x - W.P[p].x)) * OS : (CT.R[p] || 4); }
-function wallMax(p) { const w = CT.wp && CT.wp[p]; return w ? Math.max(...w.map(q => Math.hypot(q[0], q[1]))) * OS : (CT.R[p] || 4); }
+// the same, for who asks thousands of times in one picture (the way of a march): the wall measured once in 512 directions and kept with it
+function wallNear(p, x, y) { const w = CT.wp && CT.wp[p]; if (!w) return CT.R[p] || 4; const t = w.near || (w.near = Float32Array.from({ length: 512 }, (v, i) => wallAt(w, (i + .5) / 512 * 6.28318 - 3.14159) * OS)); return t[((Math.atan2(y - W.P[p].y, x - W.P[p].x) + 3.14159) / 6.28318 * 512) & 511]; }
+function wallMax(p) { const w = CT.wp && CT.wp[p]; if (!w) return CT.R[p] || 4; if (w.far == null) w.far = Math.max(...w.map(q => Math.hypot(q[0], q[1]))) * OS; return w.far; } // kept with the wall itself: a new wall is a new list
 // where the ray from the middle of the town at the bearing a meets the wall
 function wallAt(pts, a) { const dx = Math.cos(a), dz = Math.sin(a); for (let i = 0; i < pts.length; i++) { const A = pts[i], B = pts[(i + 1) % pts.length], ex = B[0] - A[0], ez = B[1] - A[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(A[0] * dz - A[1] * dx) / den, x = A[0] + ex * u, z = A[1] + ez * u; if (u >= 0 && u <= 1 && x * dx + z * dz > 0) return Math.hypot(x, z); } return Math.hypot(pts[0][0], pts[0][1]); }
 // one merlon: a slab w wide and h high with a head drawn in to a blunt point, a loophole through it, a cap paler than the wall. (ux, uz) is the way the wall runs, its outer face looks to (-uz, ux)

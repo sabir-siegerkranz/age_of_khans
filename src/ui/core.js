@@ -73,8 +73,8 @@ function whyWay(w, now) { const way = w.parts.find(x => x[2] === 'way'), n = r0(
 function sumTip(title, w, label, d, note) { return esc(`<b>${title}</b><table class="why">${whyRows(roundParts(w.parts, w.total, d), d)}${sumRow(label, signed(w.total, d))}</table>${note ? `<span class="dim">${note}</span>` : ''}`); }
 function relTip(o) { const w = relWhy(o), rows = roundParts(w.parts, w.total, 0), top = rows.slice(0, 9), rest = rows.slice(9).reduce((a, x) => a + x[1], 0); if (rest) top.push(['Lesser deeds', rest]); return esc(`<b>${esc(fname(o))} toward us</b><table class="why">${whyRows(top)}${sumRow('Relations', signed(w.total))}</table><span class="dim">Gifts, treaties and marriages warm them; war, broken words and spies caught turn them away.</span>`); }
 function orderTip(p) {
-  const w = orderWhy(p);
-  return esc(`<b>Public order ${r0(w.total)}</b>${whyWay(w, 'Order today')}<span class="dim">Taxes, the estates, the garrison and the governor move it. Below 50 income falls, below 30 it halves, below 22 the town may rise in revolt.</span>`);
+  const w = orderWhy(p), lost = G.prov[p].order < 50 ? (incomeParts(p).parts.find(x => /^Low order/.test(x[0])) || [0, 0])[1] : 0;
+  return esc(`<b>Public order ${r0(w.total)}</b>${whyWay(w, 'Order today')}${lost ? `<span class="bad">At this order the town brings ${Math.abs(lost).toFixed(1)} gold a season less.</span><br>` : ''}<span class="dim">Taxes, the estates, the garrison and the governor move it. Below 50 income falls, below 30 it halves, below 22 the town may rise in revolt.</span>`);
 }
 function popTip(p) {
   const s = G.prov[p], w = growthWhy(p), sl = slots(p), ind = s.o === 'ind', cap = !ind && F(s.o).cap === p, top = popCap(p), next = (Math.floor(s.pop / 7) + 1) * 7;

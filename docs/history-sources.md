@@ -38,6 +38,13 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 | vazeh (scene) | from 1820 (was 1815), a young teacher in Ganja | Birth given as anything from 1792 to 1807; he taught in Ganja, the years are not known, left for Tiflis in 1840 | W/Mirza_Shafi_Vazeh; GE/26 |
 | bakikhanov (scene) | 1812 to 1820 (was without end), a youth (was "a boy") | Born 1794; in Quba from 1813, in Tiflis from 1819 or 1820 | W/Abbasgulu_Bakikhanov; KU/37 |
 | fatali_union (scene) | a council of khans is proposed | Invented; the union itself is history, the council is not | W/Fath-Ali_Khan_of_Quba |
+| bak_fleet (scene) | 1748 to 1768, six ships of Mirza Muhammad Khan | He had been Nadir Shah's admiral, rebuilt the fleet and in 1748 took John Elton's company into service: three warships, three merchantmen. The captains' question is invented | W/Mirza_Muhammad_Khan_I |
+| bak_garden (scene) | a garden with a pool at the khan's house | The garden and the pool are attested, the drought is invented | W/Baku_Khans%27_Palace |
+| bak_salt, bak_wreck (scenes) | no names, no years | Invented | |
+| shr_cloth (scene) | qutnu, mov, qanovuz of Şamaxı | Gmelin in 1770: Kutna, Mof, Kanawat; the reading is ours. The bargain is invented | S. G. Gmelin, Reise durch Russland, part 3, 1774, p. 60-74 |
+| shr_hill (scene) | the court between Ağsu and old Şamaxı | The khan sat in New Shamakhi (Ağsu), his rivals in the old town; the summer journey is invented | Gmelin, the same |
+| shr_rites (scene) | townsmen and Xançobanı of two rites | Most townsmen Shia, the Xançobanı Sunni; the question is invented | ru.wikipedia, Ширванское ханство; W/Mostafa_Khan_of_Shirvan |
+| shr_wall (scene) | to 1792, a broken wall with cannon, headmen of the quarters | Gmelin in 1770 saw the wall broken in places, a rampart with cannon and kətxudas; the goats are invented | Gmelin, the same |
 | lahic (scene) | the masters ask for copper (was "Daşkəsən ore") | The craft ok. No source says where the copper came from, and Daşkəsən is known for iron | unesco.az, Copper craftsmanship of Lahij; W/Lahıc,_Ismailli |
 | fit (scene) | from 1790, the rock of Fit as a refuge | The fortress with the khan's house on Fit dağı ok; people of Shamakhi lived there under Mustafa Khan | dspace.asoiu.edu.az (conference of July 2023, p. 163 to 184); isamveri.org (Abdullayev, 2017) |
 
@@ -100,6 +107,8 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 | yermolov | 1817, the Sunzha, "the terror of my name" | ok: the line from 1817, Groznaya in 1818. The words are quoted without a date | W/Aleksey_Petrovich_Yermolov; sociostudies.org/journal/articles/140480 (Gammer) |
 | rtw4 | 1828 to 1829, Kars, Akhaltsikhe, Erzurum | ok: Kars June 1828, Akhaltsikhe the same summer, Erzurum 27 June (9 July) 1829 | W/Russo-Turkish_War_(1828–1829); prlib.ru/en/node/2047583 |
 | adrianople | 1829, Akhaltsikhe, Akhalkalaki, Poti | ok, 14 September 1829; also Anapa | W/Treaty_of_Adrianople_(1829); W/Russo-Turkish_War_(1828–1829) |
+| geo_silver (scene) | 1762 to 1778, silver struck in Tiflis with the name of Karim Khan | ok: the king's silver bore that name almost to the end of the century; here it is told only while he lives | W/Kingdom_of_Kartli-Kakheti |
+| geo_mouravi, geo_watch, geo_cocoon, geo_granary, geo_houses, ime_castle, ime_ransom, ime_road, ime_feud, ime_seed (scenes) | no year, no man named | The offices are of the time (mouravi, Catholicos); the captives taken to the coast are of the time, Solomon I forbade the trade. The happenings themselves are ours | royalark.net/Georgia/glossary.htm; W/Solomon_I_of_Imereti |
 | geo_sayat (scene) | to 1765, the court singer and the king's sister | He lost his place at court in 1759, perhaps for that love: the game lets him stay longer | W/Sayat-Nova; literaryresearches.litinstituti.ge (vol. 42) |
 | besiki (scene) | 1778 to 1791, in Imereti, an envoy | ok: banished about 1777, died at Iaşi in 1791 | W/Besiki; GE/477 |
 | cholera (scene) | from 1822 | ok: the Transcaucasus in 1822 | W/First_cholera_pandemic; EI/cholera-disease |
@@ -108,3 +117,7 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 ## Years the game keeps although the sources differ
 
 azad 1749, fathali 1759, karim 1760, karimaz 1762, rtw1 (Totleben), paul 1797, abolish3 (Talysh); Baba Khan named heir in 1790. In the table of successions (`SUCC` in `src/turn.js`): Umma Khan 1777 (sources 1774), Kalb-Ali Khan of Nakhchivan 1780 (sources 1787), Ibrahim Khalil 1763 (or 1759).
+
+The chief of the Russians on the Caucasus (`RUS_CHIEF`): governor, from 1785 viceroy, from 1797 governor, from 1802 commander-in-chief in Georgia. Ibrahim Shah Afshar was about 23 in 1748.
+
+The khans of Sheki after Mushtaq (`CHAR_SCRIPT` and `SUCC`): Haji Abdulqadir from 1780, Muhammad Hasan from 1783; the years are from the chronicle of Kerim-aga Fatekh, 1829 (the genealogy of Abdulhamid gives Mushtaq 1770 to 1783), the years of birth, 1730 and 1755, are a guess. The changes of 1795 to 1806 are not played. King Teimuraz II was born in 1695.
