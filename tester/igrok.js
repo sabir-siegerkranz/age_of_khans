@@ -23,10 +23,12 @@ if (process.argv[2] === '--plan') { STEPS.forEach((s, i) => console.log(`${i + 1
     dip: async (f, word) => { await P.clear(); await P.key('F3', 114); await P.press('.k-realms button', await ev(`fname('${f}')`)); await P.press('.k-dacts button', word); },
     town: n => ev(`(()=>{const c=W.P.find(p=>p&&p.name===${JSON.stringify(n)}),s=c&&proj(c.x,gAt(c.x,c.y),c.y);return s&&s[0]>40&&s[0]<innerWidth-40&&s[1]>70&&s[1]<innerHeight-10&&document.elementFromPoint(s[0],s[1])===cv?[s[0],s[1]]:null})()`),
     tip: () => ev(`(()=>{const t=$('tip'),on=t.style.display==='block',r=t.getBoundingClientRect(),e=document.querySelector('#endw .k-end'),s=e?e.getBoundingClientRect():{left:0,right:0,top:0,bottom:0};return {on,whole:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,seal:on&&r.left<s.right&&r.right>s.left&&r.top<s.bottom&&r.bottom>s.top,text:on?t.innerText.replace(/\\s+/g,' '):''}})()`) };
-  await B.load(); await P.size(1600, 900); let no = 0, skip = 0;
+  // игра ловит ошибку конца сезона сама и пишет её только в консоль: без этого сломанный год прошёл бы за «да»
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__ce=[];{const e=console.error;console.error=(...a)=>{__ce.push(a.map(x=>x&&x.message||String(x)).join(' ').slice(0,200));e.apply(console,a)}}` });
+  await B.load(); await P.size(1600, 900); let no = 0, skip = 0, all = 0;
   for (const [i, s] of STEPS.entries()) { if (only.length && !only.includes(s.card.slice(3))) continue; let r; const e0 = B.errs.length; try { r = await s.run(P); } catch (e) { r = [0, 'СБОЙ ШАГА ' + String(e).slice(0, 300)]; await P.shot('sboj-' + (i + 1)).catch(() => 0); }
-    const er = B.errs.slice(e0); if (er.length) r = [0, r[1] + ' ОШИБКИ СТРАНИЦЫ ' + er.slice(0, 3).join(' ; ')]; if (r[0] == null) skip++; else if (!r[0]) no++; console.log(`${r[0] == null ? '--' : r[0] ? 'да' : 'НЕТ'} ${i + 1}. [${s.card}] ${s.what}\n   ждал: ${s.want}\n   вышло: ${r[1]}`); }
-  console.log(`КОНЕЦ: НЕТ ${no}, пропущено ${skip}, ошибок страницы ${B.errs.length}`); await B.close(); process.exit(no ? 1 : 0);
+    const er = B.errs.slice(e0).concat(await ev('(window.__ce||[]).splice(0)').catch(() => [])); all += er.length; if (er.length) r = [0, r[1] + ' ОШИБКИ СТРАНИЦЫ ' + er.slice(0, 3).join(' ; ')]; if (r[0] == null) skip++; else if (!r[0]) no++; console.log(`${r[0] == null ? '--' : r[0] ? 'да' : 'НЕТ'} ${i + 1}. [${s.card}] ${s.what}\n   ждал: ${s.want}\n   вышло: ${r[1]}`); }
+  console.log(`КОНЕЦ: НЕТ ${no}, пропущено ${skip}, ошибок страницы и консоли ${all}`); await B.close(); process.exit(no ? 1 : 0);
 })().catch(e => { console.log('СБОЙ', String(e).slice(0, 400)); process.exit(1); });
 }
 module.exports = { STEPS, step, said, run };
