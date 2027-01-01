@@ -1,0 +1,8 @@
+// RUL-55: десять держав по 80 сезонов и старое сохранение. node partii55.js <папка> [сохранение]
+const fs=require('fs'),vm=require('vm'),D=process.argv[2];const ctx={console,Date,Math,module:undefined,SV:process.argv[3]?fs.readFileSync(process.argv[3],'utf8'):''};vm.createContext(ctx);
+const bot=fs.readFileSync(D+'/test.js','utf8').match(/;function bot\(\)\{.*?\}(?=globalThis\.T=)/s)[0];
+vm.runInContext(['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az'].map(f=>fs.readFileSync(D+'/src/'+f+'.js','utf8')).join('\n')+bot+`
+;{buildWorld();buildMoveGrid();
+if(SV){let g=JSON.parse(SV);if(g.G)g=g.G;if(typeof g==='string')g=JSON.parse(g);migrate(g);G=g;const a=dateStr();let e='';try{for(let i=0;i<4;i++){bot();endTurn();G.pend=[];G.reports=[];}}catch(x){e=x.stack;}const nan=Object.values(G.fac).some(f=>!isFinite(f.gold))||G.prov.some(s=>!isFinite(s.pop)||!isFinite(s.order));console.log('старое сохранение: '+a+' → '+dateStr()+', держав '+Object.keys(G.fac).filter(alive).length+', NaN '+nan+', ошибка '+(e||'нет'));}
+let cap=0,sieges=0,lifted=0,live=0,mine=0,bad=0;for(const f of['kar','gan','shk','nax','bak','qub','geo','gaz','shr','eri']){newGame(f,1,11);for(let i=0;i<80&&!G.over;i++){bot();const o=G.prov.map(s=>s.o),z=G.prov.map(s=>s.siege&&s.siege.f);try{endTurn();}catch(e){bad++;break;}G.prov.forEach((s,p)=>{if(s.o!==o[p])cap++;if(z[p]){sieges++;if(s.o===o[p]&&!s.siege)lifted++;}});G.pend=[];G.reports=[];}live+=Object.keys(G.fac).filter(x=>x!=='ind'&&alive(x)).length;mine+=alive(f)?1:0;}
+console.log('десять партий: городов сменило хозяина '+cap+', сезонов осады '+sieges+', осад снято '+lifted+', держав живо '+live+', игрок жив '+mine+' из 10, сбоев '+bad);}`,ctx);
