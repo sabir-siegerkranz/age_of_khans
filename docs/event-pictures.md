@@ -266,7 +266,7 @@ Not painted yet; until then the carpet:
 | window | ransom | Our man is taken | carpet |
 | window | call | A call to arms | carpet |
 | window | asklend | A neighbour asks for a loan | carpet |
-| window | envoy | An envoy asks for the road, a marriage or an alliance | carpet |
+| window | envoy | An envoy asks for the road, a marriage, an alliance or a loan | carpet |
 | window | crisis | A disputed succession | carpet |
 | window | skill | A commander has grown in renown | carpet |
 | window | capital | Our capital is lost | carpet |
