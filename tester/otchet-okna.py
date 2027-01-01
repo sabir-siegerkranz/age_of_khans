@@ -46,6 +46,7 @@ C={
 }
 OB=['quick','put','opis','kraj','sosedi','old']
 if os.path.exists(os.path.dirname(os.path.abspath(__file__))+'/itogi.py'): exec(open(os.path.dirname(os.path.abspath(__file__))+'/itogi.py').read())
+C.pop('49',0); C.pop('57',0) # эти два отчёта дальше правятся руками, сданы заново
 for k in (sys.argv[1:] or C):
     f=f'{T}/reviews/UI-{k}-igra.md'
     if os.path.exists(f): os.remove(f)
