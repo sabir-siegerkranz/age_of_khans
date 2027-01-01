@@ -505,6 +505,17 @@ function silenceProbe(me,lord,seed,n){
 function silence(ns){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=[['gan','kar'],['gan','geo'],['shk','geo'],['nax','eri'],['tal','ard'],['der','qub'],['ili',''],['kai',''],['bak','qub'],['mar','']],S={};let bad=0;
   for(let s=1;s<=ns;s++)for(const[f,o]of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+silenceProbe+')('+JSON.stringify(f)+','+JSON.stringify(o)+','+(s*31)+',200))',ctx));for(const k in x.R){const r=S[k]=S[k]||[0,0];r[0]+=x.R[k][0];r[1]+=x.R[k][1];bad+=x.R[k][1];}for(const b of x.bad)console.log('SILENT',b);}
   console.log('changes and how many were passed over in silence',Object.keys(S).map(k=>k+' '+S[k].join('/')).join(', '),'| faults',bad);return bad;}
+// small words that made the windows hard to believe: node test.js details. A chief with no name of his own has no age and is named once; in a season of loss the harvest does not say that the people are content; numbers in the account of a battle have their comma; what must be built anew is only what stood in the lost capital
+function detailsProbe(){const bad=[],out=[],text=()=>WIN?(WIN.h+' '+WIN.b.map(x=>x[0]).join(' ')).replace(/<[^>]*>/g,' ').replace(/\s+/g,' '):'';
+  for(const y of[1748,1790,1805]){newGame('kar',1,3);for(const e of EVENTS)G.ev[e.id]=1;if(y>1801)transfer('Tiflis','rus');G.year=y;G.turn=(y-1748)*4;rusNamed();const r=ruler('rus'),n=r.n,years=String(age(r));WIN=null;A.diplo('rus');const d=text();WIN=null;A.char(r.id,'diplo');const c=text();out.push(y+' | '+c.slice(0,160));
+    for(const[w,s]of[['the book of treaties',d],['his own sheet',c]]){if(!s.includes(n))bad.push(y+', '+w+': he is not named');const i=s.indexOf(n),near=s.slice(i,i+n.length+60);if(/years old|born \d/.test(near)||near.includes(', '+years))bad.push(y+', '+w+': he has an age: '+near);if(near.slice(n.length).includes(titleOf('rus')))bad.push(y+', '+w+': his title stands twice: '+near);}
+    WIN=null;A.diplo('geo');if(!text().includes(', '+age(ruler('geo'))))bad.push(y+': a king with a name has lost his age');}
+  const all=[...Object.values(HARVEST),...Object.values(SHORE)];for(const s of all){const t=harvestInLoss(s);if(/content/.test(t)||!/bad season/.test(t)||/  |, and no|\.\./.test(t))bad.push('the harvest in a season of loss: '+t);}out.push(harvestInLoss(HARVEST.steppe));
+  {newGame('kar',1,3);for(const e of EVENTS)G.ev[e.id]=1;const y0=yearly,ai=aiTurn;G.season=3;G.turn=3;yearly=()=>{news('A Bountiful Harvest',HARVEST.hill);const p=provsOf('kar').find(p=>p!==F('kar').cap);capture(p,'gan','stormed');};aiTurn=()=>{};try{endTurn();}finally{yearly=y0;aiTurn=ai;}const m=G.notes.map(x=>x.m).concat(G.log.map(x=>x.m)).filter(x=>/Bountiful/.test(x));if(G.loss!==G.turn||m.length<2||m.some(x=>/content/.test(x)))bad.push('a town is lost, and the harvest says: '+m.join(' # '));}
+  {newGame('kar',1,3);const R=(a,d)=>({p:0,win:'A',why:[['numbers',1]],A:{f:'kar',m0:a},D:{f:'gan',m0:d}});for(const[a,d]of[[4000,600],[12500,'about 1050'],[1000000,999]]){const t=battleTold(R(a,d)).text;out.push(t);if(/\d{4}/.test(t)||!/,\d{3}/.test(t))bad.push('a number without its comma: '+t);}}
+  for(const[b,want,no]of[[{court:1,faith:1,mint:1},/A palace, a mint and a mosque must be built anew/,/may yet/],[{court:1},/A palace must be built anew/,/mosque|mint/],[{mint:1,farm:1},/A mint must be built anew/,/mosque|palace/],[{farm:1},/The old capital may yet be won back/,/built anew|mosque/]]){newGame('kar',1,3);const p=F('kar').cap,to=provsOf('kar').find(q=>q!==p);G.prov[p].b=b;G.prov[p].o='gan';F('kar').cap=to;G.pend=[];WIN=null;showCapital({k:'capital',p,by:'gan',to,how:'stormed'});const t=text();out.push(t.slice(-170));if(!want.test(t)||no.test(t))bad.push('the lost capital had '+Object.keys(b).join(', ')+': '+t);}
+  return{bad,out};}
+function details(){reignsLoad();const x=JSON.parse(vm.runInContext('JSON.stringify(('+detailsProbe+')())',ctx));for(const o of x.out)console.log(o);for(const b of x.bad)console.log('HARD TO BELIEVE',b);console.log('small words | faults',x.bad.length);return x.bad.length;}
 // the envoys of peace time: every answer does what its price says, and the other side of it is told too: node test.js envoys
 function envoyProbe(){const bad=[],out=[];
   for(const what of['pass','marry','ally','loan'])for(const i of[0,1]){newGame('kar',1,3);const me='kar',f='shk',e='gan';F(me).gold=400;F(f).gold=200;G.rel[K(me,f)]=40;G.rel[K(me,e)]=0;G.rel[K(f,e)]=-40;if(what==='pass'||what==='loan')declareWar(f,e,{noCall:1});if(atWar(me,e))makePeace(me,e,0);delete G.ally[K(me,f)];delete G.ally[K(me,e)];
@@ -838,6 +849,7 @@ else if(mode==='silence'){process.exitCode=silence(process.argv[3]===undefined?2
 else if(mode==='spelling'){process.exitCode=spelling(process.argv[3])?1:0;}
 else if(mode==='houses'){process.exitCode=houses()?1:0;}
 else if(mode==='ruschief'){process.exitCode=ruschief()?1:0;}
+else if(mode==='details'){process.exitCode=details()?1:0;}
 else if(mode==='relief'){process.exitCode=relief(+process.argv[3]||20)?1:0;}
 else if(mode==='envoys'){process.exitCode=envoys()?1:0;}
 else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
