@@ -38,18 +38,18 @@ def hv(x, y): r = (np.abs(x / R) ** 3.2 + np.abs(UW(y)) ** 3.2) ** (1 / 3.2); re
 def kv(a, k=1.): c, s = math.cos(a), math.sin(a); q = k / (abs(c) ** 7 + abs(s) ** 7) ** (1 / 7); return (R * q * c, YC + LY * float(WV(q * s)))   # точка на почти квадрате
 V8 = [kv(math.pi / 8 + k * math.pi / 4, .995) for k in range(8)]; RB = [(V8[k], V8[(k + 3) % 8], .060) for k in range(8)]; oc = [((V8[k][0] + V8[(k + 3) % 8][0]) / 2, (V8[k][1] + V8[(k + 3) % 8][1]) / 2) for k in range(8)]
 def per(a, b, c, d): r = (b[0] - a[0], b[1] - a[1]); s = (d[0] - c[0], d[1] - c[1]); q = r[0] * s[1] - r[1] * s[0]; t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / q; return (a[0] + t * r[0], a[1] + t * r[1])
-IN = [per(*RB[k][:2], *RB[(k + 1) % 8][:2]) for k in range(8)]; RB += [(IN[k], IN[(k + 3) % 8], .036) for k in range(8)]   # меньшая звезда
+IN = [per(*RB[k][:2], *RB[(k + 1) % 8][:2]) for k in range(8)]
 g = np.linspace(-1, 1, 321); X, Y = np.meshgrid(g * R, YC + WV(g) * LY); dmin = np.full(X.shape, 9.)
 for (x0, y0), (x1, y1), w in RB: L2 = (x1 - x0) ** 2 + (y1 - y0) ** 2; t = np.clip(((X - x0) * (x1 - x0) + (Y - y0) * (y1 - y0)) / L2, 0, 1); dmin = np.minimum(dmin, np.hypot(X - x0 - t * (x1 - x0), Y - y0 - t * (y1 - y0)))
-ro = np.hypot(X, Y - YC); edge = np.clip((1 - np.maximum(np.abs(X / R), np.abs(UW(Y)))) / .06, 0, 1); ZZ = hv(X, Y) + .11 * (1 - np.exp(-(dmin / .30) ** 1.5)) * edge; n = len(g); I = np.arange(n * n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = ro[:-1, :-1].ravel() > RF - .02; ob('svod', np.stack([X, Y, ZZ], -1).reshape(-1, 3).tolist(), F[keep].tolist(), rs, None, True)
+ro = np.hypot(X, Y - YC); edge = np.clip((1 - np.maximum(np.abs(X / R), np.abs(UW(Y)))) / .06, 0, 1); ZZ = hv(X, Y) + .07 * (1 - np.exp(-(dmin / .42) ** 2)) * edge; n = len(g); I = np.arange(n * n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = ro[:-1, :-1].ravel() > RF - .02; ob('svod', np.stack([X, Y, ZZ], -1).reshape(-1, 3).tolist(), F[keep].tolist(), rs, None, True)
 rbk = rezba('rbk', 'friz.png', .8); [(setattr(q.color_ramp.elements[0], 'color', lin((206, 196, 178))), setattr(q.color_ramp.elements[1], 'color', lin((236, 229, 212)))) for q in rbk.node_tree.nodes if q.type == 'VALTORGB']
 def polosa(S, W0):   # ребро: плоская полоса с гранями и резьбой; бока уходят в поле свода, у стены шире
     n = len(S); V = []; UV = []; L = 0
     for i, (x, y, z) in enumerate(S):
         a, b = S[max(i - 1, 0)], S[min(i + 1, n - 1)]; dx, dy = b[0] - a[0], b[1] - a[1]; q = math.hypot(dx, dy); nx, ny = -dy / q, dx / q
         if i: L += math.dist(S[i - 1], S[i])
-        k = W0 * (1 + .75 * max(0, 1 - (z - Z) / (ZV * .55)) ** 1.5); d = W0 * .42
-        for o, h in ((-1.5, .09), (-1, -d), (-.72, -d - .012), (.72, -d - .012), (1, -d), (1.5, .09)): V.append((x + nx * k * o, y + ny * k * o, z + h)); UV.append((L / (W0 * 9), (o + .72) / 1.44))
+        k = W0 * (1 + .75 * max(0, 1 - (z - Z) / (ZV * .55)) ** 1.5); d = W0 * .20
+        for o, h in ((-2.3, .05), (-1, -d), (-.80, -d - .010), (.80, -d - .010), (1, -d), (2.3, .05)): V.append((x + nx * k * o, y + ny * k * o, z + h)); UV.append((L / (W0 * 9), (o + .8) / 1.6))
     for m, cols in ((gs2, (0, 1, 3, 4)), (rbk, (2,))): lenta(V, [(6 * i + c, 6 * i + c + 1, 6 * i + c + 7, 6 * i + c + 6) for i in range(n - 1) for c in cols], m, UV)
 def lenta(V, F, m, UV):
     me = D.meshes.new('rebro'); me.from_pydata(V, [], F); u = me.uv_layers.new()
@@ -61,9 +61,9 @@ for a, b, w in RB:
         x, y = a[0] + (b[0] - a[0]) * i / 90, a[1] + (b[1] - a[1]) * i / 90
         if math.hypot(x, y - YC) > RF: S.append((x, y, float(hv(np.array(x), np.array(y)))))
         else:
-            if len(S) > 1: polosa(S, w * 1.9)
+            if len(S) > 1: polosa(S, w * 2.3)
             S = []
-    if len(S) > 1: polosa(S, w * 1.9)
+    if len(S) > 1: polosa(S, w * 2.3)
 for x, y in IN + oc: lathe([(0, -.10), (.05, -.09), (.085, -.05), (.10, .0), (.10, .03)], x, y, float(hv(np.array(x), np.array(y))) - .02, gs2, 1, 20)   # розетки на перекрестьях
 zf = float(hv(np.array(RF), np.array(YC))); N8 = lambda r, z: [(r * math.cos(k * math.pi / 4 + math.pi / 8), YC + r * math.sin(k * math.pi / 4 + math.pi / 8), z) for k in range(8)]; rf = RF * 1.06; truba(N8(rf, zf + .02), .07, gs2, True); truba(N8(rf, zf + .40), .05, gs2, True)   # гранёный фонарь: столбики, стекло, шатёр
 [truba([a, b], .035, gs2) for a, b in zip(N8(rf, zf), N8(rf, zf + .40))]; nb = mat('svet', (255, 246, 226), 1, 0, 0, 1, 0, ((255, 246, 226), 5.0)); q = N8(rf + .05, zf + .05) + N8(rf + .05, zf + .38); f_ = ob('fon', q, [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k) for k in range(8)], nb); f_.visible_shadow = False; ob('sha', N8(rf + .08, zf + .40) + [(0, YC, zf + .7)], [(k, (k + 1) % 8, 8) for k in range(8)], gs)
