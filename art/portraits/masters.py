@@ -62,7 +62,7 @@ def veshi(M, L):
             h = o.evaluated_get(dg).ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
             if h[0] and (best is None or h[1].y < best[0].y): best = (h[1], h[2])
         return None if best is None else np.array(best[0]) + np.array(best[1]) * up
-    wood = M.mat('orekh', lin('6a3a1c'), .32, Coat_Weight=.4); svet = M.mat('tut', lin('b07a40'), .38, Coat_Weight=.3); gold = M.mat('lat', lin('b88a3a'), .32, Metallic=.9); kost = M.mat('kost', lin('d8ccb0'), .4); stal = M.mat('stal', lin('74726c'), .42, Metallic=.95); str_ = M.mat('struna', lin('c8b890'), .3, Metallic=.8)
+    wood = M.mat('orekh', lin('6a3a1c'), .32, Coat_Weight=.4); svet = M.mat('tut', lin('b07a40'), .38, Coat_Weight=.3); gold = M.mat('lat', lin('b88a3a'), .32, Metallic=.9); kost = M.mat('kost', lin('d8ccb0'), .4); stal = M.mat('stal', lin('96928a'), .42, Metallic=.95); str_ = M.mat('struna', lin('c8b890'), .3, Metallic=.8)
     s = 1 if M.C['pose']['yaw'] > 0 else -1; line = lambda a, b, n=2: [tuple(np.array(a) + (np.array(b) - np.array(a)) * i / (n - 1)) for i in range(n)]
     if 'saz' in L:   # саз за спиной: гриф над плечом, ремень через грудь
         a = np.array([s * .95, 1.05, 4.9]); b = np.array([s * 2.05, .75, 9.0]); d = (b - a) / np.linalg.norm(b - a); n = np.array([0, -1., 0]); n -= d * (n @ d); n /= np.linalg.norm(n); q = np.cross(d, n); at = lambda t, u=0, v=0: tuple(a + d * t + n * v + q * u); LN = np.linalg.norm(b - a)
