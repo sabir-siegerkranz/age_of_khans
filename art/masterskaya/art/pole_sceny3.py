@@ -32,7 +32,15 @@ def mugham():
     chiraq(.86, .36, .006, 2.5, glina_mat('chir', (150, 88, 54), .1), 1.15); myagko(.80, .34, .26, 15, .05, (1, .56, .24)); myagko(-1.9, -.9, 1.7, 9, .6, (1, .66, .40))   # глиняный светильник и тёплый отсвет из комнаты за спиной
     solnce((.34, -.86, -.30), .85, (.56, .70, 1), .02); nebo(((0, (62, 78, 122)), (.10, (44, 60, 104)), (.3, (24, 36, 74)), (1, (10, 16, 40))), (74, 92, 138), .42, (.52, .76), .6); return dict(exp=.25, f=5.6, ten=.55, verh=.12)
 # ---- дервиш: вещи и ворота из наброска pole_sceny.py, но зимний пасмурный день и снег
-_d = open(H0 + 'pole_sceny.py').read(); _d = _d[_d.index('def dervish():'):]; _d = _d[:_d.index('\ndef ', 5)]; _d = _d[:_d.index("    nebo(")].replace('def dervish():', 'def dervish_veshi():'); _a = _d.index('curve([(-.57, 1.95, 1.76)'); _d = _d[:_a] + 'pass' + _d[_d.index('   # посох прислонён', _a):]; exec(compile(_d, 'dervish_veshi', 'exec'))   # посох: простая палка, навершия в источниках нет
+_d = open(H0 + 'pole_sceny.py').read(); _d = _d[_d.index('def dervish():'):]; _d = _d[:_d.index('\ndef ', 5)]; _d = _d[:_d.index("    nebo(")].replace('def dervish():', 'def dervish_veshi():'); _a = _d.index('curve([(-.57, 1.95, 1.76)'); _d = _d[:_a] + 'pass' + _d[_d.index('   # посох прислонён', _a):]; _b = "    for k in (0, m): curve([V[i * (m + 1) + k]"; assert _d.count(_b) == 1
+_d = _d.replace(_b, """    def na(u, t, g=.004): i = min(n, max(0, (u + 1) / 2 * n)); j = t / math.pi * m; i0, j0 = min(n - 1, int(i)), min(m - 1, int(j)); p = [Vector(V[a * (m + 1) + b]) for a, b in ((i0, j0), (i0 + 1, j0), (i0, j0 + 1), (i0 + 1, j0 + 1))]; f, h = i - i0, j - j0; q_ = (p[0] * (1 - f) + p[1] * f) * (1 - h) + (p[2] * (1 - f) + p[3] * f) * h; c_ = Vector((cx + .32 * u * ca, cy + .32 * u * sa, H_ + .15)); return tuple(q_ + (q_ - c_).normalized() * g)
+    rez = mat('rezba', (112, 72, 44), .38, 0, .3, 40, .2)   # резьба по скорлупе: два пояска вдоль борта, между ними побег с листьями
+    for T_ in (1, -1):
+        W_ = lambda d: d if T_ > 0 else math.pi - d
+        for d in (.24, .74): curve([na(-.86 + 1.72 * i / 60, W_(d)) for i in range(61)], .0026, rez)
+        curve([na(-.84 + 1.68 * i / 90, W_(.49 + .13 * math.sin(i / 90 * 14 * math.pi))) for i in range(91)], .0022, rez)
+        for k in range(14): u = -.84 + 1.68 * (k + .5) / 14; e = 1 if k % 2 == 0 else -1; curve([na(u, W_(.49 - e * .02)), na(u + .025, W_(.49 - e * .09)), na(u + .050, W_(.49 - e * .13))], .0050, rez, taper=lambda t: .35 + .9 * math.sin(math.pi * t))
+""" + _b); exec(compile(_d, 'dervish_veshi', 'exec'))   # посох: простая палка, навершия в источниках нет
 def sled(X, Y, x, y, a, s, lev, g=.018):   # след босой ноги в снегу: пятка, свод, подушечка, пять пальцев
     c, d = math.cos(a), math.sin(a); u = ((X - x) * c + (Y - y) * d) / s; v = (-(X - x) * d + (Y - y) * c) / s * lev; G = lambda p, q, a_, b_: np.exp(-(((u - p) / a_) ** 2 + ((v - q) / b_) ** 2) ** 2)
     z = np.maximum.reduce([G(-.13, 0, .055, .046), G(-.03, -.018, .09, .030), G(.075, 0, .060, .060)] + [G(.160 - .012 * k ** 1.3, .040 - .024 * k, .020 - .0016 * k, .015 - .0012 * k) for k in range(5)]); return g * z
