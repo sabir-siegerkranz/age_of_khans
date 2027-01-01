@@ -43,6 +43,7 @@ def _wool(M, name, c, rough, scale, st, dist, sheen, silk=None):
     m = _cm(M, name, c, .66 if silk else rough, scale, st, dist, sheen); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Specular IOR Level'].default_value = .14 if silk else .08; b.inputs['Sheen Roughness'].default_value = .6
     tc = nt.nodes.new('ShaderNodeTexCoord'); v = nt.nodes.new('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = 2.2; v.inputs['Detail'].default_value = 8; mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[3].default_value = .72; mr.inputs[4].default_value = 1.25
     h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Color'].default_value = (*c, 1); nt.links.new(tc.outputs['Object'], v.inputs['Vector']); nt.links.new(v.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], h.inputs['Value']); nt.links.new(h.outputs[0], b.inputs['Base Color'])
+    b.inputs['Sheen Weight'].default_value = .12
     w = nt.nodes.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 26 if silk else 19; w.inputs['Detail'].default_value = 3; w.inputs['Roughness'].default_value = .7; bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .30 if silk else .55; bp.inputs['Distance'].default_value = .018; nt.links.new(tc.outputs['Object'], w.inputs['Vector']); nt.links.new(w.outputs[0], bp.inputs['Height'])   # плетение: без него ткань как резина
     if b.inputs['Normal'].links: nt.links.new(b.inputs['Normal'].links[0].from_socket, bp.inputs['Normal'])
     nt.links.new(bp.outputs[0], b.inputs['Normal']); return m
@@ -131,7 +132,7 @@ def _make(M, d):
                 n1 = vnoise(p, 1.4, fseed + 21); n2 = vnoise(p, .7, fseed + 27); sh = lambda q: (1 - abs(np.sin(q))) ** 1.3
                 ray = sh(ph * 9.5 + 3.0 * n1) * sm(6.75, 6.45, z) * sm(5.2, 6.1, z) * sm(.35, .75, abs(x)) * sm(1.75, 1.25, abs(x)); slv = sh(z * 8.5 - abs(x) * 5.0 + 3.0 * n2) * sm(1.05, 1.55, abs(x)); hang = sh(x * 8.5 + 2.4 * n1 + z * 1.2) * sm(6.1, 5.6, z)
                 k_ = np.clip(.75 + .45 * vnoise(p, .8, fseed + 31), .2, 1.2) * (.6 if name == 'robe' else 1); g_ = (ray + slv + hang) * k_; f_ = f_ + g_ * (.02 if name == 'robe' else .085) * d['folds'] * sm(1.85, 1.45, abs(x) + .25 * sm(6.0, 6.4, z))
-                me.attributes.new('skl', 'FLOAT', 'POINT').data.foreach_set('value', np.ascontiguousarray(np.clip(.93 + .22 * g_ - .16 * np.exp(-((g_ - .10) / .09) ** 2) * k_, .6, 1.2), dtype=np.float32))   # тень в ложбине, свет на гребне
+                me.attributes.new('skl', 'FLOAT', 'POINT').data.foreach_set('value', np.ascontiguousarray(np.clip(.90 + .26 * g_ - .16 * np.exp(-((g_ - .10) / .09) ** 2) * k_, .6, 1.2), dtype=np.float32))   # тень в ложбине, свет на гребне
             set_co(me, p + no * f_[:, None])
         return o
 
