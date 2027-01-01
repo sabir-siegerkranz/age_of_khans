@@ -118,7 +118,7 @@ def veshi(M, L):
         x = s * -.88; a, b = ((x * .98, -.75, M.ez + .52), (x * 1.18, .35, M.ez + 1.30)) if 'kalam' in L else ((x * .93, -1.12, M.ez + .06), (x * 1.10, .55, M.ez + .42)); L_ = np.array(b) - np.array(a)
         dl = np.linalg.norm(L_); e = L_ / dl; u1 = np.cross(e, [0, 0, 1.]); u1 /= np.linalg.norm(u1); u2 = np.cross(e, u1); K = 16; Rk = .036; kol = []   # калам: сухой тростник с коленцами, матовый; кончик срезан наискось и в чернилах
         for t_, r_ in ((0, 1.), (.06, 1.), (.14, 1.), (.40, .98), (.415, 1.16), (.43, 1.), (.74, .97), (.755, 1.15), (.77, .98), (1., .95), (1., .55), (.985, .5)):
-            kol.append([np.array(a) + e * (t_ * dl + (.155 * (1 + math.cos(q)) * max(0, 1 - t_ / .14) if t_ < .14 else 0)) + (u1 * math.sin(q) + u2 * math.cos(q)) * Rk * r_ for q in (2 * math.pi * i / K for i in range(K))])
+            kol.append([np.array(a) + e * (t_ * dl + (.065 * dl * (1 + math.cos(q)) * max(0, 1 - t_ / .14))) + (u1 * math.sin(q) + u2 * math.cos(q)) * Rk * r_ for q in (2 * math.pi * i / K for i in range(K))])
         V = M.pose(np.array([p for r_ in kol for p in r_]), True); F = [[j * K + i, j * K + (i + 1) % K, (j + 1) * K + (i + 1) % K, (j + 1) * K + i] for j in range(len(kol) - 1) for i in range(K)] + [list(range(K))[::-1]]
         o, _ = mesh('kalam', V, F); o.data.materials.append(clothmat(M, 'trost', lin('6e4c2a'), .92, 14, .35, .01, 0)); o.data.materials.append(M.mat('cher', lin('0e0b0a'), .7)); [setattr(p, 'material_index', 1) for p in o.data.polygons if p.index < K or p.index == len(F) - 1]
     if 'list' in L:   # лист насталика в нижнем углу
