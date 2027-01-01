@@ -71,7 +71,7 @@ def figura(n, robe, sash, hat, seed, f=1):   # роспись в нише: ве�
     for a in (-20, 24): d.line([(X(a - 13), 296), (X(a + 13), 296)], fill=out, width=6); d.arc([X(a) - 20, 272, X(a) + 20, 296], 190, 350, fill=out, width=6)
     d.line([(X(4), 300), (X(10), 330), (X(0), 334)], fill=(130, 84, 56), width=4); pg([(-58, 262), (-44, 150), (-16, 172), (0, 134), (16, 172), (44, 150), (58, 262)], hat); pg([(-66, 226), (66, 226), (70, 272), (-70, 272)], (224, 208, 172))
     g = sostar(m, seed, .5); a = np.asarray(g).astype(float); g = Image.fromarray(np.clip(a * .86 + np.array((150, 118, 74)) * .14, 0, 255).astype('uint8')); g.save(D + n)
-figura('fig1.png', (64, 92, 84), (150, 44, 34), (150, 34, 30), 11); figura('fig2.png', (126, 52, 40), (196, 150, 66), (150, 34, 30), 12, -1)
+if not os.path.exists(D + 'fig1_r.png'): figura('fig1.png', (64, 92, 84), (150, 44, 34), (150, 34, 30), 11); figura('fig2.png', (126, 52, 40), (196, 150, 66), (150, 34, 30), 12, -1)   # черновые; настоящие пишет lyudi/dvor/figury_iran.py с нашей модели
 def bort(W=2000, H=220):   # борт помоста: лазурный изразец
     m = Image.new('RGB', (W, H), (34, 92, 120)); d = ImageDraw.Draw(m)
     for i in range(W // 200 + 1): x = i * 200; d.polygon([(x, 20), (x + 92, H / 2), (x, H - 20), (x - 92, H / 2)], fill=(26, 52, 118), outline=GL, width=6); cvet(d, x, H / 2, 46, 0); cvet(d, x + 100, H / 2, 24, 2)
