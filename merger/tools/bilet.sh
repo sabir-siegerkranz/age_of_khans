@@ -10,8 +10,8 @@ WANT_AFTER=0 ALONE=1 bash "$H" tools/check.sh > "$KADRY/check.log" 2>&1; c=$?; g
 [ $c = 0 ] && grep -q "^ALL CLEAN" "$KADRY/check.log" || { say "check.sh code $c: the row stops"; tail -15 "$KADRY/check.log"; exit 1; }
 same "$1" || { say "STOP: the sources changed during the check"; exit 2; }; cp Khanates.html "$KADRY/stalo.html"; say "check.sh ALL CLEAN; stalo.html $(cksum < "$KADRY/stalo.html")"
 step() { local n=$1; shift; "$@" > "$KADRY/$n.out" 2>&1; local c=$?; [ $c = 0 ] || bad=1; say "$n code $c: $(tail -1 "$KADRY/$n.out" | cut -c1-200)"; }
-for b in bylo stalo stalo bylo; do step "fly-$b-$((++k))" env ALONE=1 bash "$H" node tools/fly.js "$KADRY/$b.html"; done # the old build is there to compare with: its fault is no fault of the release
-step zagruzka-para env ALONE=1 bash "$H" bash "$D/para.sh" zagruzka; step kadry-para env ALONE=1 bash "$H" bash "$D/para.sh" kadry; step zhivo-para env ALONE=1 bash "$H" bash "$D/para.sh" zhivo
+for b in bylo stalo stalo bylo; do step "fly-$b-$((++k))" env WANT_AFTER=0 ALONE=1 bash "$H" node tools/fly.js "$KADRY/$b.html"; done # the old build is there to compare with: its fault is no fault of the release
+step zagruzka-para env WANT_AFTER=0 ALONE=1 bash "$H" bash "$D/para.sh" zagruzka; step kadry-para env WANT_AFTER=0 ALONE=1 bash "$H" bash "$D/para.sh" kadry; step zhivo-para env WANT_AFTER=0 ALONE=1 bash "$H" bash "$D/para.sh" zhivo
 # what measures no speed goes in tickets of its own, as many at once as heavy.sh lets in; SHOTS names the script of this release's own pictures
 p=(); go() { step "$@" & p+=($!); }; row() { step staroe bash "$H" node "$D/staroe.js"; step fit-1366-1748 bash "$H" bash "$D/fit.sh" 1366-1748; } # that fit needs the save which staroe.js makes
 row & p+=($!)
