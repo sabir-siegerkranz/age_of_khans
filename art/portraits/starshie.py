@@ -4,10 +4,11 @@ KHAN_WS=../ws python starshie.py p_az_31 [lo] -> ws/out/<id>.jpg ; карточ�
 import sys, os, json, time, hashlib, copy
 from masters import utochnit, suk, HERE
 from people import ALIAS
-GOLOVA = ('p_az_23', 'p_az_08')   # ART-56: тот же портрет, возраст и шапка прежние, заново только исполнение
+# ART-56, p_az_23, p_ir_10, p_az_08: тот же портрет, возраст и шапка прежние, заново только исполнение
 # новый id: (чей портрет, лет, шапка и борода для раздачи, борода, сукно)
 S = {
  'p_az_23': ('p_az_23', 70, 'helmet moustache', dict(len=0, side=0, c='2c1e15', b='2c1e15', mow=.36, tip=(.50, -.20), moup=0, mothick=1.1, stubble=.4, grey=.95, curl=.008), suk('7a2028', '8a6a30', 'd8ccb2', k='mail', obtach=0)),
+ 'p_ir_10': ('p_ir_10', 70, 'helmet grey', dict(grey=.95, thin=.6, c='2c1e15', b='2c1e15', len=.30, moup=0, mow=.30, tip=(.42, -.18), mothick=1.), suk('5a5a54', 'd8cdb5', 'e0d8c4', k='mail', obtach=0)),
  'p_az_08': ('p_az_08', 35, 'low brown', dict(len=.16, side=.10, thin=.75, dens=.85, cheek=.02, mow=.27, tip=(.42, -.12), mothick=.85, curl=.016), suk('3c2c4c', '3c6a3a', 'e4dcc8', buttons='8a6a3a')),
  'p_az_31': ('p_az_08', 64, 'low grey', dict(len=.24, grey=.80, thin=.6), suk('33283e', '35522f', 'd8ccb2')),
  'p_ir_17': ('p_ir_12', 64, 'kulah grey', dict(len=.30, grey=.85, thin=.6), suk('22333f', '5e1e26', 'd8ccb2', fur='4a3222', furlen=(.12, .25), stoyka=0, obtach=0)),
