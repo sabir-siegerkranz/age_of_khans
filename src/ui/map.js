@@ -207,7 +207,7 @@ function drawCloths(list, far, u) {
     seen[id] = 1; if (c.off) { c.off = 0; c.e.style.display = ''; }
   }
   for (const [id, , x0, y0] of list) {
-    const c = CL.by[id], x = clamp(x0, c.w / 2 + 4 * u, innerWidth - c.w / 2 - 4 * u); /* at the side of the screen it keeps whole: a number cut in two is a wrong number */ let y = Math.max(y0, 50 * u + c.h); for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
+    const c = CL.by[id]; let y = Math.max(y0, 50 * u + c.h); const x = clamp(x0, c.w / 2 + (y - c.h < 82 * u ? 70 : 4) * u, innerWidth - c.w / 2 - 4 * u); /* at the side of the screen it keeps whole, and in the corner it stands beside the flag of the realm, not under it: a number cut in two is a wrong number */ for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
     laid.push([x, y, c.w, c.h]); V.plA.push([[x - c.w / 2, y - c.h, x + c.w / 2, y + 6 * u], id]); const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; if (c.at !== at) { c.at = at; c.e.style.transform = at; }
   }
   for (const id in CL.by) if (!seen[id]) { const c = CL.by[id]; if (!G.armies[id]) { c.e.remove(); delete CL.by[id]; } else if (!c.off) { c.off = 1; c.e.style.display = 'none'; } }
