@@ -23,7 +23,7 @@ function initInput() {
       const tx = a && a.id !== ar.id ? a.x : hc >= 0 ? W.P[hc].x : wp[0], ty = a && a.id !== ar.id ? a.y : hc >= 0 ? W.P[hc].y : wp[1], tc = cellAt(tx, ty);
       if (tc !== lastCell) {
         lastCell = tc; V.path = null; const tp = MV.cprov[tc];
-        if (tp !== 0xFFFF && canEnter(me, tp) && !(a && a.id === ar.id)) { const cells = astar(cellAt(ar.x, ar.y), tc, okMask(me), 50000); if (cells) { let cost = 0, n = 0; const cc = MV.ccost, cw = MV.cw; for (let i = 1; i < cells.length; i++) { const c0 = cells[i - 1], c1 = cells[i], dg = (c0 % cw !== c1 % cw) && (((c0 / cw) | 0) !== ((c1 / cw) | 0)); cost += (dg ? CS * 1.414 : CS) * (cc[c0] + cc[c1]) * .5; if (cost <= ar.mp) n = i; } V.path = { cells, n, foe: a ? a.id : null, hostile: !!(a && atWar(a.f, me)) || (hc >= 0 && hostileTo(me, hc)), seasons: Math.max(1, Math.ceil(cost / armyMP(ar))) }; } }
+        if (tp !== 0xFFFF && canEnter(me, tp) && !(a && a.id === ar.id)) { const cells = astar(cellAt(ar.x, ar.y), tc, okMask(me), 50000); if (cells) { let cost = 0, n = 0; const cc = MV.ccost, cw = MV.cw; for (let i = 1; i < cells.length; i++) { const c0 = cells[i - 1], c1 = cells[i], dg = (c0 % cw !== c1 % cw) && (((c0 / cw) | 0) !== ((c1 / cw) | 0)); cost += (dg ? CS * 1.414 : CS) * (cc[c0] + cc[c1]) * .5; if (cost <= ar.mp) n = i; } V.path = { cells, n, hostile: !!(a && atWar(a.f, me)) || (hc >= 0 && hostileTo(me, hc)), seasons: Math.max(1, Math.ceil(cost / armyMP(ar))) }; } }
         reqDraw();
       }
     } else if (V.path) { V.path = null; lastCell = -1; reqDraw(); }

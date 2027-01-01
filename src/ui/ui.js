@@ -26,6 +26,7 @@ function roadEnd(cx, x, y, n, u = 1) { cx.beginPath(); cx.arc(x, y, 14 * u, 0, 7
 
 // ---------- a big screen: the whole window belongs to it; the old window underneath keeps the keys, the tips and the scrolling ----------
 const kMin = (src, st) => `<span class="k-min"${st ? ` style="${st}"` : ''}>${src ? `<img src="${src}" alt="">` : ''}</span>`;
+function road(cx, pts, col, u = 1) { const line = () => { cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.stroke(); }; cx.lineCap = cx.lineJoin = 'round'; cx.setLineDash([]); cx.strokeStyle = 'rgba(10,5,2,.5)'; cx.lineWidth = 7 * u; line(); cx.strokeStyle = col; cx.lineWidth = 4 * u; cx.setLineDash([1, 11 * u]); line(); cx.setLineDash([]); }
 // what may be told of an army: a stranger's is seen from afar, so neither its leader nor its true number is known until a man of ours has counted it. The tip of the map, its cloth, the line at the foot and the lists all ask here
 const armyKnown = a => !!G.player && (a.f === G.player || knowsOf(G.player, a.f)), armyMen = a => a.units.reduce((t, u) => t + u.men, 0);
 const menSaid = a => armyKnown(a) ? bigNum(armyMen(a)) : 'about ' + bigNum(Math.max(50, Math.round(armyMen(a) / 50) * 50));
