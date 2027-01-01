@@ -25,12 +25,14 @@ function provHtml(p) {
   if (own) h += `<div class="k-row" style="margin-top:.8rem"><button class="act" onclick="A.town('men')" data-tip="${s.rec} of ${recMax(p)} units can be raised here now">Recruit</button><button class="act" onclick="RV.sel=${p};RV.bey=null;A.realm('prov','')">In the book</button></div>`;
   return h + '</div>' + townSlip(p);
 }
-const gainOf = B => { const t = B.d.replace(/^(Capital|Coastal) only\. /, '').split(/;| and a |\.(?= |$)/)[0].split(', ').slice(0, 2).join(', ').replace(/( \/ \+[\d.]+)+/, ''); return t[0].toLowerCase() + t.slice(1); }; // the first words of what is said about the building
+// what is said about a building. Pastures: which horsemen they open depends on the people, and with some only after an art is mastered
+const sayOf = B => { if (B !== BUILD.stable) return B.d; const me = G.player, l = ROSTER[FACTIONS[me][3]].filter(t => (UNITS[t].b || [])[0] === 'stable'), later = l.filter(t => UNITS[t].t && !hasTech(me, UNITS[t].t)); return (l.length > later.length ? 'Unlocks elite cavalry; horsemen cost 15% less in this town.' : 'Horsemen cost 15% less in this town.') + later.map(t => ` ${UNITS[t].n} can be raised here once we master the ${TECH[UNITS[t].t].n}.`).join(''); };
+const gainOf = B => { const t = sayOf(B).replace(/^(Capital|Coastal) only\. /, '').split(/;| and a |\.(?= |$)/)[0].split(', ').slice(0, 2).join(', ').replace(/( \/ \+[\d.]+)+/, ''); return t[0].toLowerCase() + t.slice(1); }; // the first words of what is said about the building
 const canRaze = p => { const s = G.prov[p]; return s.siege ? [] : Object.keys(BUILD).filter(b => s.b[b] && !(s.q && s.q.b === b)); }; // what stands and may be pulled down
 const byPurse = (p, busy) => { const s = G.prov[p], can = b => (s.b[b] || 0) < BUILD[b].n.length && !(busy ? canQueue(p, b) : canBuild(p, b)); return Object.keys(BUILD).sort((a, b) => can(b) - can(a)); }; // the buildings, what he can pay for first
 // what the next level adds to a building that already stands, in the words of its rules
 const RAISE = { market: 'more income from trade', works: 'more income from the villages', fort: 'a larger garrison, longer sieges', barracks: 'better troops, more recruits', stable: 'the nobles will be pleased', faith: 'more order', court: 'better taxes, more knowledge and order', lib: 'one more place for a protégé', port: 'more trade by sea' };
-const raiseOf = (b, n) => b === 'school' ? `knowledge: ${BUILD.school.d.match(/\+[\d.]+/g)[n - 1]} a season` : RAISE[b] || gainOf(BUILD[b]);
+const raiseOf = (b, n) => b === 'school' ? (k => `knowledge: +${+(k[n - 1] - (k[n - 2] || 0)).toFixed(1)} a season`)(BUILD.school.d.match(/\+[\d.]+/g)) : RAISE[b] || gainOf(BUILD[b]);
 // the list of buildings shows three whole rows, the rest lies under More: a row is never cut in two
 function townList() {
   const e = document.querySelector('#panel .k-tl'), m = document.querySelector('#panel .k-tmore'); if (!e || !m) return; const r = e.children, n = 3;
@@ -56,7 +58,7 @@ function townSlip(p) {
   if (!TW.ord) TW.ord = byPurse(p, busy); // what he can pay for stands first; the order holds while the slip is open
   for (const b of TW.ord) {
     const lvl = s.b[b] || 0, B = BUILD[b], nx = lvl + (s.q && s.q.b === b ? 1 : 0) + qq.filter(x => x === b).length + 1, max = nx > B.n.length, why = max ? null : busy ? canQueue(p, b) : canBuild(p, b); if (!lvl && (why === 'Capital only' || why === 'Coastal only')) continue; const likes = estLikes(b).filter(e => estList(me).includes(e));
-    h += `<div class="k-row k-call"><span data-tip="${esc(`<b>${bName(b, Math.max(1, lvl), P.rel)}</b><br>${B.d}${likes.length ? '<br><span class=good>It will please: ' + likes.map(e => estName(me, e)).join(', ') + '</span>' : ''}${why ? '<br><span class=bad>' + why + '</span>' : ''}`)}"><b>${bName(b, Math.max(1, lvl), P.rel)}</b> ${lvls(lvl, B.n.length)}<small>${lvl && !max ? raiseOf(b, nx) : gainOf(B)}</small></span>${max ? '<span class="dim">complete</span>' : `<button class="act" ${why ? 'disabled' : ''} onclick="A.enq(${p},'${b}')">${busy ? 'Queue' : lvl ? 'Raise' : 'Build'}, ${buildCost(me, b, nx, p)}</button>`}</div>`;
+    h += `<div class="k-row k-call"><span data-tip="${esc(`<b>${bName(b, Math.max(1, lvl), P.rel)}</b><br>${sayOf(B)}${likes.length ? '<br><span class=good>It will please: ' + likes.map(e => estName(me, e)).join(', ') + '</span>' : ''}${why ? '<br><span class=bad>' + why + '</span>' : ''}`)}"><b>${bName(b, Math.max(1, lvl), P.rel)}</b> ${lvls(lvl, B.n.length)}<small>${lvl && !max ? raiseOf(b, nx) : gainOf(B)}</small></span>${max ? '<span class="dim">complete</span>' : `<button class="act" ${why ? 'disabled' : ''} onclick="A.enq(${p},'${b}')">${busy ? 'Queue' : lvl ? 'Raise' : 'Build'}, ${buildCost(me, b, nx, p)}</button>`}</div>`;
   }
   return box('<span class="k-row">Build<button class="k-tmore" onclick="townMore()">More</button></span>', head + `<div class="k-tl">${h}` + (canRaze(p).length ? `<button style="margin-top:.8rem" onclick="RV.sel=${p};RV.bey=null;RV.marks={};RV.lp='build';RV.men=false;A.realm('prov','');RV.raze=${p};A.realm()">Pull down a building…</button>` : '') + '</div>');
 }

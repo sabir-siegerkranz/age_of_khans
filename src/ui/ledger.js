@@ -10,10 +10,18 @@ A.realm = (tab, filt) => {
   const was = realmOpen(); if (tab) { if (tab !== RV.tab) RV.leaf = null; RV.tab = tab; } else if (!was) RV.tab = 'divan';
   if (filt != null) { if (filt !== RV.filt) RV.leaf = 0; RV.filt = filt; } if (!was) { RV.leaf = RV.raze = RV.ord = null; RV.many = RV.naib = false; RV.marks = {}; } // null: open the leaf where the chosen land is written
   if (RV.tab === 'divan') return divanScreen(!was); if (RV.tab === 'off') return officesScreen(!was);
-  const fin = RV.tab === 'fin', tr = treasurer(), keep = [...document.querySelectorAll('.k-book .scroll')].map(e => e.scrollTop), html = fin ? `<div class="l"><h2>The Treasury</h2>${treasury()}</div><div class="r">${finRight()}</div>` : landsBook();
+  const fin = RV.tab === 'fin', tr = treasurer(), keep = [...document.querySelectorAll('.k-book .scroll')].map(e => e.scrollTop), lost = RV.leaf == null, html = fin ? `<div class="l"><h2>The Treasury</h2>${treasury()}</div><div class="r">${finRight()}</div>` : landsBook();
   big('realm', `${HALL}${kFrame('realm')}${kTabs(DTABS, RV.tab, 'A.dtab')}<div class="k-book" onwheel="A.kwheel(event)">${html}</div>${albumSay(fin ? `Push the beads, my ${lordOf()}, and I will tell you who weeps.` : `Every line here is a road, a mill and a headman, my ${lordOf()}. Read slowly.`, tr ? `${esc(tr.n)}, treasurer` : '').replace('Close the album', 'Close the book')}`, !was);
-  [...document.querySelectorAll('.k-book .scroll')].forEach((e, i) => { if (was && !tab) e.scrollTop = keep[i] || 0; }); if (fin) taxShow(F(G.player).tax);
+  if (!fin) bookFit(lost); [...document.querySelectorAll('.k-book .scroll')].forEach((e, i) => { if (was && !tab) e.scrollTop = keep[i] || 0; }); if (fin) taxShow(F(G.player).tax);
 };
+// the lines under the list are few or many (towns that wait for gold, free men for the empty seats): the foot goes up until its last line lies on the paper, and the list gives up as many of its lines as no longer fit
+const BOOK_EDGE = 3.6; // rem from the lower edge of the book to where its paper still bears a line
+function bookFit(lost, again) {
+  const book = document.querySelector('#mbody .k-book'), t = book.querySelector('.k-lands'), foot = book.querySelector('.k-lfoot'), rows = [...t.querySelectorAll('tr.hit')].map(r => r.getBoundingClientRect());
+  const u = parseFloat(getComputedStyle(document.documentElement).fontSize), over = foot.getBoundingClientRect().bottom - book.getBoundingClientRect().bottom + BOOK_EDGE * u; if (over > 0) foot.style.top = (foot.offsetTop - over) / u + 'rem';
+  if (again || !rows.length) return; const fit = clamp(Math.floor((foot.getBoundingClientRect().top - rows[0].top + .2 * u) / Math.max(...rows.map(r => r.height))), 3, 10); if (fit === LEAF) return;
+  RV.leaf = lost ? null : Math.floor(RV.leaf * LEAF / fit); LEAF = fit; book.innerHTML = typo(landsBook()); pageMarks(); bookFit(lost, true);
+}
 A.kwheel = e => { if (e.target.closest('.scroll') || !e.target.closest('table')) return; const now = performance.now(); if (now - (RV.wt || 0) < 220 || Math.abs(e.deltaY) < 4) return; RV.wt = now; const l = RV.leaf; A.leaf(e.deltaY > 0 ? 1 : -1); if (l !== RV.leaf) e.preventDefault(); };
 A.leaf = d => { RV.leaf = Math.max(0, (RV.leaf || 0) + d); A.realm(); };
 // ---------- the treasury ----------
@@ -44,11 +52,11 @@ const finRight = () => { if (RV.fp === 'send' && !beysOf(G.player).length) RV.fp
 const HEAD = [['name', 'Province'], ['pop', 'People'], ['order', 'Order'], ['inc', 'Gold']], LAST = { gov: ['Governor', 'Sorted by Stewardship'], q: ['Building', 'What is being built, and how long it will take'], slots: ['Free places', 'Free places for new buildings'], vill: ['Villages', 'Villages that can be improved'] };
 const headRow = last => `<tr>${HEAD.concat([[last, LAST[last][0], LAST[last][1]]]).map(h => `<th><button class="${RV.sort === h[0] ? 'on' : ''}" onclick="A.rsort('${h[0]}')"${h[2] ? ` data-tip="${esc(h[2])}"` : ''}>${h[1]}${RV.sort === h[0] ? (RV.dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`).join('')}</tr>`;
 const trend = d => d > .8 ? '<sup class="good">↑</sup>' : d < -.8 ? '<sup class="bad">↓</sup>' : '';
-const given = n => n.replace(/\s(?:bəy|xan|ağa|bey|khan|agha)(?=\s|$).*/i, ''); // the name without the title and the house: the column of the wide list is narrow
+const given = n => n.replace(/\s(?:bəy|xan|ağa|bey|khan|agha)(?=\s|$).*/i, ''); // the name without the title and the house: the column is narrow, the whole name is in the tip
 function lastCell(p, k) {
   const s = G.prov[p], P = W.P[p], g = govOf(p), q = queued(p).length, br = P.vill.filter(i => G.vill[i].d).length; if (k === 'q') return s.q ? [`${bName(s.q.b, (s.b[s.q.b] || 0) + 1, P.rel)}, ${s.q.t}`, '', `${s.q.t} season${s.q.t > 1 ? 's' : ''} left${q ? `; ${q} more waiting` : ''}`] : ['nothing', 'bad'];
   if (k === 'slots') return [freeSlots(p) ? numWord(freeSlots(p)) : 'none', freeSlots(p) ? '' : 'dim']; if (k === 'vill') return br ? [br + ' burnt', 'bad'] : upVills(p) ? [`${upVills(p)} to improve`, ''] : ['all complete', 'dim'];
-  return g ? [esc(RV.tab === 'prov' ? given(g.n) : g.n), '', '', g.id] : [RV.tab === 'prov' ? 'none' : 'no governor', 'dim', 'No governor. An able man brings gold and order'];
+  return g ? [esc(given(g.n)), '', '', g.id] : ['none', '', 'No governor. An able man brings gold and order'];
 }
 function landRow(p, last, inb, hot) { // hot: the one the note in the margin speaks of; red everywhere would say nothing
   const s = G.prov[p], P = W.P[p], l = lastCell(p, last), tr = s.siege ? 'siege' : trouble(p), note = tr || (F(s.o).cap === p ? 'capital' : ''), on = RV.tab === 'prov' && (manyOn() ? !!RV.marks[p] : !RV.bey && RV.sel === p);
