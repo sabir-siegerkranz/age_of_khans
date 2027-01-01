@@ -4,6 +4,8 @@
 const BRIEF = [[/^A realm the divan can truly govern$/, 'A compact realm'], [/^The ulema preach.*/, 'The ulema'], [/^Men of wisdom at court$/, 'Wise men at court'], [/^Overextension.*/, 'More land than we can rule'], [/^Newly conquered.*/, 'Newly conquered'], [/^(Still \w+):.*/, '$1'], [/^(\w+) people under an? (\w+) ruler$/, '$1 under a $2 ruler'], [/^The son sits.*/, 'The old bey’s son rules'], [/^The old beylerbey.*/, 'The old bey’s kin'], [/^Governor .*/, 'The governor'], [/^Beylerbey .*/, 'The beylerbey'], [/^(\w+ taxes) \(.*/, '$1']];
 const reasonSlip = t => t.replace(/^<b>[^]*?<\/b>/, '').replace(/(?:<br>)?<span class="dim">(?:(?!<\/span>)[^])*<\/span>$/, '').replace(/<td>([^<]*)<\/td>/g, (m, l) => { for (const [a, b] of BRIEF) if (a.test(l)) return `<td>${l.replace(a, b)}</td>`; return m; });
 const TW = { p: null, open: '', ord: null }; // open: 'build', 'men', 'vill', 'gov', or a list of reasons: 'pop', 'order', 'income', 'supply'
+const siegeLeft = p => { const s = G.prov[p]; return Math.max(1, siegeNeed(p) - (s.siege ? s.siege.t : 0)); }; // the seasons until hunger opens the gates, this one counted
+const fallsIn = (p, n = siegeLeft(p)) => n > 1 ? `falls in ${n} seasons` : 'falls this season'; // one wording wherever a siege is told of: the map, the slips, the letters, the book
 const garMen = p => garrison(p).reduce((t, u) => t + u.men, 0);
 A.town = k => { TW.open = TW.open === k ? '' : k; $('tip').style.display = 'none'; if (TW.open && V.alist) { V.alist = false; renderTop(); } renderPanel(); }; // never more than two slips at once: the list of armies gives way
 function provHtml(p) {
@@ -12,11 +14,11 @@ function provHtml(p) {
   const as = Object.values(G.armies).filter(a => a.p === p), burnt = P.vill.filter(i => G.vill[i].d).length, gi = !ind && growthInfo(p), way = d => d > .8 ? ', rising' : d < -.8 ? ', falling' : '';
   let h = `<div class="k-slip k-town"><div class="k-tname"><span class="t">${esc(P.name)}</span>${own ? `<button class="dim ${TW.open === 'gov' ? 'on' : ''}" onclick="A.town('gov')">${g ? esc(g.n) : b0 ? 'no beylerbey' : '<span class="bad">no governor</span>'}</button>` : `<small class="dim">${ind ? 'a free district' : esc(fname(s.o))}</small>`}</div>`;
   const dt = own && dangers().find(t => t.p === p); if (dt) { const d = dangerWords(dt); h += `<div class="${dt.saved ? '' : 'bad'} k-dang" data-tip="${d.tip}">${d.what}. ${d.aid}</div>`; }
-  if (s.siege) h += `<div class="bad">Besieged by ${esc(fname(s.siege.f))}, season ${s.siege.t} of ${siegeNeed(p)}</div>`; if (own && s.conq) h += `<div class="bad">Newly conquered, ${s.conq} more season${s.conq > 1 ? 's' : ''} of unrest</div>`;
+  if (s.siege) h += `<div class="bad">Besieged by ${esc(fname(s.siege.f))}: it ${fallsIn(p)}</div>`; if (own && s.conq) h += `<div class="bad">Newly conquered, ${s.conq} more season${s.conq > 1 ? 's' : ''} of unrest</div>`;
   h += row('People', bigNum(s.pop * 1000), 'pop'); if (gi) h += row('Order' + way((orderTarget(p) - s.order) / 2), r0(s.order), 'order', s.order < 30 ? 'bad' : '');
   if (own) { h += row('Gold', sgn(incOf(p)), 'income', incOf(p) < 0 ? 'bad' : 'good') + row('Garrison', bigNum(garMen(p))); }
   else h += row('Garrison', 'about ' + bigNum(Math.round(garMen(p) / 50) * 50)) + (ind ? '' : row('To us', sgn(rel(me, s.o)), '', rel(me, s.o) < 0 ? 'bad' : 'good'));
-  const wall = s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'No walls'; if (!own) h += row(wall, ''); if (!s.siege) h += row(`<span data-tip="${esc(wall)}">Holds a siege</span>`, `${siegeNeed(p)} season${siegeNeed(p) === 1 ? '' : 's'}`); h += '<hr>';
+  const wall = s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'No walls'; if (!own) h += row(wall, ''); if (!s.siege) h += row(`<span data-tip="${esc(wall)}">In a siege</span>`, fallsIn(p)); h += '<hr>';
   if (own) {
     const qq = queued(p); if (s.q) h += row(bName(s.q.b, (s.b[s.q.b] || 0) + 1, P.rel), `${s.q.t} season${s.q.t > 1 ? 's' : ''}`); else if (qq.length) h += row(bName(qq[0], (s.b[qq[0]] || 0) + 1, P.rel), 'waits for gold', '', 'bad');
     const fr = freeSlots(p); h += act(fr ? `Empty ground, ${fr}` : 'Every place built', 'Build', 'build') + act(`Villages${burnt ? `, <span class="bad">${burnt} burnt</span>` : ''}`, 'Improve', 'vill') + row('Bread for armies', `${unitsIn(p, me)} of ${supplyOf(p, me)}`, 'supply', unitsIn(p, me) > supplyOf(p, me) ? 'bad' : '');
