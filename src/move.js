@@ -175,8 +175,8 @@ function threats(f) {
       const t = by[a.f]; if (!t) by[a.f] = { how: 'open', str, need, armies: [a.id] }; else { t.armies.push(a.id); t.str = Math.max(t.str, str); }
     }
     for (const e in by) {
-      const t = by[e], help = ours.filter(a => a.city !== p).map(a => ({ id: a.id, str: aStr(a), when: comes(a)[0].has(cell(p)) ? 0 : comes(a)[1].has(cell(p)) ? 1 : 2 })).filter(h => h.when < 2).sort((x, y) => x.when - y.when || y.str - x.str);
-      const now = help.reduce((n, h) => n + (h.when ? 0 : h.str), 0); out.push(Object.assign({ p, f: e }, t, { help, saved: now > 0 && (t.how === 'open' ? t.str < (t.need + now) * 1.15 : now > t.str) }));
+      const t = by[e], help = ours.filter(a => a.city !== p || a.relief).map(a => ({ id: a.id, str: aStr(a), when: comes(a)[0].has(cell(p)) ? 0 : comes(a)[1].has(cell(p)) ? 1 : 2 })).filter(h => h.when < 2).sort((x, y) => x.when - y.when || y.str - x.str);
+      const now = help.reduce((n, h) => n + (h.when ? 0 : h.str), 0); out.push(Object.assign({ p, f: e }, t, { help, saved: now > 0 && (t.how === 'open' ? t.str < (t.need + now) * 1.15 : now > t.str * RELIEF) }));
     }
   }
   const best = {}, dist = {}; for (const t of out) { t.first = t.how !== 'open'; if (t.first) continue; for (const id of t.armies) { const a = G.armies[id], d = (dist[id] || (dist[id] = bfs(a.f, a.p).dist))[t.p], s = G.prov[t.p], str = aStr(a); if (d < 0) continue;
