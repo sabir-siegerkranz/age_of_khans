@@ -76,13 +76,13 @@ for i, (x, y, a) in enumerate(((-.62, 1.90, .3), (-.44, 2.02, 1.2), (-.50, 1.80,
 # ---- подставка и книга писца: как в Баку
 _b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b.replace('.80, 2.22', '.98, 2.05'), 'kniga', 'exec'))
 PLACES = {'khan': (0, 6.36, .385, .0), 'general': (-1.95, 5.0, .03, .62), 'bek': (-2.62, 3.98, .03, 1.0), 'poet': (-2.72, 2.95, .03, 1.28), 'heir': (1.95, 5.0, .03, -.66), 'ulema': (2.60, 3.98, .03, -1.0), 'bazaar': (2.70, 2.95, .03, -1.25), 'scribe': (1.50, 2.62, .03, -1.75), 'petitioner': (-1.18, 3.15, .03, math.pi + .22), 'guard1': (-3.55, 5.25, 0, .5), 'guard2': (3.55, 5.25, 0, -.5)}
-PEOPLE = 'lyudi_seki'; CAM = ((.95, -1.5, 1.70), (-.06, 5, 1.24), 27.5); FOG = .007; EXP = .0; SKY = 1.2; BACK = AB - .02
-LIGHTS = [((.8, 1.2, 3.1), (0, 6.4, 1.1), 40, .9, (1, .82, .60), 50), ((2.7, .0, 2.8), (-2.6, 4.0, .7), 30, 1.4, (1, .80, .58)), ((-2.7, .0, 2.8), (2.6, 4.0, .7), 30, 1.4, (1, .80, .58)), ((0, 6.0, 3.2), (0, 7.8, 1.6), 9, .8, (1, .8, .55))]
+PEOPLE = 'lyudi_seki'; CAM = ((.95, -1.5, 1.70), (-.06, 5, 1.36), 26); FOG = .007; EXP = .0; SKY = 1.2; BACK = AB - .02
+LIGHTS = [((.8, 1.2, 3.1), (0, 6.4, 1.1), 110, .9, (1, .82, .60), 50), ((2.7, .0, 2.8), (-2.6, 4.0, .7), 30, 1.4, (1, .80, .58)), ((-2.7, .0, 2.8), (2.6, 4.0, .7), 30, 1.4, (1, .80, .58)), ((0, 6.0, 3.2), (0, 7.8, 1.6), 9, .8, (1, .8, .55))]
 # ---- шебеке за спиной зрителя: камере не видно, но цветной свет и отражения в зеркалах от него
 G = glass(); [setattr(q.inputs[7], 'default_value', (1, .97, .9, 1)) for q in G.node_tree.nodes if q.type == 'MIX']; WY = -1.0; hid = []
 for i in range(4): a = -4.1 + i * 2.1; hid += [quad([(a, WY, .45), (a + 1.75, WY, .45), (a + 1.75, WY, 3.55), (a, WY, 3.55)], G, ((0, 0), (1, 0), (1, 1), (0, 1))), box(a + 1.75, WY - .1, 0, a + 2.1, WY + .1, Z, wood)]
 hid += [box(-R - 1, WY - .1, 0, R + 1, WY + .1, .45, wood), box(-R - 1, WY - .1, 3.55, R + 1, WY + .1, Z + .3, wood), box(-R - 1, WY - .1, 0, -4.1, WY + .1, Z, wood), box(4.3, WY - .1, 0, R + 1, WY + .1, Z, wood)]
 for o in hid: o.visible_camera = False
 sk = mat('sky', (255, 236, 200), 1, 0, 0, 1, 0, ((255, 226, 180), 1.6)); q_ = quad([(-R - 1, WY - 1.5, 0), (R + 1, WY - 1.5, 0), (R + 1, WY - 1.5, Z + 1), (-R - 1, WY - 1.5, Z + 1)], sk); q_.visible_camera = False; q_.visible_shadow = False
-su = D.lights.new('s', 'SUN'); su.energy = 60; su.angle = .012; su.color = (1, .84, .60); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.22, 1, -.30)).to_track_quat('-Z', 'Y').to_euler()
+su = D.lights.new('s', 'SUN'); su.energy = 38; su.angle = .035; su.color = (1, .84, .60); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.22, 1, -.30)).to_track_quat('-Z', 'Y').to_euler()
 wd=D.worlds.new
