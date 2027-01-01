@@ -19,6 +19,7 @@ const FV = {
   nbs: () => { const s = {}; for (const p of provsOf(G.player)) for (const q of W.P[p].adj) { const o = G.prov[q].o; if (o !== G.player && o !== 'ind' && alive(o) && !atWar(o, G.player)) s[o] = 1; } return Object.keys(s); }, nb: () => { const l = FV.nbs(); return l.length ? pick(l) : null; },
 };
 const MUS = ['sh', 'su'], AZ = ['az'], CAUC = ['dg', 'nc'];
+const AUL = ['kai', 'gaz', 'ava', 'sha', 'ili', 'jar']; // the realms whose rulers receive in the stone house with the pillar and the fire in the middle
 const FLAVOR = [
   // ---------- faith and the inner life ----------
   { id: 'dervish', rel: MUS, rep: 90, img: 'dervish', t: 'A Dervish at the Gate', x: () => `A barefoot dərviş in a patched xirqə has sat for three days at the gate of ${FV.capN()}, a kəşkül in his hand, speaking of the vanity of thrones. The bazaar listens to him. He asks nothing of you but an hour of your time.`,
@@ -267,6 +268,42 @@ const FLAVOR = [
     o: [['Take their men', '+6 prestige. −4% tax for 1 year.', () => { FV.pres(6); FV.mod('tax', -.04, 4, 'The quarters gave men for the wall'); }],
       ['Hire masons', '−120 gold. +6 prestige; craftsmen +6.', () => { FV.gold(-120); FV.pres(6); FV.est('crafts', 6); }, 120],
       ['The goats do no harm', '+2 order everywhere for 2 years. −5 prestige.', () => { FV.mod('order', 2, 8, 'Nobody was called to the wall'); FV.pres(-5); }]] },
+  { id: 'shk_water', hall: 1, f: ['shk'], rep: 64, if: () => owns('shk', 'Nukha'), img: 'court', t: 'The Noise of the Water', x: 'The fountain in the divanxana is kept running while you talk, so that nobody behind the door may hear. Yesterday it was stopped for cleaning. Today the whole bazaar knows what silk will cost in autumn.',
+    o: [['Ask who stopped the water', '+4 order everywhere for 3 years. Courtiers\' loyalty −6.', () => { FV.mod('order', 4, 12, 'The court has learnt to be silent'); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.max(0, c.loy - 6); }],
+      ['Name another price', '+100 gold. Bazaar −9.', () => { FV.gold(100); FV.est('bazaar', -9); }],
+      ['Leave it off, and the door open', '−60 gold. Bazaar +7; +4 prestige.', () => { FV.gold(-60); FV.est('bazaar', 7); FV.pres(4); }, 60]] },
+  { id: 'shk_naibs', hall: 1, f: ['shk'], rep: 72, if: () => owns('shk', 'Nukha'), img: 'court', t: 'Five Accounts and a Basket', x: 'Six naibs have come with the accounts of six mahals. Five have brought figures. The sixth has brought a basket of apples, and says the figures are the same as last year.',
+    o: [['Send clerks to count for him', '+3% tax for 4 years. Nobles −8.', () => { FV.mod('tax', .03, 16, 'Clerks counted for the sixth naib'); FV.est('nobles', -8); }],
+      ['They are good apples', 'Nobles +7. −3% tax for 2 years.', () => { FV.est('nobles', 7); FV.mod('tax', -.03, 8, 'A basket for an account'); }],
+      ['Give his mahal to another', '−50 gold. +4 order everywhere for 3 years; Nobles −4.', () => { FV.gold(-50); FV.mod('order', 4, 12, 'A new naib in the sixth mahal'); FV.est('nobles', -4); }, 50]] },
+  { id: 'shk_goats', hall: 1, f: ['shk'], rep: 80, if: () => owns('shk', 'Nukha'), img: 'land', t: 'Silver under the Goats', x: 'When Gələrsən-Görərsən was besieged, the treasury was put into the ground. The books say all of it was dug up again. A shepherd has brought a silver coin, and says there are more where his goats scratch.',
+    o: [['Dig', '+140 gold. −5 order everywhere for 2 years.', () => { FV.gold(140); FV.mod('order', -5, 8, 'Half the town is digging'); }],
+      ['The coin is his, and so is the place', '+5 order everywhere for 2 years. −5 prestige.', () => { FV.mod('order', 5, 8, 'The shepherd kept his silver'); FV.pres(-5); }],
+      ['Read the books once more', '+3% tax for 3 years. Courtiers\' loyalty −6.', () => { FV.mod('tax', .03, 12, 'The old books were read again'); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.max(0, c.loy - 6); }]] },
+  { id: 'shk_pane', hall: 1, f: ['shk'], rep: 88, if: () => owns('shk', 'Nukha'), img: 'court', t: 'The Window of Many Colours', x: 'A pane of the great window is broken, a blue one. The master says he can set a new one by evening, but it will be a newer blue. He asks whether you want it mended or want it the same.',
+    o: [['The same, however long it takes', '−110 gold. +6 prestige; Craftsmen +5.', () => { FV.gold(-110); FV.pres(6); FV.est('crafts', 5); }, 110],
+      ['By evening', 'Craftsmen +3. −3 prestige.', () => { FV.est('crafts', 3); FV.pres(-3); }],
+      ['Take out a second, and let it be a pattern', '−30 gold. +3 prestige; Craftsmen −5.', () => { FV.gold(-30); FV.pres(3); FV.est('crafts', -5); }, 30]] },
+  { id: 'shk_gun', hall: 1, f: ['shk'], need: ['kar'], rep: 120, if: () => G.year >= 1759 && G.year <= 1780 && /^Məhəmmədhüseyn/.test(ruler('shk').n), img: 'court', t: 'A Gun in Rhyme', x: 'Molla Pənah Vaqif has written to you from Qarabağ, in verse, and the verse is about a flintlock. You have answered him in verse before, and the whole court was pleased with itself. The gunsmith would like to know whether anybody wants a gun.',
+    o: [['Send him the gun, and a better verse', '−80 gold. +8 relations with Qarabağ; +3 prestige.', () => { FV.gold(-80); FV.rel('kar', 8); FV.pres(3); }, 80],
+      ['Send him only the verse', '+6 prestige. −5 relations with Qarabağ.', () => { FV.pres(6); FV.rel('kar', -5); }],
+      ['Let the secretary answer, in prose', '+2% tax for 3 years. −4 prestige.', () => { FV.mod('tax', .02, 12, 'A morning left for the accounts'); FV.pres(-4); }]] },
+  { id: 'aul_pillar', hall: 1, home: 1, f: AUL, rep: 88, img: 'mountain', t: 'The Pillar', x: 'The great pillar by the hearth has cracked from top to bottom. The carpenter says it stood so long because nobody asked anything of it. He can carve a new one, or put an iron band round this one and say nothing.',
+    o: [['Carve a new one', '−120 gold. +6 prestige; +3 order everywhere for 2 years.', () => { FV.gold(-120); FV.pres(6); FV.mod('order', 3, 8, 'A new pillar by the hearth'); }, 120],
+      ['An iron band', '−30 gold. +2 order everywhere for 2 years; −3 prestige.', () => { FV.gold(-30); FV.mod('order', 2, 8, 'The old pillar stands'); FV.pres(-3); }, 30],
+      ['Let every village bring a beam', '+5 order everywhere for 3 years. −3% tax for 2 years.', () => { FV.mod('order', 5, 12, 'A beam from every village'); FV.mod('tax', -.03, 8, 'The villages paid in oak'); }]] },
+  { id: 'aul_sack', hall: 1, home: 1, f: AUL, rep: 64, if: () => G.season === 3, img: 'mountain', t: 'A Large Sack', x: 'Behind the oak wall at your fire is the grain for the winter. The pass is closed, and a village above it has sent down a boy with an empty sack. He is very polite. The sack is very large.',
+    o: [['Fill it, and those that come after it', '−90 gold. +6 order everywhere for 2 years.', () => { FV.gold(-90); FV.mod('order', 6, 8, 'Grain for the upper villages'); }, 90],
+      ['Lend it against the spring wool', '+2% tax for 3 years. −4 prestige.', () => { FV.mod('tax', .02, 12, 'Wool for the winter grain'); FV.pres(-4); }],
+      ['Grain has a price in winter', '+90 gold. −6 order everywhere for 2 years.', () => { FV.gold(90); FV.mod('order', -6, 8, 'Grain sold dear in winter'); }]] },
+  { id: 'aul_tolls', hall: 1, home: 1, f: AUL, rep: 72, if: () => G.season === 0 || G.season === 2, img: 'mountain', t: 'One Flock, Two Tolls', x: 'Two villages take a toll on the same pass, and each says the other is a robber. The shepherds have paid once. They have sat down in the middle of the road with their sheep, and wait to hear whose mountain it is.',
+    o: [['One toll, and it is ours', '+100 gold. −5 order everywhere for 2 years.', () => { FV.gold(100); FV.mod('order', -5, 8, 'The toll taken from the villages'); }],
+      ['Half to each village', '+4 order everywhere for 3 years. −3% tax for 2 years.', () => { FV.mod('order', 4, 12, 'One toll for two villages'); FV.mod('tax', -.03, 8, 'The villages keep the toll'); }],
+      ['No toll this year', '−60 gold. Bazaar +8.', () => { FV.gold(-60); FV.est('bazaar', 8); }, 60]] },
+  { id: 'aul_powder', hall: 1, home: 1, f: AUL, rep: 80, if: () => !enemiesOf(G.player).some(e => e !== 'ind') && G.turn - F(G.player).lastWar > 4 && G.season !== 0, img: 'mountain', t: 'Eleven Weddings', x: 'In spring the powder store was full. There has been no war since, and it is half empty. The keeper has thought about it, and can only say that there were eleven weddings.',
+    o: [['Every wedding pays for its powder', '+80 gold. −4 order everywhere for 2 years.', () => { FV.gold(80); FV.mod('order', -4, 8, 'A price on wedding powder'); }],
+      ['Buy more, and say nothing', '−70 gold. +5 order everywhere for 2 years.', () => { FV.gold(-70); FV.mod('order', 5, 8, 'Nobody asked about the powder'); }, 70],
+      ['Next time let them invite us', '+5 prestige. −3% tax for 2 years.', () => { FV.pres(5); FV.mod('tax', -.03, 8, 'Wedding gifts from the treasury'); }]] },
   { id: 'geo_sayat', f: ['geo'], if: () => G.year <= 1765, img: 'poet', t: 'Sayat-Nova', x: 'The court aşıq sings in Georgian, Armenian and Azerbaijani, and all Tiflis sings after him. But the priests whisper that he looks too long at the king\'s sister.',
     o: [['Keep him at court', '+10 prestige; +1 Knowledge a season for 8 years; −3 order in the capital.', () => { FV.pres(10); FV.mod('know', 1, 32, 'Sayat-Nova at court'); FV.capOrd(-3); }],
       ['Send him to a monastery', '+5 order in the capital.', () => FV.capOrd(5)],
@@ -514,7 +551,7 @@ function flavorOk(e, soon) { // soon: a scene may come again after that many sea
   const last = G.fl && G.fl[e.id]; if (last != null && (!e.rep || G.turn - last < Math.min(e.rep, soon || e.rep))) return false;
   if (F(me).cap < 0 || !ruler(me)) return false; try { return !e.if || !!e.if(); } catch (x) { return false; }
 }
-const homeScene = e => !!e.f && e.f.length === 1 && e.f[0] === G.player; // written for this one court and for no other
+const homeScene = e => !!e.f && (e.f.length === 1 || !!e.home) && e.f.includes(G.player); // written for this one court, or for the courts of one hall (home), and for no other
 function flavorTick() { // at most one such scene every few seasons; a realm's own stories come first
   if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= EMB.quiet && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for long
  
@@ -527,6 +564,7 @@ const REL_WHY = { // what the others remember of each answer, when it touched th
   sheki_silk: ['Raw silk sold to the Russians'], quba_carpet: [0, 'Carpets sent as gifts'], eri_cath: ['Lands of the Catholicos confirmed', 'The Catholicos made to pay', 'The Catholicos turned away'],
   der_walls: [0, 'The toll at our gate'], geo_sayat: [0, 0, 'Sayat-Nova sent as envoy'], dag_feud: [0, 'Our clans raided the lowlands'],
   kubachi: [0, 'A sabre for the Sultan'], steppe_lama: ['Hay bought from the Russian forts', 'Our herds driven over their land'], caspian_ship: ['A Russian warehouse on our shore', 0, 'The Russian ship sent away'],
+  shk_gun: ['A gun and a verse sent to Vaqif', 'Only a verse for Vaqif'],
   vidadi_geo: ['The poet Vidadi taken into our service'], meliks: [0, 'The meliks broken'], bakikhanov: ['A son of our house at school in Tiflis'],
   tuti: [0, 'Tuti Bikə heard in council'], besiki: ['The poet Besiki sent as envoy', 'The poet Besiki kept from his king', 'The poet Besiki sent home'], griboyedov: ['The Russian minister feasted', 'The Russian minister received coldly'],
   griboyedov_qaj: ['The Russian embassy saved from the mob', 'The Russian minister killed by the mob', 'Refugees demanded back from the embassy'], nizam: ['French officers in our army'], qajar_paint: ['Portraits of the Shah sent to every court'],
