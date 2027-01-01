@@ -43,7 +43,19 @@ open(H + 'tx_chert.html', 'w').write(page(1240, 1000, '<svg width=1240 height=10
 lat = lambda w, h, b, css='': f"<!doctype html><meta charset=utf-8><style>*{{box-sizing:border-box}}body{{margin:0;width:{w}px;height:{h}px;background:#e6d3a4;font-family:'Snell Roundhand','Apple Chancery',cursive;color:#1c120a;overflow:hidden}}p{{margin:0}}{css}</style>{b}"
 open(H + 'tx_dogovor.html', 'w').write(lat(1200, 876, '<h1>Договоръ</h1><p>Дозволяется россійскому купцу поставить на берегу анбаръ для желѣза, сукна и сахару, и торгъ вести вольный, пошлину же платить въ ханскую казну по сту рублей въ годъ.</p><p class=e>Астраханскій купецъ</p>', "h1{font-size:92px;text-align:center;margin:44px 0 20px;font-weight:700}p{font-size:50px;line-height:1.55;padding:0 90px}.e{text-align:left;margin-top:34px;font-style:italic}"))
 # лист меликов Хамсы (событие meliks): только пять имён и место под печати, слов письма нет (DECISIONS 31.12)
-open(H + 'tx_melik.html', 'w').write(lat(1400, 940, '<div class=m>' + ''.join(f'<b>{x}</b>' for x in ('Гюлистанъ', 'Чилябертъ', 'Хаченъ', 'Дизакъ', 'Варанда')) + '</div>', ".m{position:absolute;inset:60px 50px;display:grid;grid-template-columns:repeat(5,1fr);border:4px solid #8c2420;outline:3px solid #b8862f;outline-offset:8px}b{font-size:49px;font-weight:700;-webkit-text-stroke:2px #1c120a;text-align:center;padding-top:270px;border-left:2px solid #b8862f}b:first-child{border-left:0}"))
+def list_melikov():   # рисуется сразу картинкой: python teksty.py meliki
+    from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    import numpy as np
+    W, Hh = 2000, 1344; q = np.random.RandomState(4); pyat = lambda s: np.asarray(Image.fromarray((q.rand(max(2, Hh // s), max(2, W // s)) * 255).astype('uint8')).resize((W, Hh), 3), float) / 255 - .5
+    im = np.array((228, 207, 160.))[None, None] * (1 + .10 * pyat(260) + .07 * pyat(70) + .04 * pyat(6) + .03 * pyat(2))[..., None]; x, y = np.arange(W)[None], np.arange(Hh)[:, None]; kr = np.minimum(np.minimum(x, W - x), np.minimum(y, Hh - y)); im *= (1 - .20 * np.exp(-kr / 45.))[..., None]
+    for d in (np.abs(x - W * .335), np.abs(x - W * .665), np.abs(y - Hh * .5)): im = im * (1 - .16 * np.exp(-d / 5.))[..., None]   # сгибы
+    im = Image.fromarray(np.clip(im, 0, 255).astype('uint8')); dr = ImageDraw.Draw(im); F = ImageFont.truetype('/System/Library/Fonts/Supplemental/SnellRoundhand.ttc', 92, index=1); dr.rectangle((70, 70, W - 70, Hh - 70), outline=(140, 36, 32), width=6); dr.rectangle((54, 54, W - 54, Hh - 54), outline=(184, 134, 47), width=4)
+    for k, n in enumerate(('Gülüstan', 'Çiləbörd', 'Xaçın', 'Dizaq', 'Vərəndə')):
+        c = W * (.136 + .182 * k); dr.text((c, 450), n, font=F, fill=(28, 18, 10), anchor='ms', stroke_width=1, stroke_fill=(28, 18, 10))
+        if k: dr.line((c - W * .091, 76, c - W * .091, Hh - 76), fill=(184, 134, 47), width=3)
+    im.save(H + 'tx_melik.png')
+import sys
+if sys.argv[1:] == ['meliki']: list_melikov(); sys.exit()
 # прошение купцов: слов не пишем, бледные росчерки и рамка
 open(H + 'tx_gramota.html', 'w').write(lat(1300, 943, '<div class=r><h1>Божіею милостію</h1><h2>Императоръ и Самодержецъ Всероссійскій</h2><p>Жалуемъ вѣрнаго владѣтеля чиномъ генерала и жалованьемъ серебромъ по шести тысячъ рублей на годъ, да шубою собольею.</p></div>', "body{background:#ead9ae}.r{position:absolute;inset:34px;border:12px solid #b8862f;outline:4px solid #7a1c14;outline-offset:-26px;text-align:center;padding:46px 70px}h1{font-size:92px;margin:0;color:#7a1c14}h2{font-size:58px;margin:8px 0 26px}p{font-size:50px;line-height:1.5}"))
 # мирный договор: слева по-русски, справа арабским письмом. Крупно только начало, оно известно точно; ниже мелкие строки, их не прочесть
