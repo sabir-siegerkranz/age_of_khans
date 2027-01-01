@@ -4,6 +4,7 @@ const CV = { tab: 'men', sort: 'cmd', free: false, est: null, occ: 'verse', size
 const courtOpen = () => $('modal').style.display === 'flex' && modal.kind === 'court';
 const ABIL = { cmd: ['Command', '⚔'], adm: ['Stewardship', '⚖'], cun: ['Cunning', '🗝'] };
 function duty(c) { // [short word, full sentence, mark]
+  if (c.mis && c.mis.type === 'jail') return ['Captive', `Held captive in ${theRealm(c.mis.f)}`, 'agent'];
   if (c.mis) return ['Agent', `On a secret errand in ${theRealm(c.mis.f)}, ${c.mis.t} season${c.mis.t > 1 ? 's' : ''} more`, 'agent']; if (c.army && G.armies[c.army]) return ['General', 'Leads the army at ' + W.P[G.armies[c.army].p].name, 'gen'];
   if (c.gov != null) return ['Governor', 'Governs ' + W.P[c.gov].name, 'gov']; if (c.bey && beyById(c.bey)) return ['Beylerbey', 'Beylerbey of ' + beyById(c.bey).n, 'gov']; if (c.guard) return ['Guard', 'Watches over the court against spies', 'agent']; if (age(c) < 16) return ['Child', 'Growing up at court', 'kid']; return c.role === 'ruler' ? ['Ruler', 'Rules the realm', 'ruler'] : ['Free', 'At court, without a post', 'free'];
 }
