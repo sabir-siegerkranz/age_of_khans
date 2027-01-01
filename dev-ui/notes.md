@@ -24,6 +24,7 @@
 
 - UI-70, b656cd4: ткань у края экрана сдвигается внутрь целиком, а когда верх знамени ушёл за экран, уходит с ним (drawOverlay, drawCloths в map.js); в прогнозе строка «The garrison is counted too.», когда в числе и войско, и гарнизон (orders.js). Идёт билет u70.sh: ui-fit 1440 и 2880 на 1790, прогноз на остальных размерах, ui-first.
 - Строки EVPIC, сверены с текстами, включать каждую только вместе с её файлом (и строку в docs/event-pictures.md: имя в список, carpet → имя в таблице): qarabagat → fl qarabagat; armenians → fl armenians; meliks → fl meliks; zorxana → fl zorxana; qurban → fl qurban; qacaq → fl qacaq и новость 'A Caravan Plundered'. kehriz → kahriz уже стоит, нужен только файл.
+- Портреты, work/art 215976b: пробное слияние с моей веткой чистое, все 213 файлов манифеста на месте; в игре не смотрел. Вливать по слову designer или продакта, потом ui-court-test.
 - Не ставлю: qacaq к Raiders (там всадники угнали скот из города, а на картине ограбленный караван на тропе); qarabagat к shaqaqi (там наём конницы, а не табун).
 
 ### Раньше, до этой смены
