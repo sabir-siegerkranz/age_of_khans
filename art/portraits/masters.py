@@ -157,6 +157,21 @@ NRAV = {   # лицо ремесла: что прибавить к выраже�
 VYRAZ = dict(asiq='merry', xanende='proud', axund='firm', alim='firm')   # ашуг весёлый, ханенде гордый, ахунд строгий, учёный внимательный
 
 
+def utochnit(C, rem=''):   # общее для мастеров и правителей: кожа, волос прядями, ровные рот и глаза
+    C.update(bezrta=1, rovno=.5, blik=.24, mat=.20, nosok=0)   # кожа матовая (ТЗ 6.5: шероховатость не ниже 0,55), складка у носа без красного
+    C['P'] = {k: v for k, v in C['P'].items() if not k.startswith(('asym/asym-mouth', 'asym/asym-jaw', 'asym/asym-eye'))}   # рот съезжал вбок, глаза врозь
+    if not C['hair'].get('len'):   # безбородые: низ лица уже, скулы, складка у носа, щетина; улыбка не поджата
+        Q = C['P']; cap = lambda k, v: Q.update({k: min(Q.get(k, 0), v)}); old = C['years'] >= 30; cap('mouth/mouth-scale-horiz-decr', .25); cap('mouth/mouth-angles-up', .7); cap('LR:cheek/cheek-trans-up', .5); cap('X:mouth-corner-puller', .3); cap('head/head-round', .2); cap('head/head-fat-incr', .1); cap('LR:cheek/cheek-volume-incr', .1); cap('chin/chin-width-incr', .1); cap('mouth/mouth-dimples-in', .2)
+        for k, v in (('chin/chin-width-decr', .45), ('LR:cheek/cheek-bones-incr', .65), ('LR:cheek/cheek-volume-decr', .45 if old else .25), ('chin/chin-prominent-incr', .4), ('head/head-fat-decr', .35)): Q[k] = max(Q.get(k, 0), v)
+        C['naso'] = 6 if old else 2; C['hair']['stubble'] = .55 if old else .30
+    if rem == 'asiq': C['P'].update({k: .04 for k in ('X:eye-left-opened-up', 'X:eye-right-opened-up')}); C['eye'] = 'brown'
+    C['volos'] = 1; C['hair']['var'] = .55; C['brow']['thick'] = min(C['brow'].get('thick', 1.), 1.)
+    for k in ('c', 'b'):   # чёрный волос чуть светлее: иначе пряди сливаются в пятно
+        if C['hair'].get(k) in (BLACK, DBROWN): C['hair'][k] = {BLACK: '211812', DBROWN: '2c1e15'}[C['hair'][k]]
+    if C['dress'].get('stoyka'): C['dress']['shirt_top'] = 6.56   # рубаха торчала обрывками из-под стойки
+    C.setdefault('soft', .5); return C
+
+
 def spec_of(pid):
     from people import spec
     pe, face, y, ex, ov, L = P[pid]; rem = pid.split('_')[1]; ex = VYRAZ.get(rem, ex); ov = dict(ov); C = spec(pid, pe, face, y, 'poet', ex, idn=6, idw=(.35, .8), **ov); C['v4'] = 1
@@ -170,18 +185,7 @@ def spec_of(pid):
     if rem == 'asiq': C['brow'] = {**C.get('brow', {}), 'tilt': -.01, 'z': .20, 'arch': .10, 'lift': .0}; [C['P'].update({k: .06}) for k in ('X:eye-left-slit', 'X:eye-right-slit')]
     if rem in ('alim', 'xanende'): C['brow'] = {**C.get('brow', {}), 'tilt': .0, 'z': .185, 'arch': .085}
     if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
-    C.update(bezrta=1, rovno=.5, blik=.24, mat=.20, nosok=0)   # кожа матовая (ТЗ 6.5: шероховатость не ниже 0,55), складка у носа без красного
-    C['P'] = {k: v for k, v in C['P'].items() if not k.startswith(('asym/asym-mouth', 'asym/asym-jaw', 'asym/asym-eye'))}   # рот съезжал вбок, глаза врозь
-    if not C['hair'].get('len'):   # безбородые: низ лица уже, скулы, складка у носа, щетина; улыбка не поджата
-        Q = C['P']; cap = lambda k, v: Q.update({k: min(Q.get(k, 0), v)}); old = C['years'] >= 30; cap('mouth/mouth-scale-horiz-decr', .25); cap('mouth/mouth-angles-up', .7); cap('LR:cheek/cheek-trans-up', .5); cap('X:mouth-corner-puller', .3); cap('head/head-round', .2); cap('head/head-fat-incr', .1); cap('LR:cheek/cheek-volume-incr', .1); cap('chin/chin-width-incr', .1); cap('mouth/mouth-dimples-in', .2)
-        for k, v in (('chin/chin-width-decr', .45), ('LR:cheek/cheek-bones-incr', .65), ('LR:cheek/cheek-volume-decr', .45 if old else .25), ('chin/chin-prominent-incr', .4), ('head/head-fat-decr', .35)): Q[k] = max(Q.get(k, 0), v)
-        C['naso'] = 6 if old else 2; C['hair']['stubble'] = .55 if old else .30
-    if rem == 'asiq': C['P'].update({k: .04 for k in ('X:eye-left-opened-up', 'X:eye-right-opened-up')}); C['eye'] = 'brown'
-    C['volos'] = 1; C['hair']['var'] = .55; C['brow']['thick'] = min(C['brow'].get('thick', 1.), 1.)
-    for k in ('c', 'b'):   # чёрный волос чуть светлее: иначе пряди сливаются в пятно
-        if C['hair'].get(k) in (BLACK, DBROWN): C['hair'][k] = {BLACK: '211812', DBROWN: '2c1e15'}[C['hair'][k]]
-    if C['dress'].get('stoyka'): C['dress']['shirt_top'] = 6.56   # рубаха торчала обрывками из-под стойки
-    C.setdefault('soft', .5); return C, L
+    utochnit(C, rem); return C, L
 
 
 if __name__ == '__main__':
