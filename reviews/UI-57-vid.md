@@ -1,9 +1,11 @@
 # UI-57. Весть о потере города говорит, что делать — Вид, проход 1
-Коммит: df632f4
+Коммит: 6246326
 Проверил: tester-2
 Вердикт: ПРИНЯТЬ
 Источник: reviews/razbor-start.md.
 
+
+От df632f4 до 6246326 изменились имя чужого войска, цвет мелких слов в казне и меджлисе и слова сноса: этой карточки они не касаются, отметки в силе.
 
 ## Готово, когда
 - [да] в четырёх местах слова стоят, снимки — «can come in time if you send him, and that is enough» и «200 of ours against 900 of theirs» сняты мной (shots/ui-57-vid-2.jpg, 1.jpg); «The town is lost» и «Good news: Our men sack Erkəç» видел на листе dev-ui-2 той же работы (shots/ui-57-sdacha.jpg), в игре их проверяет tester
