@@ -112,7 +112,7 @@ function windowsLoad(){
   const el=()=>new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k==='style'||k==='classList'?el():k==='querySelectorAll'?()=>[]:k in t?t[k]:el(),set:()=>true,apply:()=>el()});
   Object.assign(ctx,{document:el(),localStorage:{getItem:()=>null,setItem(){}},performance:{now:()=>0},requestAnimationFrame(){},setTimeout(){},clearTimeout(){},innerWidth:1200,innerHeight:800,addEventListener(){}});ctx.window=ctx;
   Object.assign(ctx,{ornURL: () => 'url("x")', FLAGPNG:{},numWord:String,bigNum:String,noZero:()=>true,sheet:(k,t,h,a,o)=>ctx.modal(`<h2>${t}</h2>${h}`,a,o)});
-  vm.runInContext("const TX={},CP={cache:{}};var portrait=()=>'',pPort=()=>'',flagCanvas=()=>({toDataURL:()=>''}),headScene=()=>{},facetKey=()=>'',paintCity=()=>null,centerAt=()=>{},PIC_EV={},PIC_FL={},V3={};",ctx);
+  vm.runInContext("const TX={},CP={cache:{}};var portrait=()=>'',flagCanvas=()=>({toDataURL:()=>''}),headScene=()=>{},facetKey=()=>'',paintCity=()=>null,centerAt=()=>{},PIC_EV={},PIC_FL={},V3={};",ctx);
   for(const f of UI_FILES)vm.runInContext(fs.readFileSync(__dirname+'/src/ui/'+f+'.js','utf8').replace("'use strict';",''),ctx,{filename:'src/ui/'+f+'.js'});
   vm.runInContext("var WIN=null;modal=(h,b)=>{WIN={h,b:(b||[]).filter(Boolean)};};closeModal=()=>{};refresh=()=>{};after=()=>{};pump=()=>{WIN=null;};toast=()=>{};UI.hook=()=>{};A.realm=()=>{};",ctx);
 }
