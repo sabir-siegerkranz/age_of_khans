@@ -41,6 +41,7 @@ RYAD = {   # «лица из хлеба» из той же карточки: н�
  'p_ir_04': ('ir', 4, 70, 'proud', dict(hlong=.4, nlong=.35, hump=.5, ndown=.3, cbone=.5, hold=.3, **{'cvol-': .5}), dict(weight=.25, hat=turban('d8ccb2', '2a4a34', 9, .9), hair=boroda(.66, DBROWN, 1., side=.17, dens=.8, mow=.28, tip=(.40, -.2)), dress=suk('2f4a35', '8a6a30', 'd8ccb2', buttons='8a6a3a', btop=6.1), pose=dict(yaw=15, cam=2, pitch=-2, roll=1)), 'scribe', ('kalam',)),
  'p_az_04': ('az', 4, 70, 'proud', dict(hoval=.5, nlong=.35, hump=.4, hold=.4, fhh=.3, **{'cvol-': .45}), dict(weight=.3, hat=dict(_replace=True, k='skull', top='6a3424', band='8a6a34', h=.95, z=.40, rib=1), hair=boroda(.85, DBROWN, 1., side=.2, mow=.3, tip=(.42, -.25)), dress=suk('3a4a3c', '2f5a4a', 'd8ccb2', buttons='8a6a3a', btop=6.1), pose=dict(yaw=-14, cam=-2, pitch=1, roll=-1)), 'scribe', ('kalam_uho',)),
  'p_ru_09': ('ru', 1, 50, 'firm', dict(hround=.35, nvol=.4, nup=.2, cbone=.2, ebag=.4, chw=.3, chcleft=.3), dict(weight=.55, hair=dict(len=0, side=0, mo=0, stubble=.15), pose=dict(yaw=14, cam=2, pitch=1, roll=-1)), 'chief'),
+ 'p_ru_08': ('ru', 4, 35, 'sly', dict(hump=.45, hoval=.35, esc=.2, cbone=.35, nnarrow=.2, chprom=.25), dict(weight=.3, hair=dict(len=0, side=0, mo=0, stubble=.2), pose=dict(yaw=-15, cam=-2, pitch=1, roll=1)), 'poet'),   # щель рта на старом портрете; после ART-45
 }
 ID = ('nose/', 'chin/', 'head/', 'LR:cheek/', 'LR:eyes/', 'mouth/', 'forehead/', 'neck/', 'LR:ears/', 'eyebrows/')
 

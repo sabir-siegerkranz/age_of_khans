@@ -39,8 +39,8 @@ for i in range(3):   # низкие перила из точёных баляс�
     for j in range(k): lathe([(.022, 0), (.034, .05), (.018, .12), (.036, .24), (.018, .36), (.034, .43), (.022, .48)], a + (j + .5) * (b - a) / k, B, .14, wood, 1, 12)
 # ---- даль: картина неба и гор, ближе настоящий склон, деревья и церковь
 def svet(n, f, e):
-    a = D.materials.new(n); a.use_nodes = True; t = a.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); m = t.nodes.new('ShaderNodeEmission'); i = t.nodes.new('ShaderNodeTexImage'); i.image = D.images.load(HERE + f); m.inputs[1].default_value = e; t.links.new(i.outputs[0], m.inputs[0]); t.links.new(m.outputs[0], o.inputs[0]); return a
-q_ = quad([(-40, 64, -6.4), (40, 64, -6.4), (40, 64, 22.5), (-40, 64, 22.5)], svet('dal', 'dal.png', 1.9)); q_.visible_shadow = False; q_.visible_diffuse = False
+    a = D.materials.new(n); a.use_nodes = True; t = a.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); m = t.nodes.new('ShaderNodeEmission'); i = t.nodes.new('ShaderNodeTexImage'); i.image = D.images.load(HERE + f); m.inputs[1].default_value = e; x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (1, .80, .58, 1); t.links.new(i.outputs[0], x.inputs[6]); t.links.new(x.outputs[2], m.inputs[0]); t.links.new(m.outputs[0], o.inputs[0]); return a   # вечер: даль теплее
+q_ = quad([(-40, 64, -6.4), (40, 64, -6.4), (40, 64, 22.5), (-40, 64, 22.5)], svet('dal', 'dal.png', 1.55)); q_.visible_shadow = False; q_.visible_diffuse = False
 rg = random.Random(7); gr = mat('trava', (112, 126, 62), 1, 0, .6, .6, .35); gz = lambda x, y: -2.2 - 3.6 * min(1, (y - 8) / 30) + .5 * math.sin(x * .21 + 1) + .4 * math.sin(y * .33) + 1.5 * math.exp(-((x - 7) / 7) ** 2 - ((y - 36) / 7) ** 2)
 nx, ny = 70, 56; V = [(-34 + 68 * i / nx, 7.6 + 56 * (j / ny) ** 1.3, 0) for j in range(ny + 1) for i in range(nx + 1)]; ob('sklon', [(x, y, gz(x, y)) for x, y, _ in V], [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)], gr, None, True)
 ls = [mat('list%d' % i, c, 1, 0, .9, 2.5, .45) for i, c in enumerate(((62, 84, 40), (84, 102, 46), (48, 72, 44)))]; stv = mat('stvol', (70, 52, 38), 1)
@@ -90,8 +90,8 @@ for i in range(4): cyl(R - .2, FY - .15 + .1 * i, .08 + .05 * (i % 2), .04, .5, 
 og = mat('ogon', (255, 150, 50), 1, 0, 0, 1, 0, ((255, 140, 44), 9)); [lathe([(0, 0), (.05, .03), (.06, .09), (.03, .2), (0, .3)], R - .2, FY - .16 + .11 * i, .12, og, .8 + .3 * (i % 2), 10) for i in range(4)]
 # ---- вещи: блюдо с подарком, кувшины вина, светильник, посох католикоса с красным платом
 lathe([(0, 0), (.30, 0), (.36, .03), (.37, .045), (.34, .035), (.28, .02), (0, .02)], -.10, 3.55, .03, sil); [sph(-.10 + .13 * math.cos(a), 3.55 + .13 * math.sin(a), .10, .055, mat('gran%d' % i, (150, 34, 26), .45, 0, .2, 9, .2)) for i, a in enumerate((0, 1.3, 2.6, 3.9, 5.1))]
-for x, y, s, m in ((3.30, 4.55, 1.25, cer), (3.48, 4.90, 1.05, sil), (3.12, 4.95, .9, cop)): lathe(JUG, x, y, 0, m, s)
-lathe([(0, 0), (.15, 0), (.16, .03), (.05, .08), (.025, .15), (.035, .5), (.022, .6), (.03, .95), (.05, 1.02), (.15, 1.08), (.16, 1.12), (.13, 1.10), (0, 1.08)], -1.62, 5.95, .0, bra); [lathe([(0, 0), (.012, .02), (.01, .05), (0, .09)], -1.62 + s * .07, 5.95, 1.10, og, 1, 8) for s in (-1, 1)]
+for x, y, s, m in ((1.52, 6.36, 1.25, cer), (1.74, 6.44, 1.0, gk), (1.50, 6.08, .7, cop)): lathe(JUG, x, y, 0, m, s)
+lathe([(0, 0), (.15, 0), (.16, .03), (.05, .08), (.025, .15), (.035, .5), (.022, .6), (.03, .95), (.05, 1.02), (.15, 1.08), (.16, 1.12), (.13, 1.10), (0, 1.08)], -1.16, 6.56, .0, bra); [lathe([(0, 0), (.012, .02), (.01, .05), (0, .09)], -1.16 + s * .07, 6.56, 1.10, og, 1, 8) for s in (-1, 1)]
 for y, m in ((1.3, grn), (2.3, wine)): pillow(3.35, y, .12, .85, .9, .22, m)
 # ---- книга писца: как в Баку
 _b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b.replace('.80, 2.22', '.86, 2.18'), 'kniga', 'exec'))
@@ -101,5 +101,5 @@ PEOPLE = 'lyudi_gurcu'; CAM = ((1.15, -1.55, 1.68), (-.10, 5, 1.42), 26.5); FOG 
 LIGHTS = [((1.6, .6, 3.4), (0, 5.7, 1.1), 60, 1.2, (1, .90, .76), 60), ((2.7, .0, 3.0), (-2.9, 4.6, 1.0), 34, 1.5, (1, .92, .80)), ((-2.6, .0, 3.0), (2.5, 4.4, .8), 30, 1.5, (1, .90, .78))]
 # ---- солнце спереди справа: сквозь невидимые зрителю столбы ложится полосами на ковёр и стену, снаружи освещает церковь
 for i in range(7): o = box(-4.3 + i * 1.35, -3.1, 0, -4.3 + i * 1.35 + .42, -2.9, Z, wood); o.visible_camera = False
-su = D.lights.new('s', 'SUN'); su.energy = 5.6; su.angle = .012; su.color = (1, .80, .54); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.42, 1, -.56)).to_track_quat('-Z', 'Y').to_euler()
+su = D.lights.new('s', 'SUN'); su.energy = 6.2; su.angle = .010; su.color = (1, .70, .40); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((.78, -.52, -.37)).to_track_quat('-Z', 'Y').to_euler()   # вечернее солнце слева из долины: тени колонн по ковру, царь освещён сбоку, лицо держит свет из LIGHTS
 wd=D.worlds.new
