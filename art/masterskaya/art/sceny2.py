@@ -35,8 +35,10 @@ def lahic():   # Лахыдж: недочеканенный кувшин на к
     for i in range(40): sph(-.10 + random.gauss(0, .14), .10 + random.gauss(0, .07), .005, R(.003, .008), cop, .4)
     lamp(.56, .84, .004)
 NIEL = None
-def kindjal(x, y, z, a, s=1., bare=0):   # кинжал: клинок с долом, рукоять с двумя заклёпками, ножны с чернью
+def kindjal(x, y, z, a, s=1., bare=0, kozh=0, nozhny=0):   # кинжал: клинок с долом, рукоять с двумя заклёпками, ножны с чернью
     c, d = math.cos(a), math.sin(a); T = lambda u, v, h=0: (x + s * (u * c - v * d), y + s * (u * d + v * c), z + s * h); st = mat('steel', (190, 190, 186), .16, 1, .12, 90, .1); horn = mat('horn', (34, 24, 20), .3, 0, .2, 20, .3); nl = imat('niel', 'tx_niello.png', .28, .25); nl.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 1
+    if bare or kozh: horn = mat('kost_r', (214, 190, 148), .4, 0, .3, 24, .25); st = mat('steel_k', (206, 206, 202), .30, 1, .12, 90, .1)
+    if kozh: nl = mat('kozha_n', (164, 92, 44), .5, 0, .6, 46, .3); me_ = D.materials.get('med_ok') or mat('med_ok', (206, 112, 58), .28, 1, .4, 30, .2)
     if bare:
         U = [(.0, .036), (.30, .032), (.46, .024), (.60, .0)]; v = []
         for u, w in U: v += [T(u, -w, .018), T(u, -w * .38, .028), T(u, 0, .021), T(u, w * .38, .028), T(u, w, .018), T(u, 0, .010)]
@@ -45,12 +47,17 @@ def kindjal(x, y, z, a, s=1., bare=0):   # кинжал: клинок с дол�
         U = [(.0, .044), (.02, .046), (.30, .042), (.52, .034), (.60, .022), (.615, .0)]; v = []; uv = []; m = 16
         for u, w in U:
             for j in range(m + 1): t = 2 * math.pi * j / m; v.append(T(u, w * math.cos(t), .022 + .018 * math.sin(t) * (w > 0))); uv.append((u / .615, (1 - math.cos(t)) / 2))
-        ob('nz', v, [(i * (m + 1) + j, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j + 1, i * (m + 1) + j + 1) for i in range(len(U) - 1) for j in range(m)], nl, uv, True); sph(*T(.625, 0, .022), .016 * s, silver)
-        [ring(*T(u, 0, .022), .036 * s, .007 * s, silver, (0, math.pi / 2, a), 1) for u in (.10,)]
+        ob('nz', v, [(i * (m + 1) + j, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j + 1, i * (m + 1) + j + 1) for i in range(len(U) - 1) for j in range(m)], nl, uv, True); sph(*T(.625, 0, .022), .016 * s, me_ if kozh else silver)
+        [ring(*T(u, 0, .022), .036 * s, .007 * s, me_ if kozh else silver, (0, math.pi / 2, a), 1) for u in (.10,)]
+        if kozh:   # медное устье и наконечник, шов по коже
+            for W_ in ([(-.004, .047), (.0, .050), (.075, .048), (.079, .045)], [(.455, .0405), (.46, .0425), (.52, .0385), (.60, .0265), (.618, .0)]):
+                v = [T(u, w * math.cos(6.28318 * j / m), .022 + .0215 * math.sin(6.28318 * j / m) * (w > 0)) for u, w in W_ for j in range(m)]; ob('okov', v, [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(len(W_) - 1) for j in range(m)], me_, None, True)
+            nit = mat('nit_n', (226, 190, 130), .9); [curve([T(u, 0, .0402), T(u + .008, 0, .0425), T(u + .016, 0, .0402)], .0018 * s, nit) for u in [.115 + .024 * i for i in range(14)]]
+        if nozhny: return
     H = [(-.005, .040), (-.03, .030), (-.075, .021), (-.12, .024), (-.145, .040), (-.175, .030), (-.20, .0)]; v = []; m = 14
     for u, w in H:
         for j in range(m): t = 2 * math.pi * j / m; v.append(T(u, w * math.cos(t), .022 + min(w, .018) * math.sin(t)))
-    ob('rk', v, [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(len(H) - 1) for j in range(m)], horn if bare else nl, None if bare else [(j / m, .5) for _ in H for j in range(m)], True); [sph(*T(u, 0, .040), .014 * s, silver, .8) for u in (-.03, -.145)]
+    ob('rk', v, [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(len(H) - 1) for j in range(m)], horn if bare or kozh else nl, None if bare or kozh else [(j / m, .5) for _ in H for j in range(m)], True); [sph(*T(u, 0, .040), .014 * s, silver, .8) for u in (-.03, -.145)]
 def kubaci():   # Кубачи: кинжалы с чернью, шашка, пистолет, резцы, чашка черни, эскиз узора
     stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.4, .2, 1.5, .7, .5, velg); sheet(-.34, .16, .004, .06, 1.24, .92, '', .02, wine_()); sheet(.40, .16, .012, -.35, .42, .30, 'tx_niello_e.png', .03)
     kindjal(-.52, .36, .012, -.12, 1.2); kindjal(-.44, .06, .012, .10, 1.2, 1)
