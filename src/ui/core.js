@@ -49,12 +49,13 @@ function tipSay(el, show) { // show() fills the tip and puts it in its place
 }
 // a tip never leaves the screen and never lies under the pointer
 function tipPlace(x, y, w, h, W_, H_, off, was) { // where a tip of w by h stands beside the pointer: the first place where all of it is seen and nothing in "off" is covered. "was" is its place a moment ago: it goes back to the right and below only when there is room to spare, so it does not jump along an edge
+  if (off && x >= off.left && x <= off.right && y >= off.top && y <= off.bottom) return [clamp(off.right - w, 6, Math.max(6, W_ - w - 6)), Math.max(6, off.top - h - 6), 6]; // the pointer is on the seal itself: the tip stands still above it
   const R = x + 16, L = x - w - 12, D = y + 18, U = y - h - 12, side = clamp(D, 6, Math.max(6, H_ - h - 6)), at = [[R, D], [R, U], [L, D], [L, U], [R, side], [L, side], [L, off ? off.top - h - 6 : U]];
   const fits = ([a, b], m) => a >= 6 && b >= 6 && a + w + m <= W_ - 6 && b + h + m <= H_ - 6 && !(off && a < off.right && a + w + m > off.left && b < off.bottom && b + h + m > off.top);
   let i = at.findIndex((p, k) => fits(p, was && k < was ? 24 : 0)); if (i < 0) i = at.findIndex(p => fits(p, 0)); return i < 0 ? [Math.max(6, Math.min(R, W_ - w - 6)), side, 0] : [...at[i], i];
 }
-function placeTip(x, y, map) { // over the map it also keeps off the seal that ends the season
-  const t = $('tip'), e = map && document.querySelector('#endw .k-end'), r = e && e.getBoundingClientRect(), [l, u, k] = tipPlace(x, y, t.offsetWidth, t.offsetHeight, innerWidth, innerHeight, r && r.width ? r : null, map ? placeTip.was : 0); placeTip.was = map ? k : 0; t.style.left = l + 'px'; t.style.top = u + 'px';
+function placeTip(x, y, map) { // over the map it also keeps off the seal that ends the season, and the word of the seal itself never lies on it
+  const t = $('tip'), on = r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom, r = [...document.querySelectorAll(map ? '#endw .k-end' : '.k-end')].map(e => e.getBoundingClientRect()).find(r => r.width && (map || on(r))), [l, u, k] = tipPlace(x, y, t.offsetWidth, t.offsetHeight, innerWidth, innerHeight, r || null, map ? placeTip.was : 0); placeTip.was = map ? k : 0; t.style.left = l + 'px'; t.style.top = u + 'px';
 }
 // whether the next level of a building can be had here at all, gold and the work in hand apart; and what would lift the ceiling of the people of a town of ours
 const levelOpen = (p, b) => !/^(Fully|Capital|Coastal|Requires|No free)/.test(canQueue(p, b) || '');
