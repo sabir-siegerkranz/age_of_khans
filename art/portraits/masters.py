@@ -122,10 +122,12 @@ def veshi(M, L):
             X = lambda y_: w * (x1 + k_ * (y_ + .85)); a, b = (X(-.74), -.74, zu(-.74)), (X(.22), .22, zu(.22))
         mir = False
         if 'kalam' in L:   # заткнут в складку чалмы сбоку спереди: низ уходит под намотку, верх прислонён к ней
-            bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); w = math.copysign(1, x); Y = []
-            for x_, z_ in ((.60, .46), (.68, .78), (.74, 1.04)):
-                c = M.pose(np.array([[w * x_, 0., M.ez + z_]]), True)[0]; h = M.sc.ray_cast(dg, Vector((c[0], -7, c[2])), Vector((0, 1, 0))); Y.append((c, h[1].y if h[0] else None))
-            if all(q[1] is not None for q in Y): (c0, y0), (c1, y1), (c2, y2) = Y; a = (c0[0], y0 + .05, c0[2]); b = (c2[0], min(y2, 2 * y1 - y0) - .05, c2[2]); mir = True
+            bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); w = math.copysign(1, x); Y = []; T_ = np.linspace(0, 1, 15)
+            p0, p1 = M.pose(np.array([[w * .60, 0., M.ez + .60], [w * .80, 0., M.ez + 1.30]]), True)
+            for t_ in T_:
+                c = p0 + (p1 - p0) * t_; h = M.sc.ray_cast(dg, Vector((c[0], -7, c[2])), Vector((0, 1, 0))); Y.append(h[1].y if h[0] else 9.)
+            if Y[0] < 5:   # нижняя пятая часть в складке, остальное лежит поверх намотки, кончик выше её
+                y0 = Y[0] + .05; y1 = min((y_ - .035 - y0 * (1 - t_)) / t_ for t_, y_ in zip(T_, Y) if t_ > .22 and y_ < 5); a = (p0[0], y0, p0[2]); b = (p1[0], y1, p1[2]); mir = True
             print('калам в чалме', mir, a, b)
         L_ = np.array(b) - np.array(a)
         dl = np.linalg.norm(L_); e = L_ / dl; u1 = np.cross(e, [0, 0, 1.]); u1 /= np.linalg.norm(u1); u2 = np.cross(e, u1); K = 16; Rk = .024; kol = []   # калам: сухой тростник с коленцами, матовый; кончик срезан наискось и в чернилах
