@@ -9,11 +9,11 @@ function initInput() {
   cv.addEventListener('pointermove', e => {
     const [sx, sy] = sxy(e), tip = $('tip');
     if (drag) {
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; if (!moved) return; tip.style.display = 'none';
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; if (!moved) return; tipHide();
       if (drag.rot) V.yaw = drag.yaw - dx * .006; else if (drag.g) { const p = pickPlane(sx, sy, drag.gy); if (p) { V.tx += drag.g[0] - p[0]; V.tz += drag.g[1] - p[1]; clampView(); } }
       camUpdate(); reqDraw(); return;
     }
-    if (G && MN.scr === 'pick') { const wp = pickGround(sx, sy), p = wp ? provAt(wp[0], wp[1]) : -1, o = p >= 0 ? G.prov[p].o : 'ind', ok = o !== 'ind' && !NONPLAY[o]; cv.style.cursor = ok ? 'pointer' : ''; if (p < 0) { tip.style.display = 'none'; return; } tip.innerHTML = o === 'ind' ? 'A free district' : `<b>${esc(fname(o))}</b><br>${ok ? esc(RULERS[o][0]) : 'Not playable'}`; tip.style.display = 'block'; placeTip(e.clientX, e.clientY); return; }
+    if (G && MN.scr === 'pick') { const wp = pickGround(sx, sy), p = wp ? provAt(wp[0], wp[1]) : -1, o = p >= 0 ? G.prov[p].o : 'ind', ok = o !== 'ind' && !NONPLAY[o]; cv.style.cursor = ok ? 'pointer' : ''; if (p < 0) { tipHide(); return; } tipSay(cv, () => { tip.innerHTML = o === 'ind' ? 'A free district' : `<b>${esc(fname(o))}</b><br>${ok ? esc(RULERS[o][0]) : 'Not playable'}`; tip.style.display = 'block'; placeTip(e.clientX, e.clientY); }); return; }
     if (!G || !started) return; cv.style.cursor = ''; const a = armyHit(sx, sy), hA = a ? a.id : null; if (hA !== V.hovA) { V.hovA = hA; reqDraw(); } const hc = a ? -1 : cityHit(sx, sy), wp = pickGround(sx, sy), p = hc >= 0 ? hc : wp ? provAt(wp[0], wp[1]) : -1, me = G.player;
     { const hp = a ? -1 : p; if (hp !== V.hov) { V.hov = hp; reqDraw(); } }
     // preview of the march
@@ -29,9 +29,9 @@ function initInput() {
     } else if (V.path) { V.path = null; lastCell = -1; reqDraw(); }
     const hv = a || hc >= 0 ? -1 : villHit(sx, sy);
     if (V.hush) { if (Math.hypot(e.clientX - V.hush[0], e.clientY - V.hush[1]) < 40) return; V.hush = null; } // an order was given here: the map stays clear until he points elsewhere
-    if (a && anims[a.id]) { tip.style.display = 'none'; return; } // it would stay behind when the army has gone
-    if (!a && p < 0) { tip.style.display = 'none'; return; }
-    const say = h => { tip.innerHTML = h; if (tip.style.display !== 'block') { placeTip.was = 0; tip.style.display = 'block'; } placeTip(e.clientX, e.clientY, 1); };
+    if (a && anims[a.id]) { tipHide(); return; } // it would stay behind when the army has gone
+    if (!a && p < 0) { tipHide(); return; }
+    const say = h => tipSay(cv, () => { tip.innerHTML = h; if (tip.style.display !== 'block') { placeTip.was = 0; tip.style.display = 'block'; } placeTip(e.clientX, e.clientY, 1); });
     if (!a && !provSeen(p)) { say('<span class="dim">These lands are unknown to us.</span>'); return; }
     if (a) { const men = a.units.reduce((t, u) => t + u.men, 0), know = a.f === me || knowsOf(me, a.f), g = know && a.gen && G.chars[a.gen]; // of a stranger's army no more is told than its cloth tells
       say(`<b>Army of ${esc(fname(a.f))}</b><br>${know ? `${bigNum(men)} men in ${a.units.length} unit${a.units.length > 1 ? 's' : ''}` : `about ${bigNum(Math.max(50, Math.round(men / 50) * 50))} men`}${g ? '<br>' + esc(g.n) + ', command ' + cst(g, 'cmd') : ''}${a.f === me ? '<br>Movement left: ' + r0(a.mp) + (ar && ar.f === me && ar.id !== a.id ? '<br><span class="good">Right-click: the selected army marches here and joins (up to ' + ARMY_MAX + ' units)</span>' : '') : atWar(a.f, me) ? '<br><span class="bad">Enemy</span>' + (ar && ar.f === me && a.p != null ? marchWord(ar, a.p, -1) : '') : ''}`); return; }
@@ -39,7 +39,7 @@ function initInput() {
     const s = G.prov[p];
     say(`<b>${hc >= 0 ? W.P[p].name : 'District of ' + W.P[p].name}</b><br>${fl(s.o)}<br>${TER_NAME[W.P[p].ter]}, ${RES[W.P[p].res][0]}<br>${bigNum(r0(s.pop) * 1000)} people${s.b.fort ? ', ' + BUILD.fort.n[s.b.fort - 1] : ''}${razedShare(p) ? '<br><span class="bad">Villages burnt</span>' : ''}${s.siege ? '<br><span class="bad">Besieged by ' + esc(fname(s.siege.f)) + '</span>' : ''}${ar && ar.f === me ? marchWord(ar, p, hc) : '<br><span class="dim">Click: ' + (s.o === me ? 'manage this province' : s.o === 'ind' ? 'look at this district' : 'diplomacy with ' + esc(fname(s.o))) + '</span>'}`);
   });
-  cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; lastCell = -1; if (V.hov !== -1 || V.path && !GOAL) { V.hov = -1; if (!GOAL) V.path = null; reqDraw(); } }); // a road is drawn only while he points at it, or while the slip of its goal is open
+  cv.addEventListener('pointerleave', () => { tipHide(); lastCell = -1; if (V.hov !== -1 || V.path && !GOAL) { V.hov = -1; if (!GOAL) V.path = null; reqDraw(); } }); // a road is drawn only while he points at it, or while the slip of its goal is open
   cv.addEventListener('pointerup', e => {
     const d = drag; drag = null; if (!d || moved || !G || G.over) return; const [sx, sy] = sxy(e), me = G.player;
     if (!started) { if (MN.scr === 'pick') { const wp = pickGround(sx, sy), p = wp ? provAt(wp[0], wp[1]) : -1, o = p >= 0 ? G.prov[p].o : 'ind'; if (o !== 'ind' && !NONPLAY[o]) A.pick(o); } return; }
@@ -49,7 +49,7 @@ function initInput() {
     if (right) { // orders are given with the right button only (two-finger tap on a trackpad)
       if (!own) return;
       const to = ha ? ha.id !== ar.id && { army: ha.id } : hv >= 0 ? { x: W.vill[hv].x, y: W.vill[hv].y, vill: hv } : hc >= 0 ? hc !== ar.city && { city: hc } : p >= 0 && wp && { x: wp[0], y: wp[1] }; // onto one of ours: join; onto an enemy: attack
-      if (to) { $('tip').style.display = 'none'; V.hush = [e.clientX, e.clientY]; V.way = way && way.seasons; order(ar, to); if (GOAL && !V.path) { V.path = way; reqDraw(); } } return;
+      if (to) { tipHide(); V.hush = [e.clientX, e.clientY]; V.way = way && way.seasons; order(ar, to); if (GOAL && !V.path) { V.path = way; reqDraw(); } } return;
     }
     if (GOAL) { osOff(); return; }
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
@@ -64,15 +64,16 @@ function initInput() {
   let gz = 1; cv.addEventListener('gesturestart', e => { e.preventDefault(); gz = V.dist; }); cv.addEventListener('gesturechange', e => { e.preventDefault(); zoom(e, gz / e.scale); });
   window.addEventListener('resize', resize);
   window.addEventListener('pagehide', () => { if (started && G && G.player && !G.over && $('busy').style.display !== 'flex' && ($('modal').style.display !== 'flex' || modalCloseable)) save('auto'); }); // a closed tab loses nothing; an event waiting for its answer is kept as it was at the start of the season
-  let tipEl = null; const tipOf = tipFrom = e => { const el = e.target.closest && e.target.closest('[data-tip],[data-tipf]'), tip = $('tip'); if (!el) { tipEl = null; if (e.currentTarget !== cv) tip.style.display = 'none'; return; }
-    if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = typo(tf ? liveTip(tf) : el.getAttribute('data-tip')); tipEl = el; } tip.style.display = 'block'; if (el.classList.contains('man')) { const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = (r.right + 6 + w <= innerWidth - 6 ? r.right + 6 : r.left - w - 6) + 'px'; tip.style.top = clamp(r.top, 6, Math.max(6, innerHeight - h - 6)) + 'px'; } else placeTip(e.clientX, e.clientY); };
-  for (const id of ['top', 'hud', 'armyw', 'panel', 'modal', 'oslip']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { $('tip').style.display = 'none'; }); }
+  for (const t of ['pointerdown', 'keydown', 'wheel']) addEventListener(t, () => { tipStop(); tipSeen = -1e9; }, { capture: true, passive: true }); // a deed is done: the tip he was waiting for is not wanted any more
+  let tipEl = null; const tipOf = tipFrom = e => { const el = e.target.closest && e.target.closest('[data-tip],[data-tipf]'), tip = $('tip'); if (!el) { tipEl = null; if (e.currentTarget !== cv) tipHide(); return; }
+    tipSay(el, () => { if (el !== tipEl || tip.style.display === 'none') { const tf = el.getAttribute('data-tipf'); tip.innerHTML = typo(tf ? liveTip(tf) : el.getAttribute('data-tip')); tipEl = el; } tip.style.display = 'block'; if (el.classList.contains('man')) { const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = (r.right + 6 + w <= innerWidth - 6 ? r.right + 6 : r.left - w - 6) + 'px'; tip.style.top = clamp(r.top, 6, Math.max(6, innerHeight - h - 6)) + 'px'; } else placeTip(e.clientX, e.clientY); }); };
+  for (const id of ['top', 'hud', 'armyw', 'panel', 'modal', 'oslip']) { $(id).addEventListener('mousemove', tipOf); $(id).addEventListener('mouseleave', () => { tipHide(); }); }
   const mini = $('mini'), mj = e => { const r = mini.getBoundingClientRect(); centerAt((e.clientX - r.left) / r.width * MAP.W, (e.clientY - r.top) / r.height * MAP.H); };
   mini.addEventListener('pointerdown', e => { mini.setPointerCapture(e.pointerId); mini._d = 1; mj(e); }); mini.addEventListener('pointermove', e => { if (mini._d) mj(e); }); mini.addEventListener('pointerup', () => { mini._d = 0; });
   window.addEventListener('keydown', e => {
     if (!started) { if (e.key === 'Escape') { if ($('modal').style.display === 'flex') closeModal(); else if (MN.scr === 'pick') showMenu('main'); } else if (e.code === 'Enter' && MN.scr === 'pick' && $('modal').style.display !== 'flex' && e.target.tagName !== 'BUTTON') A.start(); return; }
     if (e.key === 'Escape') { // always: back to the plain map
-      e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); $('tip').style.display = 'none';
+      e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); tipHide();
       if ($('modal').style.display === 'flex') { if (modalCloseable) { closeModal(); pump(); } return; }
       if (GOAL) { osOff(); return; } if (document.querySelector('.k-letter')) { slipOff(); return; } if (V.alist) { V.alist = false; refresh(); return; }
       if (!V.army && V.sel == null && V.vill == null && !V.path) { A.menu(); return; }

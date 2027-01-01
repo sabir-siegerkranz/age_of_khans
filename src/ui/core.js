@@ -36,6 +36,15 @@ function refresh() { if (!G || !started) return; renderTop(); renderHud(); rende
 function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toDataURL()); }
 // ---------- tips ----------
 let tipFrom = () => { };
+// a tip comes after a quarter of a second of pointing and goes at once. While one is seen, or has only just gone, the next comes without waiting: nothing blinks along a row of numbers
+let tipDue = null, tipSeen = -1e9;
+const tipStop = () => { if (tipDue) clearTimeout(tipDue.t); tipDue = null; };
+function tipHide() { tipStop(); const t = $('tip'); if (t.style.display === 'block') tipSeen = performance.now(); t.style.display = 'none'; }
+function tipSay(el, show) { // show() fills the tip and puts it in its place
+  if ($('tip').style.display === 'block' || performance.now() - tipSeen < 300) { tipStop(); show(); tipSeen = performance.now(); return; }
+  if (tipDue && tipDue.el === el) { tipDue.show = show; return; } tipStop();
+  const d = tipDue = { el, show }; d.t = setTimeout(() => { tipDue = null; if (el.isConnected && el.matches(':hover')) { d.show(); tipSeen = performance.now(); } }, 250);
+}
 // a tip never leaves the screen and never lies under the pointer
 function tipPlace(x, y, w, h, W_, H_, off, was) { // where a tip of w by h stands beside the pointer: the first place where all of it is seen and nothing in "off" is covered. "was" is its place a moment ago: it goes back to the right and below only when there is room to spare, so it does not jump along an edge
   const R = x + 16, L = x - w - 12, D = y + 18, U = y - h - 12, side = clamp(D, 6, Math.max(6, H_ - h - 6)), at = [[R, D], [R, U], [L, D], [L, U], [R, side], [L, side], [L, off ? off.top - h - 6 : U]];
@@ -71,5 +80,5 @@ function incomeTip(p) {
   return esc(`<b>Income of ${esc(W.P[p].name)}</b><table class="why">${INC_GROUP.map(([k, n]) => { const g = rows.filter(x => x[2] === k); return g.length ? `<tr class="grp"><td>${n}</td><td class="n">${signed(g.reduce((a, x) => a + x[1], 0), 1)}</td></tr>` + whyRows(g, 1) : ''; }).join('')}${sumRow('Gold a season', roundTo(w.total, 1).toFixed(1))}</table>${cor > .005 ? `<span class="bad">Of this the beylerbey's people steal ${Math.round(cor * 100)}%.</span><br>` : ''}<span class="dim">${s.order < 50 ? 'Bring order above 50 and nothing is lost to unrest. ' : ''}More people, irrigation, better villages, a bazaar and an able governor raise it.</span>`);
 }
 function supplyTip(p, f, free) { const s = G.prov[p], P = W.P[p], own = s.o === f, n = unitsIn(p, f), sup = supplyOf(p, f), rows = [['Base', '6'], ['Population ' + s.pop.toFixed(1) + 'k', '+' + (s.pop / 2).toFixed(1)]]; if (s.b.farm) rows.push([BUILD.farm.n[s.b.farm - 1], '+' + s.b.farm * 2]); rows.push([own ? 'Our own land' : 'Foreign land', own ? '×1.6' : '×0.8']); if (G.season === 3 && P.ter === 'm' && !own) rows.push(['Winter in foreign mountains', '×0.5']);
-  return esc(`<b>Supply in the district of ${P.name}</b><table>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join('')}<tr class="tot"><td>Units the land can feed</td><td style="text-align:right">${sup}</td></tr><tr><td>Our units here (all armies)</td><td style="text-align:right">${n}</td></tr></table>${free ? 'The general is a Quartermaster: his army never starves.' : n > sup ? '<span class="bad">Every unit loses 6% of its men each season.</span> Split the host between districts, move to a richer one, or build irrigation.' : 'Beyond this number every unit loses 6% of its men each season.'}`); }
+  return esc(`<b>Bread for armies in the district of ${P.name}</b><table>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join('')}<tr class="tot"><td>Units the land can feed</td><td style="text-align:right">${sup}</td></tr><tr><td>Our units here (all armies)</td><td style="text-align:right">${n}</td></tr></table>${free ? 'The general is a Quartermaster: his army never starves.' : n > sup ? '<span class="bad">Every unit loses 6% of its men each season.</span> Split the host between districts, move to a richer one, or build irrigation.' : 'Beyond this number every unit loses 6% of its men each season.'}`); }
 function bName(b, lvl, rel) { const r = rel === 'ar' ? 'ch' : rel; return b === 'faith' ? (FAITH_NAMES[r] || FAITH_NAMES.sh)[lvl - 1] : b === 'school' ? (SCHOOL_NAMES[r] || SCHOOL_NAMES.sh)[lvl - 1] : BUILD[b].n[lvl - 1]; }
