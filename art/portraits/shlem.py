@@ -12,7 +12,7 @@ def kolca(M, name, P, N, T, mt, r=.045, w=.0095, tilt=28):
     """Кольца одной сеткой: P середины, N наружу, T вдоль ряда; соседние ряды наклонены навстречу, как в плетении."""
     a = np.linspace(0, 2 * np.pi, 11)[:-1]; b = np.linspace(0, 2 * np.pi, 5)[:-1]; A, B_ = np.meshgrid(a, b, indexing='ij'); R = r + w * np.cos(B_)
     L = np.stack([R * np.cos(A), R * np.sin(A), w * np.sin(B_)], -1).reshape(-1, 3); na, nb = len(a), len(b)
-    T = T - (T * N).sum(1, keepdims=True) * N; T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9; U = np.cross(N, T); s = np.sin(np.radians(tilt)); c = np.cos(np.radians(tilt))
+    T = T - (T * N).sum(1, keepdims=True) * N; T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9; U = np.cross(N, T); g_ = np.random.default_rng(len(P)); tl = np.radians(tilt + g_.normal(0, 13, (len(P), 1))); s = np.sin(tl); c = np.cos(tl); P = P + T * g_.normal(0, r * .13, (len(P), 1)) + U * g_.normal(0, r * .10, (len(P), 1))   # кольца живые: ряд не сливается в валик
     N2 = N * c + U * s; U2 = U * c - N * s   # кольцо наклонено вокруг своего ряда
     V = (P[:, None] + L[None, :, :1] * T[:, None] + L[None, :, 1:2] * U2[:, None] + L[None, :, 2:] * N2[:, None]).reshape(-1, 3); k = na * nb
     q = np.array([[i * nb + j, ((i + 1) % na) * nb + j, ((i + 1) % na) * nb + (j + 1) % nb, i * nb + (j + 1) % nb] for i in range(na) for j in range(nb)]); F = (q[None] + np.arange(len(P))[:, None, None] * k).reshape(-1, 4)
@@ -46,7 +46,7 @@ def shlem(M):
     def dr(o): e = o.evaluated_get(dg); m = e.to_mesh(); W = np.array(o.matrix_world); v = np.array([x.co[:] for x in m.vertices]) @ W[:3, :3].T + W[:3, 3]; return BVHTree.FromPolygons([tuple(x) for x in v], [tuple(p.vertices) for p in m.polygons])
     odezhda = [dr(o) for o in M.sc.objects if o.type == 'MESH' and o.name.split('.')[0] in ('coat', 'robe', 'shirt')]
     st = .058; E = np.eye(3); org = M.pose(np.zeros((1, 3)) + [0, 0, 8.], True)[0]; Rm = np.stack([M.pose(np.array([[0, 0, 8.]]) + E[i], True)[0] - org for i in range(3)], 1); back = lambda p: Rm.T @ (p - org) + [0, 0, 8.]
-    per = 2 * math.pi * (M.hrx + M.hry) / 2; op = math.radians(50); n = int((2 * math.pi - 2 * op) / (2 * math.pi) * per * 1.25 / st); rows = 46; A = front + op + (2 * math.pi - 2 * op) * np.arange(n) / (n - 1)
+    per = 2 * math.pi * (M.hrx + M.hry) / 2; op = math.radians(50); n = int((2 * math.pi - 2 * op) / (2 * math.pi) * per * .98 / st); rows = 46; A = front + op + (2 * math.pi - 2 * op) * np.arange(n) / (n - 1)
     cen = np.array([0, M.hcy, 0]); G = np.zeros((rows, n, 3)); leg = np.zeros(n); G[0] = [hp(a, .035, .04) for a in A]
     gub = M.mz   # ниже скул край сходится к подбородку и закрывает щёки
     for j in range(1, rows):
