@@ -1,6 +1,6 @@
 'use strict';
 // ===================== GOVERNMENT OF THE REALM: what the buttons of the book do (the book itself: ledger.js and lands.js), and a province told beside the map =====================
-const RV = { tab: 'divan', sort: 'pop', dir: -1, filt: '', sel: null, bey: null, marks: {}, open: {}, wb: 'farm', vb: 500, leaf: null };
+const RV = { tab: 'divan', sort: 'pop', dir: -1, filt: '', sel: null, bey: null, marks: {}, open: {}, wb: 'farm', vb: 500, leaf: null, many: false, naib: false, raze: null, ord: null }; // many: he is choosing several towns; naib: the orders of the naibs lie open; raze: the town whose buildings may be pulled down; ord: the order of the buildings while one page is open
 const sgn = (v, d) => { const t = Math.abs(v).toFixed(d == null ? 0 : d); return (+t ? v > 0 ? '+' : '−' : '') + t; };
 const incOf = p => { const i = provIncome(p); return i.tax + i.res + i.trade; };
 const realmOpen = () => $('modal').style.display === 'flex' && modal.kind === 'realm';
@@ -26,6 +26,9 @@ A.rsort = k => { if (RV.sort === k) RV.dir = -RV.dir; else { RV.sort = k; RV.dir
 A.mark = (p, on) => { if (on) RV.marks[p] = 1; else delete RV.marks[p]; bulkSum(); };
 A.markAll = on => { RV.marks = {}; if (on) for (const p of provsOf(G.player)) if ((FILTF[RV.filt] || FILTF[''])(p)) RV.marks[p] = 1; A.realm(); };
 A.auto1 = (k, v) => { if (!G.auto) G.auto = { plan: '', keep: 500 }; G.auto[k] = v; refresh(); }; A.auto = (k, v) => { A.auto1(k, v); A.realm(); };
+const landsBack = o => { const k = Object.assign({ marks: RV.marks, many: RV.many, leaf: RV.leaf, raze: RV.raze }, o); return () => { A.realm('prov'); Object.assign(RV, k); A.realm(); }; }; // a question has taken the place of the book: open it again as it lay
+A.many = on => { RV.many = on; if (!on) RV.marks = {}; A.realm(); };
+const manyOn = () => RV.many || marked().length > 0;
 const marked = () => Object.keys(RV.marks).map(Number);
 function bulkBuild(ps) { const me = G.player; return ps.filter(p => { const w = canBuild(p, RV.wb); return !w || w === 'Not enough gold'; }).map(p => [p, buildCost(me, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]).sort((a, b) => a[1] - b[1]); }
 A.bulk = k => {
