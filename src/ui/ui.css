@@ -145,7 +145,7 @@ html{font-size:min(.625vw,1.1111vh)}
 .k-flag.cut:after{display:none}
 .k-sort{position:absolute;left:0;right:0;top:61.2rem;gap:1.3rem;font-size:2.1rem}
 /* the album: faces, the hire and the order of the faces stand one under another, so they cannot lie upon each other; the last keeps to the foot of the page. Under a name of three lines and more the post has one line, the whole of it is in the hint */
-.k-book .l.k-folk{display:flex;flex-direction:column;height:64.2rem}.k-folk>*{flex:none}.k-folk .k-foot{flex:1 0 auto;display:flex;flex-direction:column}.k-foot .k-hire,.k-foot .k-sort{line-height:1.25}.k-foot .k-sort{position:static;margin-top:auto;padding-top:.4rem;flex-wrap:wrap;gap:.3rem 1.4rem}.k-album .l3+small{-webkit-line-clamp:1}.k-album:has(.l3)+.k-foot .k-hire{margin-top:1rem}
+.k-book .l.k-folk{display:flex;flex-direction:column;height:64.2rem}.k-folk>*{flex:none}.k-folk .k-foot{flex:1 0 auto;display:flex;flex-direction:column}.k-foot .k-hire,.k-foot .k-sort{line-height:1.25}.k-foot .k-sort{position:static;margin-top:auto;padding-top:.4rem;gap:1.1rem;font-size:1.85rem}.k-album .l3+small{-webkit-line-clamp:1}.k-album:has(.l1,.l2,.l3)+.k-foot .k-hire{margin-top:1rem}.k-album .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;padding:.25rem 0;margin:.45rem 0 -.25rem}
 .k-led>b{white-space:nowrap}.k-post>span{flex:0 1 auto;max-width:62%;overflow-wrap:break-word}.k-post>i{min-width:2rem}.k-led.k-post>button{flex:0 1 auto;min-width:4.6rem;white-space:normal;text-align:right;line-height:1.2}
 .k-letters i{font-size:max(1.4rem,var(--min))}
 /* the book of the treasury and the lands */
