@@ -187,7 +187,7 @@ function beyTick() { // every season: lost lands fall away, theft drifts, dead m
     if (b.f !== G.player || G.turn > 0) beyBuild(b);
   }
 }
-function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
+function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(namesOf(f)[0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
 function beyChief(b) { const c = mkChar(b.f, { adm: ri(3, 6), cmd: ri(3, 7), cun: ri(2, 5) }); c.loy = ri(30, 48); return c; }
 function beySuccAI(b, old) { // without a dead man there is no son to inherit
   const free = charsOf(b.f).filter(c => c.role !== 'ruler' && age(c) >= 16 && !c.army && c.gov == null && !c.bey && !c.mis).sort((x, y) => cst(y, 'adm') - cst(x, 'adm'))[0]; if (old && (rnd() < .55 || !free)) setBey(b, beySon(b, old), 'son'); else setBey(b, free || mkChar(b.f, {}), old ? 'new' : 'app'); }
