@@ -441,7 +441,10 @@
 "role": "ruler",
 "expr": "sly",
 "ruler": "rus",
-"name": "Governor of Astrakhan"
+"name": "Governor of Astrakhan",
+"also": [
+"Viceroy of the Caucasus"
+]
 },
 {
 "id": "r_ott",
