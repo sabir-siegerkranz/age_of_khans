@@ -1,0 +1,7 @@
+kar: Pənahəli xan Cavanşir 55 r_kar; Nəcəf bəy Şahsevən 39 p_az_05; İbrahimxəlil xan Cavanşir 16 HEIR p_az_25; Mehrəli bəy Cavanşir 13 c_az_3
+p_az_09 was dealt at no court tried
+1790: Mehdiqulu xan Cavanşir 27 p_az_25; Allahverdi qulu bəy 56 p_az_17; Məmməd, son of İbrahimxəlil xan 21 HEIR p_az_16; Əsəd, son of İbrahimxəlil xan 12 c_az_1; Kazım Sultan 37 p_az_14; Əli, son of Mehdiqulu xan 4 c_az_3; Kazım bəy Şahsevən 45 p_az_09; Hacı, son of Mehdiqulu xan 1 c_az_3
+season 168 > 169
+1790 after: Mehdiqulu xan Cavanşir 27 p_az_25; Allahverdi qulu bəy 56 p_az_17; Məmməd, son of İbrahimxəlil xan 21 HEIR p_az_16; Əsəd, son of İbrahimxəlil xan 12 c_az_1; Kazım Sultan 37 p_az_14; Əli, son of Mehdiqulu xan 4 c_az_3; Kazım bəy Şahsevən 45 p_az_09; Hacı, son of Mehdiqulu xan 1 c_az_3
+page errors 0 []
+COURTS CLEAN
