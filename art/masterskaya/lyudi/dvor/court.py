@@ -75,7 +75,9 @@ def build(n,fast=0):
     f=CACHE+n+'.npz';C=spec(n);b=Body(C['P']);W=b.W;bv=sorted({v for i in b.bf for v in b.F[i]});fz=b.V[bv][:,2].min();leg=C.get('leg','heels');kw=dict(hands=C['hands'],lean=C.get('lean',5),nod=C.get('nod',1),turn=C.get('turn',0),bow=C.get('bow',0));P2['rng']=PS.rng=np.random.default_rng(abs(hash(n))%999 if 0 else sum(map(ord,n)))
     if os.path.exists(f):o=np.load(f,allow_pickle=True)['o'].item();M=pose(b,leg,**kw)[0]
     else:o,M=simulate(b,leg,kw,lambda a:.17+.17*a,6.4 if leg=='heels' else 6.7 if leg=='cross' else 7.7,fz,flare=C.get('flare',1.12),seedp=len(n));np.savez_compressed(f,o=np.array(o,dtype=object))
-    before=set(D.objects);zw=o['zw'];root=D.objects.new(n,None);bpy.context.scene.collection.objects.link(root)
+    before=set(D.objects);zw=o['zw'];ch=C.get('chisto');poy=None
+    if ch:import chisto;o,*poy=chisto.uzhat(o,M[IX['spine05']],zw,None)
+    root=D.objects.new(n,None);bpy.context.scene.collection.objects.link(root)
     # ---- the head: built at rest with its hair, then carried by the bone of the head
     P2['build2'](C);new=[x for x in D.objects if x not in before and x is not root];Mh=M[IX['neck03']]@np.eye(4);Mh=M[IX['head']];H=D.objects.new(n+'_head',None);bpy.context.scene.collection.objects.link(H);H.matrix_world=Matrix(Mh.tolist());H.parent=root
     skin=None
@@ -94,7 +96,7 @@ def build(n,fast=0):
         fw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe','lowerleg'))]].sum(1);fs=[b.F[i] for i in b.bf if all(fw[v]>.6 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};vn=vnorm(PB,[b.F[i] for i in b.bf]);FB=PB[u]+vn[u]*.06
         if C.get('bos'):FB=PB[u]   # босой: своя ступня, без сапога
         elif leg=='stand':FB=boot(PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u])
-        x=smooth_mod(mobj('boot',FB,[[m[v] for v in f] for f in fs]),1);lm=hs if C.get('bos') else PS.mat('leather'+n,lin(C.get('boot','3a2417')),.5);add(x,lm);x.hide_render=leg=='cross'   # the skirts cover them
+        x=chisto.sapog(n+L,PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u],b.pt(M,'foot.'+L),b.pt(M,'foot.'+L,b.t[IX['foot.'+L]]),fz,np.percentile(o['skirt'][o['skU'][:,1]>.99][:,2],30)) if ch and leg=='stand' and not C.get('bos') else smooth_mod(mobj('boot',FB,[[m[v] for v in f] for f in fs]),1);lm=hs if C.get('bos') else PS.mat('leather'+n,lin(C.get('boot','3a2417')),.5);add(x,lm);x.hide_render=leg=='cross'   # the skirts cover them
     pros=n=='petitioner' and leg=='stand'
     if pros:o=prositel_tkan(C,o,zw)
     # ---- the coat above the belt
@@ -107,7 +109,9 @@ def build(n,fast=0):
     # ---- the robe under it
     S,F,WS,ar,bd=shell(b,lambda a:.055+0*a,zw-.3,cut=.99,ztop=6.85,neck=.0,it=10);tight=(R[:,2]<9)
     if C.get('zaplata'):S[:,1]-=.30*np.clip((S[:,1]-.1)/.5,0,1)*np.clip((6.3-S[:,2])/.4,0,1)   # спина рубахи не пробивает кафтан согнутого
-    Pn=b.skin(M,S,WS);rb=mobj('robe',Pn,F);attr(rb,'tr',np.where((S[:,1]<-.2),.5+8*(.045-abs(S[:,0]-.0)),0));smooth_mod(rb,2);add(rb,fabric('robe'+n,C['robe'],C['trim'],90,.5,.55))
+    Pn=b.skin(M,S,WS);Pn=chisto.pod(Pn,o['top'],o['topF']) if ch else Pn;rb=mobj('robe',Pn,F);attr(rb,'tr',np.where((S[:,1]<-.2),.5+8*(.045-abs(S[:,0]-.0)),0));smooth_mod(rb,2);add(rb,fabric('robe'+n,C['robe'],C['trim'],90,.5,.55))
+    if ch and C.get('zakr'):   # кафтан закрыт до горла: у шеи сукно кафтана, рубаха видна только в рукавах
+        rb.data.materials.append(fabric('vorot'+n,C['coat'],C['coat'],90,.5,.55));rb.data.polygons.foreach_set('material_index',[int(max(ar[v] for v in f)<.45) for f in F])
     # a standing collar
     nk=[];nh=b.H('neck01')
     for j,(rr,dz) in enumerate(((.02,-.16),(.0,.12),(-.02,.38),(.02,.40),(.05,.12),(.07,-.18))):
@@ -117,6 +121,7 @@ def build(n,fast=0):
     sk=mobj('skirt',o['skirt'],o['skF']);U=o['skU'];q=np.minimum(U[:,0],1-U[:,0]);attr(sk,'tr',np.maximum(.5+90*(.0036-q),.5+30*(U[:,1]-.984)));attr(sk,'sd',np.ones(len(U)));attr(sk,'st',U[:,0]*30);attr(sk,'ua',U[:,0]*14);attr(sk,'va',-U[:,1]*8);solid(sk,.05);smooth_mod(sk,1);add(sk,cm)
     # ---- the sash, wound over the seam
     Mb=M[IX['spine05']];Mi=np.linalg.inv(Mb);loc=o['top']@Mi[:3,:3].T+Mi[:3,3];sel=loc[(abs(R[:,2]-zw-.05)<.3)&(A[:,3]<.08)];cy=(sel[:,1].min()+sel[:,1].max())/2;an=np.arctan2(sel[:,0],-(sel[:,1]-cy));rd=np.hypot(sel[:,0],sel[:,1]-cy);ang=np.linspace(-math.pi,math.pi,73)[:-1];rr=np.array([np.percentile(rd[np.abs((an-a+math.pi)%(2*math.pi)-math.pi)<.13],96) for a in ang]);rr=np.convolve(np.r_[rr[-3:],rr,rr[:3]],np.ones(5)/5,'same')[3:-3]
+    if poy:cy,ang,rr=poy
     sm_=fabric('sash'+n,C['sash'],C['sash'],40,.6,.6);rg=np.random.default_rng(len(n))
     for j in range(7):
         out=[.17,.13,.07,.03,0,0,0][j];z=zw-.40+j*.13;tl=rg.uniform(-.05,.05);ph=rg.uniform(0,6.28);cu=D.curves.new('sash','CURVE');cu.dimensions='3D';cu.bevel_depth=.095;cu.bevel_resolution=4;sp=cu.splines.new('NURBS');sp.points.add(71);sp.use_cyclic_u=True

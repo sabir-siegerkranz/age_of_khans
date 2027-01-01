@@ -31,14 +31,17 @@ for n,x,y,z,yaw in T:
         a=hand('R');bm=PS.mat('bead',lin('7a3d16'),.3)
         for q in range(30):
             u=q/30*2*math.pi;bpy.ops.mesh.primitive_uv_sphere_add(segments=12,ring_count=8,radius=.0075,location=(a[0]+.038*math.sin(u),a[1]-.012+.012*math.sin(u),a[2]-.105+.105*math.cos(u)));bpy.context.object.data.materials.append(bm);bpy.ops.object.shade_smooth()
-    if spec(n).get('prop')=='scroll':   # свиток в кулаке
+    if spec(n).get('prop')=='scroll' and spec(n).get('chisto'):   # свиток по оси кулака
+        import chisto;g,ax=chisto.kulak(b,M,'R');a=R[n](g);ax=unit(R[n](g+ax)-a)
+        for rr,dd,mm in((.0155,.25,PS.mat('scroll',lin('e2d3a6'),.8)),(.017,.03,PS.mat('ribbon',lin('8a1c1c'),.6))):bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=rr,depth=dd,location=tuple(a+ax*(.02 if dd>.1 else .085)),rotation=Vector(ax).to_track_quat('Z','Y').to_euler());bpy.context.object.data.materials.append(mm)
+    elif spec(n).get('prop')=='scroll':   # свиток в кулаке
         a=hand('R');w=R[n](b.pt(M,'wrist.R'));f=unit(a-w);ax=unit(np.cross(f,[0,-1,.25])+np.array([0,0,.25]));pm=PS.mat('scroll',lin('e2d3a6'),.8);[(bpy.ops.mesh.primitive_cylinder_add(vertices=24,radius=rr,depth=dd,location=tuple(a+ax*.02+np.array([0,-.018,0])),rotation=Vector(ax).to_track_quat('Z','Y').to_euler()),bpy.context.object.data.materials.append(mm)) for rr,dd,mm in((.016,.24,pm),(.0175,.03,PS.mat('ribbon',lin('8a1c1c'),.6)))]
     if n=='scribe' and spec(n)['hands']=='write':
         a=hand('R');f=np.array([math.sin(yaw),-math.cos(yaw),0]);c=a+f*.03;bpy.ops.mesh.primitive_cube_add(size=1,location=(c[0],c[1],a[2]-.05));q=bpy.context.object;q.scale=(.30,.24,.014);q.rotation_euler=(.18,0,yaw);q.data.materials.append(N['woodl']);bpy.ops.mesh.primitive_cube_add(size=1,location=(c[0],c[1],a[2]-.04));q=bpy.context.object;q.scale=(.24,.19,.004);q.rotation_euler=(.18,0,yaw);q.data.materials.append(N['pg'])
         cu=D.curves.new('pen','CURVE');cu.dimensions='3D';cu.bevel_depth=.0032;s=cu.splines.new('POLY');s.points.add(1);s.points[0].co=(*(a+f*.02+[0,0,-.035]),1);s.points[1].co=(*(a-f*.05+[0,0,.12]),1);cu.materials.append(N['wood']);sc.collection.objects.link(D.objects.new('pen',cu))
     if spec(n).get('prop')=='kubok':   # чаша на ладони, рог в другой руке
-        a=hand('R')+np.array([0,0,.02]);sm=PS.mat('ser',(.62,.60,.56),.22,Metallic=1.);N['lathe']([(0,0),(.03,0),(.035,.008),(.06,.016),(.088,.032),(.095,.042),(.086,.036),(.05,.02),(0,.016)],*a,sm);a=hand('L');cu=D.curves.new('rog','CURVE');cu.dimensions='3D';cu.bevel_depth=.026;cu.bevel_resolution=6;cu.use_fill_caps=True;s=cu.splines.new('NURBS');s.points.add(6)
-        for i in range(7):t_=i/6;s.points[i].co=(a[0]+.03*t_,a[1]-.02-.05*math.sin(t_*2.2),a[2]-.14+.30*t_**1.3,1);s.points[i].radius=.15+.95*t_
+        a=hand('R')+np.array([0,0,.02]);sm=PS.mat('ser',(.62,.60,.56),.22,Metallic=1.);N['lathe']([(0,0),(.03,0),(.035,.008),(.06,.016),(.088,.032),(.095,.042),(.086,.036),(.05,.02),(0,.016)],*a,sm);import chisto;g,ax=chisto.kulak(b,M,'L');a=R[n](g);ax=unit(R[n](g+ax)-a);ax=ax if ax[2]>0 else -ax;vb=unit(np.cross(ax,np.cross([0,-1.,0],ax)));cu=D.curves.new('rog','CURVE');cu.dimensions='3D';cu.bevel_depth=.026;cu.bevel_resolution=6;cu.use_fill_caps=True;s=cu.splines.new('NURBS');s.points.add(6)
+        for i in range(7):t_=i/6;s.points[i].co=(*(a+ax*(.32*t_-.12)+vb*.34*(t_-.375)**2),1);s.points[i].radius=.12+.50*t_+.55*t_**3
         s.use_endpoint_u=True;cu.materials.append(PS.mat('rogm',lin('1a1412'),.25,Coat_Weight=.6));sc.collection.objects.link(D.objects.new('rog',cu))
     elif n.startswith('guard'):
         a=hand('R')

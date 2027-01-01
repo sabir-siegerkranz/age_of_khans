@@ -67,7 +67,8 @@ def build2(C):
             x=abs(q[:,0]); z=q[:,2]; y=q[:,1]; ln=np.interp(x,[0,mxw,.42,.6,.74],[mz-.12,mz-.0,mz+.13,ez-.38,ez+.0]); w=sm(ln+.12,ln-.24,z)**1.3*(y<-.33)*sm(chin-.32,chin-.1,z+(-.9-y)*-.12); return w*(1-np.exp(-((x/.25)**4+((z-mz)/.08)**4)))*(x<.8)*(z<ez+.12)
         N0=int(C.get('nbeard',36000)*dens); pt,no=sample(p2,fp,beard,N0); x=pt[:,0]; ch=np.exp(-((x/.36)**2))*sm(mz+.1,chin,pt[:,2]); ed=np.interp(abs(x),[0,mxw,.42,.6,.74],[mz-.12,mz,mz+.13,ez-.38,ez])-pt[:,2]; Ln=(H['side']+(H['len']-H['side'])*ch)*rng.uniform(.4,1.1,len(x))*np.clip(.35+ed/.3,.35,1); dr=no*.35+np.array([0,-.08,-1.]); dr[:,0]+=-x*.3*ch
         cl=np.stack([np.round(x*14),np.round(pt[:,2]*9)],1); h=np.sin(cl@np.array([12.9,78.2]))*43758.5; h-=np.floor(h); dr[:,0]+=(h-.5)*.45; hairs('beard',pt-no*.004,dr,Ln,10,.003,hm,curl=H.get('curl',.02)*np.ones(len(x)),grav=.12,jit=.12,freq=1.4,tip=.12)
-    if H.get('mo',0):
+    if H.get('mo',0) and C.get('chisto'): import chisto; chisto.usy(globals(),H,p2,fp,nz,mz,hm,rng)
+    elif H.get('mo',0):
         def st(q,_):
             x=abs(q[:,0]); z=q[:,2]; return sm(nz-.1,nz-.16,z)*(z>mz+.055-.1*sm(.2,.36,x))*(x<.3)*(x>.01)*(q[:,1]<-1.)
         pt,no=sample(p2,fp,st,int(2600*min(1,dens+.2))); s=np.sign(pt[:,0]); up=H.get('moup',0); dr=no*.32+np.stack([s*(.8+abs(pt[:,0])),0*s-.05,-.5+up*.45-abs(pt[:,0])*.9+0*s],1); hairs('st',pt-no*.004,dr,H['mo']*rng.uniform(.3,1.1,len(s))*(.55+np.minimum(1,abs(pt[:,0])/.16)*.45),10,.0019,hm,curl=.006*np.ones(len(s)),grav=.2-up*.3,jit=.12,freq=1,tip=.1)
@@ -94,11 +95,13 @@ def hat(h,ez):
     k=h['k']; tilt=math.radians(h.get('tilt',-7)); hz=ez+h.get('z',.36); cy=-.52; c=lin(h['c'])
     if k in('papaq','furhat'):
         H=h.get('h',1); fl=h.get('fl',.08); pr=[(-.03,0),(.03,.03),(.05,H*.35),(.05+fl*.5,H*.7),(.04+fl,H*.95),(-.02+fl,H),(-.4,H+.03),(-.79,H+.03)] if k=='papaq' else [(-.03,0),(.13,.05),(.16,.22),(.1,.42),(.0,.45),(-.02,.5),(-.12,.9),(-.35,1.12),(-.79,1.2)]
+        vh=h.get('vh',1)   # валик выше
+        if k=='furhat' and vh!=1: pr=[(r+(.03 if .1<z<.4 else 0),z*vh) if i<6 else (r,z+.5*(vh-1)) for i,(r,z) in enumerate(pr)]
         o,hp=lathe('hat',pr,cy,hz,tilt); q_=o.modifiers.new('s','SUBSURF'); q_.levels=q_.render_levels=2; m=mat('hm',[q*.5 for q in c] if k=='papaq' else lin(h['top']),.8,Sheen_Weight=.12); o.data.materials.append(m)
-        top=H if k=='papaq' else .43; M=h.get('n',46000); a=rng.uniform(0,2*math.pi,M); z=rng.uniform(0,top,M); P=np.array(pr); q=np.argsort(P[:,1],kind='stable'); rr=np.interp(z,P[q,1],P[q,0]) if k!='papaq' else np.interp(z,P[:6,1],P[:6,0]); R=np.array([hp(a[i],rr[i],z[i]) for i in range(M)]); nn=np.stack([np.cos(a),np.sin(a),0*a+.05],1); tg=np.stack([-np.sin(a),np.cos(a),0*a],1)
+        top=H if k=='papaq' else .43*vh; M=h.get('n',46000); a=rng.uniform(0,2*math.pi,M); z=rng.uniform(0,top,M); P=np.array(pr); q=np.argsort(P[:,1],kind='stable'); rr=np.interp(z,P[q,1],P[q,0]) if k!='papaq' else np.interp(z,P[:6,1],P[:6,0]); R=np.array([hp(a[i],rr[i],z[i]) for i in range(M)]); nn=np.stack([np.cos(a),np.sin(a),0*a+.05],1); tg=np.stack([-np.sin(a),np.cos(a),0*a],1)
         cell=np.stack([np.round(a*11),np.round(z*8)],1); u=np.sin(cell@np.array([91.7,47.3]))*43758.5; u-=np.floor(u)
         if k=='papaq': hairs('wool',R,nn*.7+tg*(np.cos(u*6.28)*.8)[:,None]+np.array([0,0,1.])*(np.sin(u*6.28)*.8)[:,None],rng.uniform(.12,.2,M),10,.0042,hairmat('w',c,.42,.5),curl=.03*np.ones(M),jit=.14,freq=1.8,tip=.6)
-        else: hairs('wool',R,nn*.6+tg*.5+np.array([0,0,-.35]),rng.uniform(.14,.26,M),7,.0036,hairmat('w',c,.5,.5),grav=.1,jit=.2,tip=.1)
+        else: hairs('wool',R,nn*.6+tg*.5+np.array([0,0,-.35]),rng.uniform(.14,.26,M)*h.get('mh',1),7,.0036,hairmat('w',c,.5,.5),grav=.1,jit=.2+.25*(h.get('mh',1)-1),tip=.1)
     if k in('turban','kulah'):
         cap=[(-.05,.0),(-.02,.3),(-.05,.6),(-.2,.9),(-.45,1.1),(-.79,1.18)] if k=='turban' else [(-.03,0),(0,.3),(-.06,.8),(-.2,1.3),(-.42,1.62),(-.79,1.72)]
         o,_=lathe('cap',cap,cy,hz,tilt); q_=o.modifiers.new('s','SUBSURF'); q_.levels=q_.render_levels=2; o.data.materials.append(mat('capm',lin(h['top']),.8,Sheen_Weight=.12))
