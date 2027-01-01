@@ -3,7 +3,7 @@
 A.flav = (id, i, n) => { closeModal(); flavorChoose(id, i, n); mapDirty = true; after(); };
 // queue of things the player must see
 function pump() {
-  if (!G || !started || $('modal').style.display === 'flex') return;
+  if (!G || !started || $('modal').style.display === 'flex' || holdTill > performance.now()) return; // an army still walks before the eye: holdEnd calls again
   const now = performance.now(); let wait = 0; for (const k in anims) { const left = anims[k].t0 + anims[k].dur - now; if (left <= 0) delete anims[k]; else wait = Math.max(wait, left); } // a march is over when its time is over, drawn or not
   if (wait) { if (G.reports.length || G.pend.length || G.over) { clearTimeout(pump.t); pump.t = setTimeout(pump, Math.min(wait, 700) + 20); } return; } // wait for the armies to finish marching, then try again
   if (G.over === 'lost') { showOver(); return; } // a fallen house has no court to move and no envoys to answer: only its end is left to tell, now and whenever the save is opened

@@ -38,11 +38,22 @@ function worldNews() {
 const goodNews = x => x.c === 'good' || /^Our men sack /.test(x.m); // plunder is written down as war, but it is our gain
 const newsRank = x => /We have lost|captured and put to death|has declared war on us/.test(x.m) ? 0 : !goodNews(x) && (x.c === 'bad' || x.c === 'war') ? 1 : 2; // losses first, then the other bad news, the rest after them; the newest on top
 
+// while an army walks before the eye the letters of the season wait two seconds and a half; a press of the mouse or of a key opens them at once and presses nothing else
+let holdTill = 0, holdT = 0;
+const marchInView = (a, b) => { for (let i = 0; i <= 6; i++) { const x = a[0] + (b[0] - a[0]) * i / 6, y = a[1] + (b[1] - a[1]) * i / 6, q = proj(x, gAt(x, y), y); if (q && q[0] > 0 && q[0] < GFX.w && q[1] > 0 && q[1] < GFX.h && placeSeen(x, y)) return true; } return false; };
+const lettersWait = () => holdTill > performance.now() && !!(G && (G.reports.length || G.pend.length || G.over));
+function holdLetters(ms) { clearTimeout(holdT); holdTill = performance.now() + ms; holdT = setTimeout(holdEnd, ms, false); }
+function holdEnd(press) { clearTimeout(holdT); holdTill = 0; if (press) for (const k in anims) if (G && G.armies[k]) delete anims[k]; /* the march itself goes on under the letter */ pump(); }
+{ let eat = 0; // the rest of the press that opened a letter belongs to nobody
+  const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+  window.addEventListener('pointerdown', e => { eat = 0; if (!lettersWait()) return; stop(e); eat = 1; holdEnd(true); }, true);
+  for (const t of ['mousedown', 'pointerup', 'mouseup', 'click', 'contextmenu']) window.addEventListener(t, e => { if (!eat) return; stop(e); if (t === 'pointerup') setTimeout(() => { eat = 0; }, 50); }, true);
+  window.addEventListener('keydown', e => { if (!lettersWait() || e.metaKey || e.ctrlKey || e.altKey || ['Shift', 'Meta', 'Control', 'Alt', 'CapsLock'].includes(e.key)) return; stop(e); if (!e.repeat) holdEnd(true); }, true); }
 let turning = 0; // one press, one season: until this moment the seal, the key and the button do nothing
 A.endTurn = () => {
   if (!G || G.over || $('modal').style.display === 'flex' || performance.now() < turning) return; const me = G.player;
-  if (G.reports.length || G.pend.length) { for (const k in anims) delete anims[k]; reqDraw(); pump(); if ($('modal').style.display === 'flex') return; } // what has happened is read before the next season begins
+  if (G.reports.length || G.pend.length) { clearTimeout(holdT); holdTill = 0; for (const k in anims) delete anims[k]; reqDraw(); pump(); if ($('modal').style.display === 'flex') return; } // what has happened is read before the next season begins
   if (!F(me).res && !G.flags.resWarned) { G.flags.resWarned = 1; sheet('ask', 'Nothing is being studied', '<p>The scribes sit idle. Choose something for them to learn.</p>', [['Open Knowledge', () => A.tech()], ['End the season anyway', () => A.endTurn()]]); return; }
   turning = Infinity; $('busy').style.display = 'flex';
-  setTimeout(() => { const before = {}; for (const id in G.armies) before[id] = [G.armies[id].x, G.armies[id].y]; try { endTurn(); save('auto'); gfxSeason(G.season); } catch (e) { console.error(e); toast('Error: ' + e.message); } $('busy').style.display = 'none'; if (V.army && !G.armies[V.army]) V.army = null; osOff(); V.path = null; V.reachKey = null; mapDirty = true; let any = false; for (const id in G.armies) { const a = G.armies[id], b = before[id]; if (b && Math.hypot(a.x - b[0], a.y - b[1]) > 5) { startAnim(id, [b, [a.x, a.y]]); anims[id].dur = 700; any = true; } } refresh(); if (any) setTimeout(pump, 760); else pump(); turning = performance.now() + 700; }, 20);
+  setTimeout(() => { const before = {}; for (const id in G.armies) before[id] = [G.armies[id].x, G.armies[id].y]; try { endTurn(); save('auto'); gfxSeason(G.season); } catch (e) { console.error(e); toast('Error: ' + e.message); } $('busy').style.display = 'none'; if (V.army && !G.armies[V.army]) V.army = null; osOff(); V.path = null; V.reachKey = null; mapDirty = true; let any = false, seen = false; for (const id in G.armies) { const a = G.armies[id], b = before[id]; if (b && Math.hypot(a.x - b[0], a.y - b[1]) > 5) { startAnim(id, [b, [a.x, a.y]]); anims[id].dur = 700; any = true; seen = seen || GFX.anim && marchInView(b, [a.x, a.y]); } } if (seen) holdLetters(2500); refresh(); if (!seen) { if (any) setTimeout(pump, 760); else pump(); } turning = performance.now() + 700; }, 20);
 };
