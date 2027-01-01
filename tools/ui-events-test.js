@@ -20,8 +20,23 @@ const LOOK = `(() => {
     try { t = say(e.t, b); x = say(e.x, b); } catch (q) { out.push('event ' + e.id + ': its words fail, ' + q.message); continue; } if (t) look('event ' + e.id, { k: e.ch ? 'ev' : 'news', id: e.id, t, x }, e.ch && e.ch.opts); }
   back(); closeModal(); return { n, out };
 })()`;
+// the loss of a town, told by the rules themselves: an open town of ours is taken, then two, then our men plunder a village
+const LOST = `(() => {
+  const out = [], save = JSON.stringify(G), me = G.player, ok = (n, v, t) => { if (!v) out.push(n + ': ' + t); }, text = () => document.querySelector('#mbody .k-event').innerText.replace(/[ \\n]+/g, ' ');
+  const f = neighborsOf(me).find(f => f !== 'ind' && alive(f)); if (!atWar(me, f)) declareWar(me, f, { noCall: 1 }); G.pend = []; G.reports = []; G.notes = [];
+  const open = provsOf(me).filter(p => !(G.prov[p].b.fort > 0) && p !== F(me).cap).slice(0, 2), big = [{ t: 'line', men: 4000, xp: 0 }, { t: 'line', men: 4000, xp: 0 }]; if (open.length < 2) return ['no two open towns'];
+  for (const p of open) { battle({ f, armies: [], units: big.map(u => ({ ...u })), gen: null, men0: 8000, st: 0 }, mkSide(me, [], garrison(p)), p, {}); capture(p, f, 'stormed'); }
+  const two = G.reports.slice(); gatherNotes(); G.reports = [two[0]]; G.pend = []; pump(); ok('one town', /The town is lost/.test(text()) && text().includes(theRealm(f)), text());
+  closeModal(); G.reports = two.slice(); pump(); ok('two towns', /ours \\d[\\d,]*, theirs \\d,\\d{3}/.test(text()) && [...document.querySelectorAll('#mbody .k-trows b span')].every(e => e.getClientRects().length === 1), text());
+  closeModal(); G.prov[open[0]].o = me; G.reports = [two[0]]; pump(); ok('a town that is ours again is not called lost', !/The town is lost/.test(text()), text());
+  closeModal(); G.notes = []; sackVillage(G.vill.findIndex((v, i) => !v.d && G.prov[W.vill[i].p].o === f), me); const m = G.notes[0]; ok('plunder', m && goodNews(m) && newsRank(m) === 2, JSON.stringify(m));
+  const say = (n, re, how, l, saved = l.some(x => !x.when)) => { const t = dangerWords({ p: open[0], f, how, str: 10, need: 5, saved, help: l }).aid; ok('help, ' + n, re.test(t), t); }, a = armiesOf(me).find(a => a.gen), h = (str, when = 0) => ({ id: a && a.id, str, when }), was = a && a.dest; if (!a) out.push('no general');
+  else { a.dest = null; say('one, 1.3 times stronger', /^[^.]* can come in time if you send him, and that is enough/, 'gates', [h(13)]); say('one, 1.1 times stronger', /but it will be a near thing/, 'gates', [h(11)]); say('two, each weaker', /and one more army of ours can come in time if you send them, but none of them can win alone. Join them first/, 'storm', [h(8), h(7)]); say('two, hardly enough together', /Even joined, it will be a near thing/, 'storm', [h(6), h(5)]); say('a strong and a weak', /^(?!.*one more).*send him, and that is enough/, 'storm', [h(13), h(3)]);
+    say('two in an open town', /send them, and that is enough/, 'open', [h(4), h(4)]); say('not enough', /but that is not enough/, 'gates', [h(3)]); say('late', /would likely come too late/, 'gates', [h(12, 1)]); say('none', /^No army of ours can come in time/, 'gates', []); a.dest = { city: open[0] }; say('on the way', /is already on the way and will come in time,/, 'gates', [h(12)]); a.dest = { city: open[1] }; say('on another way', /if you send him/, 'gates', [h(12)]); a.dest = was; }
+  G = JSON.parse(save); closeModal(); return out;
+})()`;
 (async () => {
   const B = await open({ w: W, h: H }); await B.cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false }); await B.load(); await B.start('kar'); await B.ev('closeModal();0'); await B.sleep(500);
-  const r = await B.ev(LOOK); console.log(`${W}x${H}: ${r.n.all} events, set smaller ${r.n.tight}, smallest ${r.n.tightest}, answers pressed ${r.n.ans}, shut with a reason ${r.n.shut}, faults ${r.out.length}`); for (const x of r.out.slice(0, 30)) console.log('  FAULT ' + x);
+  const r = await B.ev(LOOK); console.log(`${W}x${H}: ${r.n.all} events, set smaller ${r.n.tight}, smallest ${r.n.tightest}, answers pressed ${r.n.ans}, shut with a reason ${r.n.shut}, faults ${r.out.length}`); const lost = await B.ev(LOST); console.log('the loss of a town: ' + (lost.length ? lost.length + ' faults' : 'clean')); r.out.push(...lost); for (const x of r.out.slice(0, 30)) console.log('  FAULT ' + x);
   await B.close(); process.exit(r.out.length || B.errs.length ? 1 : 0);
 })();
