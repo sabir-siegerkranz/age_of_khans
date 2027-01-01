@@ -298,7 +298,7 @@ function openRoad(a, to, p) { // could this army come to the town in one season,
 const idleSay = (x, towns) => ` ${x.who}, within a season's march of ${andList(towns)}, and had no orders.`;
 // Works finished and towns lost in one season are told in one line each; the chronicle keeps every one of them
 function gatherNotes() {
-  const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c }; G.notes = G.notes.filter(x => !x[k]); };
+  const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); const gone = [...new Set(l.flatMap(x => x.gone || []))]; G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c, ...(gone.length && { gone }) }; G.notes = G.notes.filter(x => !x[k]); };
   one('built', l => `Completed this season: ${andList(l.map(x => `${x[0]} in ${x[1]}`))}.`);
   one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!${[...new Set(l.filter(x => x[2]).map(x => x[2].a))].map(a => { const q = l.filter(x => x[2] && x[2].a === a); return idleSay(q[0][2], [...new Set(q.map(x => x[0]))]); }).join('')}`; });
 }
@@ -314,7 +314,7 @@ function revolt(p) {
   if (rep.win === 'A') {
     const back = s.prevO && s.prevO !== f && s.prevO !== 'ind' && alive(s.prevO) && !atWar(s.prevO, f) ? 'ind' : (s.prevO && s.prevO !== f && s.prevO !== 'ind' && alive(s.prevO) ? s.prevO : 'ind');
     for (const a of defs) if (G.armies[a.id]) retreat(a, null);
-    if (f === G.player) plog(`Rebels have seized ${P.name}!`, 'bad');
+    if (f === G.player) { plog(`Rebels have seized ${P.name}!`, 'bad'); G.notes[G.notes.length - 1].gone = [p]; }
     capture(p, back, 'revolt'); s.order = 60; s.conq = 0;
   } else { s.order = Math.min(100, s.order + 25); if (f === G.player) plog(`A revolt in ${P.name} was put down.`, 'war'); }
 }
