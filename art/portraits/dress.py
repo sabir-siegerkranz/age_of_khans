@@ -48,6 +48,58 @@ def _wool(M, name, c, rough, scale, st, dist, sheen, silk=None):
     nt.links.new(bp.outputs[0], b.inputs['Normal']); return m
 
 
+def _mundir(M, d, shell, tree, vline, clothmat, stand):
+    """Русский мундир после 1801 года (znaniya/namestnik.md): двубортный, короткий, тёмно-зелёный, высокий стоячий воротник, эполеты; oak: дубовое шитьё генерала с 1810."""
+    rng = M.rng; gold = M.mat('goldm', lin(d.get('gold', 'b98f3c')), .38, Metallic=.9); gth = M.mat('goldt', lin(d.get('gold', 'b98f3c')), .55, Metallic=.7)
+    co = shell('coat', .15, 6.66, 0, 22, fold=.022, fseed=M.seed + 2, pad=.08); cm = clothmat(M, 'coat', lin(d.get('coat', '16281e')), .95, 3, .5, .1, .3); co.data.materials.append(cm); tc_ = tree(co)
+    cx, cy, an, rt, zt, rb, zb = stand(); hit = lambda x, z: tc_.ray_cast(Vector((x, -7, z)), Vector((0, 1, 0)))
+    pipe = M.mat('pipe', lin(d.get('stc', '7a1a1e')), .9); flap = lambda z: .34 + .16 * sm(4.6, 6.2, z)
+    vline(tc_, flap, 3.9, 6.42, .016, pipe)   # край борта с выпушкой
+    for z in np.arange(4.35, 6.3, .36):
+        for s in (1, -1):
+            h = hit(s * (flap(z) - .09), z)
+            if h[0]: ball(M, np.array(h[0]) + np.array(h[1]) * .02, .058, gold, (1, .55, 1), None)
+    if d.get('cravat', 1):   # белый галстук в вырезе воротника
+        N = 40; A = np.linspace(-1.1, 1.1, N); V = []; rf = float(np.median(rt))
+        for zc, dr in ((6.62, .00), (6.76, .03), (6.9, .02), (7.0, -.03)): V += [(cx + (rf - .03 + dr) * np.sin(a), cy - (rf - .03 + dr) * np.cos(a), zc + .03 * np.sin(a * 5 + zc * 9)) for a in A]
+        o, _ = mesh('cravat', np.array(V), [(j * N + i, j * N + i + 1, (j + 1) * N + i + 1, (j + 1) * N + i) for j in range(3) for i in range(N - 1)], sub=2); o.data.materials.append(clothmat(M, 'crv', lin('dedacd'), .85, 5, .3, .05, .2))
+
+    def leaf(p, n, t, ln):   # дубовый лист: пять долей вдоль жилки
+        t = t / np.linalg.norm(t); b_ = np.cross(n, t)
+        for q, w in ((-.4, .32), (-.15, .5), (.1, .55), (.33, .4), (.5, .22)):
+            for s in (1, -1): ball(M, p + t * ln * q + b_ * s * ln * w * .35 + n * .012, ln * .17, gth, (1, 1, 1), None)
+    if d.get('oak'):
+        for i in range(len(an)):   # по воротнику
+            f = (an[i] - 1.5 * np.pi + np.pi) % (2 * np.pi) - np.pi
+            if i % 6 == 0 and d.get('stgap', .2) + .06 < abs(f) < 1.9:
+                k_ = .55; r = rb[i] + (rt[i] - rb[i]) * k_ ** .8 + .03; z = zb[i] + (zt[i] - zb[i]) * k_; n = np.array([np.cos(an[i]), np.sin(an[i]), .1]); leaf(np.array([cx + r * n[0], cy + r * n[1], z]), n, np.array([-n[1], n[0], .55 * (-1) ** (i // 6)]), .17)
+    for s in (1, -1):   # эполет: мягкое поле на плече, валик по краю, бахрома вниз с плеча
+        C_ = [];
+        for a in np.linspace(0, 2 * np.pi, 40, endpoint=False):
+            x = 1.24 + .36 * np.cos(a); y = -.02 + .31 * np.sin(a); h = tc_.ray_cast(Vector((s * x, y - .05, 8)), Vector((0, 0, -1)))
+            C_.append([s * x, y - .05, h[0].z + .07 if h[0] else 6.2])
+        C_ = np.array(C_)
+        for _ in range(8): C_[:, 2] = (np.roll(C_[:, 2], 1) + 2 * C_[:, 2] + np.roll(C_[:, 2], -1)) / 4
+        m_ = C_.mean(0) + [0, 0, .05]; o, _ = mesh('epol', np.vstack([C_, m_ + (C_ - m_) * .55 + [0, 0, .03], m_[None]]), [(i, (i + 1) % 40, 40 + (i + 1) % 40, 40 + i) for i in range(40)] + [(40 + i, 40 + (i + 1) % 40, 80) for i in range(40)], sub=1); o.data.materials.append(gth)
+        for dr, r_ in ((1.0, .045), (.84, .022)): tube(M, [tuple(m_ + (q - m_) * dr + [0, 0, .02]) for q in C_], r_, gold, True, rigid=None)
+        P0 = np.array([C_[i % 40] for i in range(-13, 14)]) if s > 0 else np.array([C_[i % 40] for i in range(-13, 14)])
+        R_ = []; n_ = 420 if d.get('thick') else 260
+        for _ in range(n_):
+            t = rng.uniform(0, len(P0) - 1.001); i = int(t); p = P0[i] + (P0[i + 1] - P0[i]) * (t - i); R_.append(p + rng.normal(0, .008, 3) + (p - m_) * .03)
+        strap = [(s * x, -.07, None) for x in np.linspace(.72, 1.25, 12)]; Q = []
+        for x, y, _ in strap:
+            h = tc_.ray_cast(Vector((x, y, 8)), Vector((0, 0, -1)))
+            if h[0]: Q.append((x, y, h[0].z + .05))
+        for dy in (-.1, -.05, 0, .05, .1): tube(M, [(x, y + dy, z) for x, y, z in Q], .032, gth, rigid=None)
+        Dn = np.array([[s * .35, 0, -1.]] * len(R_)); M.hairs('bahr', np.array(R_), Dn, rng.uniform(.30, .36, len(R_)), 6, .021 if d.get('thick') else .011, M.hairmat('bh', [q * 1.3 for q in lin(d.get('gold', 'b98f3c'))], .25, 0, .35), grav=.5, jit=.05, tip=.9, rigid=None)
+    for x, z, r_, c in d.get('ordena', ()):   # знаки: серебряная звезда, крест на груди; чьи именно, не называем
+        h = hit(x, z)
+        if not h[0]: continue
+        p = np.array(h[0]) + np.array([0, -.02, 0]); sv = M.mat('sv', lin('b8b8b2'), .35, Metallic=.9)
+        for a in np.arange(8) * np.pi / 4: tube(M, [tuple(p), tuple(p + r_ * (1 if int(round(a / np.pi * 4)) % 2 == 0 else .72) * np.array([np.cos(a), 0, np.sin(a)]))], r_ * .16, sv, rigid=None)
+        ball(M, p, r_ * .34, M.mat('svc', lin(c), .4), (1, .5, 1), None)
+
+
 def _make(M, d):
     BV, bf, sc, rng = M.BV, M.bf, M.sc, M.rng; k = d.get('k', 'kaftan'); whole = bool(d.get('body'))
     vn = np.zeros_like(BV)
@@ -137,6 +189,27 @@ def _make(M, d):
         global clothmat
         def clothmat(M, name, c, rough=.8, scale=7, st=.5, dist=.05, sheen=.3, **k): return _wool(M, name, c, d.get('robe_rough', .92) if name == 'robe' else .95, scale, st * .55, dist * .6, .35, silk=name == 'robe' and d.get('silk'))
     st = d.get('shirt_top', 6.78); sh = shell('shirt', .045, st, 0, fold=.012, fseed=M.seed); sh.data.materials.append(clothmat(M, 'linen', lin(d.get('shirt', 'd8ccb2')), .85, 5, .3, .08, .2))
+    def stand():   # стоячий воротник архалука или мундира: полоса по шее, закрывает рваный край рубахи
+        bt = BVHTree.FromPolygons([tuple(v) for v in BV], [tuple(f) for f in bf]); q = BV[(BV[:, 2] > 6.75) & (BV[:, 2] < 6.95) & (np.hypot(BV[:, 0], BV[:, 1]) < 1.2)]; cx, cy = (q[:, :2].min(0) + q[:, :2].max(0)) / 2; N = 120; an = np.arange(N) * 2 * np.pi / N; zs = [6.60, 6.68, 6.76, 6.84, 6.91]; G = np.zeros((5, N))
+        for j, z in enumerate(zs):
+            for i, t in enumerate(an):
+                h = bt.ray_cast(Vector((cx, cy, z)), Vector((np.cos(t), np.sin(t), 0))); G[j, i] = h[3] if h[0] else np.nan
+        me_ = np.nanmedian(G[3]); G = np.where(np.isnan(G), me_, np.minimum(G, me_ * 1.09))
+        for _ in range(14): G = (np.roll(G, 1, 1) + 2 * G + np.roll(G, -1, 1)) / 4
+        G = np.maximum(G, G[3] * .98); out = [(G[j] + (.125, .11, .09, .07, .06)[j], zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
+        zt = d.get('stz', 6.88) + .10 * np.sin(an); rt = G[4] + .06; zb = np.full(N, 6.48); rb = rt + .06   # низ воротника ложится на плечи и грудь, а не торчит лепестком
+        for i, t in enumerate(an):
+            h = bt.ray_cast(Vector((cx + rb[i] * np.cos(t), cy + rb[i] * np.sin(t), 6.98)), Vector((0, 0, -1))); zb[i] = np.clip(h[0].z + .04 if h[0] else 6.48, 6.48, zt[i] - .13)
+        for _ in range(10): zb = (np.roll(zb, 1) + 2 * zb + np.roll(zb, -1)) / 4
+        for i, t in enumerate(an):
+            h = bt.ray_cast(Vector((cx, cy, zb[i])), Vector((np.cos(t), np.sin(t), 0))); rb[i] = min(rb[i], h[3] + .14) if h[0] else rb[i]
+        for _ in range(10): rb = (np.roll(rb, 1) + 2 * rb + np.roll(rb, -1)) / 4
+        out = [(rb + (rt - rb) * k ** .8, zb + (zt - zb) * k) for k in (0, .25, .5, .75, 1)] + [(rt - .018, zt + .02), (rt - .035, zt + .012), (rt - .048, zt - .05)]
+        V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z[i]) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N) if not d.get('stgap') or abs((an[i] - 1.5 * np.pi + np.pi) % (2 * np.pi) - np.pi) > d['stgap']]
+        cl_, _ = mesh('stoyka', np.array(V), F, sub=1); cl_.data.materials.append(clothmat(M, 'stoyka', [q_ * .8 for q_ in lin(d.get('stc') or d.get('robe', '6e2a26'))], .85, 5, .4, .08, .3))
+        return cx, cy, an, rt, zt, rb, zb
+
+    if k == 'mundir': return _mundir(M, d, shell, tree, vline, clothmat, stand)
     if k == 'burka':
         # felt cloak with heavy square shoulders over a dark beshmet
         ro = shell('robe', .11, 6.72, 0, fold=.02, fseed=M.seed + 1); rm = clothmat(M, 'robe', lin(d.get('robe', '2a2622')), .7, 4, .4, .1, .3); cut(rm, .22, 0, 5.6); ro.data.materials.append(rm)
@@ -169,24 +242,7 @@ def _make(M, d):
         pm = M.mat('plk', lin(d['placket']), .5, Metallic=.6 if d.get('trim', 1) else 0.)
         for x_ in ((-.11, .11) if d.get('placket2', 1) else (.11,)): vline(tr, lambda z: x_ * min(1, (6.95 - z) * 2 + .3), 4.3, 6.48 if d.get('stoyka') else d.get('robe_top', 6.66) - .03, d.get('trimw', .016), pm)
     if k == 'robe': return
-    if d.get('stoyka'):   # стоячий воротник архалука: полоса по шее, закрывает рваный край рубахи
-        bt = BVHTree.FromPolygons([tuple(v) for v in BV], [tuple(f) for f in bf]); q = BV[(BV[:, 2] > 6.75) & (BV[:, 2] < 6.95) & (np.hypot(BV[:, 0], BV[:, 1]) < 1.2)]; cx, cy = (q[:, :2].min(0) + q[:, :2].max(0)) / 2; N = 120; an = np.arange(N) * 2 * np.pi / N; zs = [6.60, 6.68, 6.76, 6.84, 6.91]; G = np.zeros((5, N))
-        for j, z in enumerate(zs):
-            for i, t in enumerate(an):
-                h = bt.ray_cast(Vector((cx, cy, z)), Vector((np.cos(t), np.sin(t), 0))); G[j, i] = h[3] if h[0] else np.nan
-        me_ = np.nanmedian(G[3]); G = np.where(np.isnan(G), me_, np.minimum(G, me_ * 1.09))
-        for _ in range(14): G = (np.roll(G, 1, 1) + 2 * G + np.roll(G, -1, 1)) / 4
-        G = np.maximum(G, G[3] * .98); out = [(G[j] + (.125, .11, .09, .07, .06)[j], zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
-        zt = 6.88 + .10 * np.sin(an); rt = G[4] + .06; zb = np.full(N, 6.48); rb = rt + .06   # низ воротника ложится на плечи и грудь, а не торчит лепестком
-        for i, t in enumerate(an):
-            h = bt.ray_cast(Vector((cx + rb[i] * np.cos(t), cy + rb[i] * np.sin(t), 6.98)), Vector((0, 0, -1))); zb[i] = np.clip(h[0].z + .04 if h[0] else 6.48, 6.48, zt[i] - .13)
-        for _ in range(10): zb = (np.roll(zb, 1) + 2 * zb + np.roll(zb, -1)) / 4
-        for i, t in enumerate(an):
-            h = bt.ray_cast(Vector((cx, cy, zb[i])), Vector((np.cos(t), np.sin(t), 0))); rb[i] = min(rb[i], h[3] + .14) if h[0] else rb[i]
-        for _ in range(10): rb = (np.roll(rb, 1) + 2 * rb + np.roll(rb, -1)) / 4
-        out = [(rb + (rt - rb) * k ** .8, zb + (zt - zb) * k) for k in (0, .25, .5, .75, 1)] + [(rt - .018, zt + .02), (rt - .035, zt + .012), (rt - .048, zt - .05)]
-        V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z[i]) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N)]
-        cl_, _ = mesh('stoyka', np.array(V), F, sub=1); cl_.data.materials.append(clothmat(M, 'stoyka', [q_ * .8 for q_ in lin(d.get('robe', '6e2a26'))], .85, 5, .4, .08, .3))
+    if d.get('stoyka'): stand()
     # ---- outer coat
     cw0 = d.get('open', .50); ck = d.get('openk', .09); ct = d.get('coat_top', 6.56)
     co = shell('coat', d.get('coat_off', .2), ct, d.get('coat_neck', .6), 26, fold=.035 * bulk, fseed=M.seed + 2, pad=d.get('pad', 0.))
