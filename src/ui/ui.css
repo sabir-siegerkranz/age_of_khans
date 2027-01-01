@@ -227,4 +227,5 @@ html{font-size:min(.625vw,1.1111vh)}
 .k-book td[data-tipf^="char:"]{max-width:14rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.k-book th,.k-book .k-lands td.dim,.k-book .k-lfoot :is(.k-wait .bad,.dim),.k-book .r>.dim,.k-book .k-page>p.dim,.k-book .k-page small.dim,.k-book .k-wrap>.dim{color:var(--ink)}
 /* in the book what is chosen stands in ink with a line under it; red is kept for what is done and what it costs */
 .k-book .k-word .on,.k-book .k-word .on:hover{color:var(--ink);box-shadow:inset 0 -.15rem var(--ink)}
+.k-come{margin-bottom:1rem}.k-come .k-row{font-size:2.6rem;line-height:1.3}.k-come .k-row span{font-size:2.3rem}.k-eff em{font-style:normal;white-space:nowrap}.k-led:has(.k-eff)>span{flex:none}.k-led .k-eff{white-space:normal;text-align:right;max-width:66%}
 .k-why{width:100%;white-space:normal;line-height:1.3;margin-top:-.6rem}
