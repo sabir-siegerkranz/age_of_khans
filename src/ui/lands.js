@@ -21,7 +21,7 @@ function landsBook() {
   <div class="r">${n ? bulkPage() : many && !RV.bey ? '<h2>No town chosen</h2><p class="dim" style="line-height:1.3">Click the towns that shall have one order, or take all of them. The order is given on this page.</p>' : RV.bey ? beyPage(beyById(RV.bey)) : landPage(RV.sel)}</div>`;
 }
 // the burnt villages are rebuilt as far as the gold goes, and the word says how many that is
-const burntDeed = (n, w, pre) => { const g = F(G.player).gold, k = Math.min(n, Math.max(0, Math.floor(g / 50))); return deed(`Rebuild ${k && k < n ? k + ' of ' : ''}${n}${w} for ${bigNum((k || n) * 50)}`, `${pre}A.bulk('burnt')`, !k, k ? k < n ? 'There is gold for no more. The richest villages come first.' : '' : 'There is not enough gold.'); };
+const burntDeed = (n, w, pre) => { const g = F(G.player).gold, k = Math.min(n, Math.max(0, Math.floor(g / 50))); return deed(`Rebuild ${k && k < n ? k + ' of ' : ''}${n}${w} for ${(k || n) * 50}`, `${pre}A.bulk('burnt')`, !k, k ? k < n ? 'There is gold for no more. The richest villages come first.' : '' : 'There is not enough gold.'); };
 // the naibs build by themselves: told in one line, changed in four
 const NAIB = [['', 'nothing'], ['bal', 'all'], ['eco', 'wealth'], ['ord', 'order'], ['mil', 'war']];
 // idle towns where the naibs would begin a building if only the gold allowed: the same walk as autoBuild takes, the greatest town first, and what they spend on the way is gone for the next one
@@ -87,7 +87,7 @@ const whyNot = w => WHY_NOT[w] || (/^Requires /.test(w) ? 'needs ' + w.slice(9) 
 const refuses = (p, b, line) => { const w = (line ? canQueue : canBuild)(p, b); return w && w !== 'Fully developed' && G.prov[p].siege ? 'Under siege' : w; }; // gold does not help a town under siege
 function whyNone(ps, b) { // why none of them can: one reason for all, or each town by name with its own, for what is true of one need not be true of another
   const n = {}; for (const p of ps) { const w = refuses(p, b); if (w) (n[whyNot(w)] = n[whyNot(w)] || []).push(esc(W.P[p].name)); } const l = Object.keys(n).sort((x, y) => n[y].length - n[x].length); if (l.length < 2) return `<span class="bad">${l[0] || ''}</span>`;
-  return `<div class="k-why">${l.slice(0, 3).map(w => `<div>${n[w].slice(0, 2).join(', ')}${n[w].length > 2 ? ` and ${n[w].length - 2} more` : ''}: <span class="bad">${w}</span></div>`).join('')}${l.length > 3 ? `<div>and ${l.slice(3).reduce((t, w) => t + n[w].length, 0)} more, each for its own reason</div>` : ''}</div>`;
+  return `<div class="k-whynone">${l.slice(0, 3).map(w => `<div>${n[w].slice(0, 2).join(', ')}${n[w].length > 2 ? ` and ${n[w].length - 2} more` : ''}: <span class="bad">${w}</span></div>`).join('')}${l.length > 3 ? `<div>and ${l.slice(3).reduce((t, w) => t + n[w].length, 0)} more, each for its own reason</div>` : ''}</div>`;
 }
 function whyNoVill(ps, limit) { // [the word, the reason]: nothing is left to improve, or the gold does not reach
   const v = ps.flatMap(p => W.P[p].vill), up = v.map(villGain).filter(Boolean), g = Math.max(0, F(G.player).gold), least = Math.min(...up.map(x => x.cost));
