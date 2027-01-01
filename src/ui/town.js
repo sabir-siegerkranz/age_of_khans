@@ -5,7 +5,10 @@ const BRIEF = [[/^A realm the divan can truly govern$/, 'A compact realm'], [/^T
 const reasonSlip = t => t.replace(/^<b>[^]*?<\/b>/, '').replace(/(?:<br>)?<span class="dim">(?:(?!<\/span>)[^])*<\/span>$/, '').replace(/<td>([^<]*)<\/td>/g, (m, l) => { for (const [a, b] of BRIEF) if (a.test(l)) return `<td>${l.replace(a, b)}</td>`; return m; });
 const TW = { p: null, open: '', ord: null }; // open: 'build', 'men', 'vill', 'gov', or a list of reasons: 'pop', 'order', 'income', 'supply'
 const siegeLeft = p => { const s = G.prov[p]; return Math.max(1, siegeNeed(p) - (s.siege ? s.siege.t : 0)); }; // the seasons until hunger opens the gates, this one counted
-const fallsIn = (p, n = siegeLeft(p)) => n > 1 ? `falls in ${n} seasons` : 'falls this season'; // one wording wherever a siege is told of: the map, the slips, the letters, the book
+const fallsBare = n => n > 1 ? `falls in ${n} seasons` : 'falls this season';
+// will our own give battle before the walls when the season ends: they stand there waiting for it, or are ordered there and come in time
+const battleAt = p => { const me = G.player, s = G.prov[p]; if (!s.siege || s.o !== me) return false; const go = a => a && a.f === me && (a.relief && a.city === p || a.dest && a.dest.city === p), t = dangers().find(t => t.p === p); return armiesAt(p).some(a => a.relief && go(a)) || !!t && t.help.some(h => !h.when && go(G.armies[h.id])); };
+const fallsIn = (p, n = siegeLeft(p)) => fallsBare(n) + (battleAt(p) ? ' unless we win' : ''); // one wording wherever a siege is told of: the map, the slips, the letters, the book
 const garMen = p => garrison(p).reduce((t, u) => t + u.men, 0);
 A.town = k => { TW.open = TW.open === k ? '' : k; $('tip').style.display = 'none'; if (TW.open && V.alist) { V.alist = false; renderTop(); } renderPanel(); }; // never more than two slips at once: the list of armies gives way
 function provHtml(p) {
