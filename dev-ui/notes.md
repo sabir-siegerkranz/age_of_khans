@@ -20,9 +20,9 @@
 
 ## Делаю сейчас
 
-Сданы UI-42, 48, 49, 51, 52, 56. Всё остальное сведено в work/vypusk5 поверх 3991f7f, папка khanates-ui-v5, вершина 037e4c5: UI-50 1f68952, UI-59 ca3b3c4, UI-61 c54d78e, UI-64 a23bef5, UI-66 8260628, UI-67 bb9a092, 0ce3f9b (совет, dev-ui-2), f55f9cd, 037e4c5. Править теперь только здесь; ветки work/ui50-liniya, ui59, ui61, ui64, ui67 старые.
+Сданы UI-42, 48, 49, 51, 52, 56. Всё остальное сведено в work/vypusk5 поверх 3991f7f, папка khanates-ui-v5, вершина 955aaa5: UI-50 1f68952, UI-59 ca3b3c4, UI-61 c54d78e, UI-64 a23bef5, UI-66 8260628, UI-67 bb9a092, 0ce3f9b (совет, dev-ui-2), f55f9cd, 037e4c5. Править теперь только здесь; ветки work/ui50-liniya, ui59, ui61, ui64, ui67 старые.
 
-- Один билет Chrome: proba50k.sh (вывод шагов v5-*.log, не успевшее v5.left, на него второй билет). Сборки v5.html и v5map.html (то же + work/map + RUL-59 2b96d7a, для UI-50 и строк долга; папка khanates-ui-67, отдельная голова bac57ad). Папку khanates-ui-v5 не менять, пока идёт.
+- Один билет Chrome: proba50k.sh (вывод шагов v5-*.log, не успевшее v5.left, на него второй билет). Сборки v5.html и v5map.html (то же + work/map + RUL-59 2b96d7a, для UI-50 и строк долга; папка khanates-ui-67, отдельная голова 0a49678). Папку khanates-ui-v5 не менять, пока идёт.
 - Потом: снимки f67, f64, f66, f59, f58, imya, f50way; числа Dizaq — dev-map; свежий судья для UI-64; листы и «Сдано» по карточкам.
 - ui59.sh теперь только прогон tester (pravila4.sh): кончится — сказать ему.
 - UI-50 выходит с MAP-46, строка долга — с RUL-59 (income().debtOut, income().debtIn). Тайна чужого войска — armyKnown и menSaid в ui.js, сила державы — mightSaid в diplo.js. Числа умения в прогнозе — RUL-60.
