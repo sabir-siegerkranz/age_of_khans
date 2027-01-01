@@ -6,14 +6,14 @@ from mathutils import Vector
 from PIL import Image
 sc = bpy.context.scene; cp, ct, ln = N['CAM']; M = np.array((Vector(ct) - Vector(cp)).to_track_quat('-Z', 'Y').to_matrix()); cp = np.array(cp); f = W_ * ln / 36
 for n, (x, y, z, a) in N.get('PLACES', {}).items():   # люди пока болванками: стоящий и сидящий
-    st = n.startswith('guard') or n == 'petitioner'; m = bpy.data.materials['vind' if n != 'khan' else 'vwine']; z = z if n != 'khan' else .36
+    st = n.startswith('guard') or n == 'petitioner' or n in N.get('STOYAT', ()); m = bpy.data.materials['vind' if n != 'khan' else 'vwine']; z = z if n != 'khan' else .36
     for p, q, r in (((0, 0, 0), (0, 0, 1.45), .20),) if st else (((0, 0, .0), (0, 0, .62), .24), ((-.30, 0, .10), (.30, 0, .10), .14)): N['cyl'](x + (p[0] + q[0]) / 2, y, z + (p[2] + q[2]) / 2, r, max(.3, math.dist(p, q)), m).rotation_euler = (0, 0, 0) if p[0] == q[0] else (0, math.pi / 2, a)
     N['sph'](x, y, z + (1.58 if st else .80), .105, bpy.data.materials['gips']); N['cyl'](x, y, z + (1.72 if st else .94), .115, .20, bpy.data.materials['sazha']).rotation_euler = (0, 0, 0)
 from bpy_extras.object_utils import world_to_camera_view as wcv
 import json
 ca = bpy.data.cameras.new('c'); ca.lens = ln; cm = bpy.data.objects.new('c', ca); sc.collection.objects.link(cm); cm.location = cp; cm.rotation_euler = (Vector(ct) - Vector(cp)).to_track_quat('-Z', 'Y').to_euler(); sc.render.resolution_x, sc.render.resolution_y = W_, H_; bpy.context.view_layer.update(); BX = {}
 for n, (x, y, z, a) in N.get('PLACES', {}).items():   # рамки людей для подписей, как пишет divan.py
-    st = n.startswith('guard') or n == 'petitioner'; h = 1.85 if st else 1.07; p, q, e = (wcv(sc, cm, Vector(v)) for v in ((x, y, z + h), (x, y, z), (x, y, z + h - .25))); w = (p.y - q.y) * 90 * (.42 if st else .85); BX[n] = dict(left=round(p.x * 160, 1), top=round((1 - p.y) * 90, 1), width=round(w, 1), height=round((p.y - q.y) * 90, 1), head=[round(e.x * 160, 1), round((1 - e.y) * 90, 1)], feet=round((1 - q.y) * 90, 1))
+    st = n.startswith('guard') or n == 'petitioner' or n in N.get('STOYAT', ()); h = 1.85 if st else 1.07; p, q, e = (wcv(sc, cm, Vector(v)) for v in ((x, y, z + h), (x, y, z), (x, y, z + h - .25))); w = (p.y - q.y) * 90 * (.42 if st else .85); BX[n] = dict(left=round(p.x * 160, 1), top=round((1 - p.y) * 90, 1), width=round(w, 1), height=round((p.y - q.y) * 90, 1), head=[round(e.x * 160, 1), round((1 - e.y) * 90, 1)], feet=round((1 - q.y) * 90, 1))
 json.dump(BX, open(os.path.splitext(OUT)[0] + '.json', 'w'), indent=1); print({k: v['head'] for k, v in BX.items()}); zf = N.get('zf'); YC = N.get('YC')
 if zf: print('фонарь, доля высоты сверху', [round(1 - wcv(sc, cm, Vector((0, YC + d, zf + e))).y, 3) for d, e in ((-N['RF'], 0), (N['RF'], 0), (N['RF'], .4))], 'верх стены', round(1 - wcv(sc, cm, Vector((0, N['B'], N['Z']))).y, 3))
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); Zb = np.full(W_ * H_, 1e9); C = np.zeros((W_ * H_, 3)); rg = np.random.RandomState(1); L = np.array((-.62, -.50, .60)); L /= np.linalg.norm(L); print('вещей', len(sc.objects))
