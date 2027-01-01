@@ -22,7 +22,7 @@ function cards() {
 }
 // когда гагаш последний раз что-то сделал: коммит, правка файла, заметки
 function seen(who) {
-  const two = /-2$/.test(who), base = { designer: 'art', 'dev-ui': 'ui', 'dev-map': 'map', 'dev-rules': 'rules' }[who.replace(/-2$/, '')], key = base && (two ? '2-' + base : base); let t = mtime(path.join(TEAM, who, 'notes.md'));
+  const two = /-2$/.test(who), base = { designer: 'art', 'dev-ui': 'ui', 'dev-map': 'map', 'dev-rules': 'rules' }[who.replace(/-2$/, '')], key = base && (two ? '2-' + base : base); let t = Math.max(mtime(path.join(TEAM, who, 'notes.md')), mtime(path.join(DIR, 'zhiv-' + who)));
   if (!key) return t;
   for (const b of git(TEAM, 'worktree', 'list', '--porcelain').split('\n\n')) {
     const d = (b.match(/^worktree (.+)$/m) || [])[1], br = (b.match(/^branch refs\/heads\/(.+)$/m) || [])[1]; if (!d || !br || !br.startsWith('work/' + key)) continue;
@@ -34,17 +34,17 @@ function seen(who) {
 // всё, что требует продакта: { t, who, key, text }, самые старые первыми
 function look(now = Date.now()) {
   const out = [], runs = load('run-'), asks = load('ask-'), min = t => Math.max(0, Math.round((now - t) / MIN));
-  for (const a of asks) out.push({ t: a.t, kind: 'ask', who: a.who, key: 'ask' + a.t + a.who, text: `${a.who} ждёт ${min(a.t)} мин: ${a.text}` });
+  for (const a of asks) out.push({ t: a.t, kind: 'ask', who: a.who, key: 'ask' + a.t + a.who, text: `${a.who}, ждёт ${min(a.t)} мин: ${a.text}` });
   const busy = new Set();
   for (const r of runs) {
     const log = r.file.replace(/json$/, 'log'), lt = Math.max(mtime(log), r.t);
-    if (r.exit === undefined && alive(r.pid)) { if (now - lt < QUIET_LOG * MIN) busy.add(r.who); else out.push({ t: lt, kind: 'run', who: r.who, key: 'q' + r.t, text: `${r.who}: «${r.what}» идёт ${min(r.t)} мин, журнал молчит ${min(lt)} мин. Последнее: ${last(log) || 'пусто'}. Проверь, не висит ли она и чего ждёт` }); }
-    else { const t = r.end || lt; if (now - t >= GRACE * MIN) out.push({ t, kind: 'run', who: r.who, key: 'f' + r.t, text: `${r.who}: «${r.what}» упала ${min(t)} мин назад (${r.exit === undefined ? 'процесс пропал' : 'код ' + r.exit}). ${last(log)}. Он может этого не знать: скажи ему` }); }
+    if (r.exit === undefined && alive(r.pid)) { if (now - lt < QUIET_LOG * MIN) busy.add(r.who); else out.push({ t: lt, kind: 'run', who: r.who, key: 'q' + r.t, text: `${r.who}: «${r.what}» идёт ${min(r.t)} мин, журнал молчит ${min(lt)} мин. Последняя строка: ${last(log) || 'пусто'}. Посмотри, не зависла ли` }); }
+    else { const t = r.end || lt; if (now - t >= GRACE * MIN) out.push({ t, kind: 'run', who: r.who, key: 'f' + r.t, text: `${r.who}: «${r.what}» упала ${min(t)} мин назад (${r.exit === undefined ? 'процесс пропал' : 'код ' + r.exit}). ${last(log)}. Напиши ему: он может не знать` }); }
   }
   const work = cards().filter(c => c.col === 'В работе');
   for (const who of new Set(work.map(c => c.who))) {
     if (!who || who === 'product-manager' || busy.has(who) || out.some(o => o.who === who)) continue;
-    const t = seen(who); if (t && now - t >= SILENT * MIN) out.push({ t, kind: 'silent', who, key: 's' + who + Math.round(t / MIN), text: `${who} молчит ${min(t)} мин (${work.filter(c => c.who === who).map(c => c.id).join(', ')}): ни коммита, ни правок, ни заметок. Проверь, жив ли и чего ждёт` });
+    const t = seen(who); if (t && now - t >= SILENT * MIN) out.push({ t, kind: 'silent', who, key: 's' + who + Math.round(t / MIN), text: `${who}: ${min(t)} мин без действий, карточка ${work.filter(c => c.who === who).map(c => c.id).join(', ')}. Посмотри, всё ли в порядке` });
   }
   return out.sort((a, b) => a.t - b.t);
 }
