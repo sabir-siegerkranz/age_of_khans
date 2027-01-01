@@ -95,7 +95,7 @@ function draw() {
   const key = (can ? ar.id + '|' + ar.mp + '|' + ar.x + '|' + ar.y + '|' + G.turn + '|' + Object.keys(G.war).length : '') + '#' + V.sel + '#' + V.hov;
   if (V.reachKey !== key) { V.reachKey = key; paintReach(can ? reach(ar) : null, V.sel); if (V.hov >= 0 && V.hov !== V.sel && !can) { const d = TR.reachData, cp = MV.cprov; for (let c = 0; c < cp.length; c++) if (cp[c] === V.hov) d[c * 4 + 1] = 255; TR.reach.needsUpdate = true; } }
   if (!can) V.path = null;
-  const now = performance.now(); gfxRender(now); drawOverlay(); drawMini(); osPlace();
+  const now = performance.now(); gfxRender(now); drawOverlay(); inkDraw(); drawMini(); osPlace();
   for (const k in anims) { reqDraw(); break; }
 }
 // the name of a place, written on the land itself: a soft dark edge, no plate. o: { size, title, col, walls, on, mark, note }
@@ -125,24 +125,51 @@ function plaque(text, x, y, o) {
 function covered(b, w, h, u) {
   const hit = (l, t, r, d) => b[0] < r && b[2] > l && b[1] < d && b[3] > t;
   if (MN.scr === 'pick') return hit(0, 0, 35 * 10 * u, h) || hit(w - 470 * u, 0, w, h);
-  return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 480 * u, h - 104 * u, w / 2 + 480 * u, h);
+  return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 480 * u, h - (document.getElementsByClassName('k-anote').length ? 148 : 104) * u, w / 2 + 480 * u, h);
 }
 const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
 // ---------- the way of an army as it will really go: drawn by the curve of the march itself (marchCurve), round the walls and not over the roofs. It begins at the edge of the ring under the three figures, wherever they stand on the screen, and ends where the army will camp by the town (armyRest), or at the feet of the army it is bound for; where the camp is not known, before the walls
-const WAYS = {}, wayDot = q => proj(q[0], gAt(q[0], q[1]) + 1.2, q[1]), townAt = (x, y) => W.P.find(P => Math.hypot(P.x - x, P.y - y) < 4);
+const WAYS = {}, wayDot = q => proj(q[0], Math.max(gAt(q[0], q[1]), footAt(q[0], q[1])) + 1.2, q[1]), /* over a river by the deck of the bridge */ townAt = (x, y) => W.P.find(P => Math.hypot(P.x - x, P.y - y) < 4);
 const cellWay = (a, x, y) => { const c = astar(cellAt(a.x, a.y), cellAt(x, y), okMask(a.f), 50000); return c && c.length > 1 ? c.map(q => [cellX(q), cellY(q)]) : [[a.x, a.y], [x, y]]; };
 const wallEdge = (P, x, y) => { const p = W.P.indexOf(P), t = CT.wp && CT.wp[p]; return (t ? wallAt(t, 1.5708 - Math.atan2(x - P.x, y - P.y)) * OS : wallMax(p)) + 2; };
 function wayCut(c, x, y, R) { // the beginning of the way is taken off as far as R from a place
   let i = 0; while (i < c.length - 1 && Math.hypot(c[i][0] - x, c[i][1] - y) < R) i++; if (!i) return c; const a = c[i - 1], b = c[i], d0 = Math.hypot(a[0] - x, a[1] - y), d1 = Math.hypot(b[0] - x, b[1] - y), u = d1 > d0 ? clamp((R - d0) / (d1 - d0), 0, 1) : 1; return [[a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], ...c.slice(i)];
 }
+// the ground the army will really tread, its wheels as it sets off and draws up included: the march itself reckons it (marchOf in gfx/armies.js). p the corners of the way, from and to the places it is seen to stand in, A and Z the towns, end the way it will face
+function wayWalk(a, p, from, to, A, Z, end) {
+  const g = AR.g && AR.g[a.id], U = g && g.userData, len = p.reduce((l, q, i) => i ? l + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0), m = marchOf(p, len, from, to && [to[0], to[1]], A, Z, U && U.th != null ? U.th : null, end, U && U.trio, true), r = [[m.p[0], m.p[1]]];
+  for (let i = 1; i < m.n; i++) { const x = m.p[i * 3], y = m.p[i * 3 + 1], e = r[r.length - 1]; if (i === m.n - 1 || Math.hypot(x - e[0], y - e[1]) >= 1) r.push([x, y]); } return r;
+}
 function wayOf(a, key, cells, goal) { // goal: the army it goes to, if it is one
   const at = id => { const q = AR.pos && AR.pos[id]; return q ? [q[0], q[2]] : null; }, from = at(a.id), have = WAYS[a.id], end = have && have.key === key ? have.p[have.p.length - 1] : null, camp = (x, y) => { const P = goal ? null : townAt(x, y); return P && typeof armyRest === 'function' ? armyRest(a, W.P.indexOf(P)) : null; }, far = (p, q) => !p !== !q || !!p && Math.hypot(p[0] - q[0], p[1] - q[1]) > .5, ring = 7.5 * .8 * (AR.k || .5) + .6; let w = have, to = goal ? at(goal.id) : end && camp(end[0], end[1]);
-  if (!w || w.key !== key || far(w.from, from) || far(w.to, to)) { // reckoned anew only when the goal changes, or when zooming has moved the figures
-    const p = w && w.key === key ? w.p : cells(), e = p[p.length - 1], Z = townAt(e[0], e[1]); if (!goal) to = camp(e[0], e[1]); const A = townAt(a.x, a.y), out = (P, q) => Math.hypot(q[0] - P.x, q[1] - P.y) >= wallEdge(P, q[0], q[1]); let c = marchCurve(p, from, to, A, Z); if (A && !from) { let n = 0; while (n < c.length - 2 && !out(A, c[n])) n++; c = c.slice(n); } /* not drawn yet: from the walls */ if (Z && !to) { let n = c.length; while (n > 2 && !out(Z, c[n - 1])) n--; c = c.slice(0, n); } w = WAYS[a.id] = { key, from, to, p, c };
+  const now = performance.now(), zoom = !!w && w.key === key && (far(w.from, from) || far(w.to, to)), rest = !!w && !!w.late && now > w.late; if (w && w.late && !rest) reqDraw();
+  if (!w || w.key !== key || zoom || rest) { // reckoned anew only when the goal changes, or when zooming has moved the figures
+    let p = w && w.key === key ? w.p : null, e, Z; if (!p) { p = cells().slice(); p[0] = [a.x, a.y]; e = p[p.length - 1]; Z = goal ? null : townAt(e[0], e[1]); if (Z) p.push([Z.x, Z.y]); } /* the same corners as the march is given: from its very place and into the town (doMove) */ e = p[p.length - 1]; Z = goal ? null : townAt(e[0], e[1]); if (!goal) to = camp(e[0], e[1]); const A = townAt(a.x, a.y), out = (P, q) => Math.hypot(q[0] - P.x, q[1] - P.y) >= wallEdge(P, q[0], q[1]); let c = from && !zoom && typeof marchOf === 'function' ? wayWalk(a, p, from, to, A, Z, to ? !goal && to[2] != null ? to[2] : AR_FACE : null) : marchCurve(p, from, to, A, Z); /* while he zooms the wheels are left out, they cost more than a frame; they are drawn when the eye has come to rest */ if (A && !from) { let n = 0; while (n < c.length - 2 && !out(A, c[n])) n++; c = c.slice(n); } /* not drawn yet: from the walls */ if (Z && !to) { let n = c.length; while (n > 2 && !out(Z, c[n - 1])) n--; c = c.slice(0, n); } w = WAYS[a.id] = { key, from, to, p, c, late: zoom ? now + 160 : 0 }; if (zoom) reqDraw();
   }
   let c = w.c; if (from) c = wayCut(c, from[0], from[1], ring); if (to) c = wayCut(c.slice().reverse(), to[0], to[1], ring).reverse(); return c;
 }
+// ---------- the line of a march lies on the land and not on the glass: it is laid over the finished picture, point by point, only where nothing stands before it. Men, horses, banners, walls and houses hide it by themselves
+const INK = { l: [] };
+// pts: places of the screen with their depth [x, y, z], col: the dots, a: how strong, u: the measure of the letters
+function wayInk(pts, col, a, u) { const r = []; for (const p of pts) { const e = r[r.length - 1]; if (!e || Math.hypot(p[0] - e[0], p[1] - e[1]) > 2.5) r.push(p); } if (r.length > 1) INK.l.push({ p: r, c: [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16) / 255), a, u }); }
+function inkDraw() {
+  if (!INK.l.length || !GFX.r) return; const r = GFX.r, w = GFX.w, h = GFX.h, P = [], S = [], C = [], I = [];
+  for (const { p, c, a, u } of INK.l) { const W = 3.5 * u + 1.5, len = [0]; for (let i = 1; i < p.length; i++) len.push(len[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const L = len[len.length - 1], n0 = P.length / 3;
+    p.forEach((q, i) => { const A = p[Math.max(0, i - 1)], B = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, tx = (B[0] - A[0]) / l, ty = (B[1] - A[1]) / l, e = i ? i === p.length - 1 ? W : 0 : -W; for (const s of [-1, 1]) { P.push((q[0] + tx * e - ty * s * W) / w * 2 - 1, 1 - (q[1] + ty * e + tx * s * W) / h * 2, q[2]); S.push(len[i] + e, s * W, L, u); C.push(...c, a); } if (i) { const k = n0 + i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); }
+  if (!INK.m) { INK.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, uniforms: { tZ: { value: null }, uZ: { value: 0 }, uR: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uN: { value: new THREE.Vector2() } },
+    vertexShader: 'attribute vec4 aS, aC; varying vec4 vS, vC; varying float vZ; uniform float uZ; void main() { vS = aS; vC = aC; vZ = position.z * .5 + .5; gl_Position = vec4(position.xy, position.z - (1. - uZ) * .0004, 1.); }',
+    fragmentShader: `uniform sampler2D tZ; uniform float uZ; uniform vec2 uR, uPx, uN; varying vec4 vS, vC; varying float vZ;
+float far(float z) { return uN.x * uN.y / (uN.y - z * (uN.y - uN.x)); } // how far before the eye, from the depth of the picture
+void main() {
+  float s = vS.x, t = vS.y, L = vS.z, u = vS.w, e = .75 * uPx.x, R = 3.5 * u, r = 2. * u, d = length(vec2(max(0., max(-s, s - L)), t)), band = .5 * smoothstep(R + e, R - e, d), T = 1. + 11. * u, m = mod(s - .5 + T * .5, T) - T * .5, dt = s < -r || s > L + r ? 0. : smoothstep(r + e, r - e, length(vec2(max(abs(m) - .5, 0.), t)));
+  float seen = 1.; if (uZ > .5) { float me = far(vZ), b = .35 + .004 * me; vec2 q = gl_FragCoord.xy / uR; seen = 0.; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -.5 : .5, i == 0 || i == 2 ? -.5 : .5) / vec2(textureSize(tZ, 0)); seen += .25 * step(me - b, far(texture2D(tZ, q + o).x)); } }
+  float a = mix(band, 1., dt); gl_FragColor = vec4(mix(vec3(.039, .02, .008), vC.rgb, dt), a * vC.a * seen);
+}` }); INK.s = new THREE.Scene(); INK.o = new THREE.Mesh(undefined, INK.m); INK.o.frustumCulled = false; INK.s.add(INK.o); INK.c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
+  const g = new THREE.BufferGeometry(), f = (n, l, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(l, k)), post = POST.on && !!POST.rt, U = INK.m.uniforms; f('position', P, 3); f('aS', S, 4); f('aC', C, 4); g.setIndex(I); INK.o.geometry.dispose(); INK.o.geometry = g; r.getDrawingBufferSize(U.uR.value); U.uPx.value.set(w / U.uR.value.x, 1); U.uN.value.set(GFX.cam.near, GFX.cam.far); U.uZ.value = post ? 1 : 0; U.tZ.value = post ? POST.rt.depthTexture : null; INK.m.depthTest = !post;
+  const was = r.autoClear; r.autoClear = false; r.setRenderTarget(null); r.render(INK.s, INK.c); r.autoClear = was;
+}
 function drawOverlay() {
+  INK.l = [];
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
   V.newN = 0; if (MN.scr === 'main') return; // the main menu shows the land alone
   // realm names when looking from afar
@@ -163,13 +190,13 @@ function drawOverlay() {
   // the road the selected army would take; its seal with the number of seasons is put down last, and the names step aside from it
   let seal = null;
   const ar = V.army && G.armies[V.army];
-  const line = pts => { const l = pts.filter(Boolean); if (l.length > 1) road(cx, l, '#ffd98c', parseFloat(document.documentElement.style.fontSize) / 10); };
+  const line = pts => { const l = pts.filter(Boolean); wayInk(l, '#ffd98c', 1, parseFloat(document.documentElement.style.fontSize) / 10); };
   if (ar && V.path && V.path.cells.length > 1) {
     const pc = V.path.cells, n1 = V.path.n, u = parseFloat(document.documentElement.style.fontSize) / 10, col = V.path.hostile ? '#ff9a6a' : '#ffd98c', foe = V.path.foe && G.armies[V.path.foe];
     const c = wayOf(ar, pc.length + ':' + pc[0] + ':' + pc[pc.length - 1], () => pc.map(q => [cellX(q), cellY(q)]), foe), pts = c.map(wayDot); let m = c.length - 1;
     if (n1 < pc.length - 1) { let b = 1e18; const x = cellX(pc[n1]), y = cellY(pc[n1]); c.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) { b = d; m = i; } }); } // as far as this season carries it
     const pa = pts.slice(0, m + 1).filter(Boolean), pb = pts.slice(m).filter(Boolean);
-    if (pb.length > 1) { cx.globalAlpha = .5; road(cx, pb, col, u); cx.globalAlpha = 1; } if (pa.length > 1) road(cx, pa, col, u); const e = pts[pts.length - 1]; if (e) seal = [e[0] - 17 * u, e[1] - 17 * u, e[0] + 17 * u, e[1] + 17 * u, () => roadEnd(cx, e[0], e[1], V.path.seasons, u)];
+    wayInk(pb, col, .5, u); wayInk(pa, col, 1, u); const e = pts[pts.length - 1]; if (e) seal = [e[0] - 17 * u, e[1] - 17 * u, e[0] + 17 * u, e[1] + 17 * u, () => roadEnd(cx, e[0], e[1], V.path.seasons, u)];
   } else if (ar && ar.f === me && ar.dest && !anims[ar.id]) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y; if (tx != null) line(wayOf(ar, [r0(ar.x), r0(ar.y), r0(tx), r0(ty), G.turn].join(), () => cellWay(ar, tx, ty), db && placeSeen(db.x, db.y) ? db : null).map(wayDot)); }
   // recruits on the road to their army
   for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; if (!anims[b.id]) line(wayOf(b, [r0(b.x), r0(b.y), r0(a.x), r0(a.y), G.turn].join(), () => cellWay(b, a.x, a.y), a).map(wayDot)); }
