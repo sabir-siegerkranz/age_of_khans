@@ -128,20 +128,6 @@ function covered(b, w, h, u) {
   return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 480 * u, h - 104 * u, w / 2 + 480 * u, h);
 }
 const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
-// ---------- the way of an army as it will really go: drawn by the curve of the march itself (marchCurve), round the walls and not over the roofs. It begins at the edge of the ring under the three figures, wherever they stand on the screen, and ends before the walls of the town, or at the feet of the army, it is bound for
-const WAYS = {}, wayDot = q => proj(q[0], gAt(q[0], q[1]) + 1.2, q[1]), townAt = (x, y) => W.P.find(P => Math.hypot(P.x - x, P.y - y) < 4);
-const cellWay = (a, x, y) => { const c = astar(cellAt(a.x, a.y), cellAt(x, y), okMask(a.f), 50000); return c && c.length > 1 ? c.map(q => [cellX(q), cellY(q)]) : [[a.x, a.y], [x, y]]; };
-const wallEdge = (P, x, y) => { const p = W.P.indexOf(P), t = CT.wp && CT.wp[p]; return (t ? wallAt(t, 1.5708 - Math.atan2(x - P.x, y - P.y)) * OS : wallMax(p)) + 2; };
-function wayCut(c, x, y, R) { // the beginning of the way is taken off as far as R from a place
-  let i = 0; while (i < c.length - 1 && Math.hypot(c[i][0] - x, c[i][1] - y) < R) i++; if (!i) return c; const a = c[i - 1], b = c[i], d0 = Math.hypot(a[0] - x, a[1] - y), d1 = Math.hypot(b[0] - x, b[1] - y), u = d1 > d0 ? clamp((R - d0) / (d1 - d0), 0, 1) : 1; return [[a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], ...c.slice(i)];
-}
-function wayOf(a, key, cells, goal) { // goal: the army it goes to, if it is one
-  const at = id => { const q = AR.pos && AR.pos[id]; return q ? [q[0], q[2]] : null; }, from = at(a.id), to = goal ? at(goal.id) : null, far = (p, q) => !p !== !q || !!p && Math.hypot(p[0] - q[0], p[1] - q[1]) > .5, ring = 7.5 * .8 * (AR.k || .5) + .6; let w = WAYS[a.id];
-  if (!w || w.key !== key || far(w.from, from) || far(w.to, to)) { // reckoned anew only when the goal changes, or when zooming has moved the figures
-    const p = w && w.key === key ? w.p : cells(), e = p[p.length - 1], Z = townAt(e[0], e[1]); const A = townAt(a.x, a.y), out = (P, q) => Math.hypot(q[0] - P.x, q[1] - P.y) >= wallEdge(P, q[0], q[1]); let c = marchCurve(p, from, to, A, Z); if (A && !from) { let n = 0; while (n < c.length - 2 && !out(A, c[n])) n++; c = c.slice(n); } /* not drawn yet: from the walls */ if (Z && !to) { let n = c.length; while (n > 2 && !out(Z, c[n - 1])) n--; c = c.slice(0, n); } w = WAYS[a.id] = { key, from, to, p, c };
-  }
-  let c = w.c; if (from) c = wayCut(c, from[0], from[1], ring); if (to) c = wayCut(c.slice().reverse(), to[0], to[1], ring).reverse(); return c;
-}
 function drawOverlay() {
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
   V.newN = 0; if (MN.scr === 'main') return; // the main menu shows the land alone
@@ -164,14 +150,13 @@ function drawOverlay() {
   const ar = V.army && G.armies[V.army];
   const line = pts => { const l = pts.filter(Boolean); if (l.length > 1) road(cx, l, '#ffd98c', parseFloat(document.documentElement.style.fontSize) / 10); };
   if (ar && V.path && V.path.cells.length > 1) {
-    const pc = V.path.cells, n1 = V.path.n, u = parseFloat(document.documentElement.style.fontSize) / 10, col = V.path.hostile ? '#ff9a6a' : '#ffd98c', foe = V.path.foe && G.armies[V.path.foe];
-    const c = wayOf(ar, pc.length + ':' + pc[0] + ':' + pc[pc.length - 1], () => pc.map(q => [cellX(q), cellY(q)]), foe), pts = c.map(wayDot); let m = c.length - 1;
-    if (n1 < pc.length - 1) { let b = 1e18; const x = cellX(pc[n1]), y = cellY(pc[n1]); c.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) { b = d; m = i; } }); } // as far as this season carries it
-    const pa = pts.slice(0, m + 1).filter(Boolean), pb = pts.slice(m).filter(Boolean);
-    if (pb.length > 1) { cx.globalAlpha = .5; road(cx, pb, col, u); cx.globalAlpha = 1; } if (pa.length > 1) road(cx, pa, col, u); const e = pts[pts.length - 1]; if (e) roadEnd(cx, e[0], e[1], V.path.seasons, u);
-  } else if (ar && ar.f === me && ar.dest && !anims[ar.id]) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y; if (tx != null) line(wayOf(ar, [r0(ar.x), r0(ar.y), r0(tx), r0(ty), G.turn].join(), () => cellWay(ar, tx, ty), db && placeSeen(db.x, db.y) ? db : null).map(wayDot)); }
+    const pc = V.path.cells, n1 = V.path.n, pa = [], pb = [];
+    const u = parseFloat(document.documentElement.style.fontSize) / 10, col = V.path.hostile ? '#ff9a6a' : '#ffd98c', mean = (i, f) => { let t = 0, k = 0; for (let q = Math.max(0, i - 3); q <= Math.min(pc.length - 1, i + 3); q++) { t += f(pc[q]); k++; } return t / k; }; // the steps of the grid are rounded off
+    for (let i = 0; i < pc.length; i++) { const end = !i || i === pc.length - 1, x = end ? cellX(pc[i]) : mean(i, cellX), y = end ? cellY(pc[i]) : mean(i, cellY), q = proj(x, gAt(x, y) + 1.2, y); if (!q) continue; if (i <= n1) pa.push(q); if (i >= n1) pb.push(q); }
+    if (pb.length > 1) { cx.globalAlpha = .5; road(cx, pb, col, u); cx.globalAlpha = 1; } if (pa.length > 1) road(cx, pa, col, u); const e = (pb.length > 1 ? pb : pa).slice(-1)[0]; if (e) roadEnd(cx, e[0], e[1], V.path.seasons, u);
+  } else if (ar && ar.f === me && ar.dest) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y, pts = []; if (tx != null) for (let i = 0; i <= 14; i++) { const x = ar.x + (tx - ar.x) * i / 14, y = ar.y + (ty - ar.y) * i / 14; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts); }
   // recruits on the road to their army
-  for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; if (!anims[b.id]) line(wayOf(b, [r0(b.x), r0(b.y), r0(a.x), r0(a.y), G.turn].join(), () => cellWay(b, a.x, a.y), a).map(wayDot)); }
+  for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts); }
   // towns
   V.hitC = []; V.plC = []; V.plV = []; const u = parseFloat(document.documentElement.style.fontSize) / 10, dg = MN.scr ? [] : dangers(), all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {

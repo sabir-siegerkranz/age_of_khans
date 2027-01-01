@@ -26,6 +26,9 @@ t=open('src/index.tpl.html').read().replace('/*CSS*/',css).replace('/*THREE*/',t
 import subprocess,sys,glob
 bad=[f for f in sorted(glob.glob('src/*.js')+glob.glob('src/gfx/*.js')+glob.glob('src/ui/*.js')) if subprocess.run(['node','--check',f],capture_output=True).returncode]
 if bad: print('SYNTAX ERROR in',bad); sys.exit(1)
+# each file may be right by itself and the whole still be no program: one name declared in two files stops every script of the page
+chk=subprocess.run(['node','-e',"const vm=require('vm');let bad=0;for(const m of require('fs').readFileSync(0,'utf8').matchAll(/<script(?![^>]*src=)([^>]*)>([\\s\\S]*?)<\\/script>/g))if(!/json|importmap|module/.test(m[1]))try{new vm.Script(m[2])}catch(e){bad=1;console.log(e.name+': '+e.message)}process.exit(bad)"],input=t,text=True,capture_output=True)
+if chk.returncode: print('THE WHOLE PAGE IS NOT A PROGRAM:',(chk.stdout+chk.stderr[:400]).strip()); sys.exit(1)
 import os
 open('Khanates.dev.html.tmp','w').write(t); os.replace('Khanates.dev.html.tmp','Khanates.dev.html')  # the working copy; tools/check.sh moves it to Khanates.html only when everything passes
 kb=lambda d: sum(len(v) for v in d.values())//1024
