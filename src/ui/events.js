@@ -18,7 +18,7 @@ function sideHtml(S, won) {
   return `<div class="k-side ${won ? 'won' : ''}"><div class="t">${esc(fname(S.f))}</div><div class="dim">${S.gen ? `${esc(S.gen)}, command ${S.cmd}${S.died ? ', <span class="bad">slain</span>' : ''}` : 'no general'}</div><div class="k-row k-big"><span>${bigNum(S.m0)} men</span><b class="bad">−${bigNum(S.lost)}</b></div><table class="k-cas"><tr class="dim"><td></td><td>before</td><td>after</td></tr>${Object.values(agg).map(a => `<tr><td>${a.n} ${UNITS[a.t].n}${a.gar ? ', the garrison' : ''}</td><td>${bigNum(a.b)}</td><td>${bigNum(a.a)}</td></tr>`).join('')}</table></div>`;
 }
 // why the day went as it did: the battle writes down what each cause weighed, battleTold puts it into words
-function whyWon(R) { return R.why ? `<p class="k-whyw"><b>What decided it.</b> ${esc(battleTold(R).text)}</p>` : ''; }
+function whyWon(R) { return R.why ? `<p class="k-whyw"><b>What decided it.</b> ${esc(grouped(battleTold(R).text))}</p>` : ''; }
 const isSmall = R => R.D.f === G.player && R.win === 'A' && !R.D.gen && R.D.b.every(u => u.gar);
 function showLosses(L) { tale({ title: `${numWord(L.length)[0].toUpperCase() + numWord(L.length).slice(1)} towns fell`, tone: 'bad', id: 'battle', place: dateStr(), text: ['They had only the town watch. An army standing there, or stronger walls, would have made the enemy think again.'], more: `<div class="k-trows">${L.slice(0, 9).map(R => `<div class="k-row"><span>${esc(W.P[R.p].name)}, to ${esc(fname(R.A.f))}</span><b><span>ours ${bigNum(R.D.m0)}, theirs ${bigNum(R.A.m0)}${G.prov[R.p].o === G.player ? ',</span> <span>taken back' : ''}</span></b></div>`).join('')}${L.length > 9 ? `<div class="dim">and ${L.length - 9} more</div>` : ''}</div>` }); }
 function showGates(p) { // a town won by patience

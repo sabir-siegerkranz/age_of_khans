@@ -11,7 +11,7 @@ const taleEnd = t => /[.!?…”"]$/.test(t) ? t : t + '.', TALE_ILL = /unrest|a
 // what an answer brings, cut into its parts: a gain is green, a loss is red, the rest is plain
 function taleWorth(t) {
   if (!t) return ''; const cut = String(t).split(/(?<=[^\d][.;])\s+|(?<=\d[.;])\s+(?=[^\d])|,\s+(?=[+−-]\d)(?![^(]*\))/).map(x => x.trim().replace(/[.;]$/, '')).filter(Boolean);
-  return cut.map(x => { const y = x.replace(/\s*\([^)]*\)/g, ''), m = /^[+−-]/.exec(y) || /\s[+−-]\d/.exec(y), up = m && m[0].includes('+'), ill = TALE_ILL.test(x); return `<span class="${!m ? '' : up !== ill ? 'good' : 'bad'}">${x}</span>`; }).join('');
+  return cut.map(x => { const y = x.replace(/\s*\([^)]*\)/g, ''), m = /^[+−-]/.exec(y) || /\s[+−-]\d/.exec(y), up = m && m[0].includes('+'), ill = TALE_ILL.test(x); return `<span class="${!m ? /\bslower\b/.test(y) ? 'bad' : /\bfaster\b|\bgains? \d+%/.test(y) ? 'good' : '' : up !== ill ? 'good' : 'bad'}">${x}</span>`; }).join('');
 }
 const taleSay = t => /^[“"]/.test(t) ? t : `“${taleEnd(t)}”`;
 // what is painted on the page of each event (docs/event-pictures.md): the scene's name; its picture is src/img/ev-<scene>.jpg and shows itself as soon as it is there

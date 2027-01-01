@@ -36,6 +36,7 @@ const lordOf = () => { const t = titleOf(G.player); return /^x[aə]n$|^khan$/i.t
 const NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENW = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 const numWord = n => n < 20 ? NUMW[n] : n < 100 ? TENW[n / 10 | 0] + (n % 10 ? '-' + NUMW[n % 10] : '') : String(n);
 const bigNum = n => String(r0(Math.abs(n))).replace(/\B(?=(\d{3})+$)/g, ',');
+const grouped = t => t.replace(/\d{4,}/g, bigNum); // the same in words that the rules have written: 8,000 against 300
 const RAIL = ['crown', 'people', 'banner', 'scroll', 'book'];
 function flagFit(i) { const r = i.naturalWidth / i.naturalHeight, c = i.parentNode.classList; if (r < .95) c.add('tall'); else if (r > 1.1) c.add('flat'); } // a tall cloth hangs from above the screen, a wide one is shown whole
 function kFrame(on, mark) { // the flag, the name, the figures of the realm, the date, the signs of the other screens. mark: the sign that is lit where no screen is open
