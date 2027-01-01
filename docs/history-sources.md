@@ -24,7 +24,7 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 | shusha97 | summer 1797, three nights after he came, two condemned servants | 17 June 1797 ok. Two servants or three | W/Agha_Mohammad_Khan_Qajar; EC, Agha Mohammad Khan |
 | ganja | 1803, the letter about Queen Tamar, Javad Khan's answer, the storm in the first days of 1804 | ok: 3 (15) January 1804. The answer is shortened in the game | W/Javad_Khan; TH (/368/8671) |
 | kurekchay | 1805, Karabakh and Sheki; Shirvan "swears after them" (corrected: the text had all three on the Kurekchay) | Karabakh 14 May, Sheki 21 May 1805. Shirvan by its own treaty: 25 or 27 December 1805 (Old Style), 6 January 1806 | W/Treaty_of_Kurakchay; W/Mostafa_Khan_of_Shirvan; TH (/368/8676) |
-| baku1806 | 1806, Tsitsianov shot at the gate, his head sent to the Shah | 8 (20) February 1806 ok; Ibrahim, a cousin of the khan, fired. "Two hundred men" was not found in the sources | W/Pavel_Tsitsianov; KU/410 |
+| baku1806 | 1806, Tsitsianov shot at the gate, his head sent to the Shah | 8 (20) February 1806 ok; Ibrahim, a cousin of the khan, fired. The text says "a small escort" (was "two hundred men", which no source confirmed) | W/Pavel_Tsitsianov; KU/410 |
 | abolish1 | 1819, Sheki on the death of its khan | ok | W/Shaki_Khanate; W/Karabakh_Khanate |
 | abolish2 | 1820, Shirvan | ok: August 1820, Mustafa Khan fled to Persia | W/Mostafa_Khan_of_Shirvan; W/Shirvan_Khanate |
 | abolish3 | 1822, Karabakh and Talysh together | Karabakh November 1822 ok. Talysh 1826 or 1828: the game takes it early | W/Mehdi_Qoli_Khan_Javanshir; W/Talysh_Khanate |

@@ -56,7 +56,7 @@ function aiDiplo(f, en) {
     if (best) { if (best === G.player && my > bts * 1.8 && !F(G.player).over && rnd() < .6) G.pend.push({ k: 'demand', from: f }); else declareWar(f, best, best === G.player ? { why: { k: 'ai', r: my / bts, rel: rel(f, best), help: bts > fStr(best), faith: FACTIONS[best][2] !== FACTIONS[f][2] } } : null); }
   }
   if (G.season === 0 && rnd() < .5) for (const nb of nbs) {
-    if (trading(f, nb) || embargoed(f, nb) || atWar(f, nb) || rel(f, nb) < -5) continue;
+    if (trading(f, nb) || embargoed(f, nb) || atWar(f, nb) || rel(f, nb) < -5 || (nb === G.player && refused(f, 'trade'))) continue;
     if (nb === G.player) { if (rnd() < .3 && rel(f, nb) >= 0) G.pend.push({ k: 'offer', from: f, what: 'trade' }); } else G.trade[K(f, nb)] = 1; break;
   }
   if (G.season === 2 && rnd() < .25) {
@@ -229,7 +229,7 @@ function endTurn() {
     }
     if (s.o === 'ind') { s.order = 60; continue; }
     const fs = F(s.o);
-    const late = s.q && !s.siege ? overload(s.o) : 0; if (s.q && !s.siege && !(late > 0 && rnd() < Math.min(.5, late * .04)) && --s.q.t <= 0) { s.b[s.q.b] = (s.b[s.q.b] || 0) + 1; fs.pres += 1; if (s.o === G.player) plog(`${builtName(s.q.b, s.b[s.q.b], p)} completed in ${P.name}.`, 'good'); s.q = null; }
+    const late = s.q && !s.siege ? overload(s.o) : 0; if (s.q && !s.siege && !(late > 0 && rnd() < Math.min(.5, late * .04)) && --s.q.t <= 0) { s.b[s.q.b] = (s.b[s.q.b] || 0) + 1; fs.pres += 1; if (s.o === G.player) { const w = builtName(s.q.b, s.b[s.q.b], p); plog(`${w} completed in ${P.name}.`, 'good'); G.notes[G.notes.length - 1].built = [w, P.name]; } s.q = null; }
     if (!s.q && s.qq) queueNext(p);
     const cap = popCap(p);
     if (s.order > 35 && !s.siege && s.pop < cap && s.o !== 'ind') s.pop += s.pop * growthParts(p).rate; else if (s.order > 35 && !s.siege && s.pop < cap) s.pop += s.pop * .004;
@@ -244,7 +244,7 @@ function endTurn() {
     const s = G.prov[a.p], P = W.P[a.p], g = a.gen && G.chars[a.gen], hostile = s.o !== 'ind' && atWar(a.f, s.o);
     let n = 0; for (const i2 in G.armies) { const b = G.armies[i2]; if (b.f === a.f && b.p === a.p) n += b.units.length; }
     const sup = supplyOf(a.p, a.f);
-    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; if (a.f === G.player) noteAt(`${armyCalled(a)} goes hungry near ${P.name}: the land feeds ${sup} units, ${n} are camped there.`, 'bad', a.id); } else a.attr = 0;
+    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; const h = a.hun && a.hun.p === a.p ? a.hun : null; const on = h && G.turn - h.l === 1; if (h) h.l = G.turn; if (a.f === G.player && !(h && G.turn - h.t < 4)) { a.hun = { p: a.p, t: G.turn, l: G.turn }; noteAt(`${armyCalled(a)} ${on ? 'is still hungry' : 'goes hungry'} near ${P.name}: the land feeds ${sup} units, ${n} are camped there.`, 'bad', a.id); } } /* told when it begins, then once a year while the army stays */ else a.attr = 0;
     if (hostile) { // an enemy army on the land burns the nearest village each season
       let bi = -1, bd = a.city != null ? 1e9 : 400; for (const vi of P.vill) { if (G.vill[vi].d) continue; const v = W.vill[vi], d = (v.x - a.x) * (v.x - a.x) + (v.y - a.y) * (v.y - a.y); if (d < bd) { bd = d; bi = vi; } }
       if (bi >= 0) { const loot = sackVillage(bi, a.f); if (g && ctr(g, 'loot')) F(a.f).gold += loot; } s.rd = G.turn;
@@ -268,7 +268,25 @@ function endTurn() {
   if (G.player && alive(G.player)) { estTick(); checkQuests(); flavorTick(); }
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
   for (const p of G.pend) if (p.oath) p.x = oathText(p.oath); // the season may have brought a peace since
-  estSettle();
+  estSettle(); gatherNotes();
+}
+// Works finished and towns lost in one season are told in one line each; the chronicle keeps every one of them
+function gatherNotes() {
+  const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c }; G.notes = G.notes.filter(x => !x[k]); };
+  one('built', l => `Completed this season: ${andList(l.map(x => `${x[0]} in ${x[1]}`))}.`);
+  one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!`; });
+}
+// In a season of loss (our capital or a town taken, a battle lost) small tidings do not open windows: they go into the news of the season
+const SMALL_NEWS = /^(New Knowledge: |A Work Is Finished$|The Roads Are Shut$|A Bountiful Harvest$)/;
+const hardSeason = () => G.pend.some(p => p.k === 'capital') || G.reports.some(r => (r.win === 'A' ? r.D : r.A).f === G.player) || G.notes.some(x => /^We have lost /.test(x.m));
+function quietNews() {
+  if (!G.player || !alive(G.player) || !hardSeason()) return;
+  G.pend = G.pend.filter(p => {
+    if (p.k !== 'news' || !SMALL_NEWS.test(p.t)) return true;
+    const art = /^New Knowledge: (.*)$/.exec(p.t), told = art && G.notes.find(x => x.m.startsWith(`We have mastered <b>${art[1]}</b>.`)), idle = art && !F(G.player).res ? ' The scribes sit idle: give them something to learn.' : '';
+    if (told) told.m += idle; else G.notes.push({ m: `<b>${p.t}.</b> ${p.x}${idle}`, c: p.t === 'The Roads Are Shut' ? 'bad' : 'good' });
+    return false;
+  });
 }
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;
@@ -310,14 +328,15 @@ function yearly() {
         if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.` }); delete G.armies[ar.id]; c.alive = false; }
       }
     }
-    if (r && !GREAT[f] && !/^Agha Mohammad/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + r.n.split(' ').slice(0, 2).join(' ') }); if (f === G.player) plog(`A son is born to ${r.n}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
+    if (r && !GREAT[f] && !/^Agha Mohammad/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + fatherName(r.n) }); if (f === G.player) plog(`A son is born to ${bare(r.n)}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
     if (!heirFit(f, G.chars[fs.heir])) fs.heir = nextHeir(f);
   }
   yearBook(); if (G.player && alive(G.player) && rnd() < .45) randomEvent();
 }
+const HARVEST = { sea: 'Last autumn the nets came up full at $, and there was grain left over to sell to the ships. The people are content.', hill: 'Last autumn the barley on the terraces above $ was cut before the first snow, and the lofts have lasted the winter. The people are content.', steppe: 'The rains came in time last year to the steppe of $: the hay lasted the winter, no herd went hungry and the people are content.', garden: 'Last autumn the boughs in the gardens of $ had to be propped under the fruit, and the granaries are not yet empty. The people are content.' }; // told in spring, of the year that is over
 function randomEvent() {
   const me = G.player, fs = F(me), ps = provsOf(me), p = pick(ps), s = G.prov[p], P = W.P[p], r = rnd();
-  if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `The granaries are full and the people content. +${g} gold.`); }
+  if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `${HARVEST[P.coast ? 'sea' : /[mh]/.test(P.ter) ? 'hill' : /[sd]/.test(P.ter) ? 'steppe' : 'garden'].replace('$', P.name)} +${g} gold.`); }
   else if (r < .38) { const k = fs.tech.medic ? .92 : .84; s.pop = Math.max(1, s.pop * k); s.order -= 8; news('Plague', `Sickness has come to ${P.name} with the caravans. Many have died.`); }
   else if (r < .52) { let m = 0; for (const q of ps) m += G.prov[q].b.market || 0; const g = 30 + m * 18; fs.gold += g; news('A Rich Caravan', `Merchants from Hind and Rum paid heavy dues in our bazaars. +${g} gold.`); }
   else if (r < .62) { const bs = Object.keys(s.b).filter(b => b !== 'court'); if (bs.length) { const b = pick(bs); s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; s.pop *= .95; { const was = builtName(b, (s.b[b] || 0) + 1, p); news('Earthquake', `The earth shook at ${P.name}. The ${was} ${/s$/.test(was) ? 'lie' : 'lies'} in ruins.`); }; } }
@@ -367,12 +386,16 @@ function takePend(tidings) { // takes the next window out of G.pend, or null; wi
   const me = G.player; G.pend = G.pend.filter(p => p.k !== 'call' || !(atWar(me, p.ally) || friendly(me, p.foe))); // an ally whom an oath of this very season has made our enemy asks nothing more of us
   let n = -1, best = 9; G.pend.forEach((p, i) => { const r = pendRank(p); if (r < best && !(tidings && r > 0)) { best = r; n = i; } }); return n < 0 ? null : G.pend.splice(n, 1)[0];
 }
+// A realm remembers our no: it does not ask for the same thing again for eight seasons, unless it has come to like us better by 15. G.nay: { 'realm trade': { t, r } }
+const NAY = 8, NAY_REL = 15;
+const asked = (f, what) => { (G.nay || (G.nay = {}))[f + ' ' + what] = { t: G.turn, r: rel(f, G.player) }; }; // written when the question is put; a yes strikes it out
+const refused = (f, what) => { const x = G.nay && G.nay[f + ' ' + what]; return !!x && G.turn + 1 - x.t < NAY && rel(f, G.player) < x.r + NAY_REL; }; // what is decided in this turn is read in the next
 // All who offer trade this season, in one window. Takes the other offers out of G.pend; p is the first of them. gain: gold a season the agreement would bring today
 function tradeOffers(p) {
-  const me = G.player, l = [...new Set([p, ...G.pend.filter(x => x.k === 'offer')].map(x => x.from))].filter(f => alive(f) && !atWar(f, me) && !trading(f, me)); G.pend = G.pend.filter(x => x.k !== 'offer');
+  const me = G.player, l = [...new Set([p, ...G.pend.filter(x => x.k === 'offer')].map(x => x.from))].filter(f => alive(f) && !atWar(f, me) && !trading(f, me)); G.pend = G.pend.filter(x => x.k !== 'offer'); for (const f of l) asked(f, 'trade');
   return l.map(f => { const k = K(me, f), n0 = income(me).net; G.trade[k] = 1; const gain = income(me).net - n0; delete G.trade[k]; return { f, gain, rel: rel(me, f) }; });
 }
-function tradeAccept(fs) { for (const f of fs) if (alive(f) && !atWar(f, G.player) && !trading(f, G.player)) { G.trade[K(G.player, f)] = 1; addRel(G.player, f, 5, 'Trade between us'); } } // our yes to each of these; the rest go home with nothing, and nothing changes between us
+function tradeAccept(fs) { for (const f of fs) if (alive(f) && !atWar(f, G.player) && !trading(f, G.player)) { G.trade[K(G.player, f)] = 1; if (G.nay) delete G.nay[f + ' trade']; addRel(G.player, f, 5, 'Trade between us'); } } // our yes to each of these; the rest go home with nothing, and nothing changes between us
 function runEvents() {
   for (const e of EVENTS) {
     if (G.ev[e.id] || e.y !== G.year || (e.s || 0) !== G.season) continue; G.ev[e.id] = 1;
@@ -396,7 +419,7 @@ function deedGone(f, c) { // the realm without which a deed can no longer be don
   for (const k of ['ally', 'winsVs', 'tradeWith', 'rel']) if (c[k]) { const o = Array.isArray(c[k]) ? c[k][0] : c[k]; if (!alive(o) && !qCheck(f, { [k]: c[k] })) return o; } return null;
 }
 function deedWhy(id) { // why a deed of ours is missed, in words; '' if it is not
-  const fs = F(G.player), q = questsFor(G.player).find(x => x[0] === id), o = fs.qGone && fs.qGone[id]; if (!q || fs.q[id] !== 'fail') return ''; return o ? fname(o) + ' is no more.' : 'The time for it ran out in ' + q[6] + '.';
+  const fs = F(G.player), q = questsFor(G.player).find(x => x[0] === id), o = fs.qGone && fs.qGone[id]; if (!q || fs.q[id] !== 'fail') return ''; return o ? fname(o) + (many(o) ? ' are' : ' is') + ' no more.' : 'The time for it ran out in ' + q[6] + '.';
 }
 function qCheck(f, c) {
   const fs = F(f);
@@ -436,7 +459,7 @@ function checkQuests() {
     const id = q[0], gone = fs.qGone && fs.qGone[id]; if (gone && alive(gone)) { delete fs.q[id]; delete fs.qGone[id]; } if (fs.q[id]) continue; // a realm that rises again opens its deed again
     if (q[5] && G.year < q[5]) continue;
     if (q[6] && G.year > q[6]) { fs.q[id] = 'fail'; plog(`Chronicle: the hour for "${q[1]}" has passed.`, 'bad'); continue; }
-    if (!qCheck(f, q[3])) { const o = deedGone(f, q[3]); if (o) { fs.q[id] = 'fail'; (fs.qGone = fs.qGone || {})[id] = o; plog(`Chronicle: "${q[1]}" can no longer be done: ${fname(o)} is no more.`, 'bad'); } continue; }
+    if (!qCheck(f, q[3])) { const o = deedGone(f, q[3]); if (o) { fs.q[id] = 'fail'; (fs.qGone = fs.qGone || {})[id] = o; plog(`Chronicle: "${q[1]}" can no longer be done: ${fname(o)} ${many(o) ? 'are' : 'is'} no more.`, 'bad'); } continue; }
     fs.q[id] = 'done'; const r = q[4] || {}, bits = [];
     if (r.gold) { fs.gold += r.gold; bits.push('+' + r.gold + ' gold'); } if (r.pres) { fs.pres += r.pres; bits.push('+' + r.pres + ' prestige'); }
     if (r.know) { if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + r.know; else fs.know += r.know; bits.push('+' + r.know + ' Knowledge'); }

@@ -71,8 +71,21 @@ def _make(M, d):
             u = ph * 7.5 + warp + z * 1.3; drape = (np.sin(u) + .4 * np.sin(2.3 * u + 1.)) * sm(6.55, 6.0, z) * (.35 + .65 * sm(.2, 1., abs(x)))
             t = z * 6.5 + abs(x) * 3 + 1.2 * vnoise(p, 1.3, fseed + 9); arm = (np.sin(t) + .35 * np.sin(2.1 * t)) * sm(1.15, 1.6, abs(x))
             pull = np.sin((abs(x) * 1.2 + z) * 9 + warp) * np.exp(-((abs(x) - 1.05) / .3) ** 2 - ((z - 5.75) / .3) ** 2)  # armpit creases
-            f_ = (drape * .55 + arm * .8 + pull * (.8 if not whole else .25)) * fold; set_co(me, p + no * f_[:, None])
+            f_ = (drape * .55 + arm * .8 + pull * (.8 if not whole else .25)) * fold
+            if d.get('folds') and name != 'shirt':   # складки у ворота лучами к плечу и заломы на рукаве
+                n1 = vnoise(p, 1.4, fseed + 21); n2 = vnoise(p, .7, fseed + 27); sh = lambda q: (1 - abs(np.sin(q))) ** 1.3
+                ray = sh(ph * 9.5 + 3.0 * n1) * sm(6.75, 6.45, z) * sm(5.2, 6.1, z) * sm(.35, .75, abs(x)) * sm(1.75, 1.25, abs(x)); slv = sh(z * 8.5 - abs(x) * 5.0 + 3.0 * n2) * sm(1.05, 1.55, abs(x)); hang = sh(x * 8.5 + 2.4 * n1 + z * 1.2) * sm(6.1, 5.6, z)
+                k_ = np.clip(.75 + .45 * vnoise(p, .8, fseed + 31), .2, 1.2) * (.6 if name == 'robe' else 1); g_ = (ray + slv + hang) * k_; f_ = f_ + g_ * (.02 if name == 'robe' else .085) * d['folds'] * sm(1.85, 1.45, abs(x) + .25 * sm(6.0, 6.4, z))
+                me.attributes.new('skl', 'FLOAT', 'POINT').data.foreach_set('value', np.ascontiguousarray(np.clip(.93 + .22 * g_ - .16 * np.exp(-((g_ - .10) / .09) ** 2) * k_, .6, 1.2), dtype=np.float32))   # тень в ложбине, свет на гребне
+            set_co(me, p + no * f_[:, None])
         return o
+
+    def skl(m):   # складка видна и цветом: ложбина темнее, гребень светлее
+        if not d.get('folds'): return
+        nt = m.node_tree; b = nt.nodes['Principled BSDF'].inputs['Base Color']; at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'skl'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.
+        if b.links: nt.links.new(b.links[0].from_socket, mx.inputs[6])
+        else: mx.inputs[6].default_value = b.default_value
+        nt.links.new(at.outputs['Fac'], mx.inputs[7]); nt.links.new(mx.outputs[2], b)
 
     def cut(m, kk, w0, z1, sh=0, lap=0.):
         return _cut(m, kk, w0, z1, sh, lap)
@@ -141,9 +154,9 @@ def _make(M, d):
         ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(brocade(*d['brocade'])); ti.projection = 'BOX'; ti.projection_blend = .3; tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.6, 2.6, 2.1)
         nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], ti.inputs[0]); nt.links.new(ti.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
     if neck_v or lap: cut(rm, neck_v, 0, vz, -.05, lap)
-    ro.data.materials.append(rm); tr = tree(ro)
+    skl(rm); ro.data.materials.append(rm); tr = tree(ro)
     if d.get('trim', 1) and (neck_v or lap):
-        for s in (1, -1): vline(tr, lambda z: -.05 + lap * max(0, z - vz) + s * neck_v * (z - vz), vz, d.get('robe_top', 6.66), d.get('trimw', .02), gm)
+        for s in (1, -1): vline(tr, lambda z: -.05 + lap * max(0, z - vz) + s * neck_v * (z - vz), vz, 6.50 if d.get('stoyka') else d.get('robe_top', 6.66), d.get('trimw', .02), gm)
     if d.get('buttons'):
         bm_ = M.mat('btn', lin(d['buttons']), .3, Metallic=.9); bx = -.05 if not d.get('v4') else 0.
         for z in np.arange(4.6, d.get('btop', vz), d.get('bstep', .22)):
@@ -153,6 +166,16 @@ def _make(M, d):
         pm = M.mat('plk', lin(d['placket']), .5, Metallic=.6 if d.get('trim', 1) else 0.)
         for x_ in ((-.11, .11) if d.get('placket2', 1) else (.11,)): vline(tr, lambda z: x_ * min(1, (6.95 - z) * 2 + .3), 4.3, d.get('robe_top', 6.66) - .03, d.get('trimw', .016), pm)
     if k == 'robe': return
+    if d.get('stoyka'):   # стоячий воротник архалука: полоса по шее, закрывает рваный край рубахи
+        bt = BVHTree.FromPolygons([tuple(v) for v in BV], [tuple(f) for f in bf]); q = BV[(BV[:, 2] > 6.75) & (BV[:, 2] < 6.95) & (np.hypot(BV[:, 0], BV[:, 1]) < 1.2)]; cx, cy = (q[:, :2].min(0) + q[:, :2].max(0)) / 2; N = 120; an = np.arange(N) * 2 * np.pi / N; zs = [6.60, 6.68, 6.76, 6.84, 6.91]; G = np.zeros((5, N))
+        for j, z in enumerate(zs):
+            for i, t in enumerate(an):
+                h = bt.ray_cast(Vector((cx, cy, z)), Vector((np.cos(t), np.sin(t), 0))); G[j, i] = h[3] if h[0] else np.nan
+        me_ = np.nanmedian(G[3]); G = np.where(np.isnan(G), me_, np.minimum(G, me_ * 1.09))
+        for _ in range(14): G = (np.roll(G, 1, 1) + 2 * G + np.roll(G, -1, 1)) / 4
+        G = np.maximum(G, G[3] * .98); out = [(G[j] + .055, zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
+        V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z - .03 + .10 * np.sin(an[i])) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N)]
+        cl_, _ = mesh('stoyka', np.array(V), F, sub=1); cl_.data.materials.append(clothmat(M, 'stoyka', [q_ * .8 for q_ in lin(d.get('robe', '6e2a26'))], .85, 5, .4, .08, .3))
     # ---- outer coat
     cw0 = d.get('open', .50); ck = d.get('openk', .09); ct = d.get('coat_top', 6.56)
     co = shell('coat', d.get('coat_off', .2), ct, d.get('coat_neck', .6), 26, fold=.035 * bulk, fseed=M.seed + 2, pad=d.get('pad', 0.))
@@ -162,7 +185,7 @@ def _make(M, d):
         mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[2].default_value = .25; mr.inputs[3].default_value = .06; mr.inputs[4].default_value = .3; nt.links.new(vo.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
     else:
         cm = clothmat(M, 'coat', lin(d.get('coat', '243a4d')), d.get('coat_rough', .85), 2.2, .5, .12, .45)
-    cut(cm, ck, cw0, 4.2); co.data.materials.append(cm); tc_ = tree(co)
+    skl(cm); cut(cm, ck, cw0, 4.2); co.data.materials.append(cm); tc_ = tree(co)
     if d.get('fur'): furline(tc_, lambda z: cw0 + ck * max(0, z - 4.2), 3.4, ct - .05, d['fur'], L=d.get('furlen', (.12, .25)))
     elif d.get('edge', 1):
         for s in (1, -1): vline(tc_, lambda z: s * (cw0 + ck * max(0, z - 4.2) + .03), 4.3, ct - .02, .022, gm if not d.get('edgec') else M.mat('edge', lin(d['edgec']), .6))

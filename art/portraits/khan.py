@@ -131,7 +131,7 @@ class Man:
         ok = ~np.isnan(prof); zz, prof = zz[ok], prof[ok]; fit = np.polyval(np.polyfit(zz, prof, 2), zz); mz = zz[np.argmax((prof - fit) * ((zz < nz - .2) & (zz > nz - .45)))]
         chin = md[md[:, 1] < md[md[:, 2] < mz - .2][:, 1].min() + .25][:, 2].min() if (md[:, 2] < mz - .2).any() else nz - .7
         chin = float(np.clip(chin, mz - .62, mz - .3))
-        self.ez, self.ex, self.nz, self.mz, self.chin, self.nt = ez, ex, nz, mz, chin, nt_
+        self.ez, self.ex, self.nz, self.mz, self.chin, self.nt = ez, ex, nz, mz, chin, nt_; self.glaz = ec[1]
         age = C.get('age', .5); X = abs(p[:, 0]); Z = p[:, 2]; fr = (p[:, 1] < -.7); d = np.zeros(n)
 
         # ---- wrinkles: soft folds in the relief, deeper with age
@@ -170,6 +170,7 @@ class Man:
         tone *= 1 + np.clip(rd * fl, 0, 1)[:, None] * (np.array([1.04, .87, .85]) - 1)
         dk = .55 * gg(ex, ez - .13, .2, .07) * (.5 + age) + .28 * gg(ex, ez + .1, .22, .06) + .25 * gg(0, ez + .03, .06, .1) + np.clip(-d * 13, 0, .3)
         tone *= 1 + np.clip(dk, 0, 1)[:, None] * (np.array([.72, .62, .64]) - 1)
+        if C.get('nosok'): tone *= 1 + np.clip(C['nosok'] * (gg(.32, mz + .25, .15, .16) + .5 * gg(.36, mz + .10, .15, .14)), 0, 1)[:, None] * (np.array([.70, .92, .94]) - 1)   # без красного клина между усом и бородой
         zone = sm(ez + .1, ez + .5, Z)[:, None] * np.array([.03, .03, -.01]) + sm(nz - .1, nz - .5, Z)[:, None] * np.array([-.03, -.01, .0]); tone *= 1 + zone * fr[:, None]
         lipz = np.clip(np.exp(-(X / .27) ** 4 - ((Z - (mz - .005)) / .08) ** 4), 0, 1) * fr; lc = np.array(C.get('lip', (.92, .74, .74))); tone *= 1 + lipz[:, None] * (lc - 1)
         tone *= (1 + .04 * vnoise(p, 2.3, 5) + .03 * vnoise(p, 9., 6))[:, None]
@@ -244,6 +245,7 @@ class Man:
                 x = abs(q[:, 0]); z = q[:, 2]; y = q[:, 1]; ln = np.interp(x, edge_x, edge_z) + nwob(q[:, 0], z)
                 w = (sm(ln + .07, ln - .42, z) ** 1.9 if C.get('v4') else sm(ln + .1, ln - .3, z) ** 1.6) * (y < -.3) * sm(chin - .42, chin - .12, z + (-.9 - y) * -.12)
                 w = w * (1 - np.exp(-((x / .25) ** 4 + ((z - mz + .005) / .068) ** 4))) * (x < .82) * (z < ez + .12)
+                if H.get('thin'): w = w * (1 - H['thin'] * sm(.40, .56, x) * sm(chin - .10, mz - .02, z))   # щёки: редкий волос, между ним кожа
                 if kind == 'chin': w = w * np.exp(-(x / H.get('chinw', .34)) ** 4) * (z < mz + .02)
                 if kind == 'strap': w = w * np.clip(1 - np.exp(-(x / .3) ** 2) * (z > chin - .02), 0, 1)
                 return w, ln

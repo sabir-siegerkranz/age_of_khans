@@ -11,7 +11,7 @@ function pump() {
   const small = G.reports.filter(isSmall); if (small.length > 1) { G.reports = G.reports.filter(r => !isSmall(r)); showLosses(small); return; } // towns held only by their watch: one window for all
   if (G.reports.length) { showReport(G.reports.shift()); return; }
   if (G.pend.length) { showPend(takePend()); return; }
-  if (G.over) showOver();
+  if (G.over) showOver(); else letterSoon();
 }
 function sideHtml(S, won) {
   const agg = {}; S.b.forEach((u, i) => { const k = u.t + (u.gar ? '*' : ''); const a = agg[k] || (agg[k] = { t: u.t, gar: u.gar, n: 0, b: 0, a: 0 }); a.n++; a.b += u.men; a.a += S.a[i]; });
@@ -42,7 +42,7 @@ function offersDraw(how) {
   const { l, said } = OFFERS, left = l.filter(x => !said[x.f]).map(x => x.f), all = left.length === l.length;
   tale({ hall: 1, face: l.length > 1 ? '' : ruler(l[0].f) ? portrait(ruler(l[0].f)) : FLAGPNG[l[0].f] || flagURL(l[0].f), title: l.length === 1 ? `A proposal from ${esc(fname(l[0].f))}` : 'Offers of trade', text: [`${l.length === 1 ? 'They ask' : `${numWord(l.length)[0].toUpperCase() + numWord(l.length).slice(1)} realms ask`} that caravans pass freely between our lands.`],
     more: l.length === 1 ? '' : `<div class="k-offers">${l.map(x => { const r = ruler(x.f); return `<div class="k-offer"><span class="k-min"><img src="${r ? portrait(r) : FLAGPNG[x.f] || flagURL(x.f)}" alt=""></span><div><b class="t">${esc(fname(x.f))}</b><small><span class="good">${sgn(x.gain, 1)} gold a season</span>, relations ${sgn(x.rel)}</small></div>${said[x.f] ? `<span class="${said[x.f] === 1 ? 'good' : 'dim'}">${said[x.f] === 1 ? 'They may pass' : 'Not now'}</span>` : `<button class="btn" onclick="A.offer('${x.f}',1)">Let them pass</button><button class="btn" onclick="A.offer('${x.f}',2)">Not now</button>`}</div>`; }).join('')}</div>`,
-    opts: [[l.length === 1 ? 'Let the caravans pass' : all ? 'Let them all pass' : 'Let the rest pass', `Brings ${sgn(l.filter(x => left.includes(x.f)).reduce((n, x) => n + x.gain, 0), 1).slice(1)} gold a season. +5 relations${l.length === 1 ? '' : ' with each'}`, () => tradeAccept(left)], [l.length === 1 ? 'Not now' : all ? 'Not now, to all of them' : 'Not now, to the rest', 'Nothing changes between us', null]] }, how);
+    opts: [[l.length === 1 ? 'Let the caravans pass' : all ? 'Let them all pass' : 'Let the rest pass', `Brings ${sgn(l.filter(x => left.includes(x.f)).reduce((n, x) => n + x.gain, 0), 1).slice(1)} gold a season. +5 relations${l.length === 1 ? '' : ' with each'}`, () => tradeAccept(left)], [l.length === 1 ? 'Not now' : all ? 'Not now, to all of them' : 'Not now, to the rest', 'Nothing changes between us. They will not ask again for two years', null]] }, how);
 }
 A.offer = (f, v) => { if (!OFFERS || OFFERS.said[f]) return; OFFERS.said[f] = v; if (v === 1) tradeAccept([f]); if (OFFERS.l.some(x => !OFFERS.said[x.f])) offersDraw({ fresh: 0 }); else A.mb(1); };
 function showCrisis(p) { // nobody of the blood was ready: the player may soften the blow

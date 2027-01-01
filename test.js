@@ -429,7 +429,7 @@ function warCases(){ // every way a war can come to the player, made by hand: [n
     for(const e of EVENTS)if(e.id!=='shusha97')G.ev[e.id]=1;go(A,B,J);const seen=[];G.season=0;G.year=1797;G.turn=196;yearly();seen.push(ruler('qaj').n);G.pend=[];G.season=1;G.turn=197;runEvents();if(ruler('qaj').n!==seen[0])seen.push(ruler('qaj').n);const p=G.pend.find(p=>p.id==='shusha97');out.push('1797 '+n+' | '+seen.join(' > ')+' | '+(p?p.x:'no window'));if(!!p!==want||ruler('qaj').n!==heir||seen.length>2||/undefined|null|  /.test(p?p.x:''))bad.push('1797 '+n+': '+seen.join(' > ')+(p?' window':' no window'));};
   const war=()=>{if(!atWar('qaj',owner('Shusha')))declareWar('qaj',owner('Shusha'),{noCall:1});},BK='Fath-Ali (Baba Khan)',calm=c=>{c.born=1760;};
   shah('before the walls',A=>{calm(A);war();},true,BK);shah('its master',A=>{calm(A);transfer('Shusha','qaj');},true,BK);shah('not there',A=>{calm(A);for(const e of enemiesOf('qaj'))makePeace('qaj',e,12);},false,BK);
-  shah('dead before',(A,B,J)=>{calm(A);war();F('qaj').ruler=B.id;B.role='ruler';A.alive=false;},false,BK);shah('his son rules',(A,B,J)=>{war();F('qaj').ruler=J.id;J.role='ruler';A.alive=false;},false,BK);shah('no Baba Khan',(A,B,J)=>{calm(A);war();B.alive=false;},true,'Jafar, son of Agha Mohammad');
+  shah('dead before',(A,B,J)=>{calm(A);war();F('qaj').ruler=B.id;B.role='ruler';A.alive=false;},false,BK);shah('his son rules',(A,B,J)=>{war();F('qaj').ruler=J.id;J.role='ruler';A.alive=false;},false,BK);shah('no Baba Khan',(A,B,J)=>{calm(A);war();B.alive=false;},true,'Jafar Khan');
   // the deed "Thirty-Three Days": Karabakh is ours and holds Shusha, whatever became of the Shah
   for(const [n,go,want] of [['the Shah before the walls',()=>{if(!atWar('qaj','kar'))declareWar('qaj','kar',{noCall:1});},1],['the Qajars are no more',()=>annex('qaj','znd'),1],['we have submitted',()=>setVassal('kar','qaj'),0],['Shusha is lost',()=>transfer('Shusha','qaj'),0]]){G=JSON.parse(base);for(const e of EVENTS)if(e.id!=='shusha97')G.ev[e.id]=1;const me0=G.player;G.player='kar';F('kar').over=null;if(owner('Shusha')!=='kar')transfer('Shusha','kar');go();G.year=1797;G.season=1;G.turn=197;runEvents();checkQuests();const d=F('kar').q.k5==='done';G.year=1798;checkQuests();if(!d&&F('kar').q.k5!=='fail')bad.push('1797 '+n+': the deed can no longer be done, and the book still calls it open');out.push('1797 '+n+' | the deed '+(d?'done':'not done'));if(d!==!!want)bad.push('1797 '+n+': the deed '+(d?'done':'not done'));G.player=me0;}
   // a town of ours under siege: the notice says "storm" when the host will storm, and counts the seasons only when it waits
@@ -514,7 +514,7 @@ function order(n){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=['kar','gan','shk','
 // who may inherit: node test.js heirs [games]. Every few years a ruler gives up the throne and a man of the house is caught abroad; no realm may have either, or a dead man, for its heir or its next ruler
 function heirsProbe(me,seed,n){newGame(me,1,seed);const o={left:0,jail:0,crowned:0,bad:[]},fl=FLAVOR.find(e=>e.id==='sufileave');
   for(let i=0;i<n&&!G.over&&alive(me);i++){const fs=F(me);fs.gold=Math.max(fs.gold,300);bot();if(i%36===20&&FV.heir()){fl.o[0][2]();o.left++;}if(i%28===9){const c=charsOf(me).find(c=>c.fam&&c.role!=='ruler'&&!c.left&&age(c)>=16&&!(c.mis&&c.mis.type==='jail'));if(c){freeChar(c);caught(c,neighborsOf(me).find(x=>x!=='ind'));o.jail++;}}if(i%30===29){const r=ruler(me);killChar(r,'has died');o.crowned++;const c=ruler(me);if(c.left)o.bad.push(seed+' '+dateStr()+' the throne to him who left it: '+c.n);if(c.mis&&c.mis.type==='jail')o.bad.push(seed+' '+dateStr()+' the throne to a captive: '+c.n);}
-    G.pend=[];G.reports=[];endTurn();for(const f in G.fac){if(f==='ind'||!alive(f))continue;const r=ruler(f),h=F(f).heir&&G.chars[F(f).heir];if(!r||!r.alive||r.f!==f)o.bad.push(seed+' '+f+' no living ruler');if(F(f).heir&&(!h||!h.alive||h.f!==f||h.id===F(f).ruler||h.left||h.mis&&h.mis.type==='jail'))o.bad.push(seed+' '+dateStr()+' '+f+' heir '+(h?h.n+(h.alive?'':' dead')+(h.left?' left the throne':'')+(h.mis&&h.mis.type==='jail'?' captive':''):'nobody'));}
+    {const l=reigns(),z=l[l.length-1];if(alive(me)&&(!z||z.c!==fs.ruler))o.bad.push(seed+' '+dateStr()+' the list of our rulers ends with '+(z&&z.n)+', not with '+ruler(me).n);}G.pend=[];G.reports=[];endTurn();for(const f in G.fac){if(f==='ind'||!alive(f))continue;const r=ruler(f),h=F(f).heir&&G.chars[F(f).heir];if(!r||!r.alive||r.f!==f)o.bad.push(seed+' '+f+' no living ruler');if(F(f).heir&&(!h||!h.alive||h.f!==f||h.id===F(f).ruler||h.left||h.mis&&h.mis.type==='jail'))o.bad.push(seed+' '+dateStr()+' '+f+' heir '+(h?h.n+(h.alive?'':' dead')+(h.left?' left the throne':'')+(h.mis&&h.mis.type==='jail'?' captive':''):'nobody'));}
     for(const p of G.pend)if(p.k==='peace'&&p.from&&alive(p.from))makePeace(me,p.from,12);}return o;}
 // Agha Mohammad was a eunuch: thirty years on the throne give him no son, and his nephew Baba Khan is his heir; another man in his place has sons
 function eunuchProbe(){const bad=[],run=n=>{let sons=0;for(const seed of[1,2,3]){newGame('qaj',1,seed);for(const c of charsOf('qaj'))c.alive=false;const r=mkChar('qaj',{n,fam:1,born:1742,role:'ruler'});F('qaj').ruler=r.id;F('qaj').heir=null;G.kids={'Agha Mohammad Khan':1};G.season=0;for(let y=1760;y<=1790;y++){G.year=y;G.turn=(y-1748)*4;r.alive=true;r.role='ruler';F('qaj').ruler=r.id;yearly();G.pend=[];}
@@ -634,6 +634,67 @@ function storyNames(){
   return {out,told,silent,bad};
 }
 const T=ctx.T;let t0=Date.now();T.buildWorld();ctx.T.buildMoveGrid();console.log('world ms',Date.now()-t0,'provinces',T.W.P.length,'size',T.MAP.W,T.MAP.H);
+// a realm remembers our no (runs in flav): asked every season, it waits eight seasons or until it likes us better by 15; a yes is forgotten at once, another matter and another realm are not touched
+function nayProbe(){const bad=[],r0=rnd;newGame('gan',1,5);const me=G.player,f=neighborsOf(me).find(x=>!GREAT[x]&&alive(x)&&!atWar(x,me)),k=K(me,f);
+  const ask=()=>{const s=JSON.stringify(G);G.season=0;G.pend=[];for(const o of neighborsOf(f))if(o!==me)G.trade[K(f,o)]=1;delete G.trade[k];if(G.emb)delete G.emb[k];rnd=()=>.01;try{aiDiplo(f,[]);}finally{rnd=r0;}const n=G.pend.filter(p=>p.k==='offer'&&p.from===f).length;G=JSON.parse(s);return n;};
+  G.trade={};G.truce={};G.truce[k]=1e6;G.rel[k]=10;for(const o of neighborsOf(f))if(o!==me&&atWar(f,o))delete G.war[K(f,o)];
+  if(!ask())bad.push('no offer comes at all');const t=G.turn;tradeOffers({k:'offer',from:f});G=JSON.parse(JSON.stringify(G));
+  for(let i=0;i<12;i++){G.turn=t+i;const n=ask(),due=i+1>=8;if(!!n!==due)bad.push('season '+(i+1)+' after a no: '+(n?'asked again':'did not ask'));}
+  G.turn=t+2;G.rel[k]=24;if(ask())bad.push('asked again with relations better by 14');G.rel[k]=25;if(!ask())bad.push('did not ask with relations better by 15');G.rel[k]=10;
+  if(refused(f,'loan'))bad.push('a no to trade is a no to a loan');if(neighborsOf(me).some(o=>o!==f&&refused(o,'trade')))bad.push('another realm took our no');
+  tradeAccept([f]);if(refused(f,'trade'))bad.push('a yes is remembered as a no');asked(f,'loan');if(!refused(f,'loan'))bad.push('a loan is asked for again at once');
+  delete G.nay;if(refused(f,'trade')||!ask())bad.push('an old save');return bad;}
+function nays(){const l=JSON.parse(vm.runInContext('JSON.stringify(('+nayProbe+')())',ctx));for(const x of l)console.log('OUR NO',x);console.log('our no remembered, faults',l.length);return l.length;}
+// what must always be heard: a town lost, a siege, a war, a new ruler, a town finished, the fall of a realm that is something to us. And what is told in one line: node test.js heard [games] [seasons]; a short run is in flav
+function heardProbe(f,seed,n){
+  newGame(f,1,seed);const bad=[],R={towns:0,sieges:0,wars:0,rulers:0,falls:0,quiet:0,built:0,lists:0,hard:0,moved:0},say=m=>{if(bad.length<6)bad.push(f+' '+seed+' '+dateStr()+': '+m);},strip=h=>String(h).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ');
+  const real=destroyFaction;let fell=[];destroyFaction=(x,b,h)=>{const was=alive(x)&&x!==f,near=was&&(b===f||concerns(x)),nm=fname(x),r=real(x,b,h);if(was)fell.push([nm,near]);return r;};
+  try{for(let i=0;i<n&&!G.over&&alive(f);i++){bot();const P0=provsOf(f),sg=P0.filter(p=>G.prov[p].siege),e0=enemiesOf(f),r0=F(f).ruler,b0=P0.filter(p=>G.prov[p].q).map(p=>[p,G.prov[p].q.b,G.prov[p].b[G.prov[p].q.b]||0]);fell=[];const t=G.turn,T0=Object.keys(F(f).tech),w0=cultOf(f).works.length,em0=Object.keys(G.fac).filter(o=>o!==f&&embargoed(o,f));endTurn();if(G.over||!alive(f))break;
+    const said=G.notes.map(x=>strip(x.m)).concat(G.pend.map(p=>strip((p.t||'')+' '+(p.x&&typeof p.x==='string'?p.x:'')+' '+(p.war||'')))),has=(x,rx)=>said.some(s=>s.includes(x)&&(!rx||rx.test(s)));
+    for(const p of P0)if(G.prov[p].o!==f){R.towns++;if(!has(W.P[p].name))say(W.P[p].name+' was lost in silence');}
+    for(const p of provsOf(f))if(G.prov[p].siege&&!sg.includes(p)){R.sieges++;if(!has(W.P[p].name,/siege|walls|besieg/i))say('the siege of '+W.P[p].name+' was not told');}
+    for(const e of enemiesOf(f))if(e!=='ind'&&!e0.includes(e)){R.wars++;if(!has(fname(e),/war/i))say('the war with '+fname(e)+' was not told');}
+    if(F(f).ruler!==r0){R.rulers++;if(!G.pend.some(p=>p.t==='A New Ruler'))say('a new ruler came in silence');}
+    for(const[p,b,l]of b0)if(G.prov[p].o===f&&(G.prov[p].b[b]||0)>l){R.built++;if(!has(W.P[p].name,/completed|Completed/))say('the work at '+W.P[p].name+' was not told');}
+    for(const[nm,near]of fell){if(near)R.falls++;else R.quiet++;if(near!==has(nm,/no more/))say(nm+(near?' fell in silence':' fell far away and was told'));if(!G.log.some(l=>l.t>=t&&l.m.includes(nm)&&/no more/.test(l.m)))say('the chronicle does not know of the fall of '+nm);}
+    {const hard=P0.some(p=>G.prov[p].o!==f&&G.prov[p].o!=='ind')||G.pend.some(p=>p.k==='capital')||G.reports.some(r=>(r.win==='A'?r.D.f:r.A.f)===f),win=rx=>G.pend.some(p=>p.k==='news'&&rx.test(p.t)),line=rx=>G.notes.some(x=>rx.test(strip(x.m)));if(hard)R.hard++;
+      const one=(rx,ln,what)=>{if(hard){R.moved++;if(win(rx))say('a window in a season of loss: '+what);if(!line(ln))say('not told in a season of loss: '+what);}else if(!win(rx))say('no window in a season of peace: '+what);};
+      for(const t of Object.keys(F(f).tech))if(!T0.includes(t)){one(/^New Knowledge/,/We have mastered /,TECH[t].n);if(hard&&!F(f).res&&!line(/mastered .*scribes sit idle/))say('the scribes are idle and no one says so');}
+      if(Object.keys(G.fac).some(o=>o!==f&&alive(o)&&embargoed(o,f)&&!em0.includes(o))&&(win(/Roads Are Shut/)||line(/merchants to deal with us/)))one(/Roads Are Shut/,/merchants to deal with us/,'the roads');
+      if(cultOf(f).works.length>w0&&(win(/A Work Is Finished/)||line(/^A Work Is Finished/)))one(/A Work Is Finished/,/^A Work Is Finished/,'a work');}
+    const m=said.filter(s=>/^(Completed this season|We have lost these towns)/.test(s));R.lists+=m.length;if(said.filter(s=>/ completed in /.test(s)).length+said.filter(s=>/^Completed this/.test(s)).length>1)say('works are told in two lines');if(said.filter(s=>/^We have lost/.test(s)).length>1)say('towns are told in two lines');{const l=reigns(),z=l[l.length-1];if(!z||z.c!==F(f).ruler)say('the list of our rulers ends with '+(z&&z.n)+', and '+(ruler(f)||{}).n+' sits on the throne');}const odd=/undefined|null|\$|(Communities|Lands|Afghans) (is|has|declares) |son of \S+,? (son|of)\b| Hajji\b(?! \S)/,ill=said.concat(charsOf(f).map(c=>c.n)).find(s=>odd.test(s));if(ill)say('a broken line: '+ill);
+    const hu=said.filter(s=>/hungry near/.test(s));for(const s of hu){const k=/^(.*?) (?:is still|goes) hungry near ([^:]*)/.exec(s),w=k[1]+k[2];const L=heardProbe.h||(heardProbe.h={});if(L[f+seed+w]>G.turn-4&&/still/.test(s))say('told of the same hunger twice in a year: '+s);L[f+seed+w]=G.turn;}
+    for(const p of G.pend)if(p.k==='ev'){const e=EVENTS.find(x=>x.id===p.id);evChoose(p.id,(seed+i)%e.ch.opts.length);}G.pend=[];G.reports=[];}
+  }finally{destroyFaction=real;}
+  return{R,bad};
+}
+// the season of loss by hand: each way to it, each small tiding, and the windows that must stay
+function quietCase(){const bad=[],me='kar',lose=(win,mine)=>({win,A:{f:mine==='A'?me:'gan'},D:{f:mine==='D'?me:'gan'}});let n=0;
+  const ways={capital:()=>G.pend.push({k:'capital'}),'a lost attack':()=>G.reports.push(lose('D','A')),'a lost defence':()=>G.reports.push(lose('A','D')),'a town':()=>G.notes.push({m:'We have lost Barda to Gence!',c:'bad',lost:1}),'a won battle':()=>G.reports.push(lose('A','A')),peace:()=>{}};
+  for(const w in ways)for(const busy of[0,1]){newGame(me,1,3);G.pend=[];G.notes=[];G.reports=[];F(me).res=busy?'coin':null;const N=TECH.guilds.n,small=['New Knowledge: '+N,'A Work Is Finished','The Roads Are Shut','A Bountiful Harvest'],stay=['War!','A New Ruler','Our Oath Is Ended','An Empty Seat'];
+    G.notes.push({m:`We have mastered <b>${N}</b>.`,c:'good'});ways[w]();for(const t of small.concat(stay))G.pend.push({k:'news',t,x:'Words of '+t});G.pend.push({k:'demand',from:'gan'});const L=G.log.length,hard=!/won|peace/.test(w);quietNews();n++;const T=G.pend.map(p=>p.t||p.k),say=m=>bad.push(w+(busy?', scribes at work':'')+': '+m);
+    for(const t of stay.concat('demand'))if(!T.includes(t))say('the window is gone: '+t);for(const t of small)if(T.includes(t)===hard)say((hard?'a window still: ':'no window: ')+t);if(G.log.length!==L)say('written in the chronicle twice');
+    const told=t=>G.notes.filter(x=>x.m.includes(t));if(hard){if(told(N).length!==1)say('the new knowledge is told '+told(N).length+' times');if(/scribes sit idle/.test(told(N)[0].m)===!!busy)say('the scribes: '+told(N)[0].m);for(const t of small.slice(1))if(told('<b>'+t+'.</b> Words').length!==1)say('not in the news: '+t);if(told('The Roads Are Shut')[0].c!=='bad')say('shut roads are told as good news');}else if(G.notes.some(x=>/scribes|Words of/.test(x.m)))say('moved without a loss');}
+  return{n,bad};}
+function heard(ng,ns){const q=JSON.parse(vm.runInContext('JSON.stringify(('+quietCase+')())',ctx));for(const b of q.bad)console.log('A SEASON OF LOSS',b);const L=['kar','gan','shk','qub','shr','bak','eri','nax','geo','tab'],S={};let bad=q.bad.length;for(let i=0;i<ng;i++){const x=JSON.parse(vm.runInContext('globalThis.heardProbe='+heardProbe+';JSON.stringify(heardProbe('+JSON.stringify(L[i%L.length])+','+(i*13+5)+','+ns+'))',ctx));for(const k in x.R)S[k]=(S[k]||0)+x.R[k];bad+=x.bad.length;for(const b of x.bad)console.log('NOT HEARD',b);}console.log('what was heard',JSON.stringify(S),'faults',bad);return bad;}
+// what wearies the player: node test.js bores [games] [seasons]. Every window and every line of the season's news is counted by its kind (names and figures left out) and by its very words; the player says "Not now" to every offer of a realm
+function boresProbe(f,seed,n){
+  newGame(f,1,seed);const W1={},W2={},N1={},N2={},R={s:0,win:0,notes:0,soon:0,offers:0,asked:{}},last={},add=(o,k)=>{o[k]=(o[k]||0)+1;},strip=h=>String(h).replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  const kind=t=>{const l=[...new Set(Object.keys(G.fac).filter(x=>x!=='ind').flatMap(x=>[fname(x),FACTIONS[x][0]]).concat(W.P.map(p=>p.name),Object.values(G.chars).map(c=>c.n)))].filter(x=>x&&x.length>2).sort((a,b)=>b.length-a.length);for(const x of l)if(t.includes(x))t=t.split(x).join('…');return t.replace(/[+\-−]?\d[\d.,]*%?/g,'#');};
+  const cut=()=>{const o={};for(const k in W1)o[k]=W1[k];return o;};
+  for(let i=0;i<n&&!G.over&&!G.flags.ended&&alive(f);i++){bot();endTurn();R.s++;let k=0;
+    for(const x of G.notes){const t=strip(x.m);R.notes++;add(N1,kind(t));add(N2,t);}
+    while((G.reports.length||G.pend.length)&&k++<60){const first=takePend(true),p=first||(G.reports.length?Object.assign({rep:G.reports.shift()}):takePend());if(!p||p.k==='end')continue;WIN=null;
+      if(p.k==='offer'||p.k==='asklend'||p.k==='invite'||p.k==='peace'||p.k==='demand')for(const x of p.k==='offer'?[p].concat(G.pend.filter(x=>x.k==='offer')):[p]){const o=x.from||x.f,key=p.k+' '+o,l=last[key];R.offers++;add(R.asked,p.k);if(l&&G.turn-l.t<8&&rel(f,o)<l.r+15)add(R.asked,p.k+' again within 8 seasons');last[key]={t:G.turn,r:rel(f,o)};}
+      if(p.rep)showReport(p.rep);else showPend(p);if(!WIN)continue;R.win++;const t=strip(WIN.h);add(W1,p.rep?'battle':p.k==='news'?'news: '+kind(p.t):p.k==='fl'||p.k==='ev'?p.k+': '+p.t:p.k);if(!p.rep)add(W2,(p.k==='news'?'news: ':p.k+': ')+(p.t?p.t+' — ':'')+(p.x&&typeof p.x==='string'&&p.k!=='cult'?p.x:t.slice(0,160)));
+      const fl=[...WIN.h.matchAll(/<button class="opt flopt" ([^>]*)>/g)].filter(m=>!/disabled|A\.mb\(/.test(m[1])).map(m=>/onclick="([^"]*)"/.exec(m[1])[1]),N=fl.length+WIN.b.length;if(!N)continue;const b=WIN,no=['offer','asklend','invite'].includes(p.k),j=no?N-1:p.k==='peace'?0:(i+k)%N;WIN=null;if(j<fl.length)eval(fl[j]);else{const g=b.b[j-fl.length][1];if(g)g();}}}
+  return{f,W1,W2,N1,N2,R};
+}
+function bores(ng,ns){reignsLoad();const L=['kar','gan','shk','qub','shr','bak','eri','nax','geo','tab'],S={W1:{},W2:{},N1:{},N2:{}},G1={},R={s:0,win:0,notes:0,offers:0,asked:{}};
+  for(let i=0;i<ng;i++){const x=JSON.parse(vm.runInContext('JSON.stringify(('+boresProbe+')('+JSON.stringify(L[i%L.length])+','+(i*13+5)+','+ns+'))',ctx));for(const k of['s','win','notes','offers'])R[k]+=x.R[k];for(const k in x.R.asked)R.asked[k]=(R.asked[k]||0)+x.R.asked[k];for(const t in S)for(const k in x[t]){const v=x[t][k];if(t==='W2'||t==='N2'){if(v>1){S[t][k]=(S[t][k]||0)+v;}}else S[t][k]=(S[t][k]||0)+v;(G1[t+k]=(G1[t+k]||0)+1);}}
+  console.log('games',ng,'seasons',R.s,'windows',R.win,'lines of news',R.notes,'offers',JSON.stringify(R.asked));
+  for(const [t,h] of[['W1','windows by kind'],['W2','windows word for word, more than once in a game'],['N1','lines by kind'],['N2','lines word for word, more than once in a game']]){console.log('== '+h);for(const [k,v] of Object.entries(S[t]).sort((a,b)=>b[1]-a[1]).slice(0,t==='W1'?22:16))console.log(String(v).padStart(6),'in',G1[t+k],'games ',k.slice(0,170));}
+}
 const mode=process.argv[2]||'check';
 const lostIn={};let lostN=0;function unsaved(G){ // what a save cannot carry: one thing held in two places comes back as two, a broken number comes back as nothing
   const seen=new Map(),say=(m,p)=>{const k=m+p.replace(/\d+/g,'#');if(lostIn[k])return;lostIn[k]=1;lostN++;console.log('A SAVE WILL NOT KEEP IT',G.year,p,m);};
@@ -668,6 +729,9 @@ else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='silence'){process.exitCode=silence(process.argv[3]===undefined?2:+process.argv[3])?1:0;}
 else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
 else if(mode==='heirs')process.exitCode=heirs(process.argv[3]===undefined?4:+process.argv[3])?1:0;
+else if(mode==='nay')process.exitCode=nays()?1:0;
+else if(mode==='heard')process.exitCode=heard(+process.argv[3]||6,+process.argv[4]||80)?1:0;
+else if(mode==='bores')bores(+process.argv[3]||20,+process.argv[4]||80);
 else if(mode==='said'){saidKept(process.argv[3]===undefined?4:+process.argv[3]);}
 else if(mode==='wars'){process.exitCode=wars(process.argv[3]===undefined?2:+process.argv[3],process.argv.slice(4))?1:0;}
 else if(mode==='windows'){process.exitCode=windows()?1:0;}
@@ -678,7 +742,7 @@ else if(mode==='flav'&&!process.argv[3]){ // the three parts do not depend on on
   Promise.all(['1','2','3'].map(run)).then(l=>{let bad=0,tail='';for(const{k,o,code}of l){const m=/^flavor options run (\d+) errors (\d+) (.*)$/m.exec(o);console.log(o.replace(/^flavor options run .*\n?/m,'').trimEnd());if(!m||code){bad++;console.log('PART '+k+' OF THE EVENTS RUN BROKE OFF, code',code);}if(m){bad+=+m[2];if(k==='2')tail=m;}}console.log('flavor options run',tail?tail[1]:0,'errors',bad,tail?tail[3]:'');});
 }else if(mode==='flav'){ // node test.js flav 1, 2 or 3: one part; all: the three one after another in this process
   const part=k=>process.argv[3]==='all'||process.argv[3]===k;
-  const nb=part('1')?names()+warsByHand()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0):0;
+  const nb=part('1')?names()+nays()+heard(3,40)+warsByHand()+words()+deeds()+threatened(['gan','bak'],60)+(looks(5,null,12)?1:0)+(looks(4,'geo',12)?1:0):0;
   let n=0,bad=0;
   if(part('2'))for(const f in T.FACTIONS){ if(f==='ind'||f==='azd'||f==='rus'||f==='ott')continue; T.newGame(f,1,11); if(!T.alive(f))continue; why(f+' at the start');for(let i=0;i<4;i++)T.endTurn();why(f+' after a year');
     for(const e of T.FLAVOR){ const F0=T.FACTIONS[f]; if(e.own){ if(T.W.byName[e.own]===undefined){console.log('NO PROVINCE',e.own);continue;} T.G.prov[T.W.byName[e.own]].o=f; } else if(e.f&&!e.f.includes(f))continue; if(e.cul&&!e.cul.includes(F0[3]))continue; if(e.rel&&!e.rel.includes(F0[2]))continue;

@@ -73,7 +73,7 @@ const K = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const F = id => G.fac[id];
 const fname = id => (G && G.fac[id] && G.fac[id].rname) || FACTIONS[id][0]; // a realm that took a new rank carries a new name
 const LANDN = { ava: 'the Avars', che: 'the Chechens', nog: 'the Nogais', kal: 'the Kalmyks', qaj: 'the Qacars', znd: 'the Zands', afs: 'the Əfşars', rus: 'the Caucasus Line', ott: 'the Eastern Marches', azd: 'the Afghans' };
-const landName = id => LANDN[id] || fname(id).replace(/^(United Kingdom|Kingdom|Grand Principality|Principality|Shamkhalate|Emirate|Beylik|Confederation|Princely House) of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Great Horde|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom)$/g, ''); // the land without the word for its rank
+const landName = id => LANDN[id] || fname(id).replace(/^(United Kingdom|Kingdom|Grand Principality|Principality|Shamkhalate|Emirate|Bekdom|Beylik|Confederation|Princely House) of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Great Horde|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom)$/g, ''); // the land without the word for its rank
 const alive = id => !!(G.fac[id] && G.fac[id].alive);
 const isAI = id => id !== G.player;
 const yt = (y, s) => (y - 1748) * 4 + (s || 0);
@@ -134,6 +134,10 @@ function killChar(c, why) {
 }
 const heirFit = (f, c) => !!c && c.alive && c.f === f && c.role !== 'ruler' && !c.left && !(c.mis && c.mis.type === 'jail'); // not the dead, nor he who gave up the throne, nor a captive
 function nextHeir(f, not) { const h = charsOf(f).filter(c => c.fam && c.id !== not && heirFit(f, c)).sort((a, b) => a.born - b.born)[0]; return h ? h.id : null; }
+function enthrone(f, h, old) { // from now on he is known by his own name, and stands in the list of our rulers
+  if (/, son of /.test(h.n)) { const was = h.n, l = (NAMES[FACTIONS[f][3]] || [0, []])[1], k = l.find(x => /^(xan|Khan)$/.test(x)); h.n = h.n.split(',')[0] + (k ? ' ' + k : ''); if (old && old.n === h.n || f === G.player && reigns().some(r => r.n === h.n)) h.n = was; }
+  if (f === G.player) reigns().push({ c: h.id, n: h.n, y: G.year });
+}
 function succession(f, old) {
   if (f === G.player) reigns();
   const fs = G.fac[f]; let cs = charsOf(f).filter(c => age(c) >= 15 && heirFit(f, c)), h = fs.heir && heirFit(f, G.chars[fs.heir]) ? G.chars[fs.heir] : null;
@@ -146,8 +150,9 @@ function succession(f, old) {
   fs.heir = nextHeir(f, h.id);
   if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);
   for (const c of charsOf(f)) if (!c.fam) c.loy = clamp(c.loy - (crisis ? 20 : 8) + cst(h, 'cun'), 0, 100);
-  const msg = `${old ? old.n + ' is dead. ' : ''}${comma(h.n)} is the new ${titleOf(f)} of ${landName(f)}.`;
-  if (f === G.player) { reigns().push({ c: h.id, n: h.n, y: G.year }); const kid = age(h) < 16, reg = kid && charsOf(f).filter(c => c.id !== h.id && age(c) >= 16).sort((a, b) => (b.fam ? 5 : 0) + b.adm - (a.fam ? 5 : 0) - a.adm)[0]; G.pend.push({ k: crisis ? 'crisis' : 'news', t: 'A New Ruler', c: h.id, x: msg + (kid ? ` ${age(h) < 2 ? 'The child is still in the cradle' : 'The child is ' + age(h) + ' years old'}: ${reg ? reg.n + ' and the divan rule' : 'the divan rules'} in his name until he is sixteen, and until then only half of his gifts count.` : '') }); } else log(msg);
+  const msg = `${old ? comma(old.n) + ' is dead. ' : ''}${comma(h.n)} is the new ${titleOf(f)} of ${landName(f)}.`;
+  enthrone(f, h, old);
+  if (f === G.player) { const kid = age(h) < 16, reg = kid && charsOf(f).filter(c => c.id !== h.id && age(c) >= 16).sort((a, b) => (b.fam ? 5 : 0) + b.adm - (a.fam ? 5 : 0) - a.adm)[0]; G.pend.push({ k: crisis ? 'crisis' : 'news', t: 'A New Ruler', c: h.id, x: msg + (kid ? ` ${age(h) < 2 ? 'The child is still in the cradle' : 'The child is ' + age(h) + ' years old'}: ${reg ? reg.n + ' and the divan rule' : 'the divan rules'} in his name until he is sixteen, and until then only half of his gifts count.` : '') }); } else log(msg);
 }
 
 // ===================== NEW GAME =====================
@@ -451,7 +456,7 @@ function resolveProvince(a) {
   if (!armiesAt(p).some(b => b.f === f)) return;
   if (s.siege && s.siege.f !== f && armiesAt(p).some(b => b.f === s.siege.f)) return; // someone else already besieges
   s.siege = { f, t: 0 }; mergeArmies(p, f);
-  if (s.o === G.player) plog(`${fname(f)} has laid siege to ${W.P[p].name}!`, 'bad');
+  if (s.o === G.player) plog(`${fname(f)} ${have(f)} laid siege to ${W.P[p].name}!`, 'bad');
   if (f === G.player) plog(`We have laid siege to ${W.P[p].name}.`, 'war');
 }
 function siegeNeed(p) { // how many seasons hunger needs to open the gates; of a town nobody besieges, by its walls and bastions alone
@@ -494,9 +499,9 @@ function capture(p, by, how) {
   const loot = Math.round(s.pop * 3 * (g && ctr(g, 'loot') ? 2 : 1));
   if (by !== 'ind') { const fb = F(by); if (fb.cap < 0 || G.prov[fb.cap].o !== by) fb.cap = p; goHome(by); fb.gold += loot; fb.pres += 2; fb.st.taken++; if (G.flags.zubov && by === 'rus') (G.flags.zubovCap = G.flags.zubovCap || []).push(p); }
   if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10, 'Towns taken by the sword'); }
-  log(`${fname(by)} has taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
+  log(`${fname(by)} ${have(by)} taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
   if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
-  if (old === G.player && by !== 'ind') plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad'); // a rising has its own word: "Rebels have seized"
+  if (old === G.player && by !== 'ind') { plog(`We have lost ${P.name} to ${fname(by)}!`, 'bad'); G.notes[G.notes.length - 1].lost = [P.name, by]; } // a rising has its own word: "Rebels have seized"
   if (old !== 'ind' && G.fac[old].alive) {
     const fo = G.fac[old], ps = provsOf(old);
     if (!ps.length) destroyFaction(old, by);
@@ -504,8 +509,13 @@ function capture(p, by, how) {
   }
   UI.hook('map');
 }
+function concerns(f) { // is this realm anything to us: a neighbour, a partner in trade, an enemy, a party to any treaty. The fall of the others is only written down in the chronicle
+  const me = G.player; if (!me || GREAT[f]) return true; const k = K(me, f), on = G.turn, d = m => G[m] && ((G[m][kDir(me, f)] || 0) > on || (G[m][kDir(f, me)] || 0) > on);
+  if (atWar(me, f) || allied(me, f) || trading(me, f) || (G.truce[k] || 0) > on || (G.pass && G.pass[k] > on) || F(me).over === f || F(f).over === me || embargoed(me, f) || d('guar') || d('host') || owes(me, f) || owes(f, me)) return true;
+  return G.prov.some((s, p) => (s.o === f || s.prevO === f) && (s.o === me || W.P[p].adj.some(q => G.prov[q].o === me)));
+}
 function destroyFaction(f, by, how) {
-  const fs = G.fac[f]; if (!fs.alive) return; fs.alive = false;
+  const fs = G.fac[f]; if (!fs.alive) return; const told = by === G.player || concerns(f); fs.alive = false;
   for (const a of armiesOf(f)) delete G.armies[a.id];
   for (const c of charsOf(f)) { c.alive = false; c.army = null; c.gov = null; }
   for (const k of Object.keys(G.war)) if (k.split('|').includes(f)) { delete G.war[k]; delete G.swar[k]; }
@@ -513,7 +523,7 @@ function destroyFaction(f, by, how) {
   for (const v of vassalsOf(f)) oathOver(v, 'dead', by && by !== 'ind' ? by : null); fs.over = null;
   for (const s of G.prov) if (s.siege && s.siege.f === f) s.siege = null;
   const m = `${fname(f)} ${many(f) ? 'are' : 'is'} no more${by && by !== 'ind' ? ` — ${how || 'destroyed'} by ` + fname(by) : ''}.`;
-  log(m, null, 'hist'); if (f !== G.player) G.notes.push({ m, c: 'hist' });
+  log(m, null, 'hist'); if (f !== G.player && told) G.notes.push({ m, c: 'hist' });
   if (f === G.player) G.over = 'lost';
 }
 function annex(v, by, quiet) {
@@ -570,8 +580,8 @@ function declareWar(a, b, o) {
     addRel(a, b, -40, 'War between us'); F(a).lastWar = F(b).lastWar = G.turn;
     const y = o.why || {}, told = !eventWar && (b === G.player || (a === G.player && y.k)); // a war we began ourselves needs no news
     if (eventWar && (a === G.player || b === G.player)) eventWar.push(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0, cut }, y));
-    if (told) tellWar(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0, cut }, y)); else log(`${fname(a)} declares war on ${fname(b)}.`, null, 'war');
-    if (b !== G.player && a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} declares war on ${fname(b)}.`, c: 'war' });
+    if (told) tellWar(Object.assign({ a, b, till: o.script > G.turn ? o.script : 0, cut }, y)); else log(`${fname(a)} ${many(a) ? 'declare' : 'declares'} war on ${fname(b)}.`, null, 'war');
+    if (b !== G.player && a !== G.player && (friendly(a, G.player) || friendly(b, G.player))) G.notes.push({ m: `${fname(a)} ${many(a) ? 'declare' : 'declares'} war on ${fname(b)}.`, c: 'war' });
     if (!o.noCall) {
       const ob = F(b).over; if (ob && ob !== a && alive(ob)) declareWar(a, ob, { noCall: 1, script: o.script, sq: o.sq, why: { k: 'lord', of: b } });
       for (const v of vassalsOf(b)) if (v !== a) declareWar(a, v, { noCall: 1, script: o.script, sq: o.sq, why: { k: v === G.player ? 'ourLord' : 'theirs', of: b } });
@@ -587,6 +597,8 @@ function declareWar(a, b, o) {
 }
 const andList = l => l.length < 2 ? l[0] || '' : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
 const many = f => /(Lands|Communities|Afghans)$/.test(fname(f)); // a realm whose name is of many: "are", not "is"
+const have = f => many(f) ? 'have' : 'has';
+const fatherName = n => { const l = n.split(',')[0].replace(/^King /, '').split(' '), i = l.indexOf('of'); return l.slice(0, i > 0 ? Math.min(i, 2) : 2).join(' '); }; // "Akhmad of Tarki" is the father of "Ali, son of Akhmad"
 const comma = n => /, son of /.test(n) ? n + ',' : n; // "Revaz, son of Giorgi, is the new king"
 const builtName = (b, lvl, p) => ((b === 'faith' ? FAITH_NAMES : b === 'school' ? SCHOOL_NAMES : {})[W.P[p].rel === 'ar' ? 'ch' : W.P[p].rel] || BUILD[b].n)[lvl - 1];
 let peaceSaid = null; // [realm, its truce] of every peace of ours signed at one stroke: they are told together
@@ -632,13 +644,13 @@ function vassalSet(v, o) {
   if (F(o).over === v) F(o).over = null;
   F(v).over = o; delete G.ally[K(v, o)]; addRel(v, o, 15, 'The oath of a vassal');
   log(`${fname(v)} becomes a vassal of ${fname(o)}.`, null, 'hist');
-  if (o === G.player) plog(`${fname(v)} is now our vassal.`, 'good');
+  if (o === G.player) plog(`${fname(v)} ${many(v) ? 'are' : 'is'} now our vassal.`, 'good');
   // inherit the overlord's wars
   for (const id in G.fac) if (alive(id) && atWar(o, id) && id !== 'ind' && id !== v) declareWar(v, id, { noCall: 1, script: G.swar[K(o, id)], why: { k: 'sworn', of: o } });
   for (const id in G.fac) if (alive(id) && id !== 'ind' && atWar(v, id) && !atWar(o, id) && id !== o) makePeace(v, id, 8);
   UI.hook('diplo');
 }
-function freeVassal(v) { if (F(v).over) { log(`${fname(v)} is free of ${fname(F(v).over)}.`, null, 'hist'); oathOver(v, 'freed'); } }
+function freeVassal(v) { if (F(v).over) { log(`${fname(v)} ${many(v) ? 'are' : 'is'} free of ${fname(F(v).over)}.`, null, 'hist'); oathOver(v, 'freed'); } }
 
 // ===================== ECONOMY =====================
 function adminCap(f) { if (GREAT[f]) return 999; const fs = F(f), r = ruler(f), cs = G.prov[fs.cap] ? (G.prov[fs.cap].b.court || 0) : 0; return 7 + (fs.tech.divan ? 2 : 0) + (fs.tech.naibs ? 5 : 0) + (fs.tech.reform ? 6 : 0) + cs * 2 + advLvl(f, 'a_adm') * 2 + (r ? Math.floor(cst(r, 'adm') / 2) : 0) + [0, 1, 5][rankOf(f)] + natV(f, 'cap') + (f !== G.player ? 6 : 0); }

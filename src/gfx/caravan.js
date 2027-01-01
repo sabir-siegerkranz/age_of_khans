@@ -35,7 +35,6 @@ function caravanKinds(g) {
   for (const [k, size, coat, pack] of [['donkey', .72, [.30, .27, .24], 4], ['mule', .9, [.3, .22, .17], 1]]) { kind(k, { t: 'ass', coat, load: 1 }, 4, 13, 21); g[k].bs *= size; g[k].parts.push({ geo: loadGeo(pack), x: 0, y: 0, z: 0, ph: 0, amp: 0 }); }
   const beast = (k, o, hw, hl, top, more) => { kind(k, Object.assign({ t: 'beast', kind: k }, o), hw, hl, top); Object.assign(g[k], more || {}); };
   beast('dog', { coat: BEAST_COAT.dog[0] }, 1.6, 5, 9); beast('flock', { list: flockList(11) }, 24, 24, 9, { graze: 1, gait: 3 }); beast('flock8', { list: flockList(8) }, 21, 21, 9, { graze: 1, gait: 3 }); beast('flockr', { list: flockList(0) }, 5, 20, 9, { gait: 3 });
-  kind('camelgun', { t: 'camel', coat: 1, pack: -1 }, 5, 16.5, 31); kind('cvgunner', { t: 'man', d: CV_MEN.guard2, on: 1 }, 3, 2, 31); // the zamburak: a swivel gun on a camel, and its gunner behind it
   for (let i = 0; i < 4; i++) kind('camelboy' + i, { t: 'camel', coat: 0, pack: i, boy: 1 }, 5.6, 16.5, 30);
 }
 // coats of the beasts, as light: the designer's tints and what else is common in these lands (a pale ox, a dark sheep)
@@ -56,7 +55,6 @@ const hostGrey = f => { const t = (f * .271 + .1) % 1; return t >= .7 && t < .86
 function hostDraw(K, lv, x, y, z, th, s, ph, mv, t, o) {
   o = o || {}; const H = K.host, D = H.d, idle = t * (H.t === 'man' || H.t === 'woman' ? .16 : .12) + (o.off || 0) + (o.beat || 0), step = ph + (o.off || 0), pose = (kind, go, stand) => mv < .02 ? [hostClip(kind, stand), idle, 0, 0] : [hostClip(kind, go), step, hostClip(kind, stand), 1 - mv], ax = o.ax || 0, az = o.az || 0;
   const man = (go, stand) => hostAdd('man', lv, { iA: pose('man', go, stand), iB: [x, y, z, th], iC: [D.hh, D.hw, D.hat, D.wear], iD: [D.coat.r, D.coat.g, D.coat.b, s], iE: [H.vary && o.off ? hostKin(D.face, o.off) : D.face, H.thing && mv >= .5 ? D.dye % 10 : D.dye, D.legs + 10 * D.cut, idle], iF: [D.realm.r, D.realm.g, D.realm.b, D.rich] });
-  if (H.on) { y += 6.6 * s; man('rs', 'rs'); return null; }
   if (H.t === 'man') { man(H.go, H.stand); return { kind: 'man', go: H.go, stand: H.stand, step, idle, mv, x, y, z, th, s }; }
   if (H.t === 'woman') { const one = (n, x, z, s, step) => { const W = womanDress(n, H.veil), P = pose('man', H.go, H.stand); if (mv >= .02) P[1] = step; hostAdd('zhen', lv, { iA: P, iB: [x, y, z, th], iC: [W.scarf.r, W.scarf.g, W.scarf.b, (H.item || 0) + (H.veil ? 10 : 0)], iD: [W.arx.r, W.arx.g, W.arx.b, s], iE: [n % 23, 0, 0, idle], iF: [W.skirt.r, W.skirt.g, W.skirt.b, 0] }); }, u = H.vary && o.off ? Math.floor(o.off * 27) : 0; one(H.n + u, x, z, s, step);
     if (H.child) one(H.n + u + 13, x + Math.cos(th) * 3.4 * s, z - Math.sin(th) * 3.4 * s, s * .62, step / .62); // the child at her side makes more steps to keep up
@@ -136,9 +134,3 @@ function hawkGeo() { const mb = new MB(), M = RG.M, back = [.23, .165, .11], pal
   mb.loft([[-.1, -.35, .3], [.7, -.1, .72], [1.9, .1, .98], [3.0, .28, .8], [3.6, .36, .5]].map(([y, z, r]) => ({ c: [0, y, z], ru: r, rv: r * .85, u: [1, 0, 0], v: [0, 0, 1] })), pale, { n: 10 });
   for (const e of [-1, 1]) mb.ell(e * .68, 1.75, -.18, .42, 1.6, .72, back, 8, 6); mb.ell(0, -.5, -.95, .4, 1.5, .2, back, 7, 5); mb.ell(0, 4.05, .5, .58, .56, .64, back, 9, 7); mb.ell(0, 3.9, 1.12, .17, .2, .28, [.05, .045, .04], 6, 5);
   for (const e of [-1, 1]) mb.ell(e * .3, -.05, .25, .16, .22, .34, [.62, .42, .08], 5, 4); mb.m(0); const g = mb.geo(); g.scale(.78, .78, .78); return g; }
-// felt, saddle, fork and barrel of the zamburak, in the units of the camel
-function zamGun() { if (CVN.gun) return CVN.gun; const mb = new MB(), M = RG.M, iron = [.2, .19, .19], ring = (z, w, y0, y1) => ({ c: [0, (y0 + y1) / 2, z], ru: w, rv: (y1 - y0) / 2, u: [1, 0, 0], v: [0, 1, 0] }); mb.m(M.cloth); mb.loft([ring(-6.4, 3.3, 14.6, 19.6), ring(-6, 3.75, 13.6, 20.6), ring(-1, 3.8, 13.4, 23), ring(4.6, 3.7, 13.6, 20.6), ring(5, 3.3, 14.6, 19.8)], [.42, .1, .1], { n: 16 }); mb.m(M.plain);
-  for (const s of [-1, 1]) { mb.limb([s * 2.6, 17.4, 3.4], [-s * .5, 23.6, 3.4], .34, .28, RCOL.wood, 6); mb.limb([s * 3.9, 16.4, 4.2], [s * 3.9, 16.4, -5], .3, .3, RCOL.wood, 6); } mb.m(M.metal); mb.limb([0, 22.6, 3.4], [0, 24.5, 3.4], .3, .26, iron, 7);
-  mb.loft([[-1.6, .16], [-1.4, .42], [-1, .3], [-.6, .72], [2.6, .62], [2.7, .74], [3.1, .74], [3.2, .56], [10.4, .44], [10.5, .62], [11.2, .62], [11.3, .3]].map(([z, r]) => ({ c: [0, 24.9 + z * .06, z], ru: r, rv: r, u: [1, 0, 0], v: [0, 1, 0] })), RCOL.brass, { n: 12 }); mb.m(0); return CVN.gun = mb.geo(); }
-// figures that stand still on a stage of their own (the soldiers' cards): list of [kind, x, z, yaw]
-function hostStage(scene, list, lv) { const cr = HO.cr, keep = HO.scene, out = []; HO.cr = {}; HO.scene = scene; try { for (const [k, x, z, th] of list) hostDraw(LF.geo[k], lv, x, 0, z, th, 1, .1, 0, 0); hostEnd(); for (const k in HO.cr) out.push(HO.cr[k].me); } finally { HO.cr = cr; HO.scene = keep; } return out; }

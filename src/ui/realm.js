@@ -25,7 +25,7 @@ A.bsel = id => { RV.bey = id; RV.sel = null; RV.men = false; A.realm('prov'); };
 A.rsort = k => { if (RV.sort === k) RV.dir = -RV.dir; else { RV.sort = k; RV.dir = k === 'name' ? 1 : -1; } RV.leaf = 0; A.realm(); };
 A.mark = (p, on) => { if (on) RV.marks[p] = 1; else delete RV.marks[p]; bulkSum(); };
 A.markAll = on => { RV.marks = {}; if (on) for (const p of provsOf(G.player)) if ((FILTF[RV.filt] || FILTF[''])(p)) RV.marks[p] = 1; A.realm(); };
-A.auto = (k, v) => { if (!G.auto) G.auto = { plan: '', keep: 500 }; G.auto[k] = v; A.realm(); };
+A.auto1 = (k, v) => { if (!G.auto) G.auto = { plan: '', keep: 500 }; G.auto[k] = v; refresh(); }; A.auto = (k, v) => { A.auto1(k, v); A.realm(); };
 const marked = () => Object.keys(RV.marks).map(Number);
 function bulkBuild(ps) { const me = G.player; return ps.filter(p => { const w = canBuild(p, RV.wb); return !w || w === 'Not enough gold'; }).map(p => [p, buildCost(me, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]).sort((a, b) => a[1] - b[1]); }
 A.bulk = k => {
