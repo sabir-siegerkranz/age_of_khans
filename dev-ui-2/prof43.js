@@ -1,0 +1,9 @@
+// UI-43: where the first opening of the slow windows goes. KH_FILE=build node prof43.js
+const{open}=require(process.env.KH_DIR+'/tools/cdp'),fs=require('fs');
+(async()=>{const B=await open({w:1366,h:768}),{ev,sleep,cdp}=B;await B.load();await ev(`localStorage.setItem('kh_letters','0');G=JSON.parse(${JSON.stringify(fs.readFileSync(process.env.KH_SAVE,'utf8'))});enter();0`);await sleep(4000);await cdp('Profiler.enable');await cdp('Profiler.setSamplingInterval',{interval:200});
+const {SCREENS}=require(process.env.KH_DIR+'/tools/ui-fit-test.js'),js=n=>SCREENS.find(s=>s[0]===n)[1];
+for(const n of ['diplo','diplo','diplo-secret','diplo-secret','over','over','fore','order']){await ev(`closeModal();A.desel();slipOff();0`);await sleep(400);await cdp('Profiler.start');
+ const t=await ev(`new Promise(ok=>{const a=performance.now();${js(n)};const b=performance.now();document.body.offsetHeight;const c=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>ok([b-a,c-b,performance.now()-c])))})`);const p=(await cdp('Profiler.stop')).result.profile;
+ const m=new Map(p.nodes.map(x=>[x.id,x])),par=new Map(),by={};for(const x of p.nodes)for(const c of x.children||[])par.set(c,x.id);p.samples.forEach((s,i)=>{const seen=new Set(),d=p.timeDeltas[i]/1000;for(let q=s;q;q=par.get(q)){const f=m.get(q).callFrame.functionName;if(f&&!seen.has(f)){seen.add(f);(by[f]=by[f]||[0,0])[1]+=d;}}const f=m.get(s).callFrame.functionName||'(anon)';(by[f]=by[f]||[0,0])[0]+=d;});
+ console.log('== '+n,'script',t[0].toFixed(0),'layout',t[1].toFixed(0),'to the 2nd frame',t[2].toFixed(0));for(const[f,v]of Object.entries(by).filter(x=>!/^\((root|program|idle)\)$/.test(x[0])).sort((a,b)=>b[1][1]-a[1][1]).slice(0,14))console.log('   ',f.padEnd(26),'self',v[0].toFixed(1).padStart(6),' all',v[1].toFixed(1).padStart(6));}
+await B.close();process.exit(0);})().catch(e=>{console.log(String(e));process.exit(1);});
