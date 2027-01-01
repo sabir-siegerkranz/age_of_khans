@@ -25,15 +25,14 @@ function manSays(c) { // one sentence out of his own state; the same man says th
 }
 const reigning = c => c.role === 'ruler' || c.id === F(G.player).heir; // what a trait does on the throne is told only of him who sits there or will
 function traitSays(c, t) {
-  let d = TRAITS[t].d; if (c.role === 'ruler') d = d.replace(/If he rules, (.)/, (m, x) => x.toUpperCase()).replace(/ if he rules$/, ''); else if (!reigning(c)) d = d.replace(/\.\s*If he rules.*$/, '').replace(/,[^,.;]* if he rules$/, '');
+  let d = traitSaid(t, c.f); if (c.role === 'ruler') d = d.replace(/If he rules, (.)/, (m, x) => x.toUpperCase()).replace(/ if he rules$/, ''); else if (!reigning(c)) d = d.replace(/\.\s*If he rules.*$/, '').replace(/,[^,.;]* if he rules$/, '');
   if (c.fam) d = d.replace(/,? ?[+-]\d+ loyalty\b/, '').replace(/^\./, ''); /* the loyalty of his own house never moves */ return d.replace(/-(?=\d)/g, '−').trim();
 }
 // The page of a man is read at a glance: his trait, his work and the one thing he is best for, his loyalty and its chief cause, his blood or his past. Everything else stands in the tip
-function traitWords(c) { // the trait that serves him where he stands; the others by name
+function traitWords(c) { // the trait that serves him where he stands, then the next two, each with what it gives; the rest stand in the tip
   const fit = t => c.army ? (TRAITS[t].g ? 1 : 0) : c.gov != null || c.bey ? (/where he governs/.test(TRAITS[t].d) ? 1 : 0) : 0, l = c.tr.slice().sort((a, b) => fit(b) - fit(a)); if (!l.length) return ''; const d = traitSays(c, l[0]);
-  return `<p data-tipf="char:${c.id}"><b>${TRAITS[l[0]].n}.</b>${d ? ` ${esc(d)}.` : ''}${l.length > 1 ? ` Also ${andWords(l.slice(1).map(t => TRAITS[t].n))}.` : ''}</p>`.replace('..', '.');
+  return `<p data-tipf="char:${c.id}"><b>${TRAITS[l[0]].n}.</b>${d ? ` ${esc(d)}.` : ''}${l.slice(1, 3).map(t => { const x = traitSays(c, t).replace(/^[^\d]*?\. (?=[+−])/, ''); return ` <b>${TRAITS[t].n}${x ? ':' : '.'}</b>${x ? ` ${esc(x[0].toLowerCase() + x.slice(1))}.` : ''}`; }).join('')}</p>`.replace(/\.\./g, '.');
 }
-const andWords = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0];
 function workWords(c, best) { // what he does, and of all he is good for the strongest, with one number
   const me = G.player, a = c.army && G.armies[c.army], ad = cst(c, 'adm'), cu = cst(c, 'cun'), cm = cst(c, 'cmd'), y = 16 - age(c), one = x => Math.abs(x.gold) >= .05 ? sgn(x.gold, 1) + ' gold a season' : Math.abs(x.order) >= .5 ? sgn(x.order) + ' order' : '', does = a ? `Leads ${bigNum(a.units.reduce((t, u) => t + u.men, 0))} men ${a.city != null ? 'at' : 'near'} ${esc(W.P[a.p].name)}.` : esc(duty(c)[1]) + '.'; let use = '';
   if (c.role === 'ruler') use = a && cm > ad && cm > cu ? `His Command adds ${cm * 5}% to their strength.` : cu > ad ? `His Cunning adds ${cu * 2} to the loyalty of all who serve him.` : `His Stewardship adds ${(ad * 1.5).toFixed(1).replace('.0', '')}% to taxes everywhere.`;
