@@ -16,8 +16,8 @@
    - Черновик pics-draft.js: картинка один раз превращается в короткий адрес blob:. Байты те же, устареть нечему. Не применён: сначала замер «до» в Chrome. Продакт одобрил, но только если окна дольше 100 мс; проверить ещё память от открытия к открытию и мигание при первом показе. Виновата ли в этом разметка, замер ещё не показал.
 5. UI-54 (раньше UI-43): `tipPlace`/`placeTip` в core.js, `say` в input.js, `cmdTip` в army.js, проверка в ui-first-test. Расчёт без Chrome (tip54.js, 6,6 млн положений, два размера): за край не выходит, печать не накрывает, под указатель не попадает, на месте не дрожит. Ждёт снимков и ui-first-test (check.sh). Коммит отдельный, этих файлов нет в UI-44 и UI-47.
 6. UI-53: код написан (`tipSay`/`tipHide` в core.js, `.k-rise`, `A.dpick` в diplo.js). Ждёт check.sh и check2.sh.
-   Все четыре карточки отправлены в work/2-ui: e49d1cb UI-44, ccf4fdc UI-47, 247efcb UI-54, 1fd5abe и d43accc UI-53. Сдавать на d43accc.
-   Проверка из папки khanates-ui-2-prov (своя сборка d43accc): check.sh — снимки, ui-diplo, ui-court; check2.sh — ui-first, ui-menu, ui-fit, ui2. Посмотрел снимки — сразу листы UI-44 и UI-53 продакту. После сдачи: `git worktree remove`, удалить work/2-ui-zapas.
+   Все четыре карточки в work/2-ui: e49d1cb UI-44, ccf4fdc UI-47, 247efcb UI-54, 1fd5abe и d43accc UI-53, сверху правки продакта 4c97f34. Сдавать на 4c97f34.
+   Проверка из папки khanates-ui-2-prov (сборка 4c97f34): check2.sh — снимки, ui-diplo, ui-court, ui-read; check3.sh — ui-first, ui-menu, ui-fit, ui2. Посмотрел снимки — сразу листы UI-44 и UI-53 продакту. После сдачи: `git worktree remove`, удалить work/2-ui-zapas.
    Стык с work/ui41 в ui.css: строка .k-town/.k-town2 от dev-ui, строка .k-orders/.k-fore моя.
 7. reviews/bolshie-funkcii.md: дописать итог профиля приближения карты.
 Порядок коммитов: UI-44, UI-47, UI-54, UI-43. Потом влить свежий origin/dev. Запас: ветка work/2-ui-zapas, не вливать, обновлять без --force.
@@ -53,6 +53,7 @@
 
 ## Чему научился
 
+- Новое имя класса сначала искать в `ui.css` и `src/style.css`: `.big` и `.k-who` оказались заняты, текст стал светлым на бумаге, а список уехал на половину ширины. Числовая проверка этого не увидела, увидел глаз.
 - Chrome перестаёт оптимизировать слишком большую функцию, и вся она идёт вдвое медленнее. Увидеть: профиль через Profiler.start, у узла `deoptReason` «Function is too big to be optimized». Лечится делением функции. В node этого не видно.
 
 ## Жду от других
