@@ -7,7 +7,7 @@ if (process.argv[2] === '--plan') { STEPS.forEach((s, i) => console.log(`${i + 1
 
 (async () => {
   const OUT = path.resolve(process.argv[2] || 'put-igroka'), rest = process.argv.slice(3), save = rest.find(x => /\.json$/.test(x)), only = (rest.find(x => /^\d\d(,\d\d)*$/.test(x)) || '').split(',').filter(Boolean);
-  const one = rest.find(x => /^#\d+$/.test(x)); // «#5»: один шаг по номеру из --plan
+  const one = rest.find(x => /^#\d+(,\d+)*$/.test(x)); // «#5,21»: шаги по номеру из --plan
   fs.mkdirSync(OUT, { recursive: true }); const B = await require(path.join(process.cwd(), 'tools/cdp.js')).open({ w: 1600, h: 900 }), { ev, cdp, sleep } = B;
   const P = { ev, sleep, cdp, save: save && fs.readFileSync(save, 'utf8'), bad: t => /undefined|NaN|\[object/.test(t),
     size: async (w, h) => { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(600); },
@@ -27,7 +27,7 @@ if (process.argv[2] === '--plan') { STEPS.forEach((s, i) => console.log(`${i + 1
   // игра ловит ошибку конца сезона сама и пишет её только в консоль: без этого сломанный год прошёл бы за «да»
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__ce=[];{const e=console.error;console.error=(...a)=>{__ce.push(a.map(x=>x&&x.message||String(x)).join(' ').slice(0,200));e.apply(console,a)}}` });
   await B.load(); if (!await ev(`typeof A==='object'&&typeof G!=='undefined'&&typeof endTurn==='function'`).catch(() => false)) { console.log('ИГРА НЕ ЗАПУСТИЛАСЬ, шаги не шли: ' + (B.errs[0] || 'A или G нет').slice(0, 300)); await B.close(); process.exit(2); } await P.size(1600, 900); let no = 0, skip = 0, all = 0;
-  for (const [i, s] of STEPS.entries()) { if (only.length && !only.includes(s.card.slice(3))) continue; if (one && i + 1 !== +one.slice(1)) continue; let r; const e0 = B.errs.length; try { r = await s.run(P); } catch (e) { r = [0, 'СБОЙ ШАГА ' + String(e).slice(0, 300)]; await P.shot('sboj-' + (i + 1)).catch(() => 0); }
+  for (const [i, s] of STEPS.entries()) { if (only.length && !only.includes(s.card.slice(3))) continue; if (one && !one.slice(1).split(',').includes(String(i + 1))) continue; let r; const e0 = B.errs.length; try { r = await s.run(P); } catch (e) { r = [0, 'СБОЙ ШАГА ' + String(e).slice(0, 300)]; await P.shot('sboj-' + (i + 1)).catch(() => 0); }
     const er = B.errs.slice(e0).concat(await ev('(window.__ce||[]).splice(0)').catch(() => [])); all += er.length; if (er.length) r = [0, r[1] + ' ОШИБКИ СТРАНИЦЫ ' + er.slice(0, 3).join(' ; ')]; if (r[0] == null) skip++; else if (!r[0]) no++; console.log(`${r[0] == null ? '--' : r[0] ? 'да' : 'НЕТ'} ${i + 1}. [${s.card}] ${s.what}\n   ждал: ${s.want}\n   вышло: ${r[1]}`); }
   console.log(`КОНЕЦ: НЕТ ${no}, пропущено ${skip}, ошибок страницы и консоли ${all}`); await B.close(); process.exit(no ? 1 : 0);
 })().catch(e => { console.log('СБОЙ', String(e).slice(0, 400)); process.exit(1); });
