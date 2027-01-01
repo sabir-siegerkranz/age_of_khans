@@ -2,11 +2,11 @@
 // ===================== CARAVANS =====================
 // The people and camels of the road, and the merchants and guards of the towns, are the same models as the men of the armies (host.js): every kind of figure is one draw call. A string of camels is tied by ropes, halter to saddle.
 // The camel, its packs and what each man of a caravan wears come from the owner's workshop; sizes there are ten centimetres to a unit.
-const CVN = { K: .128, rope: null }, CV_COAT = [0x9a663a, 0xb08250, 0x764c2c, 0xa2713e, 0x885a30].map(h => new THREE.Color(h));
+const CVN = { K: .128, big: 1.6, men: 1.15, gap: 2.2, rope: null }, CV_COAT = [0x9a663a, 0xb08250, 0x764c2c, 0xa2713e, 0x885a30].map(h => new THREE.Color(h));
 // what a man of the road wears: coat, colour of his sash and trimming, hat and its height, what he carries, face (a grey beard is a matter of the face too)
 const CV_MEN = (() => { const B = HO_BIT, m = (coat, acc, hat, hh, wear, face, o) => Object.assign({ coat: new THREE.Color(coat), realm: new THREE.Color(acc), hat: HO_HAT[hat], hh, hw: 1, dye: 0, legs: 0, cut: 0, rich: 0, wear, face }, o || {}), war = B.beard | B.arms | B.gazyr;
   return { guard: m(0x5a261f, 0xc99a3a, 'papaq', 1.12, war | B.gun, 3), guard2: m(0x4a3022, 0xa3202c, 'papaq', 1.2, war | B.gun, 8, { dye: 2 }), cvmerch: m(0x27466e, 0xd8b45a, 'turban', 1, B.beard | B.sash, 5, { rich: 1 }), merchant: m(0x27466e, 0xd8b45a, 'turban', 1, B.beard | B.sash, 12, { rich: 1 }),
-    driver: m(0x6b5338, 0x8a7a55, 'papaq', .72, B.sash, 14, { dye: 2 }), driver2: m(0x3d3a2c, 0x6b2a22, 'papaq', .8, B.sash | B.beard, 1), cvold: m(0x77695a, 0x4a3a28, 'turban', 1, B.beard | B.sash, 10), cvboy: m(0x7a6a52, 0x7d1f1a, 'papaq', .62, B.sash, 17, { dye: 2 }),
+    driver: m(0x2f4a63, 0x8a7a55, 'papaq', .72, B.sash, 14, { dye: 2 }), driver2: m(0x6e2c22, 0x6b2a22, 'papaq', .8, B.sash | B.beard, 1), cvold: m(0xb0a78f, 0x4a3a28, 'turban', 1, B.beard | B.sash, 10), cvboy: m(0x4a6a80, 0x7d1f1a, 'papaq', .62, B.sash, 17, { dye: 2 }),
     // riders: a courier, a bey in madder and gold, a man of the steppe in his long cap
     rider: m(0x3a3a30, 0x8a6a3a, 'papaq', 1.05, war, 2, { dye: 0 }), bey: m(0x6a1a22, 0xd0a040, 'papaq', 1.45, war | B.sash, 6, { rich: 1, dye: 3 }), nomad: m(0x4a3f58, 0x9a6a1c, 'stcap', 1, B.arms | B.sash, 9, { cut: 4 }),
     // the folk about the towns: the parts of the owner's workshop (HOST.roli), each with what he holds
@@ -119,11 +119,12 @@ function caravanDraw(now) {
   hostEnd(); const R = CVN.rope; if (R) { R.m.visible = R.n > 0; R.g.setDrawRange(0, R.n * CV_SEG * 18); if (R.n) for (const k of ['position', 'normal', 'color']) R.g.attributes[k].needsUpdate = true; }
 }
 // a caravan in its order: guard, merchant, drover, the string of camels, those who walk beside it, the rear guard. n camels; o: guard, lost, goods, head (a rider of the realm's own)
-function caravanList(n, o) {
+function caravanList(n, o) { const L = caravanOrder(n, o), g = CVN.big; return L.map(q => [q[0], (q[1] || 0) * g, typeof q[2] === 'number' ? q[2] * g : q[2], Object.assign({ big: /^camel/.test(q[0]) ? g : CVN.men }, q[3] || {})]); } // a caravan is the largest thing on the road: seen from the height at which one plays
+function caravanOrder(n, o) {
   const U = CVN.K, W1 = { walk: 1 }, L = []; if (o.lost) return [['driver', -.1, null], ...Array.from({ length: n }, (_, i) => ['camelbare', 0, (i ? 1 : 3) * U, { tied: 1 }])]; // robbed: this alone is the camel without a load
   if (o.head) L.push([o.head, 0, null, W1]); if (o.guard) L.push(['guard', -.35, L.length ? U : null, W1]); L.push(['cvmerch', .4, L.length ? U : null, W1], ['driver', -.1, 3 * U]);
-  for (let k = 1; k <= n; k++) { L.push([camelKind(k, o.goods || 0), 0, (k === 1 ? 3 : 1) * U, { tied: 1 }]); if (k === 2) L.push(['driver2', -1.3, 'side']); if (k === Math.min(4, n)) L.push(['cvold', 1.3, 'side']); }
-  if (o.guard) L.push(['guard2', .3, 2 * U, W1]); return L;
+  for (let k = 1; k <= n; k++) { L.push([camelKind(k, o.goods || 0), 0, (k === 1 ? 3 : L[L.length - 1][0] === 'driver2' ? 5 : CVN.gap) * U, { tied: 1 }]); if (k === 2) L.push(['driver2', -1, 5 * U]); if (k === Math.min(4, n)) L.push(['cvold', 1, 5 * U]); } /* these two walk to the side, but each has a place of his own in the string: on a bridge, where nobody fits beside a laden camel, he steps into it */
+  if (o.guard) L.push(['guard2', .3, 4 * U, W1]); return L;
 }
 function caravanParty(P) { let prev = null; if (P.length) P[0].pt.string = 1; for (const e of P) if (e.tied) { e.tie = prev; prev = e; } else if (e.kind === 'driver') prev = e; return P; }
 // a point above or below the hand of a rider and a little before or behind it, in the units of the figure
