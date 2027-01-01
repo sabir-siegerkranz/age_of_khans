@@ -5,7 +5,7 @@ await B.load();await B.ev(`localStorage.clear();pickF='kar';A.start();0`);await 
 const st=()=>B.ev(`({turn:G.turn,date:dateStr(),res:F(G.player).res||null,okno:$('modal').style.display==='flex'?modal.kind||'окно':'',pismo:(document.querySelector('.k-letter')||{dataset:{}}).dataset.k||null})`);
 const log=x=>fs.appendFileSync(path.join(D,'zhurnal.txt'),JSON.stringify(x)+'\n');let n=0;
 await B.shot(path.join(D,'shag-0.jpg'),{jpg:1});log({n:0,...await st()});fs.writeFileSync(path.join(D,'gotov'),'');const t0=Date.now();let last=Date.now();
-while(n<15&&Date.now()-t0<13*60e3&&Date.now()-last<4*60e3){const q=path.join(D,'zapros-'+(n+1)+'.json');if(!fs.existsSync(q)){await B.sleep(200);continue}
+while(n<15&&Date.now()-t0<14*60e3&&Date.now()-last<(n?4:10)*60e3){const q=path.join(D,'zapros-'+(n+1)+'.json');if(!fs.existsSync(q)){await B.sleep(200);continue}
  await B.sleep(60);const a=JSON.parse(fs.readFileSync(q,'utf8'));n++;last=Date.now();
  if(a.d==='click')await B.click(a.x,a.y);
  else if(a.d==='right'){await B.cdp('Input.dispatchMouseEvent',{type:'mousePressed',x:a.x,y:a.y,button:'right',clickCount:1});await B.cdp('Input.dispatchMouseEvent',{type:'mouseReleased',x:a.x,y:a.y,button:'right',clickCount:1})}
