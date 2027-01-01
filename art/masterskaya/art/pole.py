@@ -49,23 +49,24 @@ def solnce(d, e, c, a=.012): l = D.lights.new('s', 'SUN'); l.energy = e; l.color
 def dymka(y0, y1, z1, d, c=(1, .84, .64), an=.5):   # дымка в низине: рассеяние в ящике
     m = D.materials.new('dymka'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (*c, 1); v.inputs['Density'].default_value = d; v.inputs['Anisotropy'].default_value = an; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-60, y0, -2, 60, y1, z1, m)
 _L = []
-def kon(x, y, z, a, t=0., pose='stoit', mul=1.1, s=.1, nod=0):   # конь карабахской породы из модели карты, в позе: stoit, paset (голова к траве), idet
+MAST = dict(qizil=(.50, .205, .060), sari=(.60, .300, .105), kumral=(.33, .118, .042), tund=(.115, .052, .030), boz=(.66, .63, .58))   # золотисто-рыжая, светлая, тёмно-рыжая, тёмно-гнедая, серая
+def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.):   # конь карабахской породы из модели карты, в позе: stoit, paset (голова к траве), idet
     if not _L: sys.path.insert(0, H0 + '../lyudi/'); cw = os.getcwd(); import lib; os.chdir(cw); _L.append(lib)
     L = _L[0]; M = np.array((L.R_walk if pose == 'idet' else L.hidle)[int(t * 24) % 24]); M = np.array([np.asarray(q) for q in M]); J = [(4, 0, -2.6, 13.6), (5, 0, -4.6, 15.6), (6, 0, -6.6, 17.2), (7, 0, -9.9, 18.2)]; A = {'paset': (44, 36, 24, -66)}.get(pose, (nod, nod * .6, 0, -nod)); G = np.eye(4)
     for (b, *p), g in zip(J, A):
-        R_ = np.eye(4); R_[:3, :3] = L.Rax((1, 0, 0), g); p0 = (M[b] @ np.r_[p, 1])[:3]; R_[:3, 3] = p0 - R_[:3, :3] @ p0; G = G @ R_ ; M[b] = G @ M[b]
+        R_ = np.eye(4); R_[:3, :3] = L.Rax((1, 0, 0), g) @ L.Rax((0, 0, 1), pov / 4); p0 = (M[b] @ np.r_[p, 1])[:3]; R_[:3, 3] = p0 - R_[:3, :3] @ p0; G = G @ R_ ; M[b] = G @ M[b]
         if b == 7: M[8:11] = [G @ M[j] for j in (8, 9, 10)]
-    if 'HA' not in globals(): globals()['HA'] = 1; L.ha = gf(L.ha, (9, 9, 0))   # сбруя впечатана в рисунок шкуры: вдали размываем
-    o = L.horse(M, mul=mul, gear='none', name='kon')
-    for m in o.data.materials:   # золотисто-рыжая масть
-        t = m.node_tree; i = t.nodes['Principled BSDF'].inputs['Base Color']
-        if m.name.startswith('hb') and i.links[0].from_node.type == 'TEX_IMAGE': h = t.nodes.new('ShaderNodeHueSaturation'); h.inputs[0].default_value = .518; h.inputs[1].default_value = .92; h.inputs[2].default_value = 1.15; [setattr(k.inputs[0], 'default_value', .45) for k in t.nodes if k.type == 'NORMAL_MAP']; t.links.new(i.links[0].from_socket, h.inputs['Color']); t.links.new(h.outputs[0], i); t.nodes['Principled BSDF'].inputs['Sheen Weight'].default_value = .15
+    o = L.horse(M, grey=MAST[mast], gear='none', name='kon')
+    for m in o.data.materials:   # шерсть, а не лак
+        b = m.node_tree.nodes['Principled BSDF']; i = b.inputs['Roughness']
+        if i.links: m.node_tree.links.remove(i.links[0])
+        i.default_value = .72; b.inputs['Specular IOR Level'].default_value = .25; b.inputs['Sheen Weight'].default_value = .25; [setattr(k.inputs[0], 'default_value', .5) for k in m.node_tree.nodes if k.type == 'NORMAL_MAP']
     I = L.HRS; bad = [i for i, n in enumerate(I['names']) if n in ('tack', 'rein', 'stir', 'saddle')]; me = o.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); import bmesh; pt = I['part']
     if pose == 'paset':   # грива ложится к шее, а не торчит гребнем
         from scipy.spatial import cKDTree; V = V.reshape(-1, 3); w = I['W'][:, 3:11].sum(1); g = (pt == I['names'].index('hair')) & (w > .5); B = V[pt == I['names'].index('hbody')]; q = B[cKDTree(B).query(V[g])[1]]; V[g] = q + (V[g] - q) * .35 - [0, 0, .12]; me.vertices.foreach_set('co', V.ravel()); me.update()
-    b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s); return o
+    b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s * sz); return o
 exec(open(H0 + 'pole_sceny.py').read())
 E_ = globals()[NAME]() or {}
 c = D.cameras.new('c'); c.lens = LN; o = D.objects.new('c', c); sc.collection.objects.link(o); o.location = CAM; o.rotation_euler = (Vector(TGT) - Vector(CAM)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; c.dof.use_dof = True; c.dof.focus_distance = FOC; c.dof.aperture_fstop = E_.get('f', 6)
 if os.environ.get('SUHO'): print('СОБРАНО', NAME, len(D.objects), 'вещей'); sys.exit()   # SUHO=1: только собрать сцену, без рендера
-_t = _s[_s.index("sc.render.engine = 'CYCLES'"):].replace('.80 * st(.46, .80, xx)', '%s * st(.46, .80, xx)' % E_.get('ten', .74)).replace('.35 * st(.16, 0, yy)', '%s * st(.16, 0, yy)' % E_.get('verh', .12)).replace('float(sys.argv[5]) if len(sys.argv) > 5 else .2', "float(sys.argv[5]) if len(sys.argv) > 5 else E_.get('exp', 0.)"); exec(compile(_t, 'rend', 'exec'))
+_t = _s[_s.index("sc.render.engine = 'CYCLES'"):].replace('.80 * st(.46, .80, xx)', '%s * st(.34, 1.02, xx)' % E_.get('ten', .80)).replace('.35 * st(.16, 0, yy)', '%s * st(.16, 0, yy)' % E_.get('verh', .12)).replace('float(sys.argv[5]) if len(sys.argv) > 5 else .2', "float(sys.argv[5]) if len(sys.argv) > 5 else E_.get('exp', 0.)"); exec(compile(_t, 'rend', 'exec'))
