@@ -30,7 +30,9 @@ UI-50, ui-way-test на вершине окон: 5 ошибок, первый ц
 
 UI-61: ветка work/ui61 от a610422, папка khanates-ui-58. Код и проверки в ui2-test.js есть, коммит 83a28f8, silence 0 ошибок, в игре не видел. dev-map: anims.dur в src/gfx не читают, 700 оставить; startAnim второй раз за ожидание не звать. Сдавать после выпуска окон.
 
-Очередь Chrome: proba50.sh (в нём и prav49.sh), потом ui61, ui59.sh, ui58.sh, foto62. Пока они не прошли, ветки khanates-ui и khanates-ui-prov не трогать.
+Очередь Chrome: proba50.sh (теперь в нём только prav49.sh), ui59.sh, ui58.sh, proba50k.sh (сама проба UI-50). Ветки khanates-ui и khanates-ui-prov не трогать. UI-61 поставить на новой вершине окон, её хэш пришлёт dev-ui-2.
+
+UI-50 из выпуска окон вынута, выйдет с MAP-46. Черновик 0cf26e5, work/ui50-liniya: линия до стоянки через armyRest(a, p); функцию dev-map напишет после цифр пробы (Dizaq: конец линии, место войска, высота, AR.k).
 
 UI-41, третье письмо: не чинить до повтора tester; смотреть G.flags.own.seen.post.
 
