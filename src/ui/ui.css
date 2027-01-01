@@ -143,7 +143,7 @@ html{font-size:min(.625vw,1.1111vh)}
 .k-ests{height:57rem}.k-est{padding-bottom:1.5rem;margin-bottom:1.4rem;border-bottom:.1rem solid #6b472538;font-size:2.1rem;line-height:1.3}.k-est .t{font-size:3.1rem}.k-est small{display:block;font-size:1.9rem;line-height:1.25;margin-top:.5rem;color:var(--ink2)}.k-est em{font-style:normal}.k-est .k-loy{position:relative;margin:.8rem 0 0;height:.6rem}.k-est u{position:absolute;top:-.4rem;width:.25rem;height:1.4rem;background:var(--ink);text-decoration:none}.k-whys{display:grid;grid-template-columns:1fr 1fr;gap:.1rem 1.6rem;margin:.8rem 0;font-size:1.9rem;line-height:1.25}.k-whys span{display:flex;justify-content:space-between;gap:.8rem}
 .k{-webkit-font-smoothing:antialiased}.k-led button{white-space:nowrap}.k-led>span{min-width:0}
 .k-flag.cut:after{display:none}
-.k-sort{position:absolute;left:0;right:0;top:61.2rem;gap:1.3rem;font-size:2.1rem}
+.k-sort{position:absolute;left:0;right:0;top:61.2rem;gap:1.3rem;font-size:2.1rem} .k-foot .k-sort{top:58rem;flex-wrap:wrap;gap:.2rem 1.4rem}
 .k-led>b{white-space:nowrap}.k-post>span{flex:0 1 auto;max-width:62%;overflow-wrap:break-word}.k-post>i{min-width:2rem}.k-led.k-post>button{flex:0 1 auto;min-width:4.6rem;white-space:normal;text-align:right;line-height:1.2}
 .k-letters i{font-size:max(1.4rem,var(--min))}
 /* the book of the treasury and the lands */
