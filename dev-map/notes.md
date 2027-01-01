@@ -15,7 +15,7 @@
 ## Делаю сейчас
 
 - **MAP-40, 42, 50 сданы**, 9a0bc4c.
-- **MAP-46 и UI-50**, work/map 7784f50. В очереди marsh2.sh: ui-way-test, плёнка, quick. Потом лист рядом с etalon/1, shag.js, ves.py, сдача. march.js: 3 из 240 известны (Zirə–Bakı дом 1 точка, Oltu–Qars 9,5 в стороне, Bitlis–Van обходит озеро и стены).
+- **MAP-46 и UI-50**, work/map 7784f50. В очереди marsh2.sh: ui-way-test, плёнка, quick. Потом лист рядом с etalon/1, shag.js, ves.py, сдача. Линия и марш вне кольца у ног расходятся до 1,1 (17,8 у Şahbulaq с 330 был огрех замера: разворот целиком внутри кольца). march.js: 3 из 240 известны (Zirə–Bakı дом 1 точка, Oltu–Qars 9,5 в стороне, Bitlis–Van обходит озеро и стены).
 - **MAP-49, 51, 52**, khanates-map-zemlya, work/map49 e7f3606 (марш влит). uHerb 2, колеи и загоны уже внутри. В очереди zemlya2.sh. Потом sravni.py, рябь колеи, замер кадра в тишине, судья, granitsy.py.
 - После выпуска окон: letat.sh, paint.js, lag.js. Дальше MAP-49, 48, 47, 43.
 - Расчёты на Node — только `LIGHT=1 bash <khanates-team>/heavy.sh …`, длинные частями по минуте.
