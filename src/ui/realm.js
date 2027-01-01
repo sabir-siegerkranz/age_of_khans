@@ -1,6 +1,6 @@
 'use strict';
 // ===================== GOVERNMENT OF THE REALM: what the buttons of the book do (the book itself: ledger.js and lands.js), and a province told beside the map =====================
-const RV = { tab: 'divan', sort: 'pop', dir: -1, filt: '', sel: null, bey: null, marks: {}, open: {}, wb: 'farm', vb: 500, leaf: null };
+const RV = { tab: 'divan', sort: 'pop', dir: -1, filt: '', sel: null, bey: null, marks: {}, open: {}, wb: 'farm', vb: 500, leaf: null, many: false, naib: false, raze: null, ord: null }; // many: he is choosing several towns; naib: the orders of the naibs lie open; raze: the town whose buildings may be pulled down; ord: the order of the buildings while one page is open
 const sgn = (v, d) => { const t = Math.abs(v).toFixed(d == null ? 0 : d); return (+t ? v > 0 ? '+' : '−' : '') + t; };
 const incOf = p => { const i = provIncome(p); return i.tax + i.res + i.trade; };
 const realmOpen = () => $('modal').style.display === 'flex' && modal.kind === 'realm';
@@ -15,8 +15,19 @@ A.rank = () => { const me = G.player, r = rankOf(me) + 1, n = rankNeeds(me); if 
 A.taxSet = t => { F(G.player).tax = t; if ($('ledger')) $('ledger').innerHTML = ledger(); taxShow(t); mapDirty = true; refresh(); };
 
 // ---------- provinces ----------
-const FILT = [['', 'All'], ['idle', 'Idle'], ['nogov', 'No governor'], ['low', 'Low order'], ['burnt', 'Burnt']];
-const FILTF = { '': () => true, idle: p => !G.prov[p].q, nogov: p => !govOf(p), low: p => G.prov[p].order < 45, burnt: p => W.P[p].vill.some(i => G.vill[i].d) };
+// ---------- what every screen counts alike: the divan, the treasury, the book and the letters all ask here, so that no two lines name different towns or different numbers ----------
+// in how many seasons the town may rise, 0 if it will not: below 22 the people may revolt (turn.js), and order goes three tenths of its way in a season. A town under siege does not rise
+function riseIn(p) { const s = G.prov[p], t = orderTarget(p); if (s.siege) return 0; let o = s.order, n = 0; do { o += (t - o) * .3; n++; } while (o >= 22 && n < 40 && t < 22); return o < 22 ? n : 0; }
+const orderWay = p => { const d = orderTarget(p) - G.prov[p].order; return trend(d / 2).replace(/ class="\w+"/, riseIn(p) ? ' class="bad"' : d > 0 && G.prov[p].order >= 50 ? ' class="good"' : ''); }; // red only where the town may rise
+const risings = () => provsOf(G.player).map(p => [p, riseIn(p)]).filter(x => x[1]).sort((a, b) => a[1] - b[1] || G.prov[a[0]].order - G.prov[b[0]].order).map(x => x[0]); // the one that may rise first stands first
+const byPeople = l => l.sort((a, b) => G.prov[b].pop - G.prov[a].pop), ungoverned = () => byPeople(provsOf(G.player).filter(FILTF.nogov)), idleTowns = () => byPeople(provsOf(G.player).filter(FILTF.idle));
+const goldFor = l => { let g = F(G.player).gold, n = 0; for (const c of l.map(p => Math.min(...Object.keys(BUILD).filter(b => !canBuild(p, b)).map(b => buildCost(G.player, b, (G.prov[p].b[b] || 0) + 1, p)))).sort((a, b) => a - b)) { if (c > g) break; g -= c; n++; } return n; }; // in how many of these towns the gold is enough to begin at once, the cheapest work in each
+const goldWord = l => { const n = goldFor(l); return l.length === 1 ? 'could build and we have the gold' : `could build and we have gold for ${n < l.length ? numWord(n) : l.length > 2 ? 'all' : 'both'}`; };
+const hungryArmy = a => unitsIn(a.p, a.f) > supplyOf(a.p, a.f) && !(a.gen && G.chars[a.gen] && ctr(G.chars[a.gen], 'logis')); // a quartermaster's men never go hungry
+const naibCould = () => { const me = G.player, keep = G.auto && G.auto.keep != null ? G.auto.keep : 500; return provsOf(me).some(p => !inBey(p) && !queued(p).length && planPick(p, AUTO_PLANS.bal, me, keep)); }; // is there gold for one building above what the naibs leave us
+const nWord = n => numWord(n)[0].toUpperCase() + numWord(n).slice(1), postsEmpty = n => n === 1 ? 'One office stands empty' : `${nWord(n)} offices stand empty`, townsEmpty = n => n === 1 ? 'One town has no governor' : `${nWord(n)} towns have no governor`; // an office is a seat at court or the head of an army; a town is a town
+const FILT = [['', 'All'], ['idle', 'Idle'], ['nogov', 'No governor'], ['rise', 'Near revolt'], ['low', 'Low order'], ['burnt', 'Burnt']];
+const FILTF = { '': () => true, idle: p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p), nogov: p => !govOf(p) && !inBey(p), rise: riseIn, low: p => G.prov[p].order < 50, burnt: p => W.P[p].vill.some(i => G.vill[i].d) };
 const upVills = p => W.P[p].vill.filter(i => !G.vill[i].d && G.vill[i].l < 3).length;
 const freeSlots = p => { const s = G.prov[p], n = {}; if (s.q) n[s.q.b] = 1; for (const b of queued(p)) n[b] = 1; for (const b in s.b) n[b] = 1; return Math.max(0, slots(p) - Object.keys(n).length); };
 const SORTF = { name: p => W.P[p].name, pop: p => G.prov[p].pop, order: p => G.prov[p].order, inc: incOf, gov: p => { const g = govOf(p); return g ? cst(g, 'adm') : -1; }, q: p => G.prov[p].q ? G.prov[p].q.t : 0, slots: freeSlots, vill: upVills };
@@ -26,8 +37,11 @@ A.rsort = k => { if (RV.sort === k) RV.dir = -RV.dir; else { RV.sort = k; RV.dir
 A.mark = (p, on) => { if (on) RV.marks[p] = 1; else delete RV.marks[p]; bulkSum(); };
 A.markAll = on => { RV.marks = {}; if (on) for (const p of provsOf(G.player)) if ((FILTF[RV.filt] || FILTF[''])(p)) RV.marks[p] = 1; A.realm(); };
 A.auto1 = (k, v) => { if (!G.auto) G.auto = { plan: '', keep: 500 }; G.auto[k] = v; refresh(); }; A.auto = (k, v) => { A.auto1(k, v); A.realm(); };
+const landsBack = o => { const k = Object.assign({ marks: RV.marks, many: RV.many, leaf: RV.leaf, raze: RV.raze }, o); return () => { A.realm('prov'); Object.assign(RV, k); A.realm(); }; }; // a question has taken the place of the book: open it again as it lay
+A.many = on => { RV.many = on; if (!on) RV.marks = {}; A.realm(); };
+const manyOn = () => RV.many || marked().length > 0;
 const marked = () => Object.keys(RV.marks).map(Number);
-function bulkBuild(ps) { const me = G.player; return ps.filter(p => { const w = canBuild(p, RV.wb); return !w || w === 'Not enough gold'; }).map(p => [p, buildCost(me, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]).sort((a, b) => a[1] - b[1]); }
+function bulkBuild(ps) { const me = G.player; return ps.filter(p => { const w = canBuild(p, RV.wb); return !w || w === 'Not enough gold' && !G.prov[p].siege; }).map(p => [p, buildCost(me, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]).sort((a, b) => a[1] - b[1]); }
 A.bulk = k => {
   const me = G.player, ps = marked(); let n = 0;
   if (k === 'build') { for (const x of bulkBuild(ps)) if (startBuild(x[0], RV.wb)) n++; toast(`Work begun in ${n} town${n === 1 ? '' : 's'}.`); }
