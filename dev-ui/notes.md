@@ -20,15 +20,12 @@
 
 ## Делаю сейчас
 
-Сданы UI-42, 48, 49, 51, 52, 56; вершина окон 6246326. Всё остальное ждёт Chrome, ветки не трогать, пока не сняты:
+Сданы UI-42, 48, 49, 51, 52, 56. Всё остальное сведено в work/vypusk5 поверх 3991f7f, папка khanates-ui-v5, вершина bb9a092: UI-50 1f68952, UI-59 ca3b3c4, UI-61 c54d78e, UI-64 a23bef5, UI-66 8260628, UI-67 bb9a092. Править теперь только здесь; ветки work/ui50-liniya, ui59, ui61, ui64, ui67 старые.
 
-- proba50k.sh: снимок imya-*.jpg (досмотреть для UI-42), проба UI-50 и ui-way-test на way-b.html (work/ui50-liniya 0cf26e5 + work/map с armyRest). Числа по Dizaq — dev-map, разбор — продакту. UI-50 выходит с MAP-46.
-- ui59.sh: сначала прогон tester (pravila4.sh), сказать ему, когда кончится; потом UI-59 (khanates-ui, work/ui59).
-- ui58.sh: UI-58 (khanates-ui-prov, work/ui58-r6 763445b), выходит пачкой с RUL-54 и RUL-55.
-- ui61-test.js: UI-61 (khanates-ui-58, work/ui61 78c5915). anims.dur 700 оставить, startAnim второй раз за ожидание не звать.
-- ui64.sh: UI-64 (a898a49 + 9608c24) и UI-66 (1371dd0 + 2412553), ветка work/ui64, папка khanates-ui-vyn. Потом свежий судья, сдавать порознь, в вершину окон не вливать.
-
-UI-67: 2f409e1 + 70f8895 (п.11, хлеб войска словами), work/ui67 поверх UI-66 (2412553), папка khanates-ui-67. Слова сверены в node, silence 0; в игре не видел, ui67.sh в очереди (снимки f67-*, ui-realm, ui-diplo, ui-fit). Строка долга ждёт RUL-59: income().debt и income().lent. Тайна чужого войска — одна функция armyKnown/menSaid в ui.js, её и спрашивать.
+- Один билет Chrome: proba50k.sh (вывод шагов v5-*.log, не успевшее v5.left, на него второй билет). Сборки v5.html и v5map.html (то же + work/map, для UI-50; папка khanates-ui-67, отдельная голова 39d77cf). Папку khanates-ui-v5 не менять, пока идёт.
+- Потом: снимки f67, f64, f66, f59, f58, imya, f50way; числа Dizaq — dev-map; свежий судья для UI-64; листы и «Сдано» по карточкам.
+- ui59.sh теперь только прогон tester (pravila4.sh): кончится — сказать ему.
+- UI-50 выходит с MAP-46, строка долга — с RUL-59 (income().debt, income().lent). Тайна чужого войска — armyKnown и menSaid в ui.js.
 
 UI-64: код 9608c24 (к a898a49 добавлены казна: один город на обеих страницах, risings() в ledger.js, и чернила в сносе), work/ui64 от 6246326 (папка khanates-ui-vyn). Причина рядом с каждым отказом (whyNot, whyNone, whyNoVill в lands.js), снос «for good». Проверка всех видов отказов в ui-realm-test.js, та же в node чистая (u64.js); в игре не видел, ui64.sh в очереди. Потом свежий судья. В вершину окон не вливать.
 
