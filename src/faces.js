@@ -22,6 +22,7 @@ function knownFace(c, f) { // a man history knows has his own face, once he has 
 }
 const BROTHERS = { p_ir_04: 'p_az_04', p_az_04: 'p_ir_04' }; // two white beards too alike to sit in one court
 const GANJA = new Set(['p_az_03', 'p_az_06', 'p_az_09', 'p_az_10', 'p_az_11', 'p_az_12', 'p_az_14', 'p_az_19', 'p_az_20', 'p_az_21', 'p_az_22', 'p_az_24', 'p_az_26', 'p_ir_01', 'p_ir_03', 'p_ir_04', 'p_ir_07', 'p_ir_08', 'p_ir_10', 'p_ir_13']); // Karabakh and Ganja are seen side by side: each has its own faces, these are Ganja's
+const PEN = ['p_az_17', 'p_az_04']; // a reed pen in the cap: only for a man who lives by writing
 const ofYear = m => !m.years || G.year >= m.years[0] && G.year <= m.years[1]; // a portrait in the dress of certain years is shown only in them
 let dealing = false, AGE = [0, 300, 900, 6000], TRADE = 1300, HAT4 = 1400; // what it costs to give a face 11 to 15, 16 to 20 or more years off; a face of another trade; a fourth hat of one kind
 
@@ -42,7 +43,7 @@ function pickFace(c) { // the entry of the manifest that suits him; later in lif
   const az = cul === 'az', fits = m => m.role === role ? 30 : (KIND[role] || []).includes(m.role) ? 24 : m.role === 'mullah' || role === 'mullah' ? -TRADE : role === 'scribe' && ['heir', 'agent'].includes(m.role) ? (m.age < 25 ? -TRADE : m.hat === 'kulah' ? -20 : -60): WAR.includes(role) !== WAR.includes(m.role) ? -45 : 0;
   const may = M.filter(m => !(m.ruler || m.name || m.role === 'child' || isMaster(m) || (m.people !== cul && m.people !== near2)));
   // age comes first: within ten years of the man, or within fifteen when that saves the trade or a fourth hat of one kind; further only when every face nearer is taken. Men of forty leave the younger faces to the young, who have few. Never one face twice in a court, never a face of Karabakh in Ganja, never a grey beard under thirty five
-  const never = m => taken[m.people + m.face + m.role] || ids[BROTHERS[m.id]] || f === 'gan' && !GANJA.has(m.id) || f === 'kar' && GANJA.has(m.id) || yrs < 35 && m.beard === 'grey' || yrs < 20 && m.age > 25;
+  const never = m => taken[m.people + m.face + m.role] || ids[BROTHERS[m.id]] || f === 'gan' && !GANJA.has(m.id) || f === 'kar' && GANJA.has(m.id) || yrs < 35 && m.beard === 'grey' || yrs < 20 && m.age > 25 || PEN.includes(m.id) && !['scribe', 'merchant', 'poet'].includes(role);
   const tier = m => { const g = Math.abs(m.age - yrs); return g <= 10 ? 0 : g <= 15 ? 1 : g <= 20 ? 2 : 3; };
   for (const m of may) {
     const gap = Math.abs(m.age - yrs), same = taken[m.people + m.face] || 0, v = (m.people === cul ? 60 : az ? 45 : 25) - gap * .9 - (az ? Math.max(0, gap - 16) * 4 : 0) - (never(m) ? 9000 : 0) - AGE[tier(m)] - (az && yrs >= 40 && m.age < 40 ? 250 : 0) + (az ? fits(m) : m.role === role ? 14 : 0) + (m.years && m.role === role ? 60 : 0) + (ex && m.expr === ex ? 9 : 0) - (taken[m.people + m.face + m.role] ? az ? 260 : 90 : 0) - same * (az ? 60 : 28) - (az && m.hat === 'skull' && m.beard !== 'grey' ? 300 : 0) - (az && m.hat ? (tall(m) === 'black' ? [0, 5, 45, HAT4] : [0, 15, 50, HAT4])[Math.min(3, hats[tall(m)] || 0)] + (looks[look(m)] || 0) * 28 : 0) + (faceHash(m.id + h) % 100) / 9; if (v > bv) { bv = v; best = m; } }
