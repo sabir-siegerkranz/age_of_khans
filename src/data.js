@@ -48,7 +48,7 @@ const FACTIONS = {
   znd: ['Zand Realm', '#52a3c4', 'sh', 'ir', 'Hamadan', 'Vakil', .7],
   qaj: ['Qajar Realm', '#7a3fa6', 'sh', 'ir', 'Astarabad', 'Khan', .75],
   afs: ['Afsharid Remnant', '#84849f', 'sh', 'ir', 'Qazvin', 'Shah', .3],
-  rus: ['Russian Empire', '#3d6e49', 'ch', 'ru', 'Astrakhan', 'Viceroy', 0],
+  rus: ['Russian Empire', '#3d6e49', 'ch', 'ru', 'Astrakhan', 'Governor', 0],
   ott: ['Ottoman Empire', '#a53f3f', 'su', 'ot', 'Erzurum', 'Serasker', 0],
   azd: ["Azad Khan's Afghans", '#5c5c5c', 'su', 'ir', '', 'Khan', 1],
   ind: ['Independent', '#8c8474', 'su', 'dg', '', '', 0],
@@ -478,7 +478,7 @@ const TECH = {
   flint: { n: 'Flintlock Muskets', br: 'mil', cost: 70, tier: 2, d: 'Replaces the matchlock. +10% infantry firepower; unlocks Jazayerchi.' },
   zamb: { n: 'Zamburak Corps', br: 'mil', cost: 70, tier: 1, req: ['levies'], d: 'Swivel guns on camels, in the manner of Nadir Shah. Unlocks Zamburaks.' },
   merc: { n: 'Highland Contracts', br: 'mil', cost: 60, tier: 1, d: 'Standing agreements with Dagestani captains. Mercenaries 30% cheaper and available everywhere.' },
-  guard: { n: 'Standing Guard', br: 'mil', cost: 90, tier: 1, req: ['levies'], d: "A paid household corps. Unlocks Khan's Nokers; -10% upkeep." },
+  guard: { n: 'Standing Guard', br: 'mil', cost: 90, tier: 1, req: ['levies'], d: "A paid household corps. Unlocks the Nokers of the household; -10% upkeep." },
   bastion: { n: 'Fortress Engineering', br: 'mil', cost: 110, tier: 2, d: 'Thick walls and flanking towers. Unlocks Citadels; +20% wall strength, and our own walls hold one season longer.' },
   foundry: { n: 'Gun Foundry', br: 'mil', cost: 140, tier: 2, req: ['flint'], d: 'Casting your own cannon. Unlocks Arsenals and Topchu Cannon.' },
   mining: { n: 'Siege Mining', br: 'mil', cost: 110, tier: 2, req: ['bastion'], d: 'Sappers and mines. Sieges end 2 seasons sooner.' },
@@ -580,7 +580,7 @@ const RULERS = {
   mar: ['Ali Qoli Khan Muqaddam', 1706, 4, 5, 4, []],
   zan: ['Zulfaqar Khan Afshar', 1712, 6, 5, 4, ['ambit']],
   gil: ['Hajji Jamal Fumani', 1695, 4, 6, 6, ['merchant']],
-  geo: ['King Teimuraz II', 1700, 6, 7, 6, ['wise']],
+  geo: ['King Teimuraz II', 1695, 6, 7, 6, ['wise']],
   ime: ['King Alexander V', 1704, 4, 4, 4, []],
   min: ['Otia Dadiani', 1700, 5, 4, 5, []],
   abk: ['Manuchar Shervashidze', 1705, 5, 4, 4, []],
@@ -596,10 +596,12 @@ const RULERS = {
   adl: ['Hasan Ali Khan Ardalan', 1705, 5, 5, 5, []],
   znd: ['Karim Khan Zand', 1705, 9, 8, 7, ['just', 'inspir']],
   qaj: ['Muhammad Hasan Khan Qajar', 1722, 8, 5, 5, ['lion', 'cavm']],
-  afs: ['Ibrahim Shah Afshar', 1717, 5, 3, 4, ['cruel']],
+  afs: ['Ibrahim Shah Afshar', 1725, 5, 3, 4, ['cruel']],
   rus: ['Governor of Astrakhan', 1700, 6, 6, 6, []],
   ott: ['Pasha of Erzurum', 1700, 5, 5, 5, []],
 };
+// the chief of the Russians on the Caucasus: from the year, his title, his title with the place. A viceroyalty stood there only from 1785 to 1796; "in Georgia" is said only while Tiflis is Russian (see rusChief)
+const RUS_CHIEF = [[1748, 'Governor', 'Governor of Astrakhan'], [1785, 'Viceroy', 'Viceroy of the Caucasus'], [1797, 'Governor', 'Governor of Astrakhan'], [1802, 'Commander-in-Chief', 'Commander-in-Chief in Georgia']];
 // scripted arrivals: [year, faction, name, born, cmd, adm, cun, traits, role('heir'|'gen')]
 const CHAR_SCRIPT = [
   [1748, 'kar', 'Ibrahim Khalil Javanshir', 1732, 6, 7, 7, ['schemer'], 'heir'],
@@ -611,6 +613,8 @@ const CHAR_SCRIPT = [
   [1791, 'qub', 'Sheikh Ali Khan', 1778, 7, 4, 5, ['mtnfox', 'raider'], 'heir'],
   [1748, 'shk', 'Aghakishi Bey', 1725, 4, 4, 3, [], 'heir'],
   [1759, 'shk', 'Muhammad Huseyn Khan Mushtaq', 1730, 5, 6, 6, ['poet'], 'heir'],
+  [1780, 'shk', 'Haji Abdulqadir Khan', 1730, 5, 5, 6, ['ambit'], 'heir'],
+  [1783, 'shk', 'Muhammad Hasan Khan of Sheki', 1755, 5, 6, 6, ['builder'], 'heir'],
   [1795, 'shk', 'Selim Khan', 1765, 6, 4, 5, ['ambit'], 'heir'],
   [1748, 'shr', 'Aghasi Khan Sarkar', 1731, 6, 4, 5, ['cavm'], 'heir'],
   [1790, 'shr', 'Mustafa Khan of Shirvan', 1768, 6, 6, 7, ['schemer'], 'heir'],
