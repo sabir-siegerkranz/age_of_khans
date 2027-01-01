@@ -82,7 +82,7 @@ function compactBonus(f) { if (GREAT[f] || f === 'ind') return 0; return clamp(M
 const CARAVAN = [ // name, destination province, seasons there and back, profit low, profit high, bazaar favour needed, what it carries
   ['Tiflis', 'Tiflis', 2, .16, .30, 0, 'silk and dyes for Georgian wine and Russian cloth'],
   ['Tabriz', 'Tabriz', 2, .18, .34, 0, 'raw silk and carpets for the great bazaar'],
-  ['Astrakhan', 'Həştərxan', 3, .26, .46, 25, 'silk, saffron and neft for iron and sugar'],
+  ['Həştərxan', 'Astrakhan', 3, .26, .46, 25, 'silk, saffron and neft for iron and sugar'],
   ['Hamadan and Isfahan', 'Hamadan', 4, .38, .64, 40, 'horses and silk for brocade and steel'],
   ['Erzurum and Istanbul', 'Erzurum', 5, .52, .86, 50, 'silk for the looms of Bursa, paid in silver'],
   ['Bandar Abbas and India', 'Hamadan', 8, .9, 1.5, 65, 'silk and madder for indigo, spice and muslin'],

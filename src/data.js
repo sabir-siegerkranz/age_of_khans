@@ -478,7 +478,7 @@ const TECH = {
   flint: { n: 'Flintlock Muskets', br: 'mil', cost: 70, tier: 2, d: 'Replaces the matchlock. +10% infantry firepower; unlocks Jazayerchi.' },
   zamb: { n: 'Zamburak Corps', br: 'mil', cost: 70, tier: 1, req: ['levies'], d: 'Swivel guns on camels, in the manner of Nadir Shah. Unlocks Zamburaks.' },
   merc: { n: 'Highland Contracts', br: 'mil', cost: 60, tier: 1, d: 'Standing agreements with Dagestani captains. Mercenaries 30% cheaper and available everywhere.' },
-  guard: { n: 'Standing Guard', br: 'mil', cost: 90, tier: 1, req: ['levies'], d: "A paid household corps. Unlocks the Nokers, horsemen of the household; -10% upkeep." },
+  guard: { n: 'Standing Guard', br: 'mil', cost: 90, tier: 1, req: ['levies'], d: "A paid household corps. Unlocks the Nokers of the household; -10% upkeep." },
   bastion: { n: 'Fortress Engineering', br: 'mil', cost: 110, tier: 2, d: 'Thick walls and flanking towers. Unlocks Citadels; +20% wall strength, and our own walls hold one season longer.' },
   foundry: { n: 'Gun Foundry', br: 'mil', cost: 140, tier: 2, req: ['flint'], d: 'Casting your own cannon. Unlocks Arsenals and Topchu Cannon.' },
   mining: { n: 'Siege Mining', br: 'mil', cost: 110, tier: 2, req: ['bastion'], d: 'Sappers and mines. Sieges end 2 seasons sooner.' },
