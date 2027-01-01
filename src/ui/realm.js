@@ -30,7 +30,7 @@ const landsBack = o => { const k = Object.assign({ marks: RV.marks, many: RV.man
 A.many = on => { RV.many = on; if (!on) RV.marks = {}; A.realm(); };
 const manyOn = () => RV.many || marked().length > 0;
 const marked = () => Object.keys(RV.marks).map(Number);
-function bulkBuild(ps) { const me = G.player; return ps.filter(p => { const w = canBuild(p, RV.wb); return !w || w === 'Not enough gold'; }).map(p => [p, buildCost(me, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]).sort((a, b) => a[1] - b[1]); }
+function bulkBuild(ps) { const me = G.player; return ps.filter(p => { const w = canBuild(p, RV.wb); return !w || w === 'Not enough gold' && !G.prov[p].siege; }).map(p => [p, buildCost(me, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]).sort((a, b) => a[1] - b[1]); }
 A.bulk = k => {
   const me = G.player, ps = marked(); let n = 0;
   if (k === 'build') { for (const x of bulkBuild(ps)) if (startBuild(x[0], RV.wb)) n++; toast(`Work begun in ${n} town${n === 1 ? '' : 's'}.`); }
