@@ -273,11 +273,24 @@ function endTurn() {
   estSettle(); gatherNotes();
   if (armyFell || held.some(p => G.prov[p].o !== G.player) || G.pend.some(isTrouble)) G.loss = G.turn; // a season of loss: see pendRank
 }
+// The town p has fallen: the strongest army of ours that stood still all the season without an order, though it could have come there in time and saved the town. { a: its id, who: with how many men and where } or null, for idleSay.
+// foe, hold: the strength that came against the town and what held it, taken before the fight (see capture); open: it has no walls. Not spoken of: an army on the march, at a siege, shut up in a town, of fewer than IDLE_MEN, one whose order ended this season
+// because the way was barred or there was no road (a.halt), one that an enemy army would have stopped on the road, and armies that even all together with the town were weaker than the enemy: the same count as in threats()
+function idleNear(p, foe, hold, open) {
+  const me = G.player, to = cellAt(W.P[p].x, W.P[p].y), men = a => Math.round(a.units.reduce((s, u) => s + u.men, 0)), busy = a => a.dest || a.join || a.halt === G.turn || a.city === p || besiegedInside(a) || (a.city != null && G.prov[a.city].siege && G.prov[a.city].siege.f === me);
+  const l = armiesOf(me).filter(a => a.units.length && !busy(a) && a.mp >= armyMP(a) && openRoad(a, to, p)).sort((x, y) => aStr(y) - aStr(x)), now = l.reduce((t, a) => t + aStr(a), 0), a = l.find(a => men(a) >= IDLE_MEN);
+  if (!a || !(open ? foe < (hold + now) * 1.15 : now > foe)) return null;
+  const g = a.gen && G.chars[a.gen]; return { a: a.id, who: `${g ? comma(g.n) : 'An army of ours'} stood with ${men(a)} men ${a.city != null ? 'at' : 'near'} ${W.P[a.p].name}` };
+}
+function openRoad(a, to, p) { // could this army come to the town in one season, or would an enemy army stop it on the road: walked as marchTo walks it, but by a shadow. Those at the town itself are the ones it was to fight
+  if (!reach(a).includes(to)) return false; const sc = cellAt(a.x, a.y), cells = sc === to ? [sc] : astar(sc, to, okMask(a.f), 80000); return !!cells && walkPath({ f: a.f, x: a.x, y: a.y, mp: a.mp }, cells, { city: p }).arrived;
+}
+const idleSay = (x, towns) => ` ${x.who}, within a season's march of ${andList(towns)}, and had no orders.`;
 // Works finished and towns lost in one season are told in one line each; the chronicle keeps every one of them
 function gatherNotes() {
   const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c }; G.notes = G.notes.filter(x => !x[k]); };
   one('built', l => `Completed this season: ${andList(l.map(x => `${x[0]} in ${x[1]}`))}.`);
-  one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!`; });
+  one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!${[...new Set(l.filter(x => x[2]).map(x => x[2].a))].map(a => { const q = l.filter(x => x[2] && x[2].a === a); return idleSay(q[0][2], [...new Set(q.map(x => x[0]))]); }).join('')}`; });
 }
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;
@@ -357,10 +370,10 @@ function autoMove() { // the player's armies carry on with the orders left from 
   for (const a of armiesOf(me)) {
     const d = a.dest; if (!d || a.join || !G.armies[a.id]) continue; if (a.mp < 6 || besiegedInside(a)) continue;
     if (d.city != null && a.city === d.city) { a.dest = null; continue; }
-    if (d.army != null) { const b = G.armies[d.army]; if (!b || (b.f !== me && !atWar(me, b.f))) { a.dest = null; continue; } }
+    if (d.army != null) { const b = G.armies[d.army]; if (!b || (b.f !== me && !atWar(me, b.f))) { a.dest = null; a.halt = G.turn; continue; } }
     const r = marchTo(a, d); if (!G.armies[a.id]) continue;
     if (r.fail || r.arrived || r.contact || r.merged || r.blocked) a.dest = null;
-    if ((r.blocked || r.fail) && !r.contact && !r.arrived) { const b = r.blocked && G.armies[r.blocked.id]; noteAt(`${armyCalled(a)} has halted near ${W.P[a.p].name}: ${b ? 'an army of ' + fname(b.f) + ' bars the way' : 'there is no open road'}. The order to march is ended.`, 'bad', a.id); }
+    if ((r.blocked || r.fail) && !r.contact && !r.arrived) { a.halt = G.turn; const b = r.blocked && G.armies[r.blocked.id]; noteAt(`${armyCalled(a)} has halted near ${W.P[a.p].name}: ${b ? 'an army of ' + fname(b.f) + ' bars the way' : 'there is no open road'}. The order to march is ended.`, 'bad', a.id); }
     if (d.vill != null && r.arrived && atWar(me, G.prov[W.vill[d.vill].p].o)) { sackVillage(d.vill, me); a.mp = 0; }
   }
   recruitsMarch();
