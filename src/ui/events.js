@@ -67,6 +67,7 @@ function showPend(p) { if (askLater(p)) return pump(); // nothing but one answer
   else if (p.k === 'offer') showOffers(p);
   else if (p.k === 'call') { if (!alive(p.ally) || !alive(p.foe) || atWar(me, p.foe)) return pump(); env(p.ally, { title: 'A call to arms', text: [`${p.guar ? 'We have sworn to protect' : 'Our ally'} ${nm(p.ally)}${p.guar ? ', and' : ' is at war with'} ${nm(p.foe)}${p.guar ? ' has marched on them. They ask us to keep our word.' : ' and asks us to honour the alliance.'}`], opts: [['Saddle the horses', `War with ${nm(p.foe)}`, () => declareWar(me, p.foe, { noCall: 1 })], ['They must stand alone', `${allied(p.ally, me) ? 'The alliance ends. ' : 'Our word to them is broken. '}−30 relations with ${nm(p.ally)}. −5 prestige`, () => { delete G.ally[K(me, p.ally)]; if (G.guar) delete G.guar[me + '>' + p.ally]; addRel(me, p.ally, -30, 'We did not come to their aid'); F(me).pres -= 5; }]] }); }
   else if (p.k === 'spy' || p.k === 'ransom' || p.k === 'asklend') pendSpy(p);
+  else if (p.k === 'envoy') { const q = envoyAsk(p); if (!q) return pump(); env(p.from, q); }
   else if (p.k === 'arrive' || p.k === 'cult' || p.k === 'invite') pendCult(p);
   else if (p.k === 'beysucc' || p.k === 'beydemand') pendBey(p);
   else if (p.k === 'end') showOver(true);
