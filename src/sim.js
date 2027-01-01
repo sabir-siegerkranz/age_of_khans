@@ -402,7 +402,7 @@ function forecast(a, tgt) {
   const say = l => l.map(c => c[1].replace(/walls broke/, 'walls break').replace(/\b(were|was|broke|held|relied|suited|favoured|had|stood|attacked)\b/g, w => BEFORE[w])), ms = now() - t;
   return { kind: Z.kind, odds: oddsSay(odds), share: odds, my: Math.round(strOf(Z.As)), his: near(Z.his, 5), men, lose: ms > 30 ? null : Math.round(lost / 20) * 20, for: say(W_.for), against: say(W_.against), about, blind, ms };
 }
-const oddsSay = x => x > .9 ? 'overwhelming' : x > .65 ? 'favourable' : x > .35 ? 'even' : x > .1 ? 'poor' : 'hopeless';
+const oddsSay = x => x >= FORE_WORD[0] ? 'overwhelming' : x >= FORE_WORD[1] ? 'favourable' : x > FORE_WORD[2] ? 'even' : x > FORE_WORD[3] ? 'poor' : 'hopeless';
 function captureKnowhow(wf, lf) {
   const a = G.fac[wf], b = G.fac[lf]; if (!a || !b) return; const c = Object.keys(b.tech).filter(t => !a.tech[t] && TECH[t].br === 'mil' && reqOk(wf, t)); if (!c.length) return;
   const t = pick(c); a.tp[t] = (a.tp[t] || 0) + TECH[t].cost * .12; if (wf === G.player) plog(`Captured arms and prisoners teach us something of ${TECH[t].n}.`, 'good'); checkTech(wf, t);
