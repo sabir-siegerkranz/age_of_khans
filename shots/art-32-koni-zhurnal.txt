@@ -1,0 +1,44 @@
+1366 qarabagat {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":576,"left":862,"textLeft":"63% of the width"}
+   answers: “Sell the mares.” closed | “Sell stallions only — never the mares.” closed | “Give a pair to the Shah instead.” closed | page errors so far 0
+1366 armenians {"pic":true,"rug":false,"cls":"k-event sh lng","over":0,"last":562,"left":862,"textLeft":"63% of the width"}
+   answers: “Grant it.” closed | “Grant it for a fee.” closed | “Refuse.” closed | page errors so far 0
+1366 qacaq {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":715,"left":862,"textLeft":"63% of the width"}
+   answers: “Hunt them down.” closed | “Pardon him and give him a command.” closed | “Pay him to guard the pass he robs.” closed | page errors so far 0
+1366 qurban {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":606,"left":862,"textLeft":"63% of the width"}
+   answers: “A hundred rams for the poor of every town.” closed | “The custom, no more.” closed | “Feast the court instead.” closed | page errors so far 0
+1366 zorxana {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":624,"left":862,"textLeft":"63% of the width"}
+   answers: “Hold the match and take the winner into the guard.” closed | “Let the town have its sport.” closed | “Wrestle him yourself.” closed | page errors so far 0
+1366 meliks {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":686,"left":862,"textLeft":"63% of the width"}
+   answers: “Ally with Şahnəzər and confirm the rest.” closed | “Break the four who intrigue.” closed | “Leave them be and watch.” closed | page errors so far 0
+1366 A Caravan Plundered {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":395,"left":862,"textLeft":"63% of the width"}
+   answers: Go on closed | page errors so far 0
+1600 qarabagat {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":675,"left":1010,"textLeft":"63% of the width"}
+   answers: “Sell the mares.” closed | “Sell stallions only — never the mares.” closed | “Give a pair to the Shah instead.” closed | page errors so far 0
+1600 armenians {"pic":true,"rug":false,"cls":"k-event sh lng","over":0,"last":659,"left":1010,"textLeft":"63% of the width"}
+   answers: “Grant it.” closed | “Grant it for a fee.” closed | “Refuse.” closed | page errors so far 0
+1600 qacaq {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":838,"left":1010,"textLeft":"63% of the width"}
+   answers: “Hunt them down.” closed | “Pardon him and give him a command.” closed | “Pay him to guard the pass he robs.” closed | page errors so far 0
+1600 qurban {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":710,"left":1010,"textLeft":"63% of the width"}
+   answers: “A hundred rams for the poor of every town.” closed | “The custom, no more.” closed | “Feast the court instead.” closed | page errors so far 0
+1600 zorxana {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":732,"left":1010,"textLeft":"63% of the width"}
+   answers: “Hold the match and take the winner into the guard.” closed | “Let the town have its sport.” closed | “Wrestle him yourself.” closed | page errors so far 0
+1600 meliks {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":804,"left":1010,"textLeft":"63% of the width"}
+   answers: “Ally with Şahnəzər and confirm the rest.” closed | “Break the four who intrigue.” closed | “Leave them be and watch.” closed | page errors so far 0
+1600 A Caravan Plundered {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":463,"left":1010,"textLeft":"63% of the width"}
+   answers: Go on closed | page errors so far 0
+2880 qarabagat {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":1215,"left":1818,"textLeft":"63% of the width"}
+   answers: “Sell the mares.” closed | “Sell stallions only — never the mares.” closed | “Give a pair to the Shah instead.” closed | page errors so far 0
+2880 armenians {"pic":true,"rug":false,"cls":"k-event sh lng","over":0,"last":1186,"left":1818,"textLeft":"63% of the width"}
+   answers: “Grant it.” closed | “Grant it for a fee.” closed | “Refuse.” closed | page errors so far 0
+2880 qacaq {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":1508,"left":1818,"textLeft":"63% of the width"}
+   answers: “Hunt them down.” closed | “Pardon him and give him a command.” closed | “Pay him to guard the pass he robs.” closed | page errors so far 0
+2880 qurban {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":1278,"left":1818,"textLeft":"63% of the width"}
+   answers: “A hundred rams for the poor of every town.” closed | “The custom, no more.” closed | “Feast the court instead.” closed | page errors so far 0
+2880 zorxana {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":1317,"left":1818,"textLeft":"63% of the width"}
+   answers: “Hold the match and take the winner into the guard.” closed | “Let the town have its sport.” closed | “Wrestle him yourself.” closed | page errors so far 0
+2880 meliks {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":1448,"left":1818,"textLeft":"63% of the width"}
+   answers: “Ally with Şahnəzər and confirm the rest.” closed | “Break the four who intrigue.” closed | “Leave them be and watch.” closed | page errors so far 0
+2880 A Caravan Plundered {"pic":true,"rug":false,"cls":"k-event sh","over":0,"last":834,"left":1818,"textLeft":"63% of the width"}
+   answers: Go on closed | page errors so far 0
+page errors 0
+KART CLEAN
