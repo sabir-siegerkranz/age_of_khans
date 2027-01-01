@@ -288,3 +288,48 @@ def dervish():
     ps = mat('posox', (112, 74, 44), .6, 0, .8, 16, .4); curve([(-.58, .62, H_), (-.56, .95, .62), (-.60, 1.35, 1.10), (-.55, 1.72, 1.50), (-.57, 1.97, 1.78)], .021, ps, taper=lambda t: .9 + .25 * t + .08 * math.sin(t * 37)); curve([(-.57, 1.95, 1.76), (-.54, 1.97, 1.86), (-.46, 1.97, 1.90), (-.41, 1.96, 1.83)], .024, ps); [ring(-.565, 1.80 + .012 * i, 1.585 + .014 * i, .030, .006, wool[2], (.9, .1, 0)) for i in range(4)]   # посох прислонён к стене
     beads([(-.44, -.10, H_ + .004), (-.34, -.06, H_ + .004), (-.28, -.13, H_ + .004), (-.34, -.21, H_ + .004), (-.46, -.22, H_ + .004), (-.54, -.17, H_ + .004)], .0115, mat('amb', (150, 74, 20), .18, 0, 0, 1, 0, None, .3), (-.40, -.28, H_ + .004))
     nebo(((0, (240, 206, 168)), (.15, (206, 204, 214)), (1, (104, 146, 198))), (250, 232, 212), .55); solnce((.80, .58, -.34), 7.5, (1, .72, .44), .015); myagko(.9, 5.0, 2.2, 90, .6, (1, .84, .62)); return dict(exp=.1, f=5.6, ten=.90)
+def svitok(x, y, z, L, r, a, m, l=None, s=0.):   # свёрнутый лист: трубка с видной закруткой на концах, перевязана лентой
+    n, k = 72, 2.6; ca, sa = math.cos(a), math.sin(a); P = [(r * (.45 + .55 * i / n), 2 * math.pi * k * i / n + s) for i in range(n + 1)]; V = [(x + u * ca - q * math.cos(t) * sa, y + u * sa + q * math.cos(t) * ca, z + r + q * math.sin(t)) for u in (-L / 2, L / 2) for q, t in P]
+    o = ob('svitok', V, [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)], m, None, True); g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = min(.006, r * .09)
+    if l: ring(x, y, z + r, r * 1.03, r * .10, l, (math.pi / 2, 0, a + math.pi / 2), 1)
+def sunduk(x, y, z, w, d, h, a, m, kr=0., gv=None):   # дорожный сундук: доски, кованые полосы с гвоздями, скоба замка; kr — насколько откинута крышка
+    do = set(D.objects); n = 4; gv = gv or iron
+    for i in range(n): box(-w / 2, -d / 2, h * i / n + .002, w / 2, -d / 2 + .022, h * (i + 1) / n - .002, m, .004)
+    for s in (-1, 1): box(s * w / 2 - .011, -d / 2 + .01, 0, s * w / 2 + .011, d / 2, h, m, .004)
+    box(-w / 2, d / 2 - .022, 0, w / 2, d / 2, h, m, .004); box(-w / 2, -d / 2, 0, w / 2, d / 2, .02, m, .004); us = [-w * .36, 0, w * .36]
+    for u in us: box(u - .022, -d / 2 - .006, 0, u + .022, -d / 2 + .004, h, iron, .002); [sph(u, -d / 2 - .007, h * f, .008, gv, .9) for f in (.14, .38, .62, .86)]
+    for s in (-1, 1): box(min(s * w / 2, s * (w / 2 + .004)) - .022, -d / 2 - .005, 0, max(s * w / 2, s * (w / 2 + .004)) + .022, -d / 2 + .03, h, iron, .003)
+    niz = set(D.objects) - do; do2 = set(D.objects); K = 9; V = []   # крышка слегка горбом
+    for u in (-w / 2 - .012, w / 2 + .012):
+        for j in range(K + 1): t = j / K; V.append((u, -d / 2 - .012 + (d + .024) * t, .05 + .07 * math.sin(math.pi * t)))
+    N_ = K + 1; o = ob('krysh', V, [(j, j + 1, N_ + j + 1, N_ + j) for j in range(K)], m, None, True); g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = .024
+    for s in (-1, 1): ob('tor', [V[(0 if s < 0 else N_) + j] for j in range(N_)] + [(s * (w / 2 + .012), d / 2 + .012, 0), (s * (w / 2 + .012), -d / 2 - .012, 0)], [tuple(range(N_ + 2))], m)
+    box(-w / 2 - .012, -d / 2 - .016, 0, w / 2 + .012, -d / 2 + .006, .055, m, .004)
+    for u in us: polosa([(u, V[j][1], V[j][2] + .014) for j in range(N_)], (1, 0, 0), .044, .004, iron); box(u - .022, -d / 2 - .021, 0, u + .022, -d / 2 - .014, .055, iron, .002)
+    box(-.035, -d / 2 - .025, -.075, .035, -d / 2 - .012, .02, iron, .004); ring(0, -d / 2 - .034, -.050, .024, .006, iron, (0, 0, 0))
+    vr = set(D.objects) - do2; E = D.objects.new('sund', None); H = D.objects.new('petli', None); [sc.collection.objects.link(q) for q in (E, H)]; E.location = (x, y, z); E.rotation_euler = (0, 0, a); H.parent = E; H.location = (0, d / 2, h); H.rotation_euler = (kr, 0, 0)
+    for o in niz: o.parent = E
+    for o in vr: o.parent = H; o.matrix_parent_inverse = Matrix.Translation((0, -d / 2, 0))
+def paytaxt():
+    """столица потеряна: ночь у городских ворот. Двор уходит с архивом: раскрытый сундук со свитками, свёрнутый ковёр, вьюки, нагруженный мул; один догорающий факел, город за воротами тёмный"""
+    global CAM, TGT, LN, FOC; CAM, TGT, LN, FOC = (.46, -3.0, 1.30), (.42, 1.2, .62), 32, 3.3; q = random.Random(12); st = kirpich('nst', (150, 134, 114), (122, 108, 92), (96, 84, 70), 1, .5, .56, .27, 'XZ', 1.3); tes = mat('tes', (158, 142, 120), .9, 0, .9, 6, .28)
+    quad([(-9, -4, 0), (9, -4, 0), (9, 16, 0), (-9, 16, 0)], kirpich('most', (132, 118, 100), (108, 96, 82), (70, 62, 52), 1, .5, .42, .30, 'XY', 1.1)); X, Y, w = -1.0, 4.4, 2.5; arkada(Y, X - w / 2, 1, w, 8, 1.75, 6.5, st, 1.3, None, None, .46)
+    for s_ in (-1, 1): [box(min(X + s_ * w / 2, X + s_ * (w / 2 + .26 + .12 * (i % 2))), Y - .10, i * .27, max(X + s_ * w / 2, X + s_ * (w / 2 + .26 + .12 * (i % 2))), Y + .04, i * .27 + .262, tes, .012) for i in range(7)]
+    dom = mat('dom', (84, 78, 78), .95, 0, .6, 3, .2); okn = mat('okno', (10, 10, 13), .9)   # за воротами ни одного огня
+    for a, b, h_ in ((-3.6, -1.9, 2.5), (-1.85, -.5, 3.3), (-.45, 1.3, 2.2)): box(a, 10 + q.random(), 0, b, 12.5, h_, dom, .02); box(a - .08, 9.9, h_, b + .08, 12.6, h_ + .10, dom, .02); [box(a + .35 + .6 * i, 9.94, h_ - 1.2, a + .62 + .6 * i, 10.02 + 1, h_ - .7, okn) for i in range(2)]
+    cyl(-1.15, 13.5, 2.4, .42, 4.8, dom).rotation_euler = (0, 0, 0); sph(-1.15, 13.5, 5.0, .62, dom)   # купол и ствол минарета силуэтом
+    der = mat('sund', (112, 68, 38), .6, 0, .9, 9, .4); der2 = mat('sund2', (88, 56, 36), .65, 0, .9, 9, .4); bum = mat('bumaga', (216, 198, 160), .9, 0, .3, 30, .12, None, .1); lent = [mat('len%d' % i, c, .6, 0, .3, 60, .2) for i, c in enumerate(((140, 28, 30), (40, 70, 112), (178, 132, 50)))]
+    sunduk(-.50, .42, 0, .78, .46, .40, .16, der, 1.75)   # раскрытый: архив
+    for i in range(26): svitok(-.50 + q.uniform(-.14, .14), .42 + q.uniform(-.15, .15), .20 + .040 * (i // 6) + q.uniform(0, .01), q.uniform(.34, .44), q.uniform(.020, .030), .16 + q.gauss(0, .14), bum, lent[i % 3] if i % 2 else None, q.uniform(0, 6))
+    sunduk(-1.52, 1.00, 0, .80, .50, .44, -.10, der2); vyuk(-1.50, 1.00, .56, .66, .40, .30, .05, holst_mat('tk1', (150, 126, 92), 150, 170), 0., 7, rv=.012)
+    kv = imat('kov', 'carpet2.png', .95, .4); L_, r = 1.30, .115; n = 84; P = [(r * (.18 + .82 * i / n), 2 * math.pi * 5 * i / n) for i in range(n + 1)]; a = -.10; x, y = -.72, -.30   # свёрнутый ковёр: изнанка, видна закрутка, бахрома
+    V = [(x + u * math.cos(a) - p * math.cos(t) * math.sin(a), y + u * math.sin(a) + p * math.cos(t) * math.cos(a), r + .01 + p * math.sin(t)) for u in (-L_ / 2, L_ / 2) for p, t in P]; o = ob('kover', V, [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)], kv, None, True)
+    u_ = o.data.uv_layers.new(name='k') if not o.data.uv_layers else o.data.uv_layers[0]; g = [(j / n * 1.6, 0 if i < n + 1 else 1) for i in range(2 * n + 2) for j in (i % (n + 1),)]; [setattr(u_.data[l.index], 'uv', g[l.vertex_index]) for l in o.data.loops]; g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = .012
+    for k in (-.36, .38): kanat([(x + k * math.cos(a) - (r + .012) * math.cos(t) * math.sin(a), y + k * math.sin(a) + (r + .012) * math.cos(t) * math.cos(a), r + .012 + (r + .010) * math.sin(t)) for t in [2 * math.pi * i / 60 for i in range(61)]], .009, mat('ver', (150, 116, 70), .95, 0, .6, 60, .3))
+    svitok(.26, -.10, 0, .40, .026, .5, bum, lent[0]); svitok(.16, -.42, 0, .34, .022, -.3, bum); pechat(.43, -.30, .004, .030, 6, 2)   # обронённые грамоты
+    fx, fy = .40, .62; [skala(fx + dx, fy + dy, .05, .15, .13, .11, 30 + i, tes, 5) for i, (dx, dy) in enumerate(((-.13, -.05), (.12, -.07), (.02, .13)))]; brevno((fx, fy, 0), (fx - .05, fy + .02, .62), .022, .026, 5, .3)   # факел воткнут между камнями
+    T = (fx - .055, fy + .02, .69); o = lathe([(0, -.09), (.032, -.085), (.046, -.03), (.050, .03), (.036, .075), (0, .09)], *T, zhar_mat('smola', .03, 10., .6, .3), 1, 48); [ring(T[0], T[1], T[2] - .06 + .03 * i, .046, .006, iron, (.1, .05, 0)) for i in range(2)]; plamya_ob(T[0], T[1], T[2] + .02, .055, .055, .24, 110., 4.); myagko(T[0], T[1] - .02, T[2] + .17, 62, .06, (1, .52, .20))
+    do = set(D.objects); m = kon(-.95, 2.55, 0, -math.pi / 2, .3, 'idet', 'tund', .088, 10); bpy.context.view_layer.update(); me = m.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3); zt = V[:, 2].max(); g = V[:, 2] > zt - 1.1; c_ = V[g].mean(0); V[g, 2] += (V[g, 2] - (zt - 1.1)) * .9; me.vertices.foreach_set('co', V.ravel()); me.update()   # мул: уши длиннее конских
+    for s_ in (-1, 1): vyuk(-.86, 2.55 + s_ * .30, .82, .74, .30, .42, 0., holst_mat('mv%d' % s_, (166, 136, 96), 150, 170), 0., 20 + s_, rv=.012)
+    sunduk(-.84, 2.55, 1.30, .60, .36, .24, 0, der)
+    solnce((.55, -.60, -.58), .22, (.50, .64, 1), .03); nebo(((0, (26, 34, 54)), (.25, (18, 25, 44)), (1, (8, 12, 26))), (40, 50, 74), .22, (.50, .72), .5); return dict(exp=.25, f=5, ten=.5, verh=.1)
