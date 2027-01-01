@@ -1,4 +1,4 @@
-// Does every text fit its place: node tools/ui-fit-test.js [outdir] [only=court] [size=1280] [save=late.json]. Opens every screen in several windows, with ordinary, empty and overfull data and very long names,
+// Does every text fit its place: node tools/ui-fit-test.js [outdir] [only=court] [size=1280] [save=late.json, save=1790]. Opens every screen in several windows, with ordinary, empty and overfull data and very long names,
 // and looks for text that is cut off, runs off the screen or lies over another text. AUDIT is also meant for ui-test.js.
 const fs = require('fs'), path = require('path');
 // runs in the page; returns a list of faults
@@ -26,7 +26,7 @@ const AUDIT = `(()=>{
     if (!scroll && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)) { add('OFF THE SCREEN', e, t); continue; }
     for (const c of g.getClientRects()) if (c.width > 2 && c.height > 2 && c.bottom > b[1] && c.top < b[3] && c.right > b[0] && c.left < b[2]) { const top = Math.max(c.top, b[1]), bottom = Math.min(c.bottom, b[3]); rects.push([{ left: c.left, right: c.right, top, bottom, height: c.height }, e, t, n]); } // only the part that is seen, against the height of the whole line
   }
-  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const [a, e, t, n] = rects[i], [c, f, u, m] = rects[j]; if (n === m || e.closest('#tip,#toast') || f.closest('#tip,#toast')) continue;
+  for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const [a, e, t, n] = rects[i], [c, f, u, m] = rects[j]; if (n === m || e.closest('#tip,#toast') || f.closest('#tip,#toast') || e.closest('#cloths') && f.closest('.k-slip') || f.closest('#cloths') && e.closest('.k-slip')) continue; // the paper of a slip lies over the plates of the map and hides them
     const x = Math.min(a.right, c.right) - Math.max(a.left, c.left), y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (x > 3 && y > Math.min(a.height, c.height) * .45) add('OVERLAP with "' + u.slice(0, 24) + '"', e, t); }
   return out; })()`;
 // a slip or a letter comes up in .12 s; on a busy machine the count would catch it half seen and call its ink pale
@@ -46,14 +46,15 @@ module.exports = { AUDIT, SCREENS, UNDO };
 if (require.main === module) (async () => {
   const { open } = require('./cdp'), args = process.argv.slice(2), only = (args.find(a => a.startsWith('only=')) || '').slice(5), OUT = args.find(a => !a.includes('=')) || path.join(require('os').tmpdir(), 'kh-ui-fit'); fs.mkdirSync(OUT, { recursive: true });
   const wide = (args.find(a => a.startsWith('size=')) || '').slice(5), SIZES = [[1280, 720, 1], [1440, 900, 1], [1600, 900, 1], [1920, 1080, 1], [2880, 1800, 1]].concat(args.some(a => a.startsWith('save=')) ? [[1366, 768, 1]] : []).filter(x => !wide || x[0] === +wide), B = await open({ w: 1440, h: 900 }), { ev, sleep, cdp } = B; let bad = 0; await B.load();
-  const SAVE = (args.find(a => a.startsWith('save=')) || '').slice(5), late = SAVE && fs.readFileSync(SAVE, 'utf8'); // a saved game instead of the first day of Karabakh
+  const SAVE = (args.find(a => a.startsWith('save=')) || '').slice(5), OLD = path.join(__dirname, 'late-1790.json'), read = f => fs.readFileSync(f === '1790' ? OLD : f, 'utf8'), given = SAVE && read(SAVE), // a saved game instead of the first day of Karabakh
+    RUNS = SIZES.map(x => [...x, given]).concat(SAVE ? [] : [[1366, 768, 1], [1600, 900, 1]].filter(x => !wide || x[0] === +wide).map(x => [...x, read(OLD), 1])); // and always the realm of 24 provinces in 1790, as it is: most of what did not fit was found there
   const LONG = 'Məhəmmədhəsən ağa Sarıcalı-Cavanşir Qarabaği', DATA = { plain: '0',
     long: `(()=>{for(const c of charsOf(G.player))c.n='${LONG}';for(const P of W.P)if(P.name.length>6)P.name=P.name+' ül-Mömünin qalası';})()`,
     full: `(()=>{const f=G.player,a=armiesOf(f)[0];while(a.units.length<80)a.units.push({t:a.units[0].t,men:100,xp:0});F(f).gold=1234567;for(let i=0;i<60;i++)G.notes.push({m:'The caravan masters of the northern road report delays, and ask that the ruler himself should look into it, number '+i,c:'bad'});})()`,
     empty: `(()=>{const f=G.player,r=ruler(f);for(const c of charsOf(f))if(c!==r)c.alive=false;F(f).gold=0;G.notes=[];})()` };
-  for (const [w, h, k] of SIZES) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: k, mobile: false });
-    for (const d in DATA) { await B.load(); if (late) { await ev(`G=JSON.parse(${JSON.stringify(late)});enter();0`); await sleep(1200); } else await B.start('kar'); await ev(DATA[d] + ';refresh();0');
-      for (const [n, js] of SCREENS) { if (only && !n.startsWith(only)) continue; const id = `${n}-${w}-${d}`; let r; try { await ev(`closeModal();slipOff();A.desel();${js};0`); await sleep(350); for (let i = 0; i < 20 && await ev(RISING); i++) await sleep(100); r = await ev(AUDIT); } catch (e) { r = ['ERROR ' + e.message.slice(0, 200)]; }
+  for (const [w, h, k, late, once] of RUNS) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: k, mobile: false });
+    for (const d in DATA) { if (once && d !== 'plain') continue; await B.load(); if (late) { await ev(`G=JSON.parse(${JSON.stringify(late)});enter();0`); await sleep(1200); } else await B.start('kar'); await ev(DATA[d] + ';refresh();0');
+      for (const [n, js] of SCREENS) { if (only && !n.startsWith(only)) continue; const id = `${n}-${w}-${once ? '1790' : d}`; let r; try { await ev(`closeModal();slipOff();A.desel();${js};0`); await sleep(350); for (let i = 0; i < 20 && await ev(RISING); i++) await sleep(100); r = await ev(AUDIT); } catch (e) { r = ['ERROR ' + e.message.slice(0, 200)]; }
         if (r.length) { bad += r.length; console.log(id + '\n  ' + r.slice(0, 12).join('\n  ')); } await B.shot(path.join(OUT, id + '.jpg'), { jpg: 1 }); await ev(UNDO + ';0'); } } }
   { const r = await ev(`closeModal();['map','ovl','cloths'].map(i=>{const e=document.getElementById(i),b=e&&e.getBoundingClientRect();return e?[b.left,b.top,i==='cloths'?0:b.width,i==='cloths'?0:b.height].join():''})`); if (r[0] !== r[1] || r[2] && r[2].split(',').slice(0, 2).join() !== r[0].split(',').slice(0, 2).join()) { bad++; console.log('the names do not lie over the map: map ' + r[0] + ', names ' + r[1] + ', cloths ' + r[2]); } } // the layer of names must cover the land exactly
   if (B.errs.length) { bad++; console.log('PAGE ERRORS', B.errs.slice(0, 4)); }
