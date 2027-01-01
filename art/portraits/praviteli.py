@@ -28,12 +28,16 @@ P = {
  # Урмия: воин, квадратная челюсть, глубокие глаза, сломанный нос, шрам; рыжие усы вверх и короткая борода; красная шапка с мехом
  'r_urm': ('az', 6, 38, 'fierce', dict(hrect=.7, jaw=.6, chw=.6, chcleft=.5, bfwd=.9, bdown=.6, nwide=.25, hump=.5, nflat=.25, chbone=.4, nkw=.5), dict(weight=.55, muscle=1., eye='green', scar=dict(side=-1), hat=furcap('2a1c14', 'a01e22', 1.5, jiqqa=dict(z=.55, gem='8a1220', plume=None)), hair=boroda(.18, RED, 0, side=.10, mow=.36, tip=(.56, .28), mothick=1.2), dress=suk('1c2a4a', 'a02a22', trim=GOLD, edgec=GOLD, buttons=GOLD, btop=6.1), pose=dict(yaw=14, cam=-5, pitch=3, roll=-3))),
 }
+RYAD = {   # «лица из хлеба» из той же карточки: не правители, роль и возраст прежние
+ 'p_ge_02': ('ge', 2, 50, 'sly', dict(hsquare=.4, hump=.5, nvol=.3, cbone=.45, chw=.35, jaw=.2, bdown=.2), dict(weight=.55, hair=usy(DBROWN, .55, mow=.36, tip=(.54, -.10), mothick=1.2, stubble=.45, head='mid', hcurl=.03), dress=suk('2a2622', '2a3f66', 'd8ccb2', buttons=GOLD, btop=6.1), pose=dict(yaw=-14, cam=-2, pitch=1, roll=1)), 'courtier'),
+ 'p_ru_09': ('ru', 1, 50, 'tired', dict(hround=.35, nvol=.4, nup=.2, cbone=.2, ebag=.4, chw=.3, chcleft=.3), dict(weight=.55, hair=dict(len=0, side=0, mo=0, stubble=.15), pose=dict(yaw=14, cam=2, pitch=1, roll=-1)), 'chief'),
+}
 ID = ('nose/', 'chin/', 'head/', 'LR:cheek/', 'LR:eyes/', 'mouth/', 'forehead/', 'neck/', 'LR:ears/', 'eyebrows/')
 
 
 def spec_of(pid):
     from people import spec
-    pe, face, y, ex, F, ov = P[pid]; C = spec(pid, pe, face, y, 'ruler', ex, ruler=True, idn=0, **ov); C['v4'] = 1; Q = C['P']
+    pe, face, y, ex, F, ov, *ro = (P.get(pid) or RYAD[pid]); ro = ro[0] if ro else 'ruler'; C = spec(pid, pe, face, y, ro, ex, ruler=ro == 'ruler', idn=0, **ov); C['v4'] = 1; Q = C['P']
     for k in [k for k in Q if k.startswith(ID)]: Q[k] *= .25   # от основы и выражения остаётся намёк
     for k, v in F.items(): Q[ALIAS[k]] = Q.get(ALIAS[k], 0) + v
     Q.update({'X:eye-left-closure': 0, 'X:eye-right-closure': 0}); Q[ALIAS['hold']] = 0; C['naso'] = 0; C['flush'] = .45
@@ -50,12 +54,12 @@ if __name__ == '__main__':
     if sys.argv[1] == '--card':
         import post; from PIL import Image
         D = os.path.join(HERE, '..', '..', 'src', 'img', 'por'); mf = os.path.join(D, 'manifest.json'); E = json.load(open(mf))
-        for pid in sys.argv[2:] or P:
+        for pid in sys.argv[2:] or [*P, *RYAD]:
             f = f'{WS}/out/{pid}.jpg'
             if not os.path.exists(f): continue
             im = Image.open(f); q = im.width // 160; post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), os.path.join(D, pid + '.jpg'), (300, 375), 86)
             for m in E:
-                if m['id'] == pid: m['age'] = P[pid][2]; m['face'] = P[pid][1]
+                if m['id'] == pid: m['age'], m['face'] = (P.get(pid) or RYAD[pid])[2], (P.get(pid) or RYAD[pid])[1]; m['expr'] = (P.get(pid) or RYAD[pid])[3]
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     pid = sys.argv[1]; C = spec_of(pid); seed = int(hashlib.md5(pid.encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'
