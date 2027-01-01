@@ -27,18 +27,18 @@ def shlem(M):
     nx = 0.; zt = M.nz + .20; y0 = float(hp(front, .10, .30)[1]); z0 = float(hp(front, .10, .30)[2])
     def nos(z):   # насколько выступает лицо по оси
         q = [M.bvh.ray_cast(Vector((x, -6, z)), Vector((0, 1, 0)))[0] for x in (-.05, 0, .05)]; q = [h.y for h in q if h]; return min(q) if q else -.6
-    zs = np.linspace(z0, zt, 24); yr = float(hp(front, .10, .02)[1]); zr = float(hp(front, .10, .02)[2])
+    zs = np.linspace(z0, zt, 40); yr = float(hp(front, .10, .02)[1]); zr = float(hp(front, .10, .02)[2])
     ye = nos(zt) - .07
     for _ in range(40):   # прямая от обода до листа нигде не режет нос
         y = np.where(zs > zr, y0 + (yr - y0) * (z0 - zs) / max(1e-6, z0 - zr), yr + (ye - yr) * (zr - zs) / (zr - zt)); g = max(yy - nos(z) + .045 for z, yy in zip(zs, y) if z < zr - .1)
         if g < 1e-3: break
         ye -= g
-    u = (z0 - zs) / (z0 - zt); wd = np.where(u < .74, .050, .050 + .062 * np.sin(np.clip((u - .74) / .26, 0, 1) * math.pi * .93)); wd[-1] = .008
+    u = (z0 - zs) / (z0 - zt); wd = np.interp(u, [0, .70, .80, .86, 1.], [.046, .040, .066, .070, .004])   # плоская пластина, на конце узкий лист с остриём: не ложка
     V = []; F = []
-    for (z, yy, w) in zip(zs, y, wd): V += [(nx - w, yy, z), (nx - w * .4, yy - .018, z), (nx + w * .4, yy - .018, z), (nx + w, yy, z)]
+    for (z, yy, w) in zip(zs, y, wd): V += [(nx - w, yy, z), (nx - w * .12, yy - .011, z), (nx + w * .12, yy - .011, z), (nx + w, yy, z)]
     for j in range(len(zs) - 1):
         for i in range(3): F.append([j * 4 + i, j * 4 + i + 1, (j + 1) * 4 + i + 1, (j + 1) * 4 + i])
-    o, _ = mesh('nanosnik', M.pose(np.array(V, float), True), F); q = o.modifiers.new('so', 'SOLIDIFY'); q.thickness = .026; q.offset = 0; q = o.modifiers.new('b', 'BEVEL'); q.width = .006; q.segments = 2; o.data.materials.append(steel)
+    o, _ = mesh('nanosnik', M.pose(np.array(V, float), True), F); q = o.modifiers.new('so', 'SOLIDIFY'); q.thickness = .014; q.offset = 0; q = o.modifiers.new('b', 'BEVEL'); q.width = .003; q.segments = 2; o.data.materials.append(steel)
     for z_ in (.20, .05):   # скоба: две латунные петли поперёк полосы и винт
         c = hp(front, .10, z_); tube(M, [c + np.array(d) for d in ((-.105, .10, 0), (-.085, -.045, 0), (.085, -.045, 0), (.105, .10, 0))], .020, latun)
     ball(M, hp(front, .10, .125) + np.array([0, -.035, 0]), .034, latun, (1, .6, 1))

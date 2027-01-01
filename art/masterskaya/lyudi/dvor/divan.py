@@ -17,7 +17,7 @@ if 'PLACES' not in N:
 mats0=set(D.materials)
 T=[('khan',0,5.62,.555,0),('general',-1.95,4.85,.03,.72),('bazaar',-2.5,3.95,.03,1.0),('bek',-2.62,2.85,.03,1.3),('heir',2.05,4.95,.03,-.72),('ulema',2.5,3.95,.03,-1.0),('poet',2.62,2.85,.03,-1.3),('scribe',1.2,2.75,.03,-1.75),('petitioner',-1.10,3.8,.03,math.pi+.24),('guard1',-3.62,6.9,.0,.3),('guard2',3.62,6.9,.0,-.3)]
 if 'PLACES' in N:T=[(n,*p) for n,p in N['PLACES'].items()]
-only=os.environ.get('ONLY');R={};BX={}
+PL={t[0]:t[3] for t in T};only=os.environ.get('ONLY');R={};BX={}
 c=D.cameras.new('c');x=D.objects.new('c',c);sc.collection.objects.link(x);CP,CT,c.lens=N.get('CAM',((0,-1.35,1.66),(0,5,1.16),27));x.location=CP;x.rotation_euler=(Vector(CT)-x.location).to_track_quat('-Z','Y').to_euler();sc.camera=x;sc.render.resolution_x=W_;sc.render.resolution_y=H_
 from bpy_extras.object_utils import world_to_camera_view as wcv
 for n,x,y,z,yaw in T:
@@ -56,6 +56,16 @@ wd=D.worlds.new('w');sc.world=wd;wd.use_nodes=True;wd.node_tree.nodes['Backgroun
 def ar(loc,t,e,s,c,sp=180):l=D.lights.new('a','AREA');l.spread=math.radians(sp);l.energy=e;l.size=s;l.color=c;x=D.objects.new('a',l);sc.collection.objects.link(x);x.location=loc;x.rotation_euler=(Vector(t)-x.location).to_track_quat('-Z','Y').to_euler()
 for q in N.get('LIGHTS',[((-1.6,.2,2.9),(0,5.6,1.0),95,1.6,(1,.76,.50)),((2.6,.3,2.6),(-2.6,3.6,.7),30,1.4,(1,.76,.52)),((-2.6,.3,2.6),(2.6,3.6,.7),30,1.4,(1,.76,.52))]):ar(*q)
 m=D.materials.new('fog');m.use_nodes=True;t=m.node_tree;t.nodes.clear();o_=t.nodes.new('ShaderNodeOutputMaterial');v=t.nodes.new('ShaderNodeVolumeScatter');v.inputs['Density'].default_value=N.get('FOG',.02);v.inputs['Anisotropy'].default_value=.55;t.links.new(v.outputs[0],o_.inputs['Volume']);N['box'](-4.29,-2.9,.05,4.29,N.get('BACK',7.55),4.0,m)
+if os.environ.get('OPORA'):   # опоры числом, без рендера: вещи в руках, подошвы на полу
+    NAME='зал';exec(compile(open(HERE+'../../art/opora.py').read(),'opora','exec'));deti=lambda r:[y_ for x_ in r.children for y_ in [x_]+deti(x_)]
+    for r in [o for o in sc.objects if o.parent is None and o.type=='EMPTY' and o.name.split('.')[0] in R]:
+        for o in deti(r):
+            if o.name.split('.')[0]!='boot' or o.hide_render:continue
+            e=o.evaluated_get(dg);me=e.to_mesh();V=np.array([(e.matrix_world@v.co)[:] for v in me.vertices]);e.to_mesh_clear();lo=V[V[:,2]<V[:,2].min()+.012];print('ПОДОШВА',r.name,'низ %.3f'%V[:,2].min(),'пол',PL[r.name],'опора %d из %d мм'%(1000*np.ptp(lo[:,:2],axis=0).max(),1000*np.ptp(V[V[:,2]<V[:,2].min()+.08][:,:2],axis=0).max()))
+    sys.exit()
 sc.render.engine='CYCLES';sc.cycles.samples=SM;sc.cycles.use_denoising=True;sc.cycles.max_bounces=6;sc.cycles.transparent_max_bounces=12;sc.cycles.sample_clamp_indirect=6;sc.render.resolution_x=W_;sc.render.resolution_y=H_;sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast';sc.view_settings.exposure=N.get('EXP',.12)
 if CROP:sc.render.use_border=True;sc.render.use_crop_to_border=True;sc.render.border_min_x,sc.render.border_min_y,sc.render.border_max_x,sc.render.border_max_y=CROP
-sc.render.filepath=OUT;bpy.ops.render.render(write_still=True);print('ГОТОВО',OUT)
+if os.environ.get('MESTA'):   # несколько мест крупно за одну сборку: имя:x0,y0,x1,y1 в точках 1920x1080, y сверху
+    for q in os.environ['MESTA'].split():
+        nm,c_=q.split(':');x0,y0,x1,y1=map(float,c_.split(','));sc.render.use_border=sc.render.use_crop_to_border=True;sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=x0/1920,x1/1920,1-y1/1080,1-y0/1080;sc.render.filepath=OUT[:-4]+'-'+nm+'.png';bpy.ops.render.render(write_still=True);print('МЕСТО',nm,flush=True)
+else:sc.render.filepath=OUT;bpy.ops.render.render(write_still=True);print('ГОТОВО',OUT)
