@@ -15,7 +15,7 @@
 - Полная проверка: за пять минут до начала написать продакту, он остановит рендер и длинные партии.
 - После окон правила: work/rules4. 29d6dc4 не брать, придёт новый хэш без RUL-54.
 - Кадр UI-57 отдельно: `merger/tools/vest.js`.
-- После «начинай»: ответить продакту, затем `sliyanie.sh 5bc557e "…"`, check.sh с ALONE=1 WANT_AFTER=0, коммит Khanates.html, копия в stalo.html, потом через очередь okna.sh, okna.js stalo (оба размера), vest.js stalo, staroe.js, para.sh zagruzka, kadry, zhivo. Всё в `merger/tools`, папка в переменной KADRY. Отчёт, proverka, pusk, сайт.
+- После «начинай»: ответить продакту, затем `sliyanie.sh 5bc557e "…"`, check.sh с ALONE=1 WANT_AFTER=0, коммит Khanates.html, копия в stalo.html, потом через очередь okna.sh, staroe.js, fit.sh 1280, 2880, 1366, 1366-1748 (1440, 1600, 1920 гоняет dev-ui-2), okna.js stalo (оба размера), vest.js stalo, para.sh zagruzka, kadry, zhivo. Всё в `merger/tools`, папка в переменной KADRY. Отчёт, proverka, pusk, сайт.
 
 ## Сдано
 
