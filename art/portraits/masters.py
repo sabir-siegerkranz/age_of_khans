@@ -28,9 +28,9 @@ P = {   # id: (народ, лицо, лет, выражение, правки, �
  'm_xettat_1': ('az', 6, 42, 'tired', dict(weight=.25, hat=CVET('4a6e74', '7a2b2e'), hair=boroda(.30, DBROWN, .1, side=.10), dress=suk('3a4a5a', 'b8a478', 'e4dcc8'), pose=dict(yaw=16, cam=0, pitch=-4, roll=3, bot=2.75)), ('kalam', 'list', 'qelemdan')),
  'm_xettat_2': ('az', 1, 27, 'firm', dict(weight=.15, hat=R(k='skull', top='5a1a1e', band='b98c3e', h=1.05, z=.45), hair=boroda(.16, BLACK, 0, side=.07, mow=.22, mothick=.6), dress=suk('4a5038', 'd0c4a0', 'e4dcc8'), pose=dict(yaw=-17, cam=2, pitch=-3, roll=-3, bot=2.75)), ('kalam_uho', 'list', 'qelemdan')),
  'm_xettat_3': ('az', 3, 63, 'pious', dict(weight=.4, hat=CVET('9a6a34', '2a4a34', 7), hair=boroda(.7, BLACK, .85, kind='chin', chinw=.32, side=.06, dens=.55), dress=suk('5a3a2a', '7a8068', 'd8ccb2'), pose=dict(yaw=14, cam=-3, pitch=-5, roll=2, bot=2.75)), ('kalam', 'list', 'qelemdan')),
- 'm_alim_1': ('az', 5, 62, 'sly', dict(weight=.6, hat=PLOSK('d8ccb2', '24364a'), hair=boroda(.55, DBROWN, .8, side=.17), dress=suk('24364a', '6a5a48', 'e4dcc8', fur='3a2a1e', furlen=(.10, .22)), pose=dict(yaw=-12, cam=4, pitch=-4, roll=-2, bot=2.45)), ('ochki',)),
+ 'm_alim_1': ('az', 5, 62, 'sly', dict(weight=.6, hat=PLOSK('d8ccb2', '24364a'), hair=boroda(.55, DBROWN, .8, side=.17), dress=suk('24364a', '6a5a48', 'e4dcc8', fur='3a2a1e', furlen=(.10, .22), stoyka=0, obtach=0), pose=dict(yaw=-12, cam=4, pitch=-4, roll=-2, bot=2.45)), ('ochki',)),
  'm_alim_2': ('az', 2, 37, 'firm', dict(weight=.2, hat=PLOSK('b8ac90', '5a2a24', .64, 1.1), hair=boroda(.34, BROWN, 0, side=.10), dress=suk('3a3a44', 'c8bca0', 'e8e4d8'), pose=dict(yaw=18, cam=2, pitch=-3, roll=2, bot=2.45)), ('ochki',)),
- 'm_alim_3': ('az', 1, 72, 'tired', dict(weight=.1, hat=PLOSK('e0d8c4', '2f4a3a', .8, 1.35), hair=boroda(.95, BLACK, 1., side=.18, curl=.026), dress=suk('4a2a3a', '8a8068', 'e4dcc8', fur='5a4a3a', furlen=(.10, .22)), pose=dict(yaw=-16, cam=-2, pitch=-2, roll=3, bot=2.45)), ('ochki',)),
+ 'm_alim_3': ('az', 1, 72, 'tired', dict(weight=.1, hat=PLOSK('e0d8c4', '2f4a3a', .8, 1.35), hair=boroda(.95, BLACK, 1., side=.18, curl=.026), dress=suk('4a2a3a', '8a8068', 'e4dcc8', fur='5a4a3a', furlen=(.10, .22), stoyka=0, obtach=0), pose=dict(yaw=-16, cam=-2, pitch=-2, roll=3, bot=2.45)), ('ochki',)),
 }
 
 
@@ -119,13 +119,13 @@ def veshi(M, L):
     if 'qelemdan' in L:   # лаковый пенал за пазухой: верх виден, низ под бортом кафтана
         a = grud(s * .14, 6.02, .07); b = grud(s * .40, 5.05, .07)
         if a is not None and b is not None:
-            d = (b - a) / np.linalg.norm(b - a); q = np.cross(d, [0, -1., 0]); q /= np.linalg.norm(q); nn = np.cross(q, d); LN_ = np.linalg.norm(b - a); n, m = 48, 32; V = []; U = []
+            a = a + (a - b) * .12; d = (b - a) / np.linalg.norm(b - a); q = np.cross(d, [0, -1., 0]); q /= np.linalg.norm(q); nn = np.cross(q, d); LN_ = np.linalg.norm(b - a); n, m = 48, 32; V = []; U = []
             for i in range(n + 1):
                 t = i / n; e = min(t, 1 - t) * LN_; k = math.sqrt(max(0, 1 - max(0, 1 - e / .13) ** 2))
-                for j in range(m): w = 2 * math.pi * j / m; cw, sw = math.cos(w), math.sin(w); V.append(a + d * LN_ * t + q * .135 * k * math.copysign(abs(cw) ** .6, cw) + nn * .07 * k * math.copysign(abs(sw) ** .8, sw)); U.append((t, .5 + .5 * cw))
+                for j in range(m): w = 2 * math.pi * j / m; cw, sw = math.cos(w), math.sin(w); V.append(a + d * LN_ * t + q * .165 * k * math.copysign(abs(cw) ** .6, cw) + nn * .07 * k * math.copysign(abs(sw) ** .8, sw)); U.append((t, .5 + .5 * cw))
             fs = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n) for j in range(m)]; me = bpy.data.meshes.new('qel'); me.from_pydata([tuple(v) for v in V], [], fs); ul = me.uv_layers.new()
             for l in me.loops: ul.data[l.index].uv = U[l.vertex_index]
-            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new('qel', me); M.sc.collection.objects.link(o); m_ = M.mat('lak', lin('3a1410'), .3, Coat_Weight=.5); nt = m_.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(lak(M.seed)); nt.links.new(t.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(m_)
+            me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new('qel', me); M.sc.collection.objects.link(o); m_ = M.mat('lak', lin('3a1410'), .5, Coat_Weight=.15); nt = m_.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(lak(M.seed)); nt.links.new(t.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(m_)
     if 'ochki' in L:   # круглые очки в медной оправе
         import mh
         ex = M.glaz; r = .205; gl = M.mat('steklo', (.9, .95, .95), .02, Transmission_Weight=1., IOR=1.02); y = -1.0
@@ -162,7 +162,7 @@ def spec_of(pid):
     if rem == 'asiq': C['brow'] = {**C.get('brow', {}), 'tilt': -.01, 'z': .20, 'arch': .10, 'lift': .0}; [C['P'].update({k: .06}) for k in ('X:eye-left-slit', 'X:eye-right-slit')]
     if rem in ('alim', 'xanende'): C['brow'] = {**C.get('brow', {}), 'tilt': .0, 'z': .185, 'arch': .085}
     if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
-    C.update(rovno=.8, blik=.24, mat=.20, nosok=0)   # кожа матовая (ТЗ 6.5: шероховатость не ниже 0,55), складка у носа без красного
+    C.update(bezrta=1, rovno=.5, blik=.24, mat=.20, nosok=0)   # кожа матовая (ТЗ 6.5: шероховатость не ниже 0,55), складка у носа без красного
     C.setdefault('soft', .5); return C, L
 
 

@@ -114,6 +114,8 @@ class Man:
             self.nocloth = side & np.array([not W_[1 if x_ > 0 else -1][2] for x_ in X0]) & (abs(X0) > 3.3)   # the folded forearm wears a sleeve of its own
         self.BV = BV; ib = [i for i, g in enumerate(G) if g == 'body']; bf = [F[i] for i in ib]; self.bf = bf
         hf_ = [k for k in ib if min(BV[i, 2] for i in F[k]) > 5.2 or (C.get('hands') and all(self.hand[i] for i in F[k]) and (not self.muff or self.muff[1 if X0[F[k][0]] > 0 else -1][2]))]
+        if C.get('bezrta'):   # внутренняя стенка рта проступала сквозь щёку розовым клином у носа: на развёртке это красный остров справа внизу
+            uv_ = lambda k: np.mean([UV[i] for i in FU[k]], 0); hf_ = [k for k in hf_ if not (uv_(k)[0] > .74 and uv_(k)[1] < .15)]
         ev, euv, ef, efu = eyes(V); EV = B(ev); ez = EV[:, 2].mean(); L_ = EV[:, 0] > 0
         ec = {1: (EV[L_].min(0) + EV[L_].max(0)) / 2, -1: (EV[~L_].min(0) + EV[~L_].max(0)) / 2}; ex = ec[1][0]
         for s in (1, -1): ec[s][1] = EV[:, 1].min() + (EV[L_][:, 0].max() - EV[L_][:, 0].min()) / 2
