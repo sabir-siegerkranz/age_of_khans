@@ -105,7 +105,7 @@ function buildPart(p) {
     const lvl = s.b[b] || 0, B = BUILD[b], plus = (s.q && s.q.b === b ? 1 : 0) + qq.filter(x => x === b).length, nx = lvl + plus + 1, max = nx > B.n.length, why = max ? null : refuses(p, b, busy); if (!lvl && (why === 'Capital only' || why === 'Coastal only')) continue;
     const name = bName(b, Math.max(1, lvl), P.rel), next = max ? '' : bName(b, nx, P.rel), glad = estLikes(b).filter(k => estList(me).includes(k)).map(k => estName(me, k)).join(', ');
     const tip = `<b>${name}</b><br>${sayOf(B)}${next && lvl + plus ? `<br>Next: ${next}.` : ''}${max ? '' : `<br>It costs ${bigNum(buildCost(me, b, nx, p))} gold.`}${glad ? `<br><span class=good>It will please: ${glad}</span>` : ''}${why ? `<br><span class=bad>${why}</span>` : ''}`;
-    h += bldRow(`<b>${name}</b> ${lvls(lvl, B.n.length)}`, lvl + plus && !max ? raiseOf(b, nx) : gainOf(B), max ? '<span class="dim">complete</span>' : `<div class="k-can">${deed(`${busy ? 'Queue' : lvl + plus ? 'Raise' : 'Build'}, ${buildCost(me, b, nx, p)}`, `A.enq(${p},'${b}')`, why)}${why ? `<small class="bad">${whyNot(why)}</small>` : ''}</div>`, tip);
+    h += bldRow(`<b>${name}</b> ${lvls(lvl, B.n.length)}`, lvl + plus && !max ? raiseOf(b, nx) : gainOf(B), max ? '<span class="dim">complete</span>' : `<div class="k-can">${deed(`${busy ? nx > 1 ? `Queue level ${nx}` : 'Queue' : lvl + plus ? 'Raise' : 'Build'}, ${buildCost(me, b, nx, p)}`, `A.enq(${p},'${b}')`, why)}${why ? `<small class="bad">${whyNot(why)}</small>` : ''}</div>`, tip);
   }
   return h;
 }
