@@ -2,6 +2,7 @@
 
 ## Важно для других
 
+- `wallNear(город, x, y)` в town.js: стена города для похода, по 512 направлениям, быстрее `wallReach`, расходится до 0,15. `RIVER_AT_BRIDGE` в props.js: насколько вода у моста поднята к глазу.
 - `armyRest(a, p)` в armies.js (work/map): [x, y, поворот или null], место стоянки войска a у города с номером p. Зависит от высоты камеры: не запоминать.
 
 Одна строка на пункт: что изменилось и кого касается. Старше трёх дней — удалить.
@@ -14,9 +15,8 @@
 ## Делаю сейчас
 
 - **MAP-40, 42, 50 сданы**, 9a0bc4c.
-- **MAP-46 и UI-50**, work/map 95739ea (мосты, dev 001eb65 и линия похода влиты). Расчёты: shag.js чист 162 из 162; линия и марш расходятся до 1,1; Gəncə–Samux без петли; march.js 3 из 240 (Zirə–Bakı, Oltu–Qars, Bitlis–Van). В очереди Chrome marsh.sh: ui-way-test, sklon, tayanie. Потом quick, лист, сдача.
-- **MAP-49, 51, 52**, khanates-map-zemlya, work/map49 6cba841: B2, написано и не видел. Билеты zemlya2.sh и potom.sh сняты, поставить заново после отдыха. Потом замер кадра, судья, granitsy.py.
-- MAP-49: в сдаче поставить uHerb 2 по умолчанию (B2); вернуть a9eb0a7 (колеи) и 5fdebde (загоны у 12 и 13).
+- **MAP-46 и UI-50**, work/map 7784f50. В очереди marsh2.sh: ui-way-test, плёнка, quick. Потом лист рядом с etalon/1, shag.js, ves.py, сдача. march.js: 3 из 240 известны (Zirə–Bakı дом 1 точка, Oltu–Qars 9,5 в стороне, Bitlis–Van обходит озеро и стены).
+- **MAP-49, 51, 52**, khanates-map-zemlya, work/map49 e7f3606 (марш влит). uHerb 2, колеи и загоны уже внутри. В очереди zemlya2.sh. Потом sravni.py, рябь колеи, замер кадра в тишине, судья, granitsy.py.
 - После выпуска окон: letat.sh, paint.js, lag.js. Дальше MAP-49, 48, 47, 43.
 - Расчёты на Node — только `LIGHT=1 bash <khanates-team>/heavy.sh …`, длинные частями по минуте.
 - **MAP-47, замер 01.01, 04:55**, work/map между START и сдачей, 840 кадров: дольше 33 мс 19 (2,3 %), худший 97 у Mosul, остальные 36–45 (Kərbi, Əbhər, Kaşan, Borujerd, Qazax, Zugdidi); fly.js честно пишет FLY FAULT. Это не сам START, а моя сборка поверх него, машина занята.
