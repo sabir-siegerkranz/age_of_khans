@@ -108,3 +108,5 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 ## Years the game keeps although the sources differ
 
 azad 1749, fathali 1759, karim 1760, karimaz 1762, rtw1 (Totleben), paul 1797, abolish3 (Talysh); Baba Khan named heir in 1790. In the table of successions (`SUCC` in `src/turn.js`): Umma Khan 1777 (sources 1774), Kalb-Ali Khan of Nakhchivan 1780 (sources 1787), Ibrahim Khalil 1763 (or 1759).
+
+The khans of Sheki after Mushtaq (`CHAR_SCRIPT` and `SUCC`): Haji Abdulqadir from 1780, Muhammad Hasan from 1783; the years are from the chronicle of Kerim-aga Fatekh, 1829 (the genealogy of Abdulhamid gives Mushtaq 1770 to 1783), the years of birth, 1730 and 1755, are a guess. The changes of 1795 to 1806 are not played. King Teimuraz II was born in 1695.
