@@ -63,7 +63,7 @@ function estScreen() {
 }
 // ---------- those who live by his bread ----------
 const noZero = t => !/^[+−]0(\.0)?(?![.\d])/.test(t); // what does nothing is not shown
-const effShort = x => effTxt(x).filter(noZero).map(t => t.replace(' a year', '').replace(' at court', '')).map(t => `<em class="${t[0] === '−' ? 'bad' : 'good'}">${t}</em>`).join(', ');
+const effShort = x => effTxt(x).filter(noZero).map(t => t.replace(' a year', '').replace(' at court', '').replace(/^([+−][\d.]+) favour of (?:the )?(.*?)(?: and .*| \(.*)?$/, '$2 $1')).map(t => `<em class="${/−\d/.test(t) ? 'bad' : 'good'}">${t}</em>`).join(', ');
 function whoComes(f) { // which building of the capital draws whom, in the words of this people
   const by = {}; for (const k in rolesOf(f)) { const R = rolesOf(f)[k], b = R[4]; if (b) (by[b] = by[b] || []).push(R[1]); }
   return Object.keys(by).slice(0, 3).map(b => `${bName(b, 1, FACTIONS[f][2])}: ${by[b].slice(0, 2).join(', ')}.`).join(' ');
