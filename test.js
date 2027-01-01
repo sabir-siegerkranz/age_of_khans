@@ -498,6 +498,14 @@ function silenceProbe(me,lord,seed,n){
 function silence(ns){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=[['gan','kar'],['gan','geo'],['shk','geo'],['nax','eri'],['tal','ard'],['der','qub'],['ili',''],['kai',''],['bak','qub'],['mar','']],S={};let bad=0;
   for(let s=1;s<=ns;s++)for(const[f,o]of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+silenceProbe+')('+JSON.stringify(f)+','+JSON.stringify(o)+','+(s*31)+',200))',ctx));for(const k in x.R){const r=S[k]=S[k]||[0,0];r[0]+=x.R[k][0];r[1]+=x.R[k][1];bad+=x.R[k][1];}for(const b of x.bad)console.log('SILENT',b);}
   console.log('changes and how many were passed over in silence',Object.keys(S).map(k=>k+' '+S[k].join('/')).join(', '),'| faults',bad);return bad;}
+// how the Russians on the Caucasus are called, year by year: node test.js ruschief
+function chiefProbe(){const bad=[],out=[],W0=[[1748,0,'Governor of Astrakhan'],[1784,0,'Governor of Astrakhan'],[1785,0,'Viceroy of the Caucasus'],[1790,0,'Viceroy of the Caucasus'],[1796,1,'Viceroy of the Caucasus'],[1797,0,'Governor of Astrakhan'],[1801,1,'Governor of Astrakhan'],[1802,1,'Commander-in-Chief in Georgia'],[1805,1,'Commander-in-Chief in Georgia'],[1805,0,'Governor of Astrakhan'],[1820,1,'Commander-in-Chief in Georgia']];
+  for(const [y,tif,want] of W0){newGame('kar',1,3);const n0=ruler('rus').n;if(n0!=='Governor of Astrakhan')bad.push('the game begins with '+n0);for(const e of EVENTS)G.ev[e.id]=1;if(tif)transfer(pid('Tiflis'),'rus');const ai=aiTurn;aiTurn=()=>{};G.turn=(y-1748)*4;G.year=y;G.season=0;try{endTurn();}finally{aiTurn=ai;}
+    const n=ruler('rus').n,t=titleOf('rus');out.push(y+(tif?', Tiflis is Russian':'')+' | '+n+' | '+t);if(n!==want||!want.startsWith(t))bad.push(y+': '+n+', '+t);if(RULERS.rus[0]!==n)bad.push(y+': his portrait is lost');
+    const g=mkChar('rus',{n:'Ivan Medem'});ruler('rus').role='court';F('rus').ruler=g.id;g.role='ruler';rusNamed();if(g.n!=='Ivan Medem')bad.push('a man with a name was renamed');}
+  for(const e of EVENTS){newGame('kar',1,3);G.year=e.y;let s='';for(const k of['t','x'])try{s+=' '+(typeof e[k]==='function'?e[k](e.pre?e.pre():null):e[k]||'');}catch(x){}if(/[Vv]iceroy/.test(s)&&(e.y<1785||e.y>1796))bad.push(e.id+' '+e.y+': '+s);}
+  newGame('kar',1,3);if(age(ruler('afs'))!==23)bad.push('Ibrahim Afshar is '+age(ruler('afs')));return{bad,out};}
+function ruschief(){reignsLoad();const x=JSON.parse(vm.runInContext('JSON.stringify(('+chiefProbe+')())',ctx));for(const o of x.out)console.log(o);for(const b of x.bad)console.log('THE WRONG POST',b);console.log('the chief of the Russians | faults',x.bad.length);return x.bad.length;}
 // one house, one name: the page of the town, the reasons of its order, the news of a spy and of a work struck from the list: node test.js houses
 function housesProbe(){const bad=[],out=[],common=[...BUILD.faith.n,...BUILD.school.n];newGame('kar',1,3);const real=plog;let said=[];plog=(m,c)=>{said.push(m);return real(m,c);};
   try{for(const rel of[...new Set(W.P.map(p=>p.rel))]){const P=W.P.find(p=>p.rel===rel&&G.prov[p.id].o!=='ind'),p=P&&P.id;if(p==null)continue;transfer(p,'kar');const s=G.prov[p];for(const b of['faith','school'])for(const lvl of[1,2,3]){const book=bName(b,lvl,P.rel);s.siege=null;
@@ -742,6 +750,7 @@ else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='silence'){process.exitCode=silence(process.argv[3]===undefined?2:+process.argv[3])?1:0;}
 else if(mode==='houses'){process.exitCode=houses()?1:0;}
+else if(mode==='ruschief'){process.exitCode=ruschief()?1:0;}
 else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
 else if(mode==='heirs')process.exitCode=heirs(process.argv[3]===undefined?4:+process.argv[3])?1:0;
 else if(mode==='nay')process.exitCode=nays()?1:0;

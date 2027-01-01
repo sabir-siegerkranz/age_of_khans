@@ -83,7 +83,10 @@ const RANK_N = {
 function rankNames(f) { return RANK_N[FACTIONS[f][3]] || RANK_N.az; }
 function rankOf(f) { const fs = G.fac[f]; return fs && fs.rank != null ? fs.rank : 1; }
 function rankName(f) { return rankNames(f)[rankOf(f)][0]; }
-function titleOf(f) { const fs = G && G.fac[f]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
+function rusChief() { const y = G && G.year || 1748, l = RUS_CHIEF.filter(x => x[0] <= y && (!/Georgia/.test(x[2]) || owner('Tiflis') === 'rus')); return l[l.length - 1]; }
+Object.defineProperty(RULERS.rus, 0, { get: () => rusChief()[2], enumerable: true, configurable: true }); // he has no name of his own, only his post, and his portrait is found by it
+function rusNamed() { const r = ruler('rus'), n = rusChief()[2]; if (r && r.n !== n && RUS_CHIEF.some(x => x[2] === r.n)) r.n = n; } // the post is renamed in its year, in an old save too
+function titleOf(f) { const fs = G && G.fac[f]; if (f === 'rus' && G) return rusChief()[1]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
 function rankedName(f, r) { // the name of the realm with the word of its new rank
   const base = FACTIONS[f][0], w = rankNames(f)[r][0]; let m = base.match(/^(.*) (Khanate|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant)$/); if (m) return m[1] + ' ' + w;
   m = base.match(/^(Kingdom|Principality|Shamkhalate) of (.*)$/); if (m) return w + ' of ' + m[2]; return w + ' of ' + base;

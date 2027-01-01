@@ -48,7 +48,7 @@ const FACTIONS = {
   znd: ['Zand Realm', '#52a3c4', 'sh', 'ir', 'Hamadan', 'Vakil', .7],
   qaj: ['Qajar Realm', '#7a3fa6', 'sh', 'ir', 'Astarabad', 'Khan', .75],
   afs: ['Afsharid Remnant', '#84849f', 'sh', 'ir', 'Qazvin', 'Shah', .3],
-  rus: ['Russian Empire', '#3d6e49', 'ch', 'ru', 'Astrakhan', 'Viceroy', 0],
+  rus: ['Russian Empire', '#3d6e49', 'ch', 'ru', 'Astrakhan', 'Governor', 0],
   ott: ['Ottoman Empire', '#a53f3f', 'su', 'ot', 'Erzurum', 'Serasker', 0],
   azd: ["Azad Khan's Afghans", '#5c5c5c', 'su', 'ir', '', 'Khan', 1],
   ind: ['Independent', '#8c8474', 'su', 'dg', '', '', 0],
@@ -596,10 +596,12 @@ const RULERS = {
   adl: ['Hasan Ali Khan Ardalan', 1705, 5, 5, 5, []],
   znd: ['Karim Khan Zand', 1705, 9, 8, 7, ['just', 'inspir']],
   qaj: ['Muhammad Hasan Khan Qajar', 1722, 8, 5, 5, ['lion', 'cavm']],
-  afs: ['Ibrahim Shah Afshar', 1717, 5, 3, 4, ['cruel']],
+  afs: ['Ibrahim Shah Afshar', 1725, 5, 3, 4, ['cruel']],
   rus: ['Governor of Astrakhan', 1700, 6, 6, 6, []],
   ott: ['Pasha of Erzurum', 1700, 5, 5, 5, []],
 };
+// the chief of the Russians on the Caucasus: from the year, his title, his title with the place. A viceroyalty stood there only from 1785 to 1796; "in Georgia" is said only while Tiflis is Russian (see rusChief)
+const RUS_CHIEF = [[1748, 'Governor', 'Governor of Astrakhan'], [1785, 'Viceroy', 'Viceroy of the Caucasus'], [1797, 'Governor', 'Governor of Astrakhan'], [1802, 'Commander-in-Chief', 'Commander-in-Chief in Georgia']];
 // scripted arrivals: [year, faction, name, born, cmd, adm, cun, traits, role('heir'|'gen')]
 const CHAR_SCRIPT = [
   [1748, 'kar', 'Ibrahim Khalil Javanshir', 1732, 6, 7, 7, ['schemer'], 'heir'],
