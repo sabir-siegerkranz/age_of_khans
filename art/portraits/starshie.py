@@ -4,8 +4,11 @@ KHAN_WS=../ws python starshie.py p_az_31 [lo] -> ws/out/<id>.jpg ; карточ�
 import sys, os, json, time, hashlib, copy
 from masters import utochnit, suk, HERE
 from people import ALIAS
+GOLOVA = ('p_az_23', 'p_az_08')   # ART-56: тот же портрет, возраст и шапка прежние, заново только исполнение
 # новый id: (чей портрет, лет, шапка и борода для раздачи, борода, сукно)
 S = {
+ 'p_az_23': ('p_az_23', 70, 'helmet moustache', dict(len=0, side=0, c='2c1e15', b='2c1e15', mow=.36, tip=(.50, -.20), moup=0, mothick=1.1, stubble=.4, grey=.95, curl=.008), suk('7a2028', '8a6a30', 'd8ccb2', k='mail', obtach=0)),
+ 'p_az_08': ('p_az_08', 35, 'low brown', dict(len=.16, side=.10, thin=.75, dens=.85, cheek=.02, mow=.27, tip=(.42, -.12), mothick=.85, curl=.016), suk('3c2c4c', '3c6a3a', 'e4dcc8', buttons='8a6a3a')),
  'p_az_31': ('p_az_08', 64, 'low grey', dict(len=.24, grey=.80, thin=.6), suk('33283e', '35522f', 'd8ccb2')),
  'p_ir_17': ('p_ir_12', 64, 'kulah grey', dict(len=.30, grey=.85, thin=.6), suk('22333f', '5e1e26', 'd8ccb2', fur='4a3222', furlen=(.12, .25), stoyka=0, obtach=0)),
  'p_az_32': ('p_az_01', 64, 'black grey', dict(len=.36, grey=.75, thin=.6), suk('1f3835', '2a4c40', 'd0c4aa')),
@@ -20,8 +23,17 @@ def ishod(src):
     return json.load(open(os.path.join(HERE, 'starshie.json')))[src]
 
 
+def tot_zhe(C, hr, dr):
+    Q = C['P']; y = C['years']; Q[ALIAS['hold']] = 0; face = dict(Q); utochnit(C); C['P'] = {k: v * (.4 if k.startswith(('asym/asym-mouth', 'asym/asym-eye', 'asym/asym-jaw')) else 1) for k, v in face.items()}
+    C.update(naso=0, nosok=.6 if y > 50 else 0, flush=.45, pory=1., wr=1.1 if y > 50 else .95, texage=.95 if y > 50 else .46); C['hair'].update(hr); C['hair']['browgrey'] = .8 if y > 50 else 0
+    if y < 50: Q = C['P']; Q[ALIAS['ebag']] = max(Q.get(ALIAS['ebag'], 0), .18)
+    if C['hat']['k'] == 'helmet': C['hat']['v4'] = 1
+    C['dress'] = {k: v for k, v in dr.items() if k != '_replace'}; return C
+
+
 def spec_of(pid):
     src, y, _, hr, dr = S[pid]; C = copy.deepcopy(ishod(src)); y0 = C['years']; Q = C['P']; C.update(id=pid, years=y, v4=1)
+    if y == y0: return tot_zhe(C, hr, dr)
     a0, a1 = max(0, (y0 - 22) / 50), .62 + .012 * (y - 60)   # доля старика: больше — и голова уже другая
     for k in [k for k in Q if k.startswith('macrodetails/') and '-young' in k]: d = Q[k] * (1 - (1 - a1) / (1 - a0)); Q[k] -= d; o = k.replace('-young', '-old'); Q[o] = Q.get(o, 0) + d
     for k, v in (('ebag', .55), ('efold', .40), ('cvol-', .35), ('earw', .2), ('nlong', .12)): Q[ALIAS[k]] = max(Q.get(ALIAS[k], 0), v) if k != 'nlong' else Q.get(ALIAS[k], 0) + v
@@ -46,8 +58,11 @@ if __name__ == '__main__':
             f = f'{WS}/out/{pid}.jpg'
             if not os.path.exists(f): continue
             im = Image.open(f); q = im.width // 160; p = os.path.join(D, pid + '.jpg'); post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), p, (300, 375), 84); src, y, vid, *_ = S[pid]
+            
+            if pid == src: print(pid, os.path.getsize(p), 'байт'); continue
             E = [m for m in E if m['id'] != pid]; m = dict(next(m for m in E if m['id'] == src)); m.update(id=pid, age=y, hat=vid.split()[0], beard=vid.split()[1]); E.append(m); print(pid, os.path.getsize(p), 'байт')
         json.dump(E, open(mf, 'w'), ensure_ascii=False, indent=0); sys.exit()
     import khan, post
     pid = sys.argv[1]; C = spec_of(pid); seed = int(hashlib.md5(S[pid][0].encode()).hexdigest()[:6], 16); t = time.time(); png = f'{WS}/out/{pid}.png'; M = khan.Man(C, seed).build()
+    if C['hat'].get('v4'): from shlem import shlem; shlem(M)
     fc = M.shoot(png, *((360, 450, 24) if 'lo' in sys.argv else (720, 900, 40))); post.oil(png, C['tint'], seed, C['light'].get('side', -1), fc).save(png[:-3] + 'jpg', quality=94); print('DONE %s %.0fs' % (pid, time.time() - t), flush=True)

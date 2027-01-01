@@ -204,6 +204,8 @@ def make(M, h):
         o, hp = lathe(M, 'bowl', [(.02, 0), (.03, .1), (.0, .45), (-.14, .78), (-.42, 1.0), (-.72, 1.1), (-.79, 1.12)], hz, tilt); _subs(o); o.data.materials.append(steel)
         gold = M.mat('gold', lin('b88a3a'), .35, Metallic=.9); tube(M, [hp(i / 60 * 2 * math.pi, .035, .06) for i in range(60)], .04, gold, True)
         top = hp(0, -M.hrx - .035, 1.12); tube(M, [top, top + np.array([0, .02, .5])], .035, steel, radii=[1.3, .25]); M.hat_top = max(M.hat_top, M.pose(np.array([top]), True)[0][2] + .55)
+        M.obod = hp
+        if h.get('v4'): return   # наносник и бармица из колец: shlem.py, после платья
         if h.get('nasal', 1): tube(M, [hp(-math.pi / 2, .05, .12), hp(-math.pi / 2, .08, -.5) + np.array([0, -.25, 0])], .028, steel, radii=[1, 1.6])
         # aventail: a skirt of mail hanging from the rim, open in front
         n = 96; rings = 12; v = []; f = []; op = math.radians(h.get('open', 62))
