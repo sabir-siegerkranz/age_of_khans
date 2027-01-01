@@ -89,3 +89,29 @@ def bilik():
     for k, (x, y) in enumerate(((.34, -.34), (.41, -.30), (.37, -.25))): o = sph(x, y, .016, .026, mat('krem%d' % k, (128, 118, 104), .45, 0, .6, 12, .3), .5); o.scale = (1.2, .8, .5); o.rotation_euler = (0, 0, k)
     [curve([(x, y, .008), (x + .03, y + .02, .022), (x + .05, y + .05, .008), (x + .03, y + .07, .016)], .004, dr[2]) for x, y in [(q.uniform(.5, 1.5), q.uniform(-.5, .7)) for _ in range(14)]]   # стружка
     solnce((.66, .30, -.69), 6.0, (1, .93, .82), .010); myagko(-1.6, -1.3, 1.5, 16, .5, (.86, .92, 1)); nebo(((0, (226, 226, 222)), (.2, (176, 204, 232)), (1, (92, 142, 204))), (252, 250, 244), .75); return dict(exp=.0, f=6.3, ten=.80, verh=.15)
+def sokol_(x, y, z, a, s):   # сокол из sokol.py: перья, клобучок, путцы
+    import sokol; M = dict(pero=cmat('pero', .85, .5, 90), kozha=cmat('kozha_s', .45, .5, 60), zoloto=cmat('zoloto_s', .3, .2, 40, .9), lapa=cmat('lapa', .5, .8, 120), kogot=cmat('kogot', .25, .1, 30)); c, q = math.cos(a), math.sin(a)
+    for n, V, F, C in sokol.chasti():
+        P = np.stack([x + s * (V[:, 0] * c - V[:, 1] * q), y + s * (V[:, 0] * q + V[:, 1] * c), z + s * V[:, 2]], -1); me = D.meshes.new(n); me.from_pydata(P.tolist(), [], F.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(F)); k = np.clip(C, 0, 255) / 255; k = np.where(k <= .04045, k / 12.92, ((k + .055) / 1.055) ** 2.4); me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[k, np.ones(len(k))].ravel().astype(np.float32)); me.materials.append(M[n]); sc.collection.objects.link(D.objects.new(n, me))
+DJ = [(0, .62), (.06, .66), (.34, .68), (.62, .66), (.72, .74), (.80, .98), (.79, 1.10), (.74, 1.34), (.77, 1.35), (.84, 1.12), (.88, 1.11), (1.0, 1.02), (1.0, .98), (.89, .97), (.82, .72), (.78, .54), (.75, .40), (.77, .20), (.76, .0), (.73, .0), (.72, .20), (.68, .46), (.40, .44), (.20, .46), (.16, .38), (.20, .22), (.17, .0), (.14, .0), (.13, .22), (.06, .42), (.01, .54), (-.04, .50)]   # джейран сбоку, высота в холке около .7
+def jeyran(x, y, z, s, k, m, pas=0):
+    P = [(p, q) for p, q in DJ]
+    if pas: P = [(p + .05 * (q > .7) + .18 * max(0, q - .7), q if q < .72 else .72 - (q - .72) * 1.0) for p, q in P]   # голова к траве
+    ob('jey', [(x + k * s * p, y + e, z + s * q) for e in (0, .05) for p, q in P], [tuple(range(len(P))), tuple(range(len(P), 2 * len(P)))], m)
+ov_veshi = ov
+def ov():
+    """большая охота: степь Ширвана до восхода, иней. Сокол в клобучке сидит на тумбе, рядом перчатка, рог и перья на войлоке; вдали в тумане джейраны"""
+    global CAM, TGT, LN, FOC; do = set(D.objects); starye(ov_veshi, ('zemlya', 'cloth_')); bpy.context.view_layer.update()
+    for o in set(D.objects) - do:   # из прежнего набора нужны перчатка, рог и перо: лук, колчан и фляга спорят с соколом
+        p = o.parent or o; b = [p.matrix_world @ Vector(v) for v in o.bound_box] if o.type in ('MESH', 'CURVE') and not o.parent else [p.matrix_world.translation]; x, y = sum(v.x for v in b) / len(b), sum(v.y for v in b) / len(b)
+        if o.name.startswith('trava') or not ((x > .10 and y < .42) or (x < -.10 and y < -.38)): D.objects.remove(o)
+        elif x < -.10: o.location.x += .36; o.location.y += .02
+    CAM, TGT, LN, FOC = (.42, -2.75, 1.02), (.34, .7, .62), 33, 2.95; hf = lambda x, y: .035 * shum(x, y, .7, 2) * sm_(1.0, 3.0, y) - .9 * sm_(7, 26, y) + .5 * shum(x, y, .06, 9) * sm_(14, 40, y)
+    def cf(x, y, z): k = (.5 + .5 * np.clip(shum(x, y, 1.1, 5), -1, 1))[..., None]; g = (.5 + .5 * np.clip(shum(x, y, 6.5, 6), -1, 1))[..., None]; return np.array((126, 110, 82)) * (1 - k) + np.array((156, 142, 108)) * k + np.array((54, 64, 80)) * .8 * g * sm_(.35, .9, k)   # сухая трава, пятна инея
+    teren(hf, cf, 90); voi = lambda x, y: -1.28 < x < 1.02 and -.66 < y < .92; kusty(2600, hf, lambda x, y: not voi(x, y) and y > -1.2, ((168, 152, 112), (190, 182, 158), (206, 210, 210), (142, 122, 84)), (.6, 1.5), 30, 11)
+    quad([(-60, -6, -2.2), (60, -6, -2.2), (60, 95, -2.2), (-60, 95, -2.2)], mat('dno_s', (150, 138, 110), 1)); cloth_(-1.22, -.60, 2.18, 1.46, mat('kecha', (118, 42, 36), .98, 0, .8, 60, .3), .020, 5, 3)
+    X, Y, h = -.52, .36, .46; tk = mat('tumba', (104, 62, 36), .5, 0, .6, 14, .35); lathe([(0, 0), (.125, 0), (.13, .03), (.05, .07), (.038, .14), (.062, .20), (.036, .27), (.050, h - .10), (.115, h - .06), (.125, h - .03), (0, h - .03)], X, Y, .01, tk, 1, 56); lathe([(.126, -.035), (.136, -.02), (.134, .012), (.110, .026), (0, .030)], X, Y, .01 + h, mat('verh', (132, 34, 34), .8, 0, .5, 70, .2), 1, 56)   # тумба с мягким верхом
+    [sph(X + .135 * math.cos(t), Y + .135 * math.sin(t), h - .012, .0085, bra, 1) for t in [2 * math.pi * i / 22 for i in range(22)]]; sokol_(X, Y, h + .036, -.50, 1.22)
+    jm = [mat('jey%d' % i, c, .95, 0, .2, 3, .2) for i, c in enumerate(((122, 92, 66), (104, 80, 60)))]; [jeyran(x, y, float(hf(np.array(x), np.array(y))) - .02, s, k, jm[i % 2], p) for i, (x, y, s, k, p) in enumerate(((-8.6, 25, 1.5, 1, 0), (-6.2, 26, 1.5, 1, 1), (-3.4, 24.5, 1.45, -1, 1), (-1.6, 27, 1.5, 1, 0), (-10.8, 28, 1.5, 1, 1), (-.4, 29, 1.3, 1, 0)))]
+    gora(190, 15, 31, (70, 78, 104), (170, 150, 168), .62); gora(130, 5.5, 17, (62, 70, 92), (150, 142, 164), .50); dymka(16, 90, .9, .010, (.86, .88, 1), .3)
+    nebo(((0, (240, 176, 150)), (.045, (238, 178, 160)), (.11, (196, 170, 186)), (.24, (120, 138, 180)), (1, (44, 66, 116))), (236, 186, 178), .95, (.50, .74), .7); solnce((-.30, -.90, -.16), .8, (1, .66, .52), .12); myagko(-1.7, -1.3, 1.5, 11, .5, (1, .82, .66)); return dict(exp=.20, f=5.6, ten=.72, verh=.10)
