@@ -13,6 +13,8 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui2');
   for (const [code, mode] of [['KeyW', 'own'], ['KeyE', 'dip'], ['KeyR', 'rel'], ['KeyT', 'ppl'], ['KeyY', 'ord'], ['KeyU', 'inc'], ['KeyQ', 'pol']]) { await key(code); ok('key ' + code + ' → mode ' + mode, await ev('V.mode') === mode); }
   ok('one button per map mode', await ev(`document.querySelectorAll('#modes button').length`) === 7);
   for (const [code, kind] of [['F1', 'realm'], ['F2', 'court'], ['F3', 'diplo'], ['F4', 'tech'], ['F5', 'chron'], ['Digit1', 'realm']]) { await key(code); ok('key ' + code + ' opens ' + kind, await ev('modal.kind') === kind); }
+  await ev(`window.__log=G.log;G.log=[];A.chron('h');0`); ok('the annals of a young realm fill both pages', await ev(`[...document.querySelectorAll('.k-chron .scroll')].every(e=>{const b=e.parentElement.getBoundingClientRect();return e.lastElementChild&&e.lastElementChild.getBoundingClientRect().bottom-b.top>b.height*.5&&e.scrollHeight<=e.clientHeight+1})`));
+  await ev(`G.log=[1,5,9,13].map(t=>({t,m:'A town has fallen',c:'war'}));A.chron('h');A.cyear(0);0`); ok('later its first page is turned to like a year', await ev(`/Spring 1748/.test(document.querySelector('.k-years .on').textContent)&&!!document.querySelector('.k-chron .r .k-opening')&&!document.querySelector('.k-chron .l .k-opening')`)); await ev(`G.log=__log;CH.year=null;A.chron('h');0`);
   await key('Escape'); ok('Esc closes the window', await ev(`document.getElementById('modal').style.display`) !== 'flex');
   // 4.9 fifty clicks on dry land at three heights
   let n = 0, good = 0; const wrong = [];

@@ -55,10 +55,33 @@ function deedsHtml() {
   const q = questsFor(G.player), st = F(G.player).q, open = q.filter(x => !st[x[0]] && !(x[5] && G.year < x[5])), done = q.filter(x => st[x[0]] === 'done'), fail = q.filter(x => st[x[0]] === 'fail'), part = (t, a) => a.length ? `<h3 class="t">${t}</h3>${a.map(deedCard).join('')}` : '';
   const h = Math.ceil(open.length / 2); return [part('Still to be done', open.slice(0, h)), open.slice(h).map(deedCard).join('') + part('Done', done) + part('The hour has passed', fail)];
 }
+// how the book begins, in the spring of 1748: what the scribe knew then and nothing of what came after. The other realms have their STORY from the choice of a realm
+const OPENING = {
+  kar: 'Nadir Shah is not yet a year dead and his empire is carrion. Panah Ali of the Javanshir has gathered the tribes of Karabakh and declared himself khan, but he has no capital worth the name.',
+  qub: 'Quba is a small khanate in the foothills, but its heir Fatali is the cleverest prince in the Caucasus.',
+  shk: 'Haji Chalabi rose against Nadir himself and lived. Now the kings of Georgia and every neighbouring khan mean to finish what the Shah could not. Sheki has silk, mountains at its back, and the swords of Jar.',
+  shr: 'Shirvan is the richest land between the mountains and the Kura, and therefore everybody\'s prey. Two cities named Shamakhi, two rival houses, and Quba and Sheki already sharpening their knives.',
+  gan: 'The Ziyadoghlu Qajars have held Ganja for two centuries. Georgia claims it, Karabakh covets it.',
+  geo: 'Teimuraz holds Kartli, his son Erekle holds Kakheti. Lezgin raiders bleed the land every summer; the Ottomans hold the west.',
+  qaj: 'The Qajars hold Astarabad and little else. But the tribe is fierce, Mazandaran is rich, and a boy named Agha Mohammad is growing up at court.',
+  eri: 'Erivan\'s citadel on the Zangi is the strongest in the land, and three empires want it. Georgian kings demand tribute, Ottoman pashas watch from Kars.',
+  tal: 'A strip of rice fields and rainforest between the mountains and the Caspian. Gilan presses from the south, the Shah demands obedience.',
+  urm: 'Fath-Ali Khan Afshar commands the best army in Azerbaijan and means to rule it all, from Tabriz to Shusha.' };
+function openingHtml(first) { // the rock of Şuşa was built on about 1750, so Karabakh has no seat to name yet; everything here is the state of the first spring, so the page stays the same for the whole game; only the heir is named while it is still that spring
+  const f = G.player, R = RULERS[f], c0 = G.chars[((G.reigns || [])[0] || {}).c], c = c0 && R && c0.n === R[0] ? c0 : null, ps = housesLands(f), h = first && F(f).heir && G.chars[F(f).heir];
+  return `<div class="k-opening ${first ? 'k-first' : ''}"><h3 class="t">Spring 1748</h3>${R ? `<div class="k-lord k-open">${kMin(portrait(c && first ? c : { id: 'menu_' + f, n: R[0], f, role: 'ruler', tr: R[5] || [], face: c && c.face, _age: 1748 - R[1] }))}<div><h2>${esc(R[0])}</h2><small class="dim">${esc(FACTIONS[f][5].replace(/^X[aə]n$/, 'Khan'))} of ${esc(landName(f))}, ${1748 - R[1]}</small></div></div>` : ''}<p>${esc(azText(OPENING[f] || STORY[f] || ''))}</p>
+  ${f === 'kar' ? '' : kLed('The seat', esc(W.P[pid(FACTIONS[f][4])].name))}${kLed('Lands', `${ps.length} province${ps.length > 1 ? 's' : ''}`)}${kLed('People', bigNum(r0(ps.reduce((t, P) => t + P.pop0, 0)) * 1000))}${kLed('Faith', REL_NAME[FACTIONS[f][2]])}${first ? kLed('The heir', h ? esc(h.n) : 'none named') : ''}</div>`;
+}
+function aroundHtml(n) { // n: how many neighbours there is room for
+  const me = G.player, nb = neighborsOf(me).filter(alive).sort((a, b) => rel(a, me) - rel(b, me) || fname(a).localeCompare(fname(b), 'az')).slice(0, n), nat = natHtml(me);
+  return `${nat ? `<h3 class="t">What is known of us</h3>${nat}` : ''}${nb.length ? `<h3 class="t">Who stands around us</h3>${nb.map(f => { const x = rel(f, me); return `<button class="k-realm" onclick="A.diplo('${f}')"><img src="${FLAGPNG[f] || flagURL(f)}" alt=""><span><b>${esc(fname(f))}</b></span><b class="${x < -20 ? 'bad' : x > 20 ? 'good' : ''}">${sgn(x)}</b></button>`; }).join('')}` : ''}`;
+}
 function annalsHtml() {
   const my = fname(G.player), Y = new Map(); for (const l of G.log.filter(l => l.c === 'hist' || l.c === 'war').slice(-200).reverse()) { const y = 1748 + (l.t >> 2); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(l); }
-  const line = l => `<p class="${['from ', 'defeated ', 'war on '].some(w => l.m.includes(w + my)) ? 'bad' : ''}">${l.m.includes(my) ? `<b>${esc(l.m)}</b>` : esc(l.m)}</p>`, ys = [...Y.keys()]; if (!ys.length) return ['<p class="dim">Nothing worth the scribe\'s ink has happened yet.</p>', '']; if (!Y.has(CH.year)) CH.year = ys[0];
-  return [`<div class="k-years">${ys.map(y => `<button class="k-row ${y === CH.year ? 'on' : ''}" onclick="A.cyear(${y})"><b>${y}</b><span class="dim">${Y.get(y).length} event${Y.get(y).length > 1 ? 's' : ''}</span></button>`).join('')}</div>`, `<h3 class="t">${CH.year}</h3>${Y.get(CH.year).map(line).join('')}`];
+  const line = l => `<p class="${['from ', 'defeated ', 'war on '].some(w => l.m.includes(w + my)) ? 'bad' : ''}">${l.m.includes(my) ? `<b>${esc(l.m)}</b>` : esc(l.m)}</p>`, ys = [...Y.keys()]; if (!ys.length) return [openingHtml(true), aroundHtml(7)]; if (!Y.has(CH.year) && CH.year !== 0) CH.year = ys[0]; // the year 0 is the first page
+  // while the book is young its first page lies open under the years; later it is turned to like any other year
+  const young = ys.length < 3; if (young && CH.year === 0) CH.year = ys[0]; const now = Y.get(CH.year) || [];
+  return [`<div class="k-years">${ys.map(y => `<button class="k-row ${y === CH.year ? 'on' : ''}" onclick="A.cyear(${y})"><b>${y}</b><span class="dim">${Y.get(y).length} event${Y.get(y).length > 1 ? 's' : ''}</span></button>`).join('')}${young ? '' : `<button class="k-row ${CH.year === 0 ? 'on' : ''}" onclick="A.cyear(0)"><b>Spring 1748</b><span class="dim">how it began</span></button>`}</div>${young ? openingHtml() : ''}`, CH.year === 0 ? openingHtml() : `<h3 class="t">${CH.year}</h3>${now.map(line).join('')}${now.length < 9 ? aroundHtml(now.length < 4 ? 5 : 0) : ''}`];
 }
 function powersHtml() {
   const me = G.player, a = Object.keys(G.fac).filter(f => alive(f) && f !== 'ind').map(f => [f, score(f)]).sort((x, y) => y[1] - x[1]), top = Math.max(1, a[0][1]);
@@ -68,6 +91,7 @@ A.chron = tab => {
   const me = G.player, was = CH.tab, open = $('modal').style.display === 'flex' && modal.kind === 'chron'; CH.tab = tab || (open ? CH.tab : 'q'); const q = questsFor(me), dn = q.filter(x => F(me).q[x[0]] === 'done').length, al = Object.keys(G.fac).filter(f => alive(f) && f !== 'ind'), sc = score(me), place = al.sort((x, y) => score(y) - score(x)).indexOf(me) + 1;
   const [l, r] = CH.tab === 'q' ? deedsHtml() : CH.tab === 'h' ? annalsHtml() : powersHtml();
   big('chron', `${HALL}${kFrame('chron')}${kTabs([['q', 'Deeds'], ['h', 'Annals'], ['s', 'Powers']], CH.tab, 'A.chron')}<div class="k-book k-chron" onwheel="A.chwheel(event)"><div class="l"><h2>${{ q: 'The Chronicle', h: 'The Annals', s: 'The Powers' }[CH.tab]}</h2><div class="scroll">${l}</div></div><div class="r"><div data-tip="${esc('<b>Weight in the world</b><br>Prestige, 5 for a province, 10 for a vassal, 3 for a branch of knowledge, 15 for a deed done.')}">${kLed('Weight in the world', bigNum(sc))}${kLed('Place among the powers', `${place} of ${al.length}`)}${kLed('Deeds done', `${dn} of ${q.length}`)}</div><div class="scroll">${r}</div></div></div>${albumSay('I write what happened. What was meant, I leave to the poets.', 'the chronicler').replace('Close the album', 'Close the book')}`, !open || was !== CH.tab);
+  if (CH.tab === 'h') { const R = document.querySelector('.k-chron .r .scroll'); while (R && R.scrollHeight > R.clientHeight + 1 && R.lastElementChild && R.lastElementChild.matches('.k-realm')) R.lastElementChild.remove(); } // as many neighbours as the page holds
   if (CH.tab !== 'h') { if (!open || was !== CH.tab) CH.leaf = 0; CH.pages = null; deedLeaves(0); }
 };
 A.cyear = y => { CH.year = y; A.chron('h'); };

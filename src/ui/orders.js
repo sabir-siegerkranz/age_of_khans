@@ -39,7 +39,7 @@ function osPlace(now) { // follows the goal while the map moves; to the right of
   if (!now && GOAL.left == null) GOAL.left = L > u && hid(R) > hid(L); // chosen once: a slip that hides no army, and that does not jump from side to side
   s.style.left = Math.max(u, room && !GOAL.left ? R : L) + 'px'; s.style.top = top + 'px';
 }
-function osShow(o, html) { GOAL = o; if (AW.open) { AW.open = ''; renderHud(); } let e = $('oslip'); if (!e) { e = document.createElement('div'); e.id = 'oslip'; e.className = 'k'; $('game').appendChild(e); } e.innerHTML = html; $('tip').style.display = 'none'; osPlace(1); reqDraw(); }
+function osShow(o, html) { GOAL = o; if (AW.open) { AW.open = ''; renderHud(); } let e = $('oslip'); if (!e) { e = document.createElement('div'); e.id = 'oslip'; e.className = 'k'; $('game').appendChild(e); } e.innerHTML = html; if (e.firstChild) e.firstChild.classList.add('k-rise'); tipHide(); osPlace(1); reqDraw(); }
 A.os = i => { const r = GOAL && GOAL.rows[i]; if (!r) return; osOff(); r[1](); };
 function orderSlip(a, tgt, tb, note, rows) { const [x, y] = slipAt(a, tgt, tb); osShow({ a: a.id, x, y, key: JSON.stringify(tgt), rows }, `<div class="k-slip k-orders ${note ? 'wide' : ''}">${note ? `<div class="note">${note}</div>` : ''}${rows.map((r, i) => `<button onclick="A.os(${i})" ${r[2] ? `data-tip="${esc(r[2])}"` : ''}><span class="${i ? '' : 'act'}">${r[0]}</span>${!i && !note && V.way ? `<span class="dim">${V.way}</span>` : ''}</button>`).join('')}</div>`); }
 const FOREW = { overwhelming: 'We cannot lose', favourable: 'We should win', even: 'It could go either way', poor: 'We should lose', hopeless: 'We will be destroyed' };
