@@ -658,7 +658,7 @@
 "ruler": null,
 "name": null,
 "hat": "kulah",
-"beard": "dark"
+"beard": "grey"
 },
 {
 "id": "p_az_18",
@@ -846,10 +846,10 @@
 "face": 2,
 "age": 20,
 "role": "agent",
-"expr": "merry",
+"expr": "sly",
 "ruler": null,
 "name": null,
-"hat": "skull",
+"hat": "low",
 "beard": "bare"
 },
 {
