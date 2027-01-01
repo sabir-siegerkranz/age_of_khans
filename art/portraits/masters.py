@@ -5,7 +5,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); TX = os.path.join(HERE, '..', 'masterskaya', 'art')
 BLACK, DBROWN, BROWN, RED = '0f0b09', '1c120d', '3a2214', '4a2612'
 R = lambda **k: dict(_replace=True, **k)
-def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.80, shirt_top=6.82, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.36, coat_off=.21, folds=1., stoyka=1, obtach=1), **k})
+def suk(coat, robe, shirt='d8ccb2', **k): return R(**{**dict(k='kaftan', v4=1, coat=coat, robe=robe, shirt=shirt, v=.11, vz=6.15, robe_top=6.72, shirt_top=6.82, trim=0, edgec='2c261c', open=.44, openk=.09, coat_neck=.36, coat_off=.21, folds=1., stoyka=1, obtach=1, rfold=.045), **k})
 def boroda(l, c=BLACK, g=0., **k): return {**dict(thin=.80 if g > .3 else .35, c=c, b=c, len=l, side=.14, mo=1, mow=.28, tip=(.40, -.18), mothick=1., curl=.018, dens=1., cheek=0., grey=g), **k}
 def usy(c=BLACK, g=0., **k): return {**dict(c=c, b=c, len=0, side=0, mo=1, mow=.30, tip=(.50, .06), mothick=1.3, curl=.008, stubble=.35, dens=1., grey=g), **k}
 VOYLOK = lambda c, wrap, h=1.05, t=2: R(k='kulah', c=wrap, top=c, t=t, h=h, hh=.28, bulk=.55, z=.44, tilt=-9)   # войлочный колпак дервиша
@@ -17,10 +17,10 @@ P = {   # id: (народ, лицо, лет, выражение, правки, �
  'm_dervis_2': ('az', 3, 38, 'merry', dict(weight=.3, hat=VOYLOK('d0c4a6', '8a5a2a', .9), hair=boroda(.55, BLACK, 0, side=.10, dens=.75, curl=.026, head='long', hcurl=.05), dress=suk('6a5638', '4a5240', 'c0b290', open=.36), pose=dict(yaw=-16, cam=3, pitch=2, roll=4, bot=2.75)), ('zaplaty', 'chetki', 'kyashkul')),
  'm_dervis_3': ('az', 4, 27, 'firm', dict(weight=.1, hat=VOYLOK('6a5642', 'c8b890', 1.2), hair=boroda(.40, BLACK, 0, curl=.02, head='long', hcurl=.02), dress=suk('3c4038', '8a6a44', 'c8bca0', open=.36), pose=dict(yaw=20, cam=6, pitch=-2, roll=2, bot=2.75)), ('zaplaty', 'chetki', 'tabarzin')),
  'm_asiq_1': ('az', 5, 46, 'merry', dict(weight=.65, hat=R(k='papaq', h=.85, c='5a4632', fl=.12, taper=0, z=.45, tilt=-13), hair=usy(DBROWN, .15, mow=.36, tip=(.60, .30)), dress=suk('5a2a22', '26424a', buttons='b98c3e', btop=6.1, trim='b98c3e', edgec='b98c3e'), pose=dict(yaw=-18, cam=-3, pitch=3, roll=-4, bot=2.75)), ('saz',)),
- 'm_asiq_2': ('az', 2, 28, 'merry', dict(weight=.3, hat=R(k='papaq', h=.95, c='8a7c66', fl=.10, taper=0, z=.46, tilt=-15), hair=usy(RED, 0, mow=.26, tip=(.48, .24), mothick=.9), dress=suk('2f4a3a', '7a2a24', buttons='a8a8a2', btop=6.1, edgec='8a8a86'), pose=dict(yaw=17, cam=0, pitch=4, roll=5, bot=2.75)), ('saz',)),
+ 'm_asiq_2': ('az', 2, 35, 'merry', dict(weight=.3, hat=R(k='papaq', h=.95, c='8a7c66', fl=.10, taper=0, z=.46, tilt=-15), hair=usy(RED, 0, mow=.26, tip=(.48, .24), mothick=.9), dress=suk('2f4a3a', '7a2a24', buttons='a8a8a2', btop=6.1, edgec='8a8a86'), pose=dict(yaw=17, cam=0, pitch=4, roll=5, bot=2.75)), ('saz',)),
  'm_asiq_3': ('az', 6, 66, 'proud', dict(weight=.4, hat=R(k='shaggy', c='c9c2b2', h=.85, z=.56, shag=1., fl=.03, tilt=-8), hair=boroda(.32, BROWN, .9, mow=.36, tip=(.58, .18), mothick=1.5), dress=suk('4a4034', '5a1a1e', buttons='b98c3e', btop=6.1), pose=dict(yaw=-14, cam=4, pitch=4, roll=2, bot=2.75)), ('saz',)),
- 'm_xanende_1': ('az', 4, 36, 'merry', dict(weight=.45, hat=R(k='papaq', h=1.25, c='17120f', fl=.0, taper=.16, z=.44, tilt=-9), hair=usy(BLACK, 0, mow=.24, tip=(.38, .02), stubble=.15), dress=suk('1f4a52', 'c8a45a', 'e8e0cc', silk=1, buttons='c9a24a', btop=6.7, bstep=.13, bsize=.028, placket='c9a24a', trim='c9a24a', edgec='c9a24a'), pose=dict(yaw=18, cam=3, pitch=5, roll=-5, bot=2.75)), ('gaval',)),
- 'm_xanende_2': ('az', 6, 23, 'pious', dict(weight=.25, hat=R(k='kulah', c='d8c890', top='5a2a5a', t=5, h=.8, hh=.55, bulk=.9, z=.43), hair=usy(DBROWN, 0, mow=.20, tip=(.31, -.02), mothick=.35, stubble=.1), dress=suk('5a2440', 'd8ccb2', 'e8e0cc', silk=1, trim='c9a24a', edgec='c9a24a', buttons='c9a24a', btop=6.7), pose=dict(yaw=-20, cam=-4, pitch=2, roll=5, bot=2.75)), ('gaval',)),
+ 'm_xanende_1': ('az', 4, 36, 'merry', dict(weight=.45, hat=R(k='papaq', h=1.25, c='17120f', fl=.0, taper=.16, z=.44, tilt=-9), hair=usy(BLACK, 0, mow=.24, tip=(.38, .02), stubble=.15), dress=suk('1f4a52', 'c8a45a', 'e8e0cc', silk=1, buttons='c9a24a', btop=6.38, bstep=.15, bsize=.028, trim='c9a24a', edgec='c9a24a'), pose=dict(yaw=18, cam=3, pitch=5, roll=-5, bot=2.75)), ('gaval',)),
+ 'm_xanende_2': ('az', 6, 23, 'pious', dict(weight=.25, hat=R(k='kulah', c='d8c890', top='5a2a5a', t=5, h=.8, hh=.55, bulk=.9, z=.43), hair=usy(DBROWN, 0, mow=.20, tip=(.31, -.02), mothick=.35, stubble=.1), dress=suk('5a2440', 'd8ccb2', 'e8e0cc', silk=1, trim='c9a24a', edgec='c9a24a', buttons='c9a24a', btop=6.38), pose=dict(yaw=-20, cam=-4, pitch=2, roll=5, bot=2.75)), ('gaval',)),
  'm_xanende_3': ('az', 1, 54, 'proud', dict(weight=.8, hat=R(k='kulah', c='7a2b2e', top='161210', t=6, h=.85, hh=.6, bulk=1., z=.42), hair=boroda(.24, BLACK, .4, mow=.32, tip=(.46, -.02)), dress=suk('3a2a4a', '8a3a22', 'e4dcc8', silk=1, trim='d8b050', edgec='d8b050', brocade=('6a2a1c', 'd8b050', '1e4854')), pose=dict(yaw=13, cam=-1, pitch=6, roll=-2, bot=2.75)), ('gaval',)),
  'm_axund_1': ('az', 6, 68, 'pious', dict(weight=.45, hat=CHALMA(), hair=boroda(1.05, DBROWN, .85, side=.22, curl=.022), dress=suk('2a2622', 'd0c6ae', 'e8e4d8', open=.50), pose=dict(yaw=-13, cam=2, pitch=-4, roll=0, bot=2.45)), ('chetki',)),
  'm_axund_2': ('az', 4, 50, 'firm', dict(weight=.55, hat=CHALMA('e4dcc8', 12, 1.55), hair=boroda(.75, BLACK, .35, side=.2), dress=suk('4a3c2c', '8a8068', 'e4dcc8', open=.50), pose=dict(yaw=17, cam=0, pitch=1, roll=2, bot=2.45)), ()),
@@ -72,7 +72,11 @@ def veshi(M, L):
         for i, t in enumerate(np.linspace(LN - .66, LN - .06, 4)):
             for w in (1, -1): tube(M, [at(t + .05 * (w > 0), w * .08, .02), at(t + .05 * (w > 0), w * .30, .02)], .026, svet, radii=[.8, 1.1], rigid=None); ball(M, at(t + .05 * (w > 0), w * .33, .02), .052, kost, (1, 1, 1), None)
         rm = clothmat(M, 'rem', lin('3a2216'), .6, 14, .2, .02, .1); Q = [p for p in (grud(s * (1.15 - 2.3 * t), 6.32 - 1.55 * t, .05) for t in np.linspace(0, 1, 40)) if p is not None]
-        for o_ in (-.07, 0, .07): tube(M, [tuple(p + np.array([o_ * .6, 0, o_ * .8])) for p in Q], .045, rm, rigid=None)
+        PL = []   # через плечо к сазу
+        for y_ in np.linspace(.75, -.62, 14):
+            hs = [h[1] for h in (o.evaluated_get(dg).ray_cast(Vector((s * 1.2, y_, 8)), Vector((0, 0, -1))) for o in T) if h[0]]
+            if hs: q_ = max(hs, key=lambda v: v.z); PL.append(np.array([q_.x, q_.y, q_.z + .05]))
+        for o_ in (-.07, 0, .07): tube(M, [tuple(p + np.array([o_ * .6, 0, o_ * .8])) for p in PL + Q], .045, rm, rigid=None)
         for p in Q[4::7]: ball(M, tuple(p + np.array([0, -.05, 0])), .045, stal, (1, .5, 1), None)
     if 'gaval' in L:   # гавал у плеча, низ уходит за край листа
         c = np.array([s * 1.12, -1.62, 5.58]); ang = -s * .42; ex = np.array([math.cos(ang), math.sin(ang), 0]); ez = np.array([s * .10, 0, 1.]); ny = np.cross(ex, ez); r = 1.02; o3 = lambda a, k=1., v=0: tuple(c + (ex * math.cos(a) + ez * math.sin(a)) * r * k + ny * v); A = [i / 96 * 2 * math.pi for i in range(96)]
@@ -127,6 +131,9 @@ def veshi(M, L):
             fs = [(i * m + j, i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j) for i in range(n) for j in range(m)]; me = bpy.data.meshes.new('qel'); me.from_pydata([tuple(v) for v in V], [], fs); ul = me.uv_layers.new()
             for l in me.loops: ul.data[l.index].uv = U[l.vertex_index]
             me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); o = bpy.data.objects.new('qel', me); M.sc.collection.objects.link(o); m_ = M.mat('lak', lin('3a1410'), .5, Coat_Weight=.15); nt = m_.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(lak(M.seed)); nt.links.new(t.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(m_)
+    for o in M.sc.objects:   # верх шапки: матовый бархат, не пластик
+        for q in (o.data.materials if o.type == 'MESH' and o.name.startswith('cap') else []):
+            b = q.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .97; b.inputs['Specular IOR Level'].default_value = .04; b.inputs['Sheen Weight'].default_value = .7; b.inputs['Sheen Roughness'].default_value = .5
     if 'ochki' in L:   # круглые очки в медной оправе
         import mh
         ex = M.glaz; r = .205; gl = M.mat('steklo', (.9, .95, .95), .02, Transmission_Weight=1., IOR=1.02); y = -1.0
@@ -165,6 +172,11 @@ def spec_of(pid):
     if 'head' in ov['hair']: C['hair']['head'] = ov['hair']['head']
     C.update(bezrta=1, rovno=.5, blik=.24, mat=.20, nosok=0)   # кожа матовая (ТЗ 6.5: шероховатость не ниже 0,55), складка у носа без красного
     C['P'] = {k: v for k, v in C['P'].items() if not k.startswith(('asym/asym-mouth', 'asym/asym-jaw', 'asym/asym-eye'))}   # рот съезжал вбок, глаза врозь
+    if not C['hair'].get('len'):   # безбородые: низ лица уже, скулы, складка у носа, щетина; улыбка не поджата
+        Q = C['P']; cap = lambda k, v: Q.update({k: min(Q.get(k, 0), v)}); old = C['years'] >= 30; cap('mouth/mouth-scale-horiz-decr', .25); cap('mouth/mouth-angles-up', .7); cap('LR:cheek/cheek-trans-up', .5); cap('X:mouth-corner-puller', .3); cap('head/head-round', .2); cap('head/head-fat-incr', .1); cap('LR:cheek/cheek-volume-incr', .1); cap('chin/chin-width-incr', .1); cap('mouth/mouth-dimples-in', .2)
+        for k, v in (('chin/chin-width-decr', .45), ('LR:cheek/cheek-bones-incr', .65), ('LR:cheek/cheek-volume-decr', .45 if old else .25), ('chin/chin-prominent-incr', .4), ('head/head-fat-decr', .35)): Q[k] = max(Q.get(k, 0), v)
+        C['naso'] = 6 if old else 2; C['hair']['stubble'] = .55 if old else .30
+    if rem == 'asiq': C['P'].update({k: .04 for k in ('X:eye-left-opened-up', 'X:eye-right-opened-up')}); C['eye'] = 'brown'
     C['volos'] = 1; C['hair']['var'] = .55; C['brow']['thick'] = min(C['brow'].get('thick', 1.), 1.)
     for k in ('c', 'b'):   # чёрный волос чуть светлее: иначе пряди сливаются в пятно
         if C['hair'].get(k) in (BLACK, DBROWN): C['hair'][k] = {BLACK: '211812', DBROWN: '2c1e15'}[C['hair'][k]]

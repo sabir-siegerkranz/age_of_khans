@@ -40,9 +40,12 @@ _cm = clothmat
 
 
 def _wool(M, name, c, rough, scale, st, dist, sheen, silk=None):
-    m = _cm(M, name, c, .42 if silk else rough, scale, st, dist, sheen); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Specular IOR Level'].default_value = .3 if silk else .08; b.inputs['Sheen Roughness'].default_value = .6
+    m = _cm(M, name, c, .66 if silk else rough, scale, st, dist, sheen); nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Specular IOR Level'].default_value = .14 if silk else .08; b.inputs['Sheen Roughness'].default_value = .6
     tc = nt.nodes.new('ShaderNodeTexCoord'); v = nt.nodes.new('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = 2.2; v.inputs['Detail'].default_value = 8; mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[3].default_value = .72; mr.inputs[4].default_value = 1.25
-    h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Color'].default_value = (*c, 1); nt.links.new(tc.outputs['Object'], v.inputs['Vector']); nt.links.new(v.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], h.inputs['Value']); nt.links.new(h.outputs[0], b.inputs['Base Color']); return m
+    h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Color'].default_value = (*c, 1); nt.links.new(tc.outputs['Object'], v.inputs['Vector']); nt.links.new(v.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], h.inputs['Value']); nt.links.new(h.outputs[0], b.inputs['Base Color'])
+    w = nt.nodes.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value = 26 if silk else 19; w.inputs['Detail'].default_value = 3; w.inputs['Roughness'].default_value = .7; bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .30 if silk else .55; bp.inputs['Distance'].default_value = .018; nt.links.new(tc.outputs['Object'], w.inputs['Vector']); nt.links.new(w.outputs[0], bp.inputs['Height'])   # плетение: без него ткань как резина
+    if b.inputs['Normal'].links: nt.links.new(b.inputs['Normal'].links[0].from_socket, bp.inputs['Normal'])
+    nt.links.new(bp.outputs[0], b.inputs['Normal']); return m
 
 
 def _make(M, d):
@@ -149,7 +152,7 @@ def _make(M, d):
         return
     # ---- inner robe
     neck_v = d.get('v', .30); vz = d.get('vz', 5.35); lap = d.get('lap', 0.)
-    ro = shell('robe', .11, d.get('robe_top', 6.66), 0, fold=.02 * bulk, fseed=M.seed + 1); rm = clothmat(M, 'robe', lin(d.get('robe', '7a2028')), d.get('robe_rough', .5), 3, .35, .1, .4); nt = rm.node_tree
+    ro = shell('robe', .11, d.get('robe_top', 6.66), 0, fold=d.get('rfold', .02) * bulk, fseed=M.seed + 1); rm = clothmat(M, 'robe', lin(d.get('robe', '7a2028')), d.get('robe_rough', .5), 3, .35, .1, .4); nt = rm.node_tree
     if d.get('brocade'):
         ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = bpy.data.images.load(brocade(*d['brocade'])); ti.projection = 'BOX'; ti.projection_blend = .3; tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (2.6, 2.6, 2.1)
         nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], ti.inputs[0]); nt.links.new(ti.outputs[0], nt.nodes['Principled BSDF'].inputs['Base Color'])
@@ -174,7 +177,15 @@ def _make(M, d):
         me_ = np.nanmedian(G[3]); G = np.where(np.isnan(G), me_, np.minimum(G, me_ * 1.09))
         for _ in range(14): G = (np.roll(G, 1, 1) + 2 * G + np.roll(G, -1, 1)) / 4
         G = np.maximum(G, G[3] * .98); out = [(G[j] + (.125, .11, .09, .07, .06)[j], zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
-        V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z - .03 + .10 * np.sin(an[i])) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N)]
+        zt = 6.88 + .10 * np.sin(an); rt = G[4] + .06; zb = np.full(N, 6.48); rb = rt + .06   # низ воротника ложится на плечи и грудь, а не торчит лепестком
+        for i, t in enumerate(an):
+            h = bt.ray_cast(Vector((cx + rb[i] * np.cos(t), cy + rb[i] * np.sin(t), 6.98)), Vector((0, 0, -1))); zb[i] = np.clip(h[0].z + .04 if h[0] else 6.48, 6.48, zt[i] - .13)
+        for _ in range(10): zb = (np.roll(zb, 1) + 2 * zb + np.roll(zb, -1)) / 4
+        for i, t in enumerate(an):
+            h = bt.ray_cast(Vector((cx, cy, zb[i])), Vector((np.cos(t), np.sin(t), 0))); rb[i] = min(rb[i], h[3] + .14) if h[0] else rb[i]
+        for _ in range(10): rb = (np.roll(rb, 1) + 2 * rb + np.roll(rb, -1)) / 4
+        out = [(rb + (rt - rb) * k ** .8, zb + (zt - zb) * k) for k in (0, .25, .5, .75, 1)] + [(rt - .018, zt + .02), (rt - .035, zt + .012), (rt - .048, zt - .05)]
+        V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z[i]) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N)]
         cl_, _ = mesh('stoyka', np.array(V), F, sub=1); cl_.data.materials.append(clothmat(M, 'stoyka', [q_ * .8 for q_ in lin(d.get('robe', '6e2a26'))], .85, 5, .4, .08, .3))
     # ---- outer coat
     cw0 = d.get('open', .50); ck = d.get('openk', .09); ct = d.get('coat_top', 6.56)

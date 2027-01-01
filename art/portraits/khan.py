@@ -270,6 +270,9 @@ class Man:
             else: shadow += np.clip(reg(p2)[0] * .75, 0, .75) * min(1, dens + .3)
         else:
             st = H.get('stubble', .35)
+            if st and C.get('volos'):   # щетина волосками: без неё подбородок кукольный
+                pf, nf = self.sample(lambda q, _: sm(np.interp(abs(q[:, 0]), edge_x, edge_z) + .06, np.interp(abs(q[:, 0]), edge_x, edge_z) - .12, q[:, 2]) * (q[:, 1] < .1) * (q[:, 2] > chin - .30) * (1 - np.exp(-((q[:, 0] / .25) ** 4 + ((q[:, 2] - mz) / .08) ** 4))), int(15000 * st))
+                self.hairs('shet', pf - nf * .004, nf * .6 + np.array([0, -.05, -.8]), rng.uniform(.016, .034, len(pf)), 4, .0013, hm, grav=.05, jit=.3, tip=.3)
             if st:
                 x = X; ln = np.interp(x, edge_x, edge_z); shadow += st * sm(ln + .1, ln - .15, Z) * fr * (Z > chin - .35) * (1 - np.exp(-((x / .25) ** 4 + ((Z - mz) / .08) ** 4)))
         if H.get('mo', 0) and C.get('v4'): self.moustache(H, hm); shadow += .3 * np.exp(-(X / (H.get('mow', .3))) ** 4) * sm(nz - .06, nz - .15, Z) * (Z > mz + .03) * fr
