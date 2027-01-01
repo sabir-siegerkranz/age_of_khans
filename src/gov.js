@@ -31,9 +31,11 @@ function rankBySize(n) { return n > 12 ? 2 : n >= 5 ? 1 : 0; }
 function migrate(g) {
   if (!g.taxv) { for (const f in g.fac) { const t = g.fac[f].tax; g.fac[f].tax = [25, 50, 75, 100][t] != null ? [25, 50, 75, 100][t] : 50; } g.taxv = 2; }
   if (!g.bey) g.bey = [];
+  { const turn = o => { if (OLD_NAME.test(o.n || '')) o.n = azText(o.n); if (o.f === 'qaj') o.n = o.n.replace(/, son of Muhammad Hasan$/, ', son of Məhəmmədhəsən xan'); }; Object.values(g.chars).forEach(turn); (g.reigns || []).forEach(turn); for (const k of Object.keys(g.kids || {})) if (OLD_NAME.test(k)) { g.kids[azText(k)] = g.kids[k]; delete g.kids[k]; } } // the Qacars and the Zənds under the one spelling: what the stories look for by name is found in an old save too
   for (const r of g.reigns || []) { const c = g.chars[r.c]; if (c && c.alive && c.role !== 'ruler') c.left = 1; } // games saved before a man who gave up the throne was kept from it
   if (g.est && g.est.arts) { if (!g.cult) g.cult = {}; const v = g.est.arts.v; if (g.player && !g.cult[g.player]) g.cult[g.player] = { v: clamp(v * .7, 10, 60), pro: [], works: [] }; delete g.est.arts; }
   for (const f in g.fac) if (g.fac[f].rank == null) { let n = 0; for (const s of g.prov) if (s.o === f) n++; g.fac[f].rank = rankBySize(n); }
+  rusNamed(g);
 }
 function govInit() { G.taxv = 2; G.bey = []; for (const f in G.fac) { G.fac[f].tax = 50; G.fac[f].rank = rankBySize(nProv(f)); } }
 
@@ -56,7 +58,7 @@ function enqueue(p, b) { const s = G.prov[p]; if (!s.q && !queued(p).length) ret
 function dequeue(p, i) { const q = queued(p); if (i >= 0 && i < q.length) q.splice(i, 1); }
 function queueNext(p) { // the next work begins when the last is done; its price is paid only now
   const s = G.prov[p]; if (s.qq && s.qf !== s.o) s.qq = null;
-  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${BUILD[b].n[Math.min(BUILD[b].n.length - 1, s.b[b] || 0)]} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
+  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${builtName(b, Math.min(BUILD[b].n.length, (s.b[b] || 0) + 1), p)} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
 }
 
 // ---------- governors: what a man would bring to this very province ----------
@@ -83,7 +85,10 @@ const RANK_N = {
 function rankNames(f) { return RANK_N[FACTIONS[f][3]] || RANK_N.az; }
 function rankOf(f) { const fs = G.fac[f]; return fs && fs.rank != null ? fs.rank : 1; }
 function rankName(f) { return rankNames(f)[rankOf(f)][0]; }
-function titleOf(f) { const fs = G && G.fac[f]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
+function rusChief(g = G) { const y = g && g.year || 1748, l = RUS_CHIEF.filter(x => x[0] <= y && (!/Georgia/.test(x[2]) || g.prov[pid('Tiflis')].o === 'rus')); return l[l.length - 1]; } // g: the game, or a save that is being opened
+Object.defineProperty(RULERS.rus, 0, { get: () => rusChief()[2], enumerable: true, configurable: true }); // he has no name of his own, only his post, and his portrait is found by it
+function rusNamed(g = G) { const r = g.fac.rus && g.chars[g.fac.rus.ruler], n = rusChief(g)[2]; if (r && r.n !== n && RUS_CHIEF.some(x => x[2] === r.n || AZ_OLD[x[2]] === r.n)) r.n = n; } // the post is renamed in its year, when a save is opened and when Tiflis changes hands: his name, his title and his portrait are always of one post
+function titleOf(f) { const fs = G && G.fac[f]; if (f === 'rus' && G) return rusChief()[1]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
 function rankedName(f, r) { // the name of the realm with the word of its new rank
   const base = FACTIONS[f][0], w = rankNames(f)[r][0]; let m = base.match(/^(.*) (Khanate|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant)$/); if (m) return m[1] + ' ' + w;
   m = base.match(/^(Kingdom|Principality|Shamkhalate) of (.*)$/); if (m) return w + ' of ' + m[2]; return w + ' of ' + base;
@@ -187,13 +192,13 @@ function beyTick() { // every season: lost lands fall away, theft drifts, dead m
     if (b.f !== G.player || G.turn > 0) beyBuild(b);
   }
 }
-function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
+function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(namesOf(f)[0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
 function beyChief(b) { const c = mkChar(b.f, { adm: ri(3, 6), cmd: ri(3, 7), cun: ri(2, 5) }); c.loy = ri(30, 48); return c; }
 function beySuccAI(b, old) { // without a dead man there is no son to inherit
   const free = charsOf(b.f).filter(c => c.role !== 'ruler' && age(c) >= 16 && !c.army && c.gov == null && !c.bey && !c.mis).sort((x, y) => cst(y, 'adm') - cst(x, 'adm'))[0]; if (old && (rnd() < .55 || !free)) setBey(b, beySon(b, old), 'son'); else setBey(b, free || mkChar(b.f, {}), old ? 'new' : 'app'); }
 function beySecede(b, why) { // a strong and faithless beylerbey takes his mahals with him
   const f = b.f, c = b.gov && G.chars[b.gov], names = b.ps.map(p => W.P[p].name).join(', '); for (const p of b.ps.slice()) transfer(p, 'ind'); if (c) { c.alive = false; c.bey = null; } const msg = `${c ? c.n : 'The beylerbey'} of ${b.n} has thrown off his allegiance. ${names} no longer answer to us.`;
-  if (f === G.player) G.pend.push({ k: 'news', t: 'A Beylerbey Breaks Away', x: msg }); else log(msg, null, 'hist'); b.fund = 0; /* his purse goes with him */ dissolveBey(b.id);
+  if (f === G.player) G.pend.push({ k: 'news', t: 'A Beylerbey Breaks Away', x: msg, bad: 1 }); else log(msg, null, 'hist'); b.fund = 0; /* his purse goes with him */ dissolveBey(b.id);
 }
 function beyDismissRisk(b) { const c = b.gov && G.chars[b.gov]; if (!c || c.fam) return 0; return clamp((55 - c.loy) / 100 * (b.ps.length / 3) * (1 + Math.min(1, b.fund / 600)), 0, .8); }
 function beyDismiss(id) { const b = beyById(id), c = b.gov && G.chars[b.gov]; if (!c) return 'none'; const risk = beyDismissRisk(b); if (rnd() < risk) { if (c.loy < 25) { beySecede(b); return 'secede'; } for (const p of b.ps) G.prov[p].order = Math.max(0, G.prov[p].order - 25); b.fund = 0; c.bey = null; b.gov = null; b.lastGov = null; c.loy = Math.max(0, c.loy - 30); return 'revolt'; } c.bey = null; b.gov = null; b.lastGov = null; c.loy = Math.max(0, c.loy - 12); return 'ok'; }
