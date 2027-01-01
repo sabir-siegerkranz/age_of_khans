@@ -10,6 +10,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-first');
   await first('kar'); await shot('1-intro');
   ok('no letter lies over the first page', await slip() === ''); ok('Knowledge in the first page opens the book', await press(`[...document.querySelectorAll('.k-event p button')].find(b=>b.textContent.includes('Knowledge'))`) && await ev(`modal.kind`) === 'tech', await ev(`modal.kind`));
   ok('no letter over a book', await slip() === ''); await ev(`closeModal();pump();0`); await sleep(700); ok('the first matter opens by itself over the bare map', await slip() === 'res', await slip()); await shot('2-letter');
+  ok('the open letter does not blink when the screen is drawn again', await ev(`(()=>{const e=document.querySelector('.k-letter');if(!e||e.getAnimations().length)return false;refresh();const n=document.querySelector('.k-letter');return !!n&&!n.getAnimations().length&&getComputedStyle(n).opacity==='1';})()`));
   await ev(`slipOff();refresh();0`); await sleep(800); ok('closed by his hand it does not come back', await slip() === '');
   await ev(`F(G.player).res='levies';refresh();0`); await sleep(800); ok('the matter done, the next one opens', await slip() === 'idle', await slip());
   await ev(`slipOff();A.selProv(F(G.player).cap);A.town('build');0`); await sleep(600); await shot('3-build');
