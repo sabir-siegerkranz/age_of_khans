@@ -42,7 +42,10 @@ for n,x,y,z,yaw in T:
     if spec(n).get('prop')=='kubok':   # чаша на ладони, рог в другой руке
         a=hand('R')+np.array([0,0,.02]);sm=PS.mat('ser',(.62,.60,.56),.22,Metallic=1.);N['lathe']([(0,0),(.03,0),(.035,.008),(.06,.016),(.088,.032),(.095,.042),(.086,.036),(.05,.02),(0,.016)],*a,sm);import chisto;g,ax=chisto.kulak(b,M,'L');a=R[n](g);ax=unit(R[n](g+ax)-a);ax=ax if ax[2]>0 else -ax;vb=unit(np.cross(ax,np.cross([0,-1.,0],ax)));cu=D.curves.new('rog','CURVE');cu.dimensions='3D';cu.bevel_depth=.026;cu.bevel_resolution=6;cu.use_fill_caps=True;s=cu.splines.new('NURBS');s.points.add(6)
         for i in range(7):t_=i/6;s.points[i].co=(*(a+ax*(.32*t_-.12)+vb*.34*(t_-.375)**2),1);s.points[i].radius=.12+.50*t_+.55*t_**3
-        s.use_endpoint_u=True;cu.materials.append(PS.mat('rogm',lin('1a1412'),.25,Coat_Weight=.6));sc.collection.objects.link(D.objects.new('rog',cu))
+        s.use_endpoint_u=True;cu.materials.append(PS.mat('rogm',lin('6b4526'),.32,Coat_Weight=.5));sc.collection.objects.link(D.objects.new('rog',cu))
+        pt=lambda t_:a+ax*(.32*t_-.12)+vb*.34*(t_-.375)**2
+        for t_,w_ in((.975,.032),(.16,.014)):   # серебряная оправа у устья и у острия
+            d_=unit(pt(t_+.02)-pt(t_-.02));bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=.026*(.12+.50*t_+.55*t_**3)+.0022,depth=w_,end_fill_type='NOTHING',location=tuple(pt(t_)),rotation=Vector(d_).to_track_quat('Z','Y').to_euler());bpy.context.object.data.materials.append(sm);bpy.ops.object.shade_smooth()
     elif n.startswith('guard'):
         a=hand('R')
         for z0,z1,r0,r1,m in((0,.42,.028,.024,N['wood']),(.42,1.05,.02,.016,N['woodl']),(.42,1.5,.011,.009,PS.mat('steel'+n,(.3,.3,.32),.35,Metallic=1.))):bpy.ops.mesh.primitive_cone_add(vertices=16,radius1=r0,radius2=r1,depth=z1-z0,location=(a[0],a[1]-.012*(z0>.4),(z0+z1)/2));bpy.context.object.data.materials.append(m)
