@@ -1,6 +1,8 @@
 const fs=require('fs'),s=fs.readFileSync(process.env.KH_DIR+'/src/ui/core.js','utf8'),i=s.indexOf('function tipPlace'),j=s.indexOf('function placeTip');const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));const f=new Function('clamp',s.slice(i,j)+';return tipPlace')(clamp);
-let n=0,bad=0,jump=0;for(const [W,H] of [[1600,900],[1366,768]]){const r=W/1600*(W<1600?1:1)*10,q=10*Math.min(W/1600,H/900),s0={left:W-11.8*q,top:H-11.8*q,right:W-1.2*q,bottom:H-1.2*q};
-for(const [w,h] of [[150,40],[255,130],[300,210],[440,260]])for(const flip of [0,1]){let m=0;for(let a=0;a<(flip?W:H);a+=3){let was=0,last=-1,ch=0;for(let b=0;b<(flip?H:W);b++){const x=flip?a:b,y=flip?b:a;if(x>=s0.left&&x<=s0.right&&y>=s0.top&&y<=s0.bottom)continue;const [l,t,k]=f(x,y,w,h,W,H,s0,was);was=k;n++;const out=l<5.9||t<5.9||l+w>W-5.9||t+h>H-5.9,seal=l<s0.right&&l+w>s0.left&&t<s0.bottom&&t+h>s0.top,under=x>=l&&x<=l+w&&y>=t&&y<=t+h;if(out||seal||under){if(!bad)console.log({W,w,h,x,y,l,t,k,out,seal,under});bad++;}if(k!==last&&last>=0)ch++;last=k;}m=Math.max(m,ch);}jump=Math.max(jump,m);}
-// one pixel to and fro: the place must not change each time
-for(let y=5;y<H;y+=7)for(let x=5;x<W;x+=7){let was=f(x,y,255,130,W,H,s0,0)[2],c=0;for(let z=0;z<6;z++){const k=f(x+z%2,y+z%2,255,130,W,H,s0,was)[2];if(k!==was)c++;was=k;}if(c>1){console.log('tremble',x,y);bad++;}}}
-console.log('places',n,'bad',bad,'most changes along one line',jump);
+let n=0,bad=0,on=0;for(const [W,H] of [[1280,720],[1366,768],[1600,900],[1920,1080],[2880,1800]])for(const g of [1,.9]){const q=10*Math.min(W/1600,H/900)*g,s0={left:W-11.8*q,top:H-11.8*q,right:W-1.2*q,bottom:H-1.2*q};let worst=0;
+for(const [w,h] of [[150,40],[255,130],[300,210],[440,260]].map(a=>a.map(v=>v*Math.max(1,q/10))))for(const flip of [0,1])for(let a=(flip?W:H)-360;a<(flip?W:H);a+=2){let was=0,p=null,ch=0;for(let b=(flip?H:W)-700;b<(flip?H:W);b++){const x=flip?a:b,y=flip?b:a,[l,t,k]=f(x,y,w,h,W,H,s0,was),inS=x>=s0.left&&x<=s0.right&&y>=s0.top&&y<=s0.bottom;was=k;n++;on+=inS;
+ const out=l<5.9||t<5.9||l+w>W-5.9||t+h>H-5.9,seal=l<s0.right&&l+w>s0.left&&t<s0.bottom&&t+h>s0.top,under=x>=l&&x<=l+w&&y>=t&&y<=t+h;if(out||seal||under){if(bad++<5)console.log({W,g,w,h,x,y,l,t,k,out,seal,under,inS});}
+ if(p&&inS&&p.inS&&Math.abs(p.l-l)+Math.abs(p.t-t)>0)bad++;if(p&&p.k!==k)ch++;p={l,t,k,inS};}worst=Math.max(worst,ch);}
+ console.log(W,H,g===1?'':'Small','most changes of side along one line',worst);}
+for(const [W,H,x,y] of [[1600,900,1560,810],[1366,768,1280,756],[1366,768,1350,756]]){const q=10*Math.min(W/1600,H/900),s0={left:W-11.8*q,top:H-11.8*q,right:W-1.2*q,bottom:H-1.2*q};console.log('tester',W,x,y,f(x,y,255,130,W,H,s0,0),'seal',Object.values(s0).map(Math.round).join());}
+console.log('places',n,'on the seal',on,'bad',bad);
