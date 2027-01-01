@@ -1,0 +1,18 @@
+// Сверка курса: восемь кадров dev в состояниях эталонов 1-8, 1600x900, камера карты подогнана по пяти городам эталона.
+// Из папки с собранным dev: bash ../khanates-team/heavy.sh node ../khanates-team/tester-2/kurs.js <папка>; потом kurs-list.py <папка> <метка>
+const path=require('path'),{open}=require(path.join(process.cwd(),'tools/cdp.js')),O=process.argv[2];require('fs').mkdirSync(O,{recursive:true});
+(async()=>{const B=await open({w:1600,h:900});await B.cdp('Emulation.setDeviceMetricsOverride',{width:1600,height:900,deviceScaleFactor:1,mobile:false});
+await B.load();await B.start('kar');const T=async(n,f)=>{try{await f()}catch(e){console.log(n,String(e).slice(0,400))}},S=n=>B.shot(path.join(O,n+'.png'));
+await B.mouse('mouseMoved',800,620);
+// камера по пяти городам эталона
+const fit=()=>B.ev(`(()=>{const q=[['Şuşa',880,300],['Dizaq',1310,490],['Gorus',360,750],['Xaçın',535,160],['Şahbulaq',955,125]].map(x=>[W.P.find(p=>p.name===x[0]),x[1],x[2]]).filter(x=>x[0]);const er=()=>{camUpdate();let s=0;for(const [P,x,y] of q){const r=proj(P.x,gAt(P.x,P.y),P.y);if(!r)return 1e9;s+=(r[0]-x)**2+(r[1]-y)**2}return s};const c=W.P.find(p=>p.name==='Şuşa');V.yaw=0;V.tx=c.x;V.tz=c.y;V.dist=100;let b=er(),k=40;while(k>.05){let ok=false;for(const [a,m] of [['tx',1],['tz',1],['dist',1],['tx',-1],['tz',-1],['dist',-1]]){const o=V[a];V[a]=o+m*k;const e=er();if(e<b){b=e;ok=true}else V[a]=o}if(!ok)k/=2}camUpdate();reqDraw();return [V.tx,V.tz,V.dist,Math.sqrt(b/q.length),q.length].map(x=>+x.toFixed(1))})()`);
+const at=n=>B.ev(`(()=>{const P=W.P.find(p=>p.name==='${n}');return proj(P.x,gAt(P.x,P.y),P.y)})()`);
+await T('1',async()=>{await B.ev(`A.selArmy(armiesOf(G.player)[0].id);0`);await B.sleep(1300);console.log('камера',JSON.stringify(await fit()));await B.sleep(2500);const q=await at('Dizaq');await B.mouse('mouseMoved',q[0],q[1]);await B.sleep(1000);await S('1');for(const d of [60,100,140]){await B.ev(`V.dist=${d};reqDraw();0`);await B.sleep(2000);await S('1-vysota'+d)}});
+await T('2',async()=>{await B.mouse('mouseMoved',800,620);await B.ev(`A.desel();A.selProv(W.P.findIndex(p=>p.name==='Şuşa'));0`);await B.sleep(1300);await fit();await B.sleep(1500);await B.ev(`A.town('order');0`);await B.sleep(700);await S('2')});
+await T('3',async()=>{await B.ev(`A.desel();declareWar('kar','gan');G.pend=[];G.reports=[];closeModal();const a=armiesOf(G.player)[0],t=W.P.findIndex(p=>p.name==='Dizaq');G.prov[t].o='gan';mapDirty=true;const e=mkArmy('gan',t,['tuf','tuf','elat','elat','levy','levy','levy']);A.selArmy(a.id);refresh();0`);await B.sleep(1500);await fit();await B.sleep(1500);console.log(await B.ev(`(()=>{const a=armiesOf(G.player)[0];order(a,{city:W.P.findIndex(p=>p.name==='Dizaq')});return $('oslip').innerText})()`));await B.sleep(1200);await S('3')});
+await T('4',async()=>{await B.load();await B.start('kar');await B.ev(`A.realm('divan');0`);await B.sleep(1500);await S('4')});
+await T('5',async()=>{await B.ev(`A.realm('fin');0`);await B.sleep(1000);await S('5')});
+await T('6',async()=>{await B.ev(`closeModal();for(let i=0;i<5;i++)mkChar('kar',{});A.court('men');0`);await B.sleep(1500);await S('6')});
+await T('8',async()=>{await B.ev(`(()=>{const t=cultOf('kar');for(const r of Object.keys(rolesOf('kar')).slice(0,3))t.pro.push(mkProtege('kar',r))})();A.court('pat');0`);await B.sleep(1200);await S('8')});
+await T('7',async()=>{for(const [n,id] of [['7','saffron'],['7b','locust']]){await B.ev(`closeModal();G.pend=[];(()=>{const e=FLAVOR.find(x=>x.id==='${id}');showPend({k:'fl',id:e.id,t:e.t,x:typeof e.x==='function'?e.x():e.x,n:null})})();0`);await B.sleep(1500);await S(n)}});
+console.log('errs',JSON.stringify(B.errs.slice(0,4)));await B.close()})();
