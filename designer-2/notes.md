@@ -4,10 +4,10 @@
 
 ## Делаю сейчас
 
-01.01, 11:53. ART-32, чистовые, «да» продакта на все семь есть. Порядок: meliks, kehriz, armenians, qarabagat, потом zorxana, qacaq, qurban; дальше ART-39.
-- kehriz в игре: 3115e4e, строка в EVPIC уже была.
-- Чистовой: `ART=1 nice -n 10 bash heavy.sh bash art/masterskaya/art/sob_kuski.sh имя …` (три прохода по 32, готовые `ev_имя_pK.png` не пересчитывает). Проба и кусок крупно: `sob_proby.sh имя имя:x0,x1,y0,y1` → `ev_имя_proba.png`, `kr_имя.png`. Запуск через `ochered.js zapusk`.
-- В очереди рендера: проба шерсти коней (`sherst.py`, kr_qarabagat.png), купцы чистовые, мелики заново (лист лежал выше ковра), пробы барана, качаков, зорханы.
+01.01, 12:23. ART-32, чистовые, «да» продакта на все семь есть; дальше ART-39.
+- В игре: kehriz 3115e4e, armenians e7b273e. Строки EVPIC на остальные просил продакта вставить разом.
+- В очереди рендера по порядку: meliks (чистовые, лист прижат к ковру), qarabagat (чистовые, шерсть из `sherst.py`, проба удачная), кусок armenians (шёлк пасмами, хорош — пересчитать и заменить), пробы qacaq, zorxana и головы барана, ткань Ширвана (готовы khan, general, scribe, petitioner; дальше bek heir bazaar ulema, потом poet guard1 guard2).
+- Чистовой: `ART=1 nice -n 10 bash heavy.sh bash art/masterskaya/art/sob_kuski.sh имя …`. Проба и кусок крупно: `sob_proby.sh имя имя:x0,x1,y0,y1` → `ev_имя_proba.png`, `kr_имя.png`. В экране события рядом с эталоном: `snimki.sh лист.jpg имя:событие`. Ткань: `lyudi/dvor/tkan_sirvan.sh`. Всё через `ochered.js zapusk`.
 - Письма снимает `art/style/shoot.js`, только через heavy.sh без LIGHT.
 
 ### Раньше
