@@ -519,7 +519,7 @@ const FACTIONS = {
   znd: ['Zand Realm', '#52a3c4', 'sh', 'ir', 'Hamadan', 'Vakil', .7],
   qaj: ['Qajar Realm', '#7a3fa6', 'sh', 'ir', 'Astarabad', 'Khan', .75],
   afs: ['Afsharid Remnant', '#84849f', 'sh', 'ir', 'Qazvin', 'Shah', .3],
-  rus: ['Russian Empire', '#3d6e49', 'ch', 'ru', 'Astrakhan', 'Viceroy', 0],
+  rus: ['Russian Empire', '#3d6e49', 'ch', 'ru', 'Astrakhan', 'Governor', 0],
   ott: ['Ottoman Empire', '#a53f3f', 'su', 'ot', 'Erzurum', 'Serasker', 0],
   azd: ["Azad Khan's Afghans", '#5c5c5c', 'su', 'ir', '', 'Khan', 1],
   ind: ['Independent', '#8c8474', 'su', 'dg', '', '', 0],
@@ -949,7 +949,7 @@ const TECH = {
   flint: { n: 'Flintlock Muskets', br: 'mil', cost: 70, tier: 2, d: 'Replaces the matchlock. +10% infantry firepower; unlocks Jazayerchi.' },
   zamb: { n: 'Zamburak Corps', br: 'mil', cost: 70, tier: 1, req: ['levies'], d: 'Swivel guns on camels, in the manner of Nadir Shah. Unlocks Zamburaks.' },
   merc: { n: 'Highland Contracts', br: 'mil', cost: 60, tier: 1, d: 'Standing agreements with Dagestani captains. Mercenaries 30% cheaper and available everywhere.' },
-  guard: { n: 'Standing Guard', br: 'mil', cost: 90, tier: 1, req: ['levies'], d: "A paid household corps. Unlocks Khan's Nokers; -10% upkeep." },
+  guard: { n: 'Standing Guard', br: 'mil', cost: 90, tier: 1, req: ['levies'], d: "A paid household corps. Unlocks the Nokers of the household; -10% upkeep." },
   bastion: { n: 'Fortress Engineering', br: 'mil', cost: 110, tier: 2, d: 'Thick walls and flanking towers. Unlocks Citadels; +20% wall strength, and our own walls hold one season longer.' },
   foundry: { n: 'Gun Foundry', br: 'mil', cost: 140, tier: 2, req: ['flint'], d: 'Casting your own cannon. Unlocks Arsenals and Topchu Cannon.' },
   mining: { n: 'Siege Mining', br: 'mil', cost: 110, tier: 2, req: ['bastion'], d: 'Sappers and mines. Sieges end 2 seasons sooner.' },
@@ -1051,7 +1051,7 @@ const RULERS = {
   mar: ['Ali Qoli Khan Muqaddam', 1706, 4, 5, 4, []],
   zan: ['Zulfaqar Khan Afshar', 1712, 6, 5, 4, ['ambit']],
   gil: ['Hajji Jamal Fumani', 1695, 4, 6, 6, ['merchant']],
-  geo: ['King Teimuraz II', 1700, 6, 7, 6, ['wise']],
+  geo: ['King Teimuraz II', 1695, 6, 7, 6, ['wise']],
   ime: ['King Alexander V', 1704, 4, 4, 4, []],
   min: ['Otia Dadiani', 1700, 5, 4, 5, []],
   abk: ['Manuchar Shervashidze', 1705, 5, 4, 4, []],
@@ -1067,10 +1067,12 @@ const RULERS = {
   adl: ['Hasan Ali Khan Ardalan', 1705, 5, 5, 5, []],
   znd: ['Karim Khan Zand', 1705, 9, 8, 7, ['just', 'inspir']],
   qaj: ['Muhammad Hasan Khan Qajar', 1722, 8, 5, 5, ['lion', 'cavm']],
-  afs: ['Ibrahim Shah Afshar', 1717, 5, 3, 4, ['cruel']],
+  afs: ['Ibrahim Shah Afshar', 1725, 5, 3, 4, ['cruel']],
   rus: ['Governor of Astrakhan', 1700, 6, 6, 6, []],
   ott: ['Pasha of Erzurum', 1700, 5, 5, 5, []],
 };
+// the chief of the Russians on the Caucasus: from the year, his title, his title with the place. A viceroyalty stood there only from 1785 to 1796; "in Georgia" is said only while Tiflis is Russian (see rusChief)
+const RUS_CHIEF = [[1748, 'Governor', 'Governor of Astrakhan'], [1785, 'Viceroy', 'Viceroy of the Caucasus'], [1797, 'Governor', 'Governor of Astrakhan'], [1802, 'Commander-in-Chief', 'Commander-in-Chief in Georgia']];
 // scripted arrivals: [year, faction, name, born, cmd, adm, cun, traits, role('heir'|'gen')]
 const CHAR_SCRIPT = [
   [1748, 'kar', 'Ibrahim Khalil Javanshir', 1732, 6, 7, 7, ['schemer'], 'heir'],
@@ -1082,6 +1084,8 @@ const CHAR_SCRIPT = [
   [1791, 'qub', 'Sheikh Ali Khan', 1778, 7, 4, 5, ['mtnfox', 'raider'], 'heir'],
   [1748, 'shk', 'Aghakishi Bey', 1725, 4, 4, 3, [], 'heir'],
   [1759, 'shk', 'Muhammad Huseyn Khan Mushtaq', 1730, 5, 6, 6, ['poet'], 'heir'],
+  [1780, 'shk', 'Haji Abdulqadir Khan', 1730, 5, 5, 6, ['ambit'], 'heir'],
+  [1783, 'shk', 'Muhammad Hasan Khan of Sheki', 1755, 5, 6, 6, ['builder'], 'heir'],
   [1795, 'shk', 'Selim Khan', 1765, 6, 4, 5, ['ambit'], 'heir'],
   [1748, 'shr', 'Aghasi Khan Sarkar', 1731, 6, 4, 5, ['cavm'], 'heir'],
   [1790, 'shr', 'Mustafa Khan of Shirvan', 1768, 6, 6, 7, ['schemer'], 'heir'],
@@ -1266,7 +1270,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const K = (a, b) => a < b ? a + '|' + b : b + '|' + a;
 const F = id => G.fac[id];
 const fname = id => (G && G.fac[id] && G.fac[id].rname) || FACTIONS[id][0]; // a realm that took a new rank carries a new name
-const LANDN = { ava: 'the Avars', che: 'the Chechens', nog: 'the Nogais', kal: 'the Kalmyks', qaj: 'the Qacars', znd: 'the Zands', afs: 'the Əfşars', rus: 'the Caucasus Line', ott: 'the Eastern Marches', azd: 'the Afghans' };
+const LANDN = { ava: 'the Avars', che: 'the Chechens', nog: 'the Nogais', kal: 'the Kalmyks', qaj: 'the Qacars', znd: 'the Zənds', afs: 'the Əfşars', rus: 'the Caucasus Line', ott: 'the Eastern Marches', azd: 'the Afghans' };
 const landName = id => LANDN[id] || fname(id).replace(/^(United Kingdom|Kingdom|Grand Principality|Principality|Shamkhalate|Emirate|Bekdom|Beylik|Confederation|Princely House) of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Great Horde|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom)$/g, ''); // the land without the word for its rank
 const alive = id => !!(G.fac[id] && G.fac[id].alive);
 const isAI = id => id !== G.player;
@@ -1304,8 +1308,14 @@ function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'
 const minor = c => c.role === 'ruler' && c.f === G.player && age(c) < 16; // the divan rules in a child's name, and rules worse
 function cst(c, k) { let v = c[k] || 0; if (minor(c)) v = Math.floor(v / 2); for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } if (k === 'cmd' && hasTech(c.f, 'staff')) v += 1; return clamp(v, 0, 10); }
 function ctr(c, k) { let v = 0; for (const t of c.tr) { const e = TRAITS[t].e; if (e[k]) v += e[k]; } return v; }
+// The Nogais are Muslims and the Afghans no Qajars: the lists are as long as those of their culture, so the same throw of the dice names the same man
+const NAMES_OF = {
+  nog: [['Arslan', 'Mansur', 'Kelmembet', 'Adil', 'Batyr', 'Temir', 'Musa', 'Kasbulat', 'Murat', 'Islam', 'Jan-Mambet'], ['Bey', 'Murza', 'Murza', 'Bey', 'Mirza']],
+  azd: [null, ['Khan', 'Mirza', 'Qoli Khan', 'Beg', 'Khan Ghilzai', 'Khan Hotak', 'Khan Kakar', 'Khan']],
+};
+const namesOf = f => { const N = NAMES[FACTIONS[f][3]], o = NAMES_OF[f]; return o ? [o[0] || N[0], o[1]] : N; };
 function rndName(f) { // no two men of a realm bear one name, or the dead would seem to serve on
-  const N = NAMES[FACTIONS[f][3]], a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
+  const N = namesOf(f), a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
   for (let i = 0; i < N[0].length; i++) { const n = N[0][(i0 + i) % N[0].length] + ' ' + b; if (!had.has(n)) return n; } return a + ' ' + b;
 }
 function mkChar(f, o) {
@@ -1412,7 +1422,9 @@ function armyMP(a) {
   const g = a.gen && G.chars[a.gen]; let mp = (allCav ? 120 : 82) - (art ? 8 : 0) + (hasTech(a.f, 'staff') ? 10 : 0) + (g && ctr(g, 'logis') ? 12 : 0) + natV(a.f, 'mp') + estMarch(a.f);
   return Math.round(mp * (G.season === 3 && !natV(a.f, 'winter') ? .85 : 1));
 }
+let armyFell = false; // an army of ours was destroyed in the season now ending; endTurn clears it and reads it
 function destroyArmy(a, why) {
+  if (a.f === G.player) armyFell = true;
   const g = a.gen && G.chars[a.gen], dead = g && why === 'captured' && rnd() < .4; if (g) g.army = null;
   if (a.f === G.player) armyGone(a, why, g, dead); if (dead) killChar(g, 'was captured and put to death');
   delete G.armies[a.id];
@@ -1688,7 +1700,7 @@ function capture(p, by, how) {
   for (const a of armiesAt(p)) if (a.f === old && old !== 'ind') destroyArmy(a, 'captured');
   let g = null; for (const a of armiesAt(p)) if (a.f === by && a.gen) g = G.chars[a.gen];
   if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null;
-  s.prevO = old; s.o = by; s.capT = G.turn; s.siege = null; s.conq = 12; s.order = Math.min(s.order, 35); s.pop = Math.max(1, s.pop * .94); s.gov = null; s.q = null; s.gdm = .6;
+  s.prevO = old; s.o = by; if (p === pid('Tiflis')) rusNamed(); s.capT = G.turn; s.siege = null; s.conq = 12; s.order = Math.min(s.order, 35); s.pop = Math.max(1, s.pop * .94); s.gov = null; s.q = null; s.gdm = .6;
   if (how === 'stormed') for (const b in s.b) if (rnd() < .2 && b !== 'fort') { s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; }
   const loot = Math.round(s.pop * 3 * (g && ctr(g, 'loot') ? 2 : 1));
   if (by !== 'ind') { const fb = F(by); if (fb.cap < 0 || G.prov[fb.cap].o !== by) fb.cap = p; goHome(by); fb.gold += loot; fb.pres += 2; fb.st.taken++; if (G.flags.zubov && by === 'rus') (G.flags.zubovCap = G.flags.zubovCap || []).push(p); }
@@ -1722,10 +1734,10 @@ function destroyFaction(f, by, how) {
 }
 function annex(v, by, quiet) {
   if (!alive(v) || !alive(by)) return;
-  for (const p of provsOf(v)) { const s = G.prov[p]; s.prevO = v; s.o = by; s.siege = null; s.conq = 6; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; }
+  for (const p of provsOf(v)) { const s = G.prov[p]; s.prevO = v; s.o = by; if (p === pid('Tiflis')) rusNamed(); s.siege = null; s.conq = 6; if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; }
   destroyFaction(v, quiet ? null : by, 'annexed'); UI.hook('map');
 }
-function transfer(name, to) { const p = pid(name), s = G.prov[p], old = s.o; if (old === to) return; for (const a of armiesAt(p)) if (a.f === old) { const fo = G.fac[old]; if (old !== 'ind' && fo.cap >= 0 && fo.cap !== p) place(a, fo.cap); else delete G.armies[a.id]; } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = old; s.o = to; s.siege = null; s.conq = 4; if (old !== 'ind' && alive(old)) { const ps = provsOf(old); if (!ps.length) destroyFaction(old, to); else if (G.fac[old].cap === p) G.fac[old].cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; } UI.hook('map'); }
+function transfer(name, to) { const p = pid(name), s = G.prov[p], old = s.o; if (old === to) return; for (const a of armiesAt(p)) if (a.f === old) { const fo = G.fac[old]; if (old !== 'ind' && fo.cap >= 0 && fo.cap !== p) place(a, fo.cap); else delete G.armies[a.id]; } if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null; s.gov = null; s.prevO = old; s.o = to; if (p === pid('Tiflis')) rusNamed(); s.siege = null; s.conq = 4; if (old !== 'ind' && alive(old)) { const ps = provsOf(old); if (!ps.length) destroyFaction(old, to); else if (G.fac[old].cap === p) G.fac[old].cap = ps.sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; } UI.hook('map'); }
 function spawnArmy(f, where, types, gen, tag) {
   let p = typeof where === 'number' ? where : pid(where);
   const a = mkArmy(f, p, types); a.tag = tag || null; for (const u of a.units) u.xp = 2;
@@ -1830,7 +1842,7 @@ function oathOver(v, k, by) {
   const o = F(v).over; if (!o) return; F(v).over = null; if (v !== G.player || !k || !alive(v)) return;
   const w = { k, n: fname(o), by: by || null }, x = oathText(w); log(x, v, 'hist'); G.pend.push({ k: 'news', t: 'Our Oath Is Ended', x, oath: w });
 }
-function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x }); }
+function oathLost(v, o) { const x = `${fname(v)}, our vassal, has sworn an oath to ${fname(o)} instead. It pays us nothing any longer, and our wars are no longer its wars.`; log(x, G.player, 'bad'); G.pend.push({ k: 'news', t: 'A Vassal Has Left Us', x, bad: 1 }); }
 function setVassal(v, o) { peaceTold(() => vassalSet(v, o)); }
 function vassalSet(v, o) {
   if (!alive(v) || !alive(o) || v === o) return; makePeace(v, o, 8); for (const x of vassalsOf(v)) oathOver(x, x === o ? '' : 'bowed', o);
@@ -2017,7 +2029,7 @@ function checkTech(f, t) {
 }
 function orderParts(p) { // everything that pushes public order up or down, as [label, amount]
   const s = G.prov[p], P = W.P[p], f = s.o, out = [['Custom and habit', 60]]; if (f === 'ind') return out; const fs = F(f), T = fs.tech, bb = inBey(p), g = govOf(p), r = ruler(f);
-  if (s.b.faith) out.push([BUILD.faith.n[s.b.faith - 1], s.b.faith * 7]);
+  if (s.b.faith) out.push([builtName('faith', s.b.faith, p), s.b.faith * 7]);
   { const to = Math.round(taxAt(TAX_O, fs.tax)); if (to) out.push([taxName(fs.tax) + ' taxes (' + Math.round(fs.tax) + '%)', to]); }
   if (T.tribal) out.push(['Tribal Diplomacy', 5]); if (T.courts) out.push(['Courts of Law', 5]); if (T.taxcode) out.push(['Codified Taxation', 5]);
   if (fs.cap === p) out.push(['Seat of the court', 8 + (s.b.court || 0) * 3]);
@@ -2345,7 +2357,7 @@ function aiDiplo(f, en) {
   }
   if (G.season === 0 && rnd() < .5) for (const nb of nbs) {
     if (trading(f, nb) || embargoed(f, nb) || atWar(f, nb) || rel(f, nb) < -5 || (nb === G.player && refused(f, 'trade'))) continue;
-    if (nb === G.player) { if (rnd() < .3 && rel(f, nb) >= 0) G.pend.push({ k: 'offer', from: f, what: 'trade' }); } else G.trade[K(f, nb)] = 1; break;
+    if (nb === G.player) { if (rnd() < .3 && rel(f, nb) >= 0) { G.pend.push({ k: 'offer', from: f, what: 'trade' }); asked(f, 'trade', 1); } } else G.trade[K(f, nb)] = 1; break;
   }
   if (G.season === 2 && rnd() < .25) {
     const threat = nbs.find(t => fStr(t) > my * 1.6 && rel(f, t) < 0);
@@ -2488,14 +2500,14 @@ function resolveMission(c) {
   c.xp += 2; if (rnd() < .3 && c.cun < 10) c.cun++;
   if (m.type === 'steal') { const cand = Object.keys(F(m.f).tech).filter(t => !hasTech(c.f, t) && reqOk(c.f, t)); if (!cand.length) { if (me) plog(`${c.n} found nothing in ${tn} worth stealing.`); return; } const t = pick(cand); F(c.f).tp[t] = (F(c.f).tp[t] || 0) + TECH[t].cost * .45; if (me) plog(`${c.n} returns from ${tn} with the secrets of <b>${TECH[t].n}</b> (+45%).`, 'good'); checkTech(c.f, t); }
   else if (m.type === 'unrest') { const s = G.prov[m.p]; s.order = Math.max(0, s.order - 35); if (me) plog(`${c.n} has set ${W.P[m.p].name} seething.`, 'good'); }
-  else if (m.type === 'sabotage') { const s = G.prov[m.p]; if (s.siege && s.siege.f === c.f) { s.siege.t += 3; if (me) plog(`${c.n} bribed a gatekeeper in ${W.P[m.p].name}. The siege will be shorter.`, 'good'); } else { const bs = Object.keys(s.b); if (bs.length) { const b = pick(bs); s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; if (me) plog(`${c.n} destroyed the ${BUILD[b].n[0]} in ${W.P[m.p].name}.`, 'good'); } } }
+  else if (m.type === 'sabotage') { const s = G.prov[m.p]; if (s.siege && s.siege.f === c.f) { s.siege.t += 3; if (me) plog(`${c.n} bribed a gatekeeper in ${W.P[m.p].name}. The siege will be shorter.`, 'good'); } else { const bs = Object.keys(s.b); if (bs.length) { const b = pick(bs), was = builtName(b, s.b[b], m.p); s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; if (me) plog(`${c.n} destroyed the ${was} in ${W.P[m.p].name}.`, 'good'); } } }
   else if (m.type === 'kill') { const t = charsOf(m.f).filter(x => x.army).sort((a, b) => cst(b, 'cmd') - cst(a, 'cmd'))[0] || ruler(m.f); if (t) { if (me) plog(`${c.n}'s dagger found ${t.n}.`, 'good'); if (m.f === G.player) plog(`${t.n} was murdered by an unknown hand.`, 'bad'); killChar(t, 'was assassinated'); } }
 }
 
 // ===================== END OF TURN =====================
-const SUCC = [[1758, 'qub', 'Fətəli'], [1763, 'kar', 'İbrahimxəlil'], [1762, 'geo', 'Erekle'], [1759, 'shk', 'Məhəmmədhüseyn'], [1779, 'qaj', 'Agha Mohammad'], [1786, 'gan', 'Cavad'], [1777, 'ava', 'Umma'], [1789, 'znd', 'Lotf Ali'], [1797, 'qaj', 'Fath-Ali'], [1761, 'kal', 'Ubashi'], [1754, 'adl', 'Khosrow'], [1785, 'che', 'Mansur'], [1786, 'tal', 'Mir Mustafa'], [1792, 'shr', 'Mustafa'], [1752, 'ime', 'Solomon I'], [1765, 'urm', 'İmamqulu'], [1763, 'khy', 'Əhməd xan'], [1753, 'gil', 'Hedayatollah'], [1751, 'kai', 'Amir Hamza'], [1789, 'gaz', 'Surkhay'], [1784, 'eri', 'Məhəmməd xan'], [1807, 'eri', 'Hüseynqulu'], [1798, 'geo', 'Giorgi XII'], [1780, 'nax', 'Kəlbəli'], [1763, 'tab', 'Nəcəfqulu'], [1768, 'bak', 'Məlik Məhəmməd'], [1757, 'min', 'Katsia']];
+const SUCC = [[1758, 'qub', 'Fətəli'], [1763, 'kar', 'İbrahimxəlil'], [1762, 'geo', 'Erekle'], [1759, 'shk', 'Məhəmmədhüseyn'], [1780, 'shk', 'Əbdülqadir'], [1783, 'shk', 'Məhəmmədhəsən'], [1779, 'qaj', 'Ağa Məhəmməd'], [1786, 'gan', 'Cavad'], [1777, 'ava', 'Umma'], [1789, 'znd', 'Lütfəli'], [1797, 'qaj', 'Fath-Ali'], [1761, 'kal', 'Ubashi'], [1754, 'adl', 'Khosrow'], [1785, 'che', 'Mansur'], [1786, 'tal', 'Mir Mustafa'], [1792, 'shr', 'Mustafa'], [1752, 'ime', 'Solomon I'], [1765, 'urm', 'İmamqulu'], [1763, 'khy', 'Əhməd xan'], [1753, 'gil', 'Hedayatollah'], [1751, 'kai', 'Amir Hamza'], [1789, 'gaz', 'Surkhay'], [1784, 'eri', 'Məhəmməd xan'], [1807, 'eri', 'Hüseynqulu'], [1798, 'geo', 'Giorgi XII'], [1780, 'nax', 'Kəlbəli'], [1763, 'tab', 'Nəcəfqulu'], [1768, 'bak', 'Məlik Məhəmməd'], [1757, 'min', 'Katsia']];
 function endTurn() {
-  G.notes = [];
+  G.notes = []; armyFell = false; const held = G.player ? provsOf(G.player) : [];
   if (G.pass) for (const k of Object.keys(G.pass)) if (G.pass[k] <= G.turn + 1) { delete G.pass[k]; const me = G.player, o = k.split('|').find(x => x !== me); if (o && alive(me) && !friendly(me, o) && !atWar(me, o)) { plog(`Our right of passage through the lands of ${fname(o)} has run out.`, 'bad'); for (const ar of armiesOf(me)) if (G.prov[ar.p].o === o) { if (F(me).cap >= 0) { place(ar, F(me).cap); ar.dest = null; ar.mp = 0; } } } }
   if (G.player && alive(G.player)) { autoMove(); autoBuild(); } // standing orders are carried out only now, so the player had the whole season to change them
   for (const f of Object.keys(G.fac)) if (f !== G.player && alive(f) && f !== 'ind') aiTurn(f);
@@ -2526,13 +2538,14 @@ function endTurn() {
   } });
   beyTick();
   // armies
+  const hungry = {}; // the armies that go hungry, by the place: one line of news for each
   for (const id in G.armies) {
     const a = G.armies[id];
     if (!a.units.length || (a.tag && a.tag <= G.turn + 1 && isAI(a.f))) { const ct = a.city; destroyArmy(a); if (ct != null) { const sg = G.prov[ct].siege; if (sg && sg.f === a.f && !armiesAt(ct).some(b => b.f === a.f)) G.prov[ct].siege = null; } continue; }
     const s = G.prov[a.p], P = W.P[a.p], g = a.gen && G.chars[a.gen], hostile = s.o !== 'ind' && atWar(a.f, s.o);
     let n = 0; for (const i2 in G.armies) { const b = G.armies[i2]; if (b.f === a.f && b.p === a.p) n += b.units.length; }
     const sup = supplyOf(a.p, a.f);
-    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; const h = a.hun && a.hun.p === a.p ? a.hun : null; const on = h && G.turn - h.l === 1; if (h) h.l = G.turn; if (a.f === G.player && !(h && G.turn - h.t < 4)) { a.hun = { p: a.p, t: G.turn, l: G.turn }; noteAt(`${armyCalled(a)} ${on ? 'is still hungry' : 'goes hungry'} near ${P.name}: the land feeds ${sup} units, ${n} are camped there.`, 'bad', a.id); } } /* told when it begins, then once a year while the army stays */ else a.attr = 0;
+    if (n > sup && !(g && ctr(g, 'logis')) && !GREAT[a.f]) { for (const u of a.units) u.men = Math.round(u.men * .94); a.attr = 1; const h = a.hun, on = h && h.p === a.p && G.turn - h.l === 1; if (h) { h.l = G.turn; h.p = a.p; } if (a.f === G.player && !(h && G.turn - h.t < 4)) { a.hun = { p: a.p, t: G.turn, l: G.turn }; (hungry[a.p] = hungry[a.p] || []).push({ a, on, sup, n }); } } /* told when it begins, then no more than once a year, wherever the army goes */ else a.attr = 0;
     if (hostile) { // an enemy army on the land burns the nearest village each season
       let bi = -1, bd = a.city != null ? 1e9 : 400; for (const vi of P.vill) { if (G.vill[vi].d) continue; const v = W.vill[vi], d = (v.x - a.x) * (v.x - a.x) + (v.y - a.y) * (v.y - a.y); if (d < bd) { bd = d; bi = vi; } }
       if (bi >= 0) { const loot = sackVillage(bi, a.f); if (g && ctr(g, 'loot')) F(a.f).gold += loot; } s.rd = G.turn;
@@ -2541,6 +2554,7 @@ function endTurn() {
     else if (friendly(s.o, a.f) && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + 4);
     { const left = a.units; a.units = left.filter(u => u.men >= 12); if (!a.units.length) { a.units = left; destroyArmy(a); continue; } }
   }
+  for (const p in hungry) { const l = hungry[p], h = l[0], on = l.every(x => x.on); noteAt(`${l.length > 1 ? `${l.length} armies of ours ${on ? 'are still' : 'go'} hungry` : `${armyCalled(h.a)} ${on ? 'is still' : 'goes'} hungry`} near ${W.P[p].name}: the land feeds ${h.sup} units, ${h.n} are camped there.`, 'bad', h.a.id); }
   for (let i = 0; i < G.vill.length; i++) { const st = G.vill[i]; if (st.d > 0 && G.prov[W.vill[i].p].rd !== G.turn) st.d--; } // burnt villages are rebuilt once the enemy is gone
   for (const id in G.chars) { const c = G.chars[id]; if (c.alive && c.mis && --c.mis.t <= 0) resolveMission(c); }
   // date
@@ -2549,7 +2563,7 @@ function endTurn() {
   peaceTold(() => { for (const k of Object.keys(G.swar)) if (G.swar[k] <= G.turn) { const [a, b] = k.split('|'); delete G.swar[k]; if (alive(a) && alive(b)) makePeace(a, b, 20); } }, 'the great war has run its course');
   for (const f in G.fac) if (G.fac[f].alive && f !== 'ind' && !nProv(f) && !armiesOf(f).length) destroyFaction(f);
   for (const f in G.fac) if (f !== 'ind') goHome(f);
-  if (G.season === 0) yearly();
+  rusNamed(); if (G.season === 0) yearly();
   runEvents();
   for (const f of ['rus', 'ott']) reinforce(f);
   cultTick(); intrigueTick();
@@ -2557,24 +2571,13 @@ function endTurn() {
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
   for (const p of G.pend) if (p.oath) p.x = oathText(p.oath); // the season may have brought a peace since
   estSettle(); gatherNotes();
+  if (armyFell || held.some(p => G.prov[p].o !== G.player) || G.pend.some(isTrouble)) G.loss = G.turn; // a season of loss: see pendRank
 }
 // Works finished and towns lost in one season are told in one line each; the chronicle keeps every one of them
 function gatherNotes() {
   const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c }; G.notes = G.notes.filter(x => !x[k]); };
   one('built', l => `Completed this season: ${andList(l.map(x => `${x[0]} in ${x[1]}`))}.`);
   one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!`; });
-}
-// In a season of loss (our capital or a town taken, a battle lost) small tidings do not open windows: they go into the news of the season
-const SMALL_NEWS = /^(New Knowledge: |A Work Is Finished$|The Roads Are Shut$|A Bountiful Harvest$)/;
-const hardSeason = () => G.pend.some(p => p.k === 'capital') || G.reports.some(r => (r.win === 'A' ? r.D : r.A).f === G.player) || G.notes.some(x => /^We have lost /.test(x.m));
-function quietNews() {
-  if (!G.player || !alive(G.player) || !hardSeason()) return;
-  G.pend = G.pend.filter(p => {
-    if (p.k !== 'news' || !SMALL_NEWS.test(p.t)) return true;
-    const art = /^New Knowledge: (.*)$/.exec(p.t), told = art && G.notes.find(x => x.m.startsWith(`We have mastered <b>${art[1]}</b>.`)), idle = art && !F(G.player).res ? ' The scribes sit idle: give them something to learn.' : '';
-    if (told) told.m += idle; else G.notes.push({ m: `<b>${p.t}.</b> ${p.x}${idle}`, c: p.t === 'The Roads Are Shut' ? 'bad' : 'good' });
-    return false;
-  });
 }
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;
@@ -2613,23 +2616,28 @@ function yearly() {
       if (c.gov != null && rnd() < .15 && c.adm < 9) c.adm++;
       if (!c.fam && c.role !== 'ruler' && r) {
         const tgt = loyAim(c, null, r); c.loy = clamp(c.loy + (tgt - c.loy) * .25, 0, 100);
-        if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.` }); delete G.armies[ar.id]; c.alive = false; }
+        if (c.loy < 20 && c.army && G.armies[c.army] && rnd() < .3) { const ar = G.armies[c.army]; G.prov[ar.p].order = Math.max(0, G.prov[ar.p].order - 20); if (f === G.player) G.pend.push({ k: 'news', t: 'Betrayal!', x: `${c.n} has deserted with his whole army and fled abroad. You should have kept him closer — or further.`, bad: 1 }); delete G.armies[ar.id]; c.alive = false; }
       }
     }
-    if (r && !GREAT[f] && !/^Agha Mohammad/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + fatherName(r.n) }); if (f === G.player) plog(`A son is born to ${bare(r.n)}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
+    if (r && !GREAT[f] && !/^Ağa Məhəmməd/.test(r.n) && age(r) >= 18 && age(r) <= 58 && cs.filter(c => c.fam).length < 5 && rnd() < .14) { const k = mkChar(f, { fam: 1, born: G.year, n: pick(namesOf(f)[0]) + ', son of ' + fatherName(r.n) }); if (f === G.player) plog(`A son is born to ${bare(r.n)}: ${k.n.split(',')[0]}.`, 'good'); } // Agha Mohammad was made a eunuch as a boy: his house goes on through his nephew
     if (!heirFit(f, G.chars[fs.heir])) fs.heir = nextHeir(f);
   }
   yearBook(); if (G.player && alive(G.player) && rnd() < .45) randomEvent();
 }
-const HARVEST = { sea: 'Last autumn the nets came up full at $, and there was grain left over to sell to the ships. The people are content.', hill: 'Last autumn the barley on the terraces above $ was cut before the first snow, and the lofts have lasted the winter. The people are content.', steppe: 'The rains came in time last year to the steppe of $: the hay lasted the winter, no herd went hungry and the people are content.', garden: 'Last autumn the boughs in the gardens of $ had to be propped under the fruit, and the granaries are not yet empty. The people are content.' }; // told in spring, of the year that is over
+const SHORE = { // the sea feeds in more ways than one: what the place lives by, then the nets, the ships, and on Absheron the gardens
+  nets: 'Last autumn the nets came up full at $, and there was grain left over to sell to the ships. The people are content.', ships: 'Last autumn the ships came in to $ before the storms, one behind another, and every one of them paid. The people are content.',
+  salt: 'Last summer was long and dry, and the salt lay white in the pans of $ until the first rain. The people are content.', oil: 'The wells of $ gave more neft last year than there were skins to carry it in. The people are content.',
+  garden: 'Last autumn the figs and the grapes ripened in the sand gardens of $, and the cellars are not yet empty. The people are content.' };
+function shoreHarvest(P) { const l = [P.res === 'salt' || P.res === 'oil' ? P.res : null, P.o0 === 'bak' ? 'garden' : null, 'nets', 'ships'].filter(Boolean), had = G.shore || [], k = l.slice().sort((a, b) => had.lastIndexOf(a) - had.lastIndexOf(b))[0]; G.shore = had.concat(k).slice(-8); return SHORE[k]; } // the one told longest ago
+const HARVEST = { hill: 'Last autumn the barley on the terraces above $ was cut before the first snow, and the lofts have lasted the winter. The people are content.', steppe: 'The rains came in time last year to the steppe of $: the hay lasted the winter, no herd went hungry and the people are content.', garden: 'Last autumn the boughs in the gardens of $ had to be propped under the fruit, and the granaries are not yet empty. The people are content.' }; // told in spring, of the year that is over
 function randomEvent() {
   const me = G.player, fs = F(me), ps = provsOf(me), p = pick(ps), s = G.prov[p], P = W.P[p], r = rnd();
-  if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `${HARVEST[P.coast ? 'sea' : /[mh]/.test(P.ter) ? 'hill' : /[sd]/.test(P.ter) ? 'steppe' : 'garden'].replace('$', P.name)} +${g} gold.`); }
+  if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `${(P.coast ? shoreHarvest(P) : HARVEST[/[mh]/.test(P.ter) ? 'hill' : /[sd]/.test(P.ter) ? 'steppe' : 'garden']).replace('$', P.name)} +${g} gold.`); }
   else if (r < .38) { const k = fs.tech.medic ? .92 : .84; s.pop = Math.max(1, s.pop * k); s.order -= 8; news('Plague', `Sickness has come to ${P.name} with the caravans. Many have died.`); }
   else if (r < .52) { let m = 0; for (const q of ps) m += G.prov[q].b.market || 0; const g = 30 + m * 18; fs.gold += g; news('A Rich Caravan', `Merchants from Hind and Rum paid heavy dues in our bazaars. +${g} gold.`); }
   else if (r < .62) { const bs = Object.keys(s.b).filter(b => b !== 'court'); if (bs.length) { const b = pick(bs); s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; s.pop *= .95; { const was = builtName(b, (s.b[b] || 0) + 1, p); news('Earthquake', `The earth shook at ${P.name}. The ${was} ${/s$/.test(was) ? 'lie' : 'lies'} in ruins.`); }; } }
-  else if (r < .74) { fs.tp; const g = 25; if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + g; else fs.know += g; news('A Wandering Scholar', `A learned man from ${pick(['Isfahan', 'Istanbul', 'Najaf', 'Bukhara', owns(me, 'Tiflis') ? 'Echmiadzin' : 'Tiflis', owns(me, 'Astrakhan') ? 'Kazan' : 'Astrakhan'])} has settled at court. +${g} Knowledge.`); }
-  else if (r < .86) { if (!(s.b.fort > 0) && fs.cap !== p) { const g = Math.min(Math.max(0, fs.gold), Math.round(s.pop * 5)); fs.gold -= g; s.pop *= .96; s.order -= 6; news('Raiders', `Horsemen swept through ${P.name}, carrying off cattle and captives (-${g} gold). Walls would have stopped them.`); } }
+  else if (r < .74) { fs.tp; const g = 25; if (fs.res) fs.tp[fs.res] = (fs.tp[fs.res] || 0) + g; else fs.know += g; news('A Wandering Scholar', `A learned man from ${pick(['Isfahan', 'Istanbul', 'Najaf', 'Bukhara', owns(me, 'Tiflis') ? 'Echmiadzin' : 'Tiflis', owns(me, 'Astrakhan') ? 'Kazan' : 'Həştərxan'])} has settled at court. +${g} Knowledge.`); }
+  else if (r < .86) { if (!(s.b.fort > 0) && fs.cap !== p) { const g = Math.min(Math.max(0, fs.gold), Math.round(s.pop * 5)); fs.gold -= g; s.pop *= .96; s.order -= 6; news('Raiders', `Horsemen swept through ${P.name}, carrying off cattle and captives${g ? ` (−${g} gold)` : ''}. Walls would have stopped them.`); } }
   else { s.order = Math.max(0, s.order - 18); news('Blood Feud', `Two clans of ${P.name} are at each other's throats. Order suffers.`); }
 }
 const AUTO_PLANS = { bal: ['farm', 'market', 'faith', 'works', 'school', 'barracks', 'fort', 'port'], eco: ['farm', 'market', 'works', 'port', 'school', 'faith'], ord: ['faith', 'farm', 'fort', 'market'], mil: ['barracks', 'fort', 'stable', 'farm', 'faith'] };
@@ -2657,7 +2665,7 @@ function autoMove() { // the player's armies carry on with the orders left from 
   }
   recruitsMarch();
 }
-const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + G.chars[a.gen].n : 'Our army';
+const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + comma(G.chars[a.gen].n) : 'Our army';
 function noteAt(m, c, army, p) { log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
 // what an event has done to our peace: the text of the event tells the story, this tells the player where he stands
 function warNews(was, wars) {
@@ -2666,21 +2674,24 @@ function warNews(was, wars) {
   const m = warText(now.map(e => { const w = wars.find(w => w.a === e || w.b === e) || { a: me, b: e }; return Object.assign(w, { till: G.swar[K(me, e)] > G.turn ? G.swar[K(me, e)] : 0 }); }));
   plog(m, 'war'); return m + (al.length ? ` ${andList(al.map(fname))} may be called to our side: Diplomacy, "Call them against…".` : '');
 }
-// The order in which a season is read: first the events of the age and the wars, then the battles (G.reports), then what came of them, and last those who ask something of us.
+// The order in which a season is read: the wars and the events of the age, the battles (G.reports), our troubles (the capital lost, a betrayal, a beylerbey or a vassal gone), the other news, and last those who ask something of us.
+// In a season of loss (G.loss: a town, the capital or an army is gone) an event of the age that brings us no war waits until the battles and the troubles are told.
 const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklend: 1, arrive: 1, cult: 1, invite: 1, beysucc: 1, beydemand: 1, fl: 1 };
 const isTiding = p => p.k === 'ev' || (p.k === 'news' && !!(p.war || p.oath || p.wars || p.t === 'War!' || (p.id && EVENTS.some(e => e.id === p.id))));
-const pendRank = p => isTiding(p) ? 0 : p.k === 'end' ? 3 : ASKS[p.k] ? 2 : 1;
+const isWarNews = p => !!(p.war || p.wars || p.t === 'War!');
+const isTrouble = p => p.k === 'capital' || (p.k === 'news' && !!(p.bad || p.t === 'Betrayal!' || p.t === 'A Beylerbey Breaks Away' || p.t === 'A Vassal Has Left Us')); // bad: the mark of a trouble in the news itself; the titles are for saves made before it
+const pendRank = p => isTiding(p) && (isWarNews(p) || G.loss !== G.turn) ? 0 : p.k === 'end' ? 4 : ASKS[p.k] ? 3 : isTrouble(p) ? 1 : 2;
 function takePend(tidings) { // takes the next window out of G.pend, or null; with `tidings` only what is to be read before the battles
   const me = G.player; G.pend = G.pend.filter(p => p.k !== 'call' || !(atWar(me, p.ally) || friendly(me, p.foe))); // an ally whom an oath of this very season has made our enemy asks nothing more of us
   let n = -1, best = 9; G.pend.forEach((p, i) => { const r = pendRank(p); if (r < best && !(tidings && r > 0)) { best = r; n = i; } }); return n < 0 ? null : G.pend.splice(n, 1)[0];
 }
 // A realm remembers our no: it does not ask for the same thing again for eight seasons, unless it has come to like us better by 15. G.nay: { 'realm trade': { t, r } }
 const NAY = 8, NAY_REL = 15;
-const asked = (f, what) => { (G.nay || (G.nay = {}))[f + ' ' + what] = { t: G.turn, r: rel(f, G.player) }; }; // written when the question is put; a yes strikes it out
+const asked = (f, what, next) => { (G.nay || (G.nay = {}))[f + ' ' + what] = { t: G.turn + (next || 0), r: rel(f, G.player) }; }; // written when the envoy sets out, not when his letter is read: reading changes nothing in the game. next: he is heard in the season to come. A yes strikes it out
 const refused = (f, what) => { const x = G.nay && G.nay[f + ' ' + what]; return !!x && G.turn + 1 - x.t < NAY && rel(f, G.player) < x.r + NAY_REL; }; // what is decided in this turn is read in the next
 // All who offer trade this season, in one window. Takes the other offers out of G.pend; p is the first of them. gain: gold a season the agreement would bring today
 function tradeOffers(p) {
-  const me = G.player, l = [...new Set([p, ...G.pend.filter(x => x.k === 'offer')].map(x => x.from))].filter(f => alive(f) && !atWar(f, me) && !trading(f, me)); G.pend = G.pend.filter(x => x.k !== 'offer'); for (const f of l) asked(f, 'trade');
+  const me = G.player, l = [...new Set([p, ...G.pend.filter(x => x.k === 'offer')].map(x => x.from))].filter(f => alive(f) && !atWar(f, me) && !trading(f, me)); G.pend = G.pend.filter(x => x.k !== 'offer');
   return l.map(f => { const k = K(me, f), n0 = income(me).net; G.trade[k] = 1; const gain = income(me).net - n0; delete G.trade[k]; return { f, gain, rel: rel(me, f) }; });
 }
 function tradeAccept(fs) { for (const f of fs) if (alive(f) && !atWar(f, G.player) && !trading(f, G.player)) { G.trade[K(G.player, f)] = 1; if (G.nay) delete G.nay[f + ' trade']; addRel(G.player, f, 5, 'Trade between us'); } } // our yes to each of these; the rest go home with nothing, and nothing changes between us
@@ -2793,9 +2804,11 @@ function rankBySize(n) { return n > 12 ? 2 : n >= 5 ? 1 : 0; }
 function migrate(g) {
   if (!g.taxv) { for (const f in g.fac) { const t = g.fac[f].tax; g.fac[f].tax = [25, 50, 75, 100][t] != null ? [25, 50, 75, 100][t] : 50; } g.taxv = 2; }
   if (!g.bey) g.bey = [];
+  { const turn = o => { if (OLD_NAME.test(o.n || '')) o.n = azText(o.n); if (o.f === 'qaj') o.n = o.n.replace(/, son of Muhammad Hasan$/, ', son of Məhəmmədhəsən xan'); }; Object.values(g.chars).forEach(turn); (g.reigns || []).forEach(turn); for (const k of Object.keys(g.kids || {})) if (OLD_NAME.test(k)) { g.kids[azText(k)] = g.kids[k]; delete g.kids[k]; } } // the Qacars and the Zənds under the one spelling: what the stories look for by name is found in an old save too
   for (const r of g.reigns || []) { const c = g.chars[r.c]; if (c && c.alive && c.role !== 'ruler') c.left = 1; } // games saved before a man who gave up the throne was kept from it
   if (g.est && g.est.arts) { if (!g.cult) g.cult = {}; const v = g.est.arts.v; if (g.player && !g.cult[g.player]) g.cult[g.player] = { v: clamp(v * .7, 10, 60), pro: [], works: [] }; delete g.est.arts; }
   for (const f in g.fac) if (g.fac[f].rank == null) { let n = 0; for (const s of g.prov) if (s.o === f) n++; g.fac[f].rank = rankBySize(n); }
+  rusNamed(g);
 }
 function govInit() { G.taxv = 2; G.bey = []; for (const f in G.fac) { G.fac[f].tax = 50; G.fac[f].rank = rankBySize(nProv(f)); } }
 
@@ -2818,7 +2831,7 @@ function enqueue(p, b) { const s = G.prov[p]; if (!s.q && !queued(p).length) ret
 function dequeue(p, i) { const q = queued(p); if (i >= 0 && i < q.length) q.splice(i, 1); }
 function queueNext(p) { // the next work begins when the last is done; its price is paid only now
   const s = G.prov[p]; if (s.qq && s.qf !== s.o) s.qq = null;
-  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${BUILD[b].n[Math.min(BUILD[b].n.length - 1, s.b[b] || 0)]} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
+  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${builtName(b, Math.min(BUILD[b].n.length, (s.b[b] || 0) + 1), p)} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
 }
 
 // ---------- governors: what a man would bring to this very province ----------
@@ -2845,7 +2858,10 @@ const RANK_N = {
 function rankNames(f) { return RANK_N[FACTIONS[f][3]] || RANK_N.az; }
 function rankOf(f) { const fs = G.fac[f]; return fs && fs.rank != null ? fs.rank : 1; }
 function rankName(f) { return rankNames(f)[rankOf(f)][0]; }
-function titleOf(f) { const fs = G && G.fac[f]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
+function rusChief(g = G) { const y = g && g.year || 1748, l = RUS_CHIEF.filter(x => x[0] <= y && (!/Georgia/.test(x[2]) || g.prov[pid('Tiflis')].o === 'rus')); return l[l.length - 1]; } // g: the game, or a save that is being opened
+Object.defineProperty(RULERS.rus, 0, { get: () => rusChief()[2], enumerable: true, configurable: true }); // he has no name of his own, only his post, and his portrait is found by it
+function rusNamed(g = G) { const r = g.fac.rus && g.chars[g.fac.rus.ruler], n = rusChief(g)[2]; if (r && r.n !== n && RUS_CHIEF.some(x => x[2] === r.n || AZ_OLD[x[2]] === r.n)) r.n = n; } // the post is renamed in its year, when a save is opened and when Tiflis changes hands: his name, his title and his portrait are always of one post
+function titleOf(f) { const fs = G && G.fac[f]; if (f === 'rus' && G) return rusChief()[1]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
 function rankedName(f, r) { // the name of the realm with the word of its new rank
   const base = FACTIONS[f][0], w = rankNames(f)[r][0]; let m = base.match(/^(.*) (Khanate|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant)$/); if (m) return m[1] + ' ' + w;
   m = base.match(/^(Kingdom|Principality|Shamkhalate) of (.*)$/); if (m) return w + ' of ' + m[2]; return w + ' of ' + base;
@@ -2949,13 +2965,13 @@ function beyTick() { // every season: lost lands fall away, theft drifts, dead m
     if (b.f !== G.player || G.turn > 0) beyBuild(b);
   }
 }
-function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
+function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(namesOf(f)[0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
 function beyChief(b) { const c = mkChar(b.f, { adm: ri(3, 6), cmd: ri(3, 7), cun: ri(2, 5) }); c.loy = ri(30, 48); return c; }
 function beySuccAI(b, old) { // without a dead man there is no son to inherit
   const free = charsOf(b.f).filter(c => c.role !== 'ruler' && age(c) >= 16 && !c.army && c.gov == null && !c.bey && !c.mis).sort((x, y) => cst(y, 'adm') - cst(x, 'adm'))[0]; if (old && (rnd() < .55 || !free)) setBey(b, beySon(b, old), 'son'); else setBey(b, free || mkChar(b.f, {}), old ? 'new' : 'app'); }
 function beySecede(b, why) { // a strong and faithless beylerbey takes his mahals with him
   const f = b.f, c = b.gov && G.chars[b.gov], names = b.ps.map(p => W.P[p].name).join(', '); for (const p of b.ps.slice()) transfer(p, 'ind'); if (c) { c.alive = false; c.bey = null; } const msg = `${c ? c.n : 'The beylerbey'} of ${b.n} has thrown off his allegiance. ${names} no longer answer to us.`;
-  if (f === G.player) G.pend.push({ k: 'news', t: 'A Beylerbey Breaks Away', x: msg }); else log(msg, null, 'hist'); b.fund = 0; /* his purse goes with him */ dissolveBey(b.id);
+  if (f === G.player) G.pend.push({ k: 'news', t: 'A Beylerbey Breaks Away', x: msg, bad: 1 }); else log(msg, null, 'hist'); b.fund = 0; /* his purse goes with him */ dissolveBey(b.id);
 }
 function beyDismissRisk(b) { const c = b.gov && G.chars[b.gov]; if (!c || c.fam) return 0; return clamp((55 - c.loy) / 100 * (b.ps.length / 3) * (1 + Math.min(1, b.fund / 600)), 0, .8); }
 function beyDismiss(id) { const b = beyById(id), c = b.gov && G.chars[b.gov]; if (!c) return 'none'; const risk = beyDismissRisk(b); if (rnd() < risk) { if (c.loy < 25) { beySecede(b); return 'secede'; } for (const p of b.ps) G.prov[p].order = Math.max(0, G.prov[p].order - 25); b.fund = 0; c.bey = null; b.gov = null; b.lastGov = null; c.loy = Math.max(0, c.loy - 30); return 'revolt'; } c.bey = null; b.gov = null; b.lastGov = null; c.loy = Math.max(0, c.loy - 12); return 'ok'; }
@@ -3055,7 +3071,7 @@ function sideOpts(end, a, b) {
   ];
 }
 function zandWar() { declareWar('znd', me(), { script: yt(1765, 2) }); invade('znd', me(), ['elat', 'elat', 'elat', 'noker', 'tuf', 'tuf', 'jaz', 'zam', 'levy', 'levy'], ['Sardar of the Vakil', 7], yt(1765, 2)); }
-function qajarWar(until) { declareWar('qaj', me(), { script: until, sq: 1 }); invade('qaj', me(), PERS_HOST.slice(0, 12), ['Qajar Sardar', 7, ['cavm']], until); }
+function qajarWar(until) { declareWar('qaj', me(), { script: until, sq: 1 }); invade('qaj', me(), PERS_HOST.slice(0, 12), ['Qacar Sardar', 7, ['cavm']], until); }
 function russianWar(until, n, gen) { declareWar('rus', me(), { script: until }); invade('rus', me(), RUS_COL.slice(0, n), gen || ['Russian General', 7], until + 4); }
 
 // ---------- who is really there: a story names only those who are alive and on the side it gives them ----------
@@ -3063,13 +3079,13 @@ function russianWar(until, n, gen) { declareWar('rus', me(), { script: until });
 const evAnd = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
 const evLand = f => ({ rus: 'Russia', ott: 'the Ottomans' })[f] || landName(f); // a player swears to Russia, not to its Line
 const evLands = l => evAnd(l.map(evLand));
-const bare = n => n.split(',')[0]; // "Jafar, son of Agha Mohammad" is not Agha Mohammad
+const bare = n => n.split(',')[0]; // "Jafar, son of Agha Mohammad" is not Agha Mohammad; the local spelling is the one tested, a save with the old one is turned on loading (migrate)
 const evIs = (f, rx) => { const r = ruler(f); return !!r && rx.test(bare(r.n)); };
 const evMan = (f, rx, hist) => { const r = alive(f) && ruler(f); return r ? evIs(f, rx) ? hist : r.n.split(/,| \(/)[0] : 'the ruler of ' + landName(f); }; // the man of the chronicles if he sits on that throne, else the one who does
 const evFoes = (f, l) => l.filter(x => alive(x) && atWar(x, f));
 const evNew = (o, was, l) => l.filter(x => alive(x) && F(x).over === o && !was.includes(x)); // those who have just bent the knee to o
 const evS = (l, one, many) => l.length === 1 ? one : many;
-const RX = { erekle: /Erekle/, teimuraz: /Teimuraz/, chalabi: /Çələbi/, fatali: /Fətəli xan Qub/, urmfat: /Fətəli xan Əf/, karim: /Karim/, agha: /Agha Mohammad/, qajmh: /Muhammad Hasan/, solomon: /Solomon/, umma: /Umma/, ubashi: /Ubashi/, ibrahim: /İbrahimxəlil/, javad: /Cavad/, giorgi: /Giorgi/, bakhq: /Hüseynqulu/, fathali: /Fath-Ali|Baba/ };
+const RX = { erekle: /Erekle/, teimuraz: /Teimuraz/, chalabi: /Çələbi/, fatali: /Fətəli xan Qub/, urmfat: /Fətəli xan Əf/, karim: /Kərim/, agha: /Ağa Məhəmməd/, qajmh: /Məhəmmədhəsən/, solomon: /Solomon/, umma: /Umma/, ubashi: /Ubashi/, ibrahim: /İbrahimxəlil/, javad: /Cavad/, giorgi: /Giorgi/, bakhq: /Hüseynqulu/, fathali: /Fath-Ali|Baba/ };
 const FATALI = () => evMan('qub', RX.fatali, 'Fatali Khan of Quba'), AGHA = () => evMan('qaj', RX.agha, 'Agha Mohammad Khan'), KARIM = () => evMan('znd', RX.karim, 'Karim Khan');
 const FATHALI = () => alive('qaj') && evIs('qaj', RX.fathali) ? 'Fath-Ali Shah' : 'The Shah', ABBAS = () => G.year <= 1805 || alive('qaj') && charsOf('qaj').some(c => /Abbas/.test(c.n)) ? 'Abbas Mirza' : 'The Shah\'s son'; // only while they live
 
@@ -3087,15 +3103,15 @@ const EVENTS = [
     do() { const fs = F('azd'); fs.alive = true; fs.gold = 1500; G.ally[K('azd', 'urm')] = 1; for (const e of ['tab', 'mar', 'znd', 'qaj', 'sar']) if (alive(e)) declareWar('azd', e, { noCall: 1 }); const a = spawnArmy('azd', 'Maragha', ['afghan', 'afghan', 'afghan', 'afghan', 'elat', 'elat', 'elat', 'tuf', 'tuf', 'zam'], ['Azad Khan Afghan', 8, ['raider']]); if (a.gen) { fs.ruler = a.gen; G.chars[a.gen].role = 'ruler'; G.chars[a.gen].fam = true; } } },
   { id: 'chalabi', y: 1752, s: 0, if: () => alive('shk') && alive('geo') && !friendly('shk', 'geo'), show: () => atWar('geo', 'shk'), t: () => evIs('geo', RX.teimuraz) && charsOf('geo').some(c => RX.erekle.test(bare(c.n))) ? 'The Kings March on Sheki' : meIn(['geo']) ? 'We March on Sheki' : 'Georgia Marches on Sheki', x: () => {
       const two = evIs('geo', RX.teimuraz) && charsOf('geo').some(c => RX.erekle.test(bare(c.n))), led = vassalsOf('geo').filter(f => atWar(f, 'shk')), own = evFoes('shk', ['gan', 'kar', 'nax']).filter(f => !led.includes(f));
-      return (two ? 'Teimuraz and Erekle' + (meIn(['geo']) ? '' : ' of Georgia') + ' march' : meIn(['geo']) ? 'Our host marches' : evMan('geo', RX.erekle, 'King Erekle') + ' of Georgia marches') + (led.length ? ' with the men of ' + evLands(led) : '') + ' against ' + (meIn(['shk']) ? 'us, ' : evMan('shk', RX.chalabi, 'Haji Chalabi') + ' of Sheki, ') + (F('shk').over ? 'sworn to ' + (F('shk').over === me() ? 'us' : evLand(F('shk').over)) + '.' : (meIn(['shk']) ? 'who bow to no master.' : 'who refuses every master.')) + (own.length ? ' ' + evLands(own) + evS(own, ' is', ' are') + ' already at war with ' + (meIn(['shk']) ? 'us.' : 'him.') : led.length ? '' : (meIn(['geo']) ? ' No khan has joined us.' : ' No khan has joined them.')) + (F('shk').over && atWar('geo', F('shk').over) ? F('shk').over === me() ? ' The war is ours as well.' : ' ' + evLand(F('shk').over) + ' stands by its vassal.' : '') + (alive('jar') && !atWar('jar', 'shk') ? ' Jar and Dagestani' : ' Dagestani') + ' volunteers flock to ' + (meIn(['shk']) ? 'our' : 'Sheki\'s') + ' banner.';
+      return (two ? 'Teimuraz and Erekle' + (meIn(['geo']) ? '' : ' of Georgia') + ' march' : meIn(['geo']) ? 'Our host marches' : evMan('geo', RX.erekle, 'King Erekle') + ' of Georgia marches') + (led.length ? ' with the men of ' + evLands(led) : '') + ' against ' + (meIn(['shk']) ? 'us, ' : evMan('shk', RX.chalabi, 'Haji Chalabi') + ' of Sheki, ') + (F('shk').over ? 'sworn to ' + (F('shk').over === me() ? 'us' : evLand(F('shk').over)) + '.' : (meIn(['shk']) ? 'who bow to no master.' : 'who refuses every master.')) + (own.length ? ' ' + evLands(own) + evS(own, ' is', ' are') + ' already at war with ' + (meIn(['shk']) ? 'us.' : 'him.') : led.length ? '' : (meIn(['geo']) && !two ? ' No khan has joined us.' : ' No khan has joined them.')) + (F('shk').over && atWar('geo', F('shk').over) ? F('shk').over === me() ? ' The war is ours as well.' : ' ' + evLand(F('shk').over) + ' stands by its vassal.' : '') + (alive('jar') && !atWar('jar', 'shk') ? ' Jar and Dagestani' : ' Dagestani') + ' volunteers flock to ' + (meIn(['shk']) ? 'our' : 'Sheki\'s') + ' banner.';
     },
     do() { declareWar('geo', 'shk', { script: yt(1753, 2) }); const a = mkArmy('shk', F('shk').cap, rep('high', 4)); a.units.forEach(u => u.xp = 2); mergeArmies(F('shk').cap, 'shk'); } },
   { id: 'qajshusha', y: 1757, s: 1, if: () => AIa('qaj') && alive('kar'), show: () => atWar('qaj', 'kar'), t: () => owns('kar', 'Shusha') ? 'The Qajar before Shusha' : 'The Qajar Crosses the Aras', x: () => evMan('qaj', RX.qajmh, 'Muhammad Hasan Khan Qajar') + ', claimant to all Iran, crosses the Aras to bring the new khanate of Karabakh to heel.',
-    do() { declareWar('qaj', 'kar', { script: yt(1758, 3), sq: 1 }); invade('qaj', 'kar', PERS_HOST.slice(0, 10), ['Qajar Sardar', 7, ['cavm']], yt(1758, 3)); } },
+    do() { declareWar('qaj', 'kar', { script: yt(1758, 3), sq: 1 }); invade('qaj', 'kar', PERS_HOST.slice(0, 10), ['Qacar Sardar', 7, ['cavm']], yt(1758, 3)); } },
   { id: 'khresili', y: 1757, s: 3, if: () => alive('ime') && alive('ott'), show: () => atWar('ott', 'ime'), t: 'The Ottomans Invade Imereti', x: () => 'The Pasha of Akhaltsikhe marches to punish ' + evMan('ime', RX.solomon, 'young King Solomon') + ', who has dared to forbid the slave trade. The armies will meet at Khresili.', major: false,
     do() { declareWar('ott', 'ime', { script: yt(1758, 3), sq: 1 }); invade('ott', 'ime', ['jan', 'jan', 'levend', 'levend', 'levend', 'sipahi', 'sipahi'], ['Pasha of Akhaltsikhe', 5], yt(1758, 3)); } },
   { id: 'fathali', y: 1759, s: 1, if: () => AIa('urm') && alive('kar'), show: () => atWar('urm', 'kar'), t: () => evIs('urm', RX.urmfat) ? 'Fath-Ali Khan Afshar Invades' : 'Urmia Invades Karabakh', x: () => evMan('urm', RX.urmfat, 'Fath-Ali Khan Afshar') + ' of Urmia, who means to rule all southern Azerbaijan, demands the submission of Karabakh and sends his host against ' + W.P[F('kar').cap].name + '.',
-    do() { declareWar('urm', 'kar', { script: yt(1761, 1), sq: 1 }); invade('urm', 'kar', ['elat', 'elat', 'elat', 'elat', 'tuf', 'tuf', 'zam', 'levy', 'levy', 'noker'], ["Fath-Ali Khan's Vanguard", 7], yt(1761, 1)); } },
+    do() { declareWar('urm', 'kar', { script: yt(1761, 1), sq: 1 }); invade('urm', 'kar', ['elat', 'elat', 'elat', 'elat', 'tuf', 'tuf', 'zam', 'levy', 'levy', 'noker'], ["Fətəli xan's Vanguard", 7], yt(1761, 1)); } },
   { id: 'karim', y: 1760, s: 0, if: () => AIa('znd'), pre: () => ({ k: evIs('znd', RX.karim), qaj: AIa('qaj'), afs: alive('afs') }), t: b => b.k ? 'Karim Khan, Vakil of the People' : 'The Zands, Masters of Iran', x: b => (b.k ? 'Karim Khan Zand has' : 'The Zands have') + (alive('qaj') && F('qaj').over !== 'znd' ? (meIn(['qaj']) ? ' outlasted every rival but one: ourselves.' : ' outlasted every rival but one: the Qajars still hold out.') : ' outlasted every rival.') + (b.qaj && F('qaj').over === 'znd' ? ' The khan of the Qajars is dead and his tribe has sworn obedience.' : '') + (b.afs && !alive('afs') ? ' The last of Nadir\'s house on this side of Khorasan is swept away.' : '') + (b.k ? ' He takes no royal title — only "Deputy of the People" — and rules from Shiraz.' : ' Their word is law from Shiraz to the edge of the northern provinces.'),
     do() { if (AIa('afs')) annex('afs', 'znd', true); if (AIa('qaj')) { killChar(ruler('qaj'), 'was killed fleeing the Zands'); setVassal('qaj', 'znd'); } F('znd').gold += 500; },
     ch: { who: () => meIn(['afs', 'qaj', 'adl', 'zan', 'gil']), opts: [['Acknowledge the Vakil', () => 'Become a vassal of the Zand Realm.' + oathWar('znd'), () => setVassal(me(), 'znd')], ['Defy him', 'War with the Zands until 1765. Their army is already over our border.', zandWar]] } },
@@ -3120,10 +3136,10 @@ const EVENTS = [
     do() { const e = yt(1775, 3); for (const f of ['kai', 'gaz', 'ava']) if (AIa(f) && !friendly(f, 'qub')) declareWar(f, 'qub', { script: e, noCall: 1 }); invade('kai', 'qub', ['high', 'high', 'high', 'high', 'high', 'uzden', 'uzden', 'tuf'], ['Amir Hamza Utsmi', 7, ['raider']], e); } },
   { id: 'kuchuk', y: 1774, s: 2, if: () => alive('rus'), show: () => alive('ott'), t: 'The Peace of Küçük Kaynarca', x: () => 'The Sultan is beaten. Russia gains Azov and a shore on the Black Sea, and the Crimea is no longer the Sultan\'s' + (alive('kab') && F('kab').over === 'rus' ? ' — and Kabarda is declared Russian.' : alive('kab') ? ', and claims Kabarda as well.' : '.'), do() { if (AIa('kab')) setVassal('kab', 'rus'); } },
   { id: 'karimdies', y: 1779, s: 0, if: () => alive('znd'), pre: () => ({ k: evIs('znd', RX.karim), v: vassalsOf('znd').length, q: alive('qaj') && F('qaj').over === 'znd' }), show: b => b.k || b.v > 0 || AIa('znd'), t: b => b.k ? 'Death of Karim Khan' : 'The Zands Divided', x: b => (b.k ? 'The Vakil is dead in Shiraz, and his kinsmen are' : 'There is no peace in Shiraz: the princes of the Zand house are') + ' already killing one another.' + (AIa('qaj') ? (evIs('qaj', RX.agha) ? b.q ? ' The hostage Agha Mohammad Qajar has galloped north to Mazandaran.' : ' Agha Mohammad Khan Qajar is arming in Mazandaran.' : ' The Qajars are arming in Mazandaran.') : meIn(['qaj']) ? ' The road to the throne of Iran lies open to any house that dares, and ours is the nearest.' : '') + (b.v ? ' Every vassal of the Zands is his own master again.' : ''),
-    do() { const r = ruler('znd'); if (r && r.n.includes('Karim')) killChar(r, 'has died in Shiraz'); for (const v of vassalsOf('znd')) oathOver(v, 'split'); if (AIa('znd')) { for (const a of armiesOf('znd')) a.units = a.units.filter((u, i) => i % 2 === 0); for (const p of provsOf('znd')) G.prov[p].order -= 20; } if (AIa('qaj')) { F('qaj').gold += 800; mkArmy('qaj', F('qaj').cap, PERS_HOST.slice(0, 8)); mergeArmies(F('qaj').cap, 'qaj'); } } },
+    do() { const r = ruler('znd'); if (r && RX.karim.test(bare(r.n))) killChar(r, 'has died in Shiraz'); for (const v of vassalsOf('znd')) oathOver(v, 'split'); if (AIa('znd')) { for (const a of armiesOf('znd')) a.units = a.units.filter((u, i) => i % 2 === 0); for (const p of provsOf('znd')) G.prov[p].order -= 20; } if (AIa('qaj')) { F('qaj').gold += 800; mkArmy('qaj', F('qaj').cap, PERS_HOST.slice(0, 8)); mergeArmies(F('qaj').cap, 'qaj'); } } },
   { id: 'tabrizquake', y: 1780, s: 0, t: 'The Great Earthquake of Tabriz', x: 'Tabriz, the greatest city of Azerbaijan, has been thrown down in a single night. Tens of thousands lie under the rubble.', major: false,
     do() { const s = G.prov[pid('Tabriz')]; s.pop *= .6; s.order -= 15; for (const b in s.b) if (rnd() < .5) { s.b[b]--; if (s.b[b] <= 0) delete s.b[b]; } } },
-  { id: 'georgievsk', y: 1783, s: 2, if: () => alive('geo') && alive('rus') && !atWar('geo', 'rus'), pre: () => F('geo').over, show: () => F('geo').over === 'rus', t: 'The Treaty of Georgievsk', x: b => meIn(['geo']) ? 'The Russian crown offers Kartli-Kakheti its protection, if we renounce all dependence on Persia. Two Russian battalions wait at the new road through the Darial gorge.' : evMan('geo', RX.erekle, 'King Erekle') + ' places Kartli-Kakheti under the protection of the Russian crown, renouncing ' + (b && b !== 'rus' && b !== 'qaj' && b !== 'znd' ? 'the oath to ' + (b === me() ? 'us' : evLand(b)) : 'all dependence on Persia') + '. Two Russian battalions march into Tiflis over the new road through the Darial gorge.',
+  { id: 'georgievsk', y: 1783, s: 2, if: () => alive('geo') && alive('rus') && !atWar('geo', 'rus'), pre: () => F('geo').over, show: () => F('geo').over === 'rus', t: 'The Treaty of Georgievsk', x: b => meIn(['geo']) ? b === 'rus' ? 'What we swore to Russia is now written down and sealed: her protection for Kartli-Kakheti, and an end to all dependence on Persia. The new road through the Darial gorge is open to her regiments.' : 'The Russian crown offers Kartli-Kakheti its protection, if we renounce all dependence on Persia. Two Russian battalions wait at the new road through the Darial gorge.' : evMan('geo', RX.erekle, 'King Erekle') + ' places Kartli-Kakheti under the protection of the Russian crown, renouncing ' + (b && b !== 'rus' && b !== 'qaj' && b !== 'znd' ? 'the oath to ' + (b === me() ? 'us' : evLand(b)) : 'all dependence on Persia') + '. Two Russian battalions march into Tiflis over the new road through the Darial gorge.',
     do() { if (AIa('geo')) setVassal('geo', 'rus'); },
     ch: { who: () => meIn(['geo']) && !F('geo').over, opts: [['Sign the treaty', 'Become a Russian protectorate. Two battalions of regulars join you. Persia and the Porte will not forgive it: −30 relations with each.', () => { setVassal('geo', 'rus'); const a = mkArmy('geo', F('geo').cap, ['line', 'line']); mergeArmies(a.p, 'geo'); for (const f of ['qaj', 'znd', 'ott']) addRel('geo', f, -30, 'The oath at Georgievsk'); }], ['Remain our own masters', '−20 relations with Russia.', () => addRel('geo', 'rus', -20, 'The treaty of Georgievsk refused')]] } },
   { id: 'crimea', y: 1783, s: 3, if: () => alive('nog') && alive('rus'), t: 'The End of the Nogai Steppe', x: () => meIn(['nog']) ? 'Russia has annexed the Crimea. Suvorov is on the Kuban with orders to drive the Nogai hordes from the pastures north of the river.' : 'Russia has annexed the Crimea. Suvorov drives the Nogai hordes from the Kuban; thousands perish at the Kermenchik. The steppe north of the river is now Cossack land.',
@@ -3138,7 +3154,7 @@ const EVENTS = [
     do() { const e = yt(1787, 0); declareWar('ava', 'geo', { script: e, sq: 1 }); invade('ava', 'geo', rep('high', 7).concat(['uzden', 'uzden']), ["Umma Khan's Raiders", 8, ['raider']], e); } },
   { id: 'tehran', y: 1786, s: 0, if: () => AIa('qaj'), t: () => F('qaj').cap === pid('Tehran') ? 'Tehran, Seat of the Qajars' : 'The Qajars Gather Strength', x: () => F('qaj').cap === pid('Tehran') ? AGHA() + ' has made the small town of Tehran his capital. One by one the provinces of the north fall to him.' : AGHA() + ' has gathered the tribes of the north under his banner. He has set his heart on Tehran, but the town is still in other hands.',
     do() { if (AIa('afs')) annex('afs', 'qaj', true); for (const n of ['Tehran', 'Qazvin', 'Karaj', 'Varamin', 'Qom', 'Saveh', 'Siyadehan']) { const o = owner(n); if (o !== 'qaj' && isAI(o) && (o === 'znd' || o === 'ind')) transfer(n, 'qaj'); } if (owns('qaj', 'Tehran')) F('qaj').home = F('qaj').cap = pid('Tehran'); mkArmy('qaj', F('qaj').cap, PERS_HOST.slice(0, 6)); mergeArmies(F('qaj').cap, 'qaj'); } },
-  { id: 'rtw2', y: 1787, s: 2, if: () => alive('rus') && alive('ott'), t: 'The Second War of Catherine and the Sultan', x: () => 'The Porte demands the Crimea back' + (alive('geo') && F('geo').over === 'rus' ? ' and Georgia abandoned' : '') + ". Again the Sultan's agents travel the Caucasus with gold and firmans.",
+  { id: 'rtw2', y: 1787, s: 2, if: () => alive('rus') && alive('ott'), t: 'The Second War of Catherine and the Sultan', x: () => 'The Porte demands the Crimea back' + (alive('geo') && F('geo').over === 'rus' ? meIn(['geo']) ? ', and that Russia abandon our kingdom' : ', and that Russia abandon Georgia' : '') + ". Again the Sultan's agents travel the Caucasus with gold and firmans.",
     do() { declareWar('rus', 'ott', { script: yt(1792, 0), noCall: 1, sq: 1 }); }, ch: { who: () => !!me() && alive(me()) && !F(me()).over && !GREAT[me()], opts: sideOpts(yt(1792, 0), 'rus', 'ott') } },
   { id: 'qajaraz', y: 1791, s: 1, if: () => AIa('qaj'), pre: () => vassalsOf('qaj'), show: b => evNew('qaj', b, SOUTH).length > 0, t: () => evIs('qaj', RX.agha) ? 'Agha Mohammad in Azerbaijan' : 'The Qajars in Azerbaijan', x: b => { const l = evNew('qaj', b, SOUTH); return (evIs('qaj', RX.agha) ? 'The eunuch-king' : AGHA()) + ' crosses the Qaflankuh.' + (l.length ? ' ' + evLands(l) + evS(l, ' hurries', ' hurry') + ' to submit before his horsemen arrive.' : ' His horsemen are a few days away.'); },
     do() { for (const f of SOUTH) if (AIa(f) && (!F(f).over || F(f).over === 'znd')) setVassal(f, 'qaj'); },
@@ -3146,7 +3162,7 @@ const EVENTS = [
   { id: 'zandfall', y: 1794, s: 3, if: () => AIa('qaj'), pre: () => AIa('znd'), t: b => b ? 'The Last of the Zands' : alive('znd') ? 'Zand against Qajar' : 'The Master of Iran', x: b => (b ? 'Kerman has fallen. The last prince of the Zands is blinded and sent to Tehran to die. ' : '') + (alive('znd') ? 'The Qajars are masters of the north, and only the Zands still stand against them.' : AGHA() + ' is master of Iran — and now turns his eyes to the lost provinces beyond the Aras.'),
     do() { if (AIa('znd')) annex('znd', 'qaj', true); if (AIa('adl') && !F('adl').over) setVassal('adl', 'qaj'); } },
   { id: 'agha', y: 1795, s: 1, if: () => AIa('qaj'), pre: () => vassalsOf('qaj'), t: 'The Shah Crosses the Aras', x: b => { const l = evNew('qaj', b, ['eri', 'nax', 'gan']); return AGHA() + ' marches north with sixty thousand men to reclaim the Caucasus for Iran.' + (l.length ? ' ' + evLands(l) + evS(l, ' submits.', ' submit.') : '') + (AIa('kar') && atWar('qaj', 'kar') && owns('kar', 'Shusha') ? ' ' + evMan('kar', RX.ibrahim, 'Ibrahim Khalil') + ' shuts the gates of Shusha.' : '') + (AIa('geo') && atWar('qaj', 'geo') && F('geo').over !== 'rus' ? ' ' + evMan('geo', RX.erekle, 'Erekle') + ' of Georgia ' + (F('geo').over && atWar('qaj', F('geo').over) || Object.keys(G.fac).some(f => alive(f) && allied(f, 'geo') && atWar('qaj', f)) ? 'does not stand alone.' : 'looks in vain for help.') : ''); },
-    do() { const e = yt(1797, 2); for (const f of ['eri', 'nax', 'gan']) if (AIa(f) && !GREAT[F(f).over] && F(f).over !== me()) setVassal(f, 'qaj'); for (const f of ['kar', 'geo']) if (AIa(f) && !friendly(f, 'qaj')) declareWar('qaj', f, { script: e, sq: 1 }); const t = AIa('kar') ? 'kar' : AIa('geo') ? 'geo' : null; if (t) { const a = invade('qaj', t, PERS_HOST, null, e); const r = ruler('qaj'); if (a && G.armies[a.id] && r) setGeneral(r, a); if (AIa('geo')) invade('qaj', 'geo', PERS_HOST.slice(0, 11), ['Qajar Sardar', 7], e); } },
+    do() { const e = yt(1797, 2); for (const f of ['eri', 'nax', 'gan']) if (AIa(f) && !GREAT[F(f).over] && F(f).over !== me()) setVassal(f, 'qaj'); for (const f of ['kar', 'geo']) if (AIa(f) && !friendly(f, 'qaj')) declareWar('qaj', f, { script: e, sq: 1 }); const t = AIa('kar') ? 'kar' : AIa('geo') ? 'geo' : null; if (t) { const a = invade('qaj', t, PERS_HOST, null, e); const r = ruler('qaj'); if (a && G.armies[a.id] && r) setGeneral(r, a); if (AIa('geo')) invade('qaj', 'geo', PERS_HOST.slice(0, 11), ['Qacar Sardar', 7], e); } },
     ch: { who: () => meIn(NORTH.concat(['geo'])) && F(me()).over !== 'qaj', opts: [['Send tribute and submit', () => 'Become a vassal of the Shah. −200 gold.' + (G && G.player && F(me()).over ? ' Our oath to ' + evLand(F(me()).over) + ' is broken.' : '') + oathWar('qaj'), () => { F(me()).gold -= 200; setVassal(me(), 'qaj'); }], ['Shut the gates', () => 'War with the Qajars until 1797. The royal host itself is already over our border.' + (G && G.player && F(me()).over && !friendly(F(me()).over, 'qaj') ? ' The Shah will be at war with ' + evLand(F(me()).over) + ', our overlord, too.' : ''), () => { const e = yt(1797, 2); declareWar('qaj', me(), { script: e, sq: 1 }); const a = invade('qaj', me(), PERS_HOST, null, e), r = ruler('qaj'); if (a && G.armies[a.id] && r && !r.army) setGeneral(r, a); G.flags.defiedAgha = 1; }]] } },
   { id: 'zubov', y: 1796, s: 1, if: () => alive('rus'), pre: () => alive('qaj') && alive('geo') && atWar('qaj', 'geo'), t: "Zubov's Persian Expedition", x: b => { const l = G.flags.zv.filter(f => alive(f) && F(f).over === 'rus'); return (b ? meIn(['qaj']) ? 'To punish us for our war on Georgia, ' : 'To punish the Shah for his march on Georgia, ' : '') + 'Catherine sends Count Valerian Zubov down the Caspian shore with thirty thousand men.' + (!b && meIn(['qaj']) ? ' Astrabad and its shore are the end of that road, and she counts every prince of Persia her enemy.' : '') + (alive('der') && atWar('rus', 'der') ? ' Derbent is the first to see his guns.' : '') + (l.length ? ' ' + evLands(l) + evS(l, ' has', ' have') + ' handed over the keys.' : ''); },
     do() { const e = yt(1797, 0); G.flags.zubov = 1; G.flags.zv = []; if (alive('qaj')) declareWar('rus', 'qaj', { script: e, noCall: 1, sq: 1 }); for (const f of ['qub', 'bak', 'shr', 'gan', 'jav', 'sha', 'kai']) if (AIa(f) && !F(f).over && !atWar(f, 'rus')) { setVassal(f, 'rus'); G.flags.zv.push(f); } if (AIa('der')) { declareWar('rus', 'der', { script: e }); spawnArmy('rus', F('der').cap, RUS_COL.slice(0, 12), ['Count Valerian Zubov', 7], e); } },
@@ -3167,13 +3183,13 @@ const EVENTS = [
     do() { const e = yt(1813, 2); declareWar('rus', 'qaj', { script: e, noCall: 1 }); for (const f of ['eri', 'nax']) if (AIa(f) && !F(f).over) setVassal(f, 'qaj'); if (AIa('qaj')) { mkArmy('qaj', F('qaj').cap, PERS_HOST.slice(0, 10)); mergeArmies(F('qaj').cap, 'qaj'); } } },
   { id: 'kurekchay', y: 1805, s: 1, if: () => alive('rus') && (owns('rus', 'Ganja') || owns('rus', 'Tiflis')), pre: () => vassalsOf('rus'), show: b => evNew('rus', b, ['kar', 'shk', 'shr']).length > 0, t: 'The Treaty of Kurekchay', x: b => { const l = evNew('rus', b, ['kar', 'shk', 'shr']); const k = l.filter(f => f !== 'shr'); return (l.length && !k.length ? 'After the oaths on the Kurekchay ' : 'On the banks of the Kurekchay ') + (l.length ? TSI() + ' receives the oath of ' + evLands(k.length ? k : l) + '.' + (k.length && k.length < l.length ? ' ' + landName('shr') + ' swears after them.' : '') + ' ' + evS(l, 'The khan keeps his khanate', 'The khans keep their khanates') + ' — on Russian sufferance.' : TSI() + ' has pitched his tent. He offers a sword, a banner and the protection of the Emperor to any khan who will swear.'); },
     do() { for (const f of ['kar', 'shk', 'shr']) if (AIa(f) && !F(f).over && !atWar(f, 'rus')) setVassal(f, 'rus'); },
-    ch: { who: () => meIn(NORTH) && !F(me()).over && !atWar(me(), 'rus'), opts: [['Sign at Kurekchay', () => 'Become a Russian protectorate, bound to the Tsar.' + (oathWar('rus') || ' Safe from Persia.'), () => setVassal(me(), 'rus')], ['Stand with the Shah', 'Become a vassal of the Shah and fight Russia beside him until 1813. If there is no Shah, fight Russia alone until 1813.', () => { if (alive('qaj')) setVassal(me(), 'qaj'); declareWar('rus', me(), { script: yt(1813, 2) }); }], ['Stand alone', 'Tsitsianov will not forget. −30 relations with Russia. Expect a Russian column next year.', () => { addRel(me(), 'rus', -30, 'The treaty of Kurekchay refused'); G.flags.defied = 1; }]] } },
+    ch: { who: () => meIn(NORTH) && !F(me()).over && !atWar(me(), 'rus'), opts: [['Sign at Kurekchay', () => 'Become a Russian protectorate, bound to the Tsar.' + (oathWar('rus') || ' Safe from Persia.'), () => setVassal(me(), 'rus')], ['Stand with the Shah', 'Become a vassal of the Shah and fight Russia beside him until 1813. If there is no Shah, fight Russia alone until 1813.', () => { if (alive('qaj')) setVassal(me(), 'qaj'); declareWar('rus', me(), { script: yt(1813, 2) }); }], ['Stand alone', () => TSI() + ' will not forget. −30 relations with Russia. Expect a Russian column next year.', () => { addRel(me(), 'rus', -30, 'The treaty of Kurekchay refused'); G.flags.defied = 1; }]] } },
   { id: 'baku1806', y: 1806, s: 0, if: () => alive('rus'), pre: () => { const w = evFoes('rus', ['der', 'qub', 'bak']); return { w, bak: AIa('bak') && F('bak').over !== 'rus' && !w.includes('bak') }; }, show: b => evFoes('rus', ['der', 'qub', 'bak']).some(f => !b.w.includes(f)), t: b => b.bak || meIn(['bak']) ? 'Death at the Gates of Baku' : 'The Russians on the Caspian Shore', x: b => { const l = evFoes('rus', ['der', 'qub', 'bak']).filter(f => !b.w.includes(f)); return meIn(['bak']) && F('bak').over !== 'rus' ? TSI() + ' rides up to the walls of Baku with a small escort and asks for the keys. The gunners look to you.' : (b.bak ? TSI() + ' rode up to the walls of Baku to receive the keys from ' + evMan('bak', RX.bakhq, 'Huseyn Qoli Khan') + '. He was shot dead on the spot and his head sent to ' + (meIn(['qaj']) ? 'us' : 'the Shah') + '. In revenge ' + (meIn(['rus']) ? 'we' : 'the Russians') + ' march' : meIn(['rus']) ? 'We mean to have the whole Caspian shore. Our columns march' : 'The Russians mean to have the whole Caspian shore. They march') + ' on ' + evLands(l) + '.'; },
     do() { const e = yt(1807, 2); for (const f of ['bak', 'qub', 'der']) if (AIa(f) && F(f).over !== 'rus' && !atWar(f, 'rus')) { declareWar('rus', f, { script: e }); spawnArmy('rus', F(f).cap, RUS_COL.slice(0, 8), [pick(['General Bulgakov', 'General Glazenap', 'General Zavalishin']), 6], e + 4); } if (G.flags.defied && meIn(NORTH) && !['bak'].includes(me()) && !F(me()).over && !atWar(me(), 'rus')) russianWar(yt(1813, 2), 10, ['General Nebolsin', 7]); },
     ch: { who: () => meIn(['bak']) && F('bak').over !== 'rus', opts: [['Shoot him down', 'Tsitsianov dies at your gate (+25 prestige). War with Russia until 1807 — hold the walls!', () => { F('bak').pres += 25; G.flags.tsitsianov = 1; declareWar('rus', 'bak', { script: yt(1807, 2) }); spawnArmy('rus', F('bak').cap, RUS_COL.slice(0, 9), null, yt(1808, 2)); }], ['Hand over the keys', () => 'Become a Russian vassal.' + oathWar('rus'), () => setVassal('bak', 'rus')]] } },
   { id: 'rtw3', y: 1806, s: 3, if: () => alive('rus') && alive('ott'), t: 'Russia and the Porte at War Again', x: "With Napoleon's encouragement the Sultan declares war. On the Caucasian front the fighting will be for the fortresses of the Black Sea coast and the Kura.", major: false,
     do() { declareWar('rus', 'ott', { script: yt(1812, 1), noCall: 1, sq: 1 }); }, ch: { who: () => !!me() && alive(me()) && !F(me()).over && !GREAT[me()], opts: sideOpts(yt(1812, 1), 'rus', 'ott') } },
-  { id: 'west1810', y: 1810, s: 0, if: () => owns('rus', 'Tiflis'), pre: () => ({ v: vassalsOf('rus'), ime: AIa('ime') ? ruler('ime').n : '' }), show: b => (!!b.ime && !alive('ime')) || evNew('rus', b.v, ['abk', 'tal', 'min']).length > 0, t: b => b.ime && !alive('ime') ? 'The End of Imereti' : 'Under the Russian Eagle', x: b => { const l = evNew('rus', b.v, ['abk', 'tal', 'min']); return (b.ime && !alive('ime') ? (/Solomon II/.test(b.ime) ? 'King Solomon II, last of the reigning Bagratids,' : b.ime.split(/,| \(/)[0]) + ' is driven from Kutaisi, and Imereti is annexed.' : '') + (l.length ? (b.ime && !alive('ime') ? ' ' : '') + evLands(l) + evS(l, ' accepts', ' accept') + ' Russian protection.' : ''); }, major: false,
+  { id: 'west1810', y: 1810, s: 0, if: () => owns('rus', 'Tiflis'), pre: () => ({ v: vassalsOf('rus'), ime: AIa('ime') ? ruler('ime').n : '' }), show: b => (!!b.ime && !alive('ime')) || evNew('rus', b.v, ['abk', 'tal', 'min']).length > 0, t: b => b.ime && !alive('ime') ? 'The End of Imereti' : 'Under the Russian Eagle', x: b => { const l = evNew('rus', b.v, ['abk', 'tal', 'min']); return (b.ime && !alive('ime') ? (/Solomon II/.test(b.ime) ? 'King Solomon II' + (alive('geo') ? '' : ', last of the reigning Bagratids,') : b.ime.split(/,| \(/)[0]) + ' is driven from Kutaisi, and Imereti is annexed.' : '') + (l.length ? (b.ime && !alive('ime') ? ' ' : '') + evLands(l) + evS(l, ' accepts', ' accept') + ' Russian protection.' : ''); }, major: false,
     do() { if (AIa('ime')) annex('ime', 'rus'); for (const f of ['abk', 'tal', 'min']) if (AIa(f) && !F(f).over && !atWar(f, 'rus')) setVassal(f, 'rus'); } },
   { id: 'aslanduz', y: 1812, s: 2, if: () => atWar('rus', 'qaj'), t: 'Aslanduz', x: () => (meIn(['qaj']) ? 'With Napoleon in Moscow, we had hoped for victory. But General Kotlyarevsky has gathered two thousand picked men at the fords of Aslanduz, and he likes to cross a river by night.' : "With Napoleon in Moscow, Persia hopes for victory. But General Kotlyarevsky crosses the Aras by night with two thousand men and destroys the Shah's new European-drilled army at Aslanduz.") + (!friendly('rus', owner('Lankaran')) && owner('Lankaran') !== 'rus' ? ' Next he will march on Lankaran.' : ''),
     do() { const p = friendly('rus', owner('Shusha')) || owns('rus', 'Shusha') ? pid('Shusha') : rusAt(['Ganja', 'Tiflis']); spawnArmy('rus', p, ['gren', 'gren', 'gren', 'jager', 'jager', 'fart', 'dragoon', 'cossack'], ['General Kotlyarevsky', 9, ['night', 'siegem']], yt(1813, 3)); } },
@@ -3461,16 +3477,16 @@ const QUESTS = {
 
 // ===================== FEATURED CAMPAIGNS =====================
 const CAMPAIGNS = [
-  { f: 'kar', title: "The Eagle's Nest", diff: 'Hard', txt: "1748. Nadir Shah is a year dead and his empire is carrion. Panah Ali of the Javanshir has gathered the tribes of Karabakh and declared himself khan — but he has no capital worth the name. Build Shusha on its rock, bend the five Armenian melikdoms, and survive the Qajar, the Afshar, the Zand and at last the Russian." },
-  { f: 'qub', title: 'The Gatherer of Lands', diff: 'Normal', txt: "Quba is a small khanate in the foothills, but its heir Fatali is the cleverest prince in the Caucasus. Derbent, Baku, Shamakhi, Salyan: unite the north-east by marriage, gold and the sword, court the Empress without becoming her servant, and survive the coalition that must come." },
+  { f: 'kar', title: "The Eagle's Nest", diff: 'Hard', txt: "1748. Nadir Shah was murdered last summer, and his empire is carrion. Panah Ali of the Javanshir has gathered the tribes of Karabakh and declared himself khan — but he has no capital worth the name. Build Shusha on its rock, bend the five Armenian melikdoms, and survive the Qajar, the Afshar, the Zand and at last the Russian." },
+  { f: 'qub', title: 'The Gatherer of Lands', diff: 'Normal', txt: "Quba is a small khanate in the foothills, but its heir Fatali, still a boy, will be the cleverest prince in the Caucasus. Derbent, Baku, Shamakhi, Salyan: unite the north-east by marriage, gold and the sword, court the Empress without becoming her servant, and survive the coalition that must come." },
   { f: 'shk', title: 'Come and You Will See', diff: 'Hard', txt: "Haji Chalabi rose against Nadir himself and lived. Now the kings of Georgia and every neighbouring khan mean to finish what the Shah could not. Sheki has silk, mountains at its back, and the swords of Jar. It will need all three." },
   { f: 'shr', title: 'The Silk Realm', diff: 'Normal', txt: "Shirvan is the richest land between the mountains and the Kura — and therefore everybody's prey. Two cities named Shamakhi, two rival houses, and Quba and Sheki already sharpening their knives. Reunite it, make it rich, and make it dangerous." },
   { f: 'gan', title: 'The Lion of Ganja', diff: 'Very Hard', txt: "The Ziyadoghlu Qajars have held Ganja for two centuries. Georgia claims it, Karabakh covets it, and one winter a Russian prince will stand before the walls demanding the keys. History remembers Javad Khan's answer. Give it — and this time, win." },
-  { f: 'geo', title: 'Neither Shah nor Tsar', diff: 'Normal', txt: "Teimuraz and his son Erekle have made Kartli and Kakheti one again. Lezgin raiders bleed the land every summer; the Ottomans hold the west; Persia will return. Russia offers protection. Protection has a price: the kingdom itself." },
+  { f: 'geo', title: 'Neither Shah nor Tsar', diff: 'Normal', txt: "Teimuraz holds Kartli, his son Erekle holds Kakheti. Make the two kingdoms one. Lezgin raiders bleed the land every summer; the Ottomans hold the west; Persia will return. Russia will offer protection. Protection has a price: the kingdom itself." },
   { f: 'qaj', title: 'The Peacock Throne', diff: 'Normal', txt: "The Qajars hold Astarabad and little else. But the tribe is fierce, Mazandaran is rich, and a boy named Agha Mohammad is growing up at court. Destroy the Zands, take Tehran, and bring the lost provinces of the Caucasus back to Iran before Russia arrives." },
-  { f: 'eri', title: 'The Last Khanate', diff: 'Hard', txt: "Erivan's citadel on the Zangi is the strongest in the land, and three empires want it. Georgian kings demand tribute, Ottoman pashas watch from Kars, and Russia will besiege you twice. Erivan fell last of all the khanates, in 1827. Make it not fall at all." },
-  { f: 'tal', title: 'Between the Bear and the Lion', diff: 'Hard', txt: "A strip of rice fields and rainforest between the mountains and the Caspian. Gilan presses from the south, the Shah demands obedience, and the Russian fleet anchors off Lankaran. A small khanate must choose its protectors carefully." },
-  { f: 'urm', title: 'Heir of Nadir', diff: 'Normal', txt: "Fath-Ali Khan Afshar commands the best army in Azerbaijan and means to rule it all, from Tabriz to Shusha. Only two things stand in his way: an eagle's nest in Karabakh, and a quiet man named Karim Khan." },
+  { f: 'eri', title: 'The Last Khanate', diff: 'Hard', txt: "Erivan's citadel on the Zangi is the strongest in the land, and three empires want it. Georgian kings demand tribute, Ottoman pashas watch from Kars, and Russia will besiege you twice. In history Erivan falls last of all the khanates, in 1827. Make it not fall at all." },
+  { f: 'tal', title: 'Between the Bear and the Lion', diff: 'Hard', txt: "A strip of rice fields and rainforest between the mountains and the Caspian. Gilan presses from the south, the Shah demands obedience, and one day the Russian fleet will anchor off Lankaran. A small khanate must choose its protectors carefully." },
+  { f: 'urm', title: 'Heir of Nadir', diff: 'Normal', txt: "Fath-Ali Khan Afshar commands the best army in Azerbaijan and means to rule it all, from Tabriz to Shusha. Two things will stand in his way: an eagle's nest not yet built in Karabakh, and a quiet man named Karim Khan." },
 ];
 
 
@@ -3558,7 +3574,7 @@ function compactBonus(f) { if (GREAT[f] || f === 'ind') return 0; return clamp(M
 const CARAVAN = [ // name, destination province, seasons there and back, profit low, profit high, bazaar favour needed, what it carries
   ['Tiflis', 'Tiflis', 2, .16, .30, 0, 'silk and dyes for Georgian wine and Russian cloth'],
   ['Tabriz', 'Tabriz', 2, .18, .34, 0, 'raw silk and carpets for the great bazaar'],
-  ['Astrakhan', 'Astrakhan', 3, .26, .46, 25, 'silk, saffron and neft for iron and sugar'],
+  ['Həştərxan', 'Astrakhan', 3, .26, .46, 25, 'silk, saffron and neft for iron and sugar'],
   ['Hamadan and Isfahan', 'Hamadan', 4, .38, .64, 40, 'horses and silk for brocade and steel'],
   ['Erzurum and Istanbul', 'Erzurum', 5, .52, .86, 50, 'silk for the looms of Bursa, paid in silver'],
   ['Bandar Abbas and India', 'Hamadan', 8, .9, 1.5, 65, 'silk and madder for indigo, spice and muslin'],
@@ -3611,7 +3627,7 @@ function cultLoy(f) { return f === 'ind' || GREAT[f] ? 0 : Math.max(-2, (cultLvl
 function cultOrder(f) { return f === 'ind' || GREAT[f] ? 0 : Math.round(proSum(f, 'ord') * .7); }
 const proCost = x => 3 + Math.round(x.skill * .9);
 function cultCost(f) { let c = 0; if (f !== G.player) return 0; for (const x of cultOf(f).pro) c += proCost(x); return c; }
-function mkProtege(f, role) { const R = rolesOf(f); role = role || pick(Object.keys(R)); const N = NAMES[FACTIONS[f][3]]; const c = { id: 'p' + (G.nid++), n: pick(N[0]) + (rnd() < .6 ? ' ' + pick(['of ' + W.P[pick(provsOf(f))].name, 'the Younger', 'the Lame', 'the Silent', ['sh', 'su'].includes(FACTIONS[f][2]) ? 'Hajji' : 'the Elder']) : ''), role, ck: cultKey(f), skill: clamp(ri(2, 6) + (rnd() < .15 ? 3 : 0), 1, 10), tm: pick(Object.keys(TEMPER)), born: G.year - ri(24, 58), prog: ri(0, 20), joy: 60, since: G.turn, made: 0 }; if (/ Hajji$/.test(c.n)) { const n = c.n.slice(0, -6), hac = FACTIONS[f][3] === 'az' ? 'Hacı' : 'Hajji'; c.n = n === hac ? n : hac + ' ' + n; } return c; } // the pilgrim's title goes before the name
+function mkProtege(f, role) { const R = rolesOf(f); role = role || pick(Object.keys(R)); const N = namesOf(f); const c = { id: 'p' + (G.nid++), n: pick(N[0]) + (rnd() < .6 ? ' ' + pick(['of ' + W.P[pick(provsOf(f))].name, 'the Younger', 'the Lame', 'the Silent', ['sh', 'su'].includes(FACTIONS[f][2]) ? 'Hajji' : 'the Elder']) : ''), role, ck: cultKey(f), skill: clamp(ri(2, 6) + (rnd() < .15 ? 3 : 0), 1, 10), tm: pick(Object.keys(TEMPER)), born: G.year - ri(24, 58), prog: ri(0, 20), joy: 60, since: G.turn, made: 0 }; if (/ Hajji$/.test(c.n)) { const n = c.n.slice(0, -6), hac = FACTIONS[f][3] === 'az' ? 'Hacı' : 'Hajji'; c.n = n === hac ? n : hac + ' ' + n; } return c; } // the pilgrim's title goes before the name
 function arrivalRole(f) { const R = rolesOf(f), fs = F(f), B = fs.cap >= 0 ? G.prov[fs.cap].b : {}, w = []; for (const k in R) { const nd = R[k][4], n = nd ? (B[nd] || 0) * 2 : 1; for (let i = 0; i < n; i++) w.push(k); } return w.length ? pick(w) : null; }
 const arrivalAny = f => { const R = rolesOf(f), fs = F(f), B = fs.cap >= 0 ? G.prov[fs.cap].b : {}; return Object.keys(R).some(k => !R[k][4] || B[R[k][4]]); }; // may anyone come at all: asked by the window, so no dice are thrown
 function arrivalChance(f) { const fs = F(f), B = fs.cap >= 0 ? G.prov[fs.cap].b : {}; return clamp(.085 + (B.lib || 0) * .05 + (B.court || 0) * .02 + (B.school || 0) * .01 + (B.faith || 0) * .01 + cultLvl(f) / 900, 0, .3); }
@@ -3621,7 +3637,7 @@ function workSum(f, k) { if (f === 'ind' || !G.cult || !G.cult[f]) return 0; let
 function cultTick() {
   for (const f in G.fac) { const fs = G.fac[f]; if (!fs.alive || f === 'ind' || f === 'azd' || GREAT[f]) continue; const c = cultOf(f), me = f === G.player;
     c.v += (cultTarget(f) - c.v) * .07; for (const x of c.pro.slice()) { x.prog += (1 + x.skill * .35) * (x.joy > 40 ? 1 : .5); x.joy = clamp(x.joy + (x.tm === 'proud' ? -1.2 : -.5) + (fs.gold < 0 ? -6 : 0) + (x.tm === 'pious' && G.season === 0 && c.v > 60 ? -3 : 0), 0, 100); if (x.prog >= 60) finishWork(f, x); if (roleOf(x)[3].est && me && G.season === 0) estBump(roleOf(x)[3].est[0], roleOf(x)[3].est[1]);
-      const a = G.year - x.born; if (G.season === 2 && rnd() < (a < 55 ? .008 : a < 68 ? .05 : .13)) { c.pro.splice(c.pro.indexOf(x), 1); if (me) { plog(`${x.n}, our ${roleOf(x)[1]}, is dead.${x.made ? ' What he made remains.' : ''}`, 'bad'); } } else if (x.joy < 12 && rnd() < .25) { c.pro.splice(c.pro.indexOf(x), 1); const to = neighborsOf(f).filter(o => !GREAT[o] && cultKey(o) === x.ck && cultOf(o).pro.length < cultSlots(o)); const o = to.length ? pick(to) : null; if (o) { x.joy = 65; cultOf(o).pro.push(x); } if (me) G.pend.push({ k: 'news', t: 'An Empty Seat', x: `${x.n}, our ${roleOf(x)[1]}, has left us${o ? ` for the court of ${fname(o)}` : ''}. He had long felt that no one was listening.` }); } }
+      const a = G.year - x.born; if (G.season === 2 && rnd() < (a < 55 ? .008 : a < 68 ? .05 : .13)) { c.pro.splice(c.pro.indexOf(x), 1); if (me) { plog(`${x.n}, our ${roleOf(x)[1]}, is dead.${x.made ? ' What he made remains.' : ''}`, 'bad'); } } else if (x.joy < 12 && rnd() < .25) { c.pro.splice(c.pro.indexOf(x), 1); const to = neighborsOf(f).filter(o => !GREAT[o] && cultKey(o) === x.ck && cultOf(o).pro.length < cultSlots(o)); const o = to.length ? pick(to) : null; if (o) { x.joy = 65; cultOf(o).pro.push(x); } if (me) G.pend.push({ k: 'news', t: 'An Empty Seat', x: `${x.n}, our ${roleOf(x)[1]}, has left us${o ? ` for the court of ${evLand(o)}` : ''}. He had long felt that no one was listening.` }); } }
     if (me) { if (c.pro.length < cultSlots(f) + 1 && rnd() < arrivalChance(f) && !G.pend.some(q => q.k === 'arrive')) { const r = arrivalRole(f); if (r) G.pend.push({ k: 'arrive', x: mkProtege(f, r) }); } }
     else if (c.pro.length < cultSlots(f) && fs.gold > 300 && rnd() < arrivalChance(f) * .7) { const r = arrivalRole(f); if (r) c.pro.push(mkProtege(f, r)); }
   }
@@ -3909,11 +3925,11 @@ const FLAVOR = [
     o: [['A feast for the whole town', '−120 gold. +6 order in every province for 2 years; +5 prestige.', () => { FV.gold(-120); FV.mod('order', 6, 8, 'A generous Novruz'); FV.pres(5); }, 120],
       ['Robes of honour for the beys', '−70 gold. Courtiers\' loyalty +10.', () => { FV.gold(-70); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 10); }, 70],
       ['Receive the gifts and give none', '+60 gold. −4 order in the capital.', () => { FV.gold(60); FV.capOrd(-4); }]] },
-  { id: 'wedding', rep: 140, if: () => { const h = FV.heir(); return h && age(h) >= 16 && age(h) < 46; }, img: 'feast', t: 'A Wedding in the House', x: () => `It is time ${comma(FV.heir().n)} was married. Forty days and forty nights of toy would be remembered for a generation — and paid for by this one.`,
+  { id: 'wedding', rep: 140, if: () => { const h = FV.heir(); return h && age(h) >= 16 && age(h) < 46 && !/^Erekle/.test(h.n); }, img: 'feast', t: 'A Wedding in the House', x: () => `It is time ${comma(FV.heir().n)} was married. Forty days and forty nights of toy would be remembered for a generation — and paid for by this one.`,
     o: [['Forty days of feasting', '−300 gold. +15 prestige; +8 order everywhere for 2 years; +8 relations with every neighbour.', () => { FV.gold(-300); FV.pres(15); FV.mod('order', 8, 8, 'The great wedding'); FV.relNear(8); }, 300],
       ['A decent wedding', '−90 gold. +5 prestige.', () => { FV.gold(-90); FV.pres(5); }, 90],
       ['Marry him to a rich merchant\'s daughter', '+200 gold. −6 prestige.', () => { FV.gold(200); FV.pres(-6); }]] },
-  { id: 'hunt', rep: 80, if: () => !!FV.nb(), img: 'hunt', t: 'The Great Hunt', x: function () { this._n = FV.nb(); return `The djeyran are running on the plain and the falcons are in feather. Custom says a ruler invites his neighbour to the şikar — ${fname(this._n)} ${rel(G.player, this._n) < 0 ? 'would not come gladly, but such an invitation is hard to refuse' : 'would surely come'}.`; },
+  { id: 'hunt', rep: 80, if: () => !!FV.nb(), img: 'hunt', t: 'The Great Hunt', x: function () { this._n = FV.nb(); return `The djeyran are running on the plain and the falcons are in feather. Custom says a ruler invites his neighbour to the şikar — the ruler of ${landName(this._n)} ${rel(G.player, this._n) < 0 ? 'would not come gladly, but such an invitation is hard to refuse' : 'would surely come'}.`; },
     o: [['Invite them', '−60 gold. +15 relations with them; a chance the ruler becomes a Great Hunter.', function () { FV.gold(-60); FV.rel(this._n, 15); if (rnd() < .5) FV.trait(FV.r(), 'hunter'); }, 60],
       ['Hunt with your own beys', '−20 gold. Courtiers\' loyalty +6.', () => { FV.gold(-20); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 6); }, 20],
       ['There is no time for games', 'Nothing happens.', () => { }]] },
@@ -3922,7 +3938,7 @@ const FLAVOR = [
     o: [['Grant them a caravanserai', '+10% trade for 8 years. −3 order in the capital. Bazaar +8.', () => { FV.mod('trade', .1, 32, 'The Indian caravanserai'); FV.est('bazaar', 8); FV.capOrd(-3); }],
       ['Let them trade, for a price', '+180 gold; +4% trade for 4 years.', () => { FV.gold(180); FV.mod('trade', .04, 16, 'Indian merchants'); }],
       ['Protect our own merchants', '+4 order in the capital.', () => FV.capOrd(4)]] },
-  { id: 'carpet', cul: AZ, rep: 110, img: 'bazaar', t: 'The Carpet for the Shrine', x: 'The weavers of your towns propose a great carpet — a year\'s work for forty women — as your gift to the shrine at Ərdəbil. Such a gift is spoken of from Tiflis to Isfahan.',
+  { id: 'carpet', cul: AZ, rep: 110, img: 'bazaar', t: 'The Carpet for the Shrine', x: () => `The weavers of your towns propose a great carpet — a year's work for forty women — as your gift to ${FACTIONS[G.player][2] === 'su' ? 'the Prophet\'s mosque at Medina. Such a gift is spoken of from Tiflis to Istanbul' : 'the shrine at Ərdəbil. Such a gift is spoken of from Tiflis to Isfahan'}.`, // Ərdəbil is the shrine of the Safavids: a Sunni khan sends nothing there
     o: [['Commission it', '−140 gold. +12 prestige; +5% trade for 5 years as orders follow.', () => { FV.gold(-140); FV.pres(12); FV.mod('trade', .05, 20, 'The fame of our carpets'); }, 140],
       ['Sell it to the Russians at Astrakhan instead', '+160 gold. −3 prestige.', () => { FV.gold(160); FV.pres(-3); }],
       ['Decline', 'Nothing happens.', () => { }]] },
@@ -3955,7 +3971,7 @@ const FLAVOR = [
     o: [['Make him vizier', 'Molla Pənah Vaqif enters your service (Stewardship 8, Cunning 8, Poet, Learned). +10 prestige. Culture +7.', () => { FV.man('Molla Pənah Vaqif', 2, 8, 8, ['poet', 'learned']); FV.pres(10); FV.est('arts', 12); }],
       ['Make him court poet', '+1 Knowledge a season for 15 years; +6 prestige.', () => { FV.mod('know', 1, 60, 'Vaqif\'s circle of poets'); FV.pres(6); }],
       ['A schoolmaster belongs in a school', '+15 Knowledge.', () => FV.know(15)]] },
-  { id: 'qarabagat', need: ['rus'], f: ['kar'], rep: 150, if: () => FV.iran(), img: 'hunt', t: 'The Horses of Qarabağ', x: 'The golden-chestnut horses of your stud are asked for by every court. An agent of the Russian remount service offers a princely sum for forty mares.',
+  { id: 'qarabagat', need: ['rus'], f: ['kar'], rep: 150, if: () => FV.iran(), img: 'hunt', t: 'The Horses of Qarabağ', x: 'The golden-chestnut horses of your stud are asked for by every court. A Russian buyer offers a princely sum for forty mares.',
     o: [['Sell the mares', '+350 gold. +8 relations with Russia.', () => { FV.gold(350); FV.rel('rus', 8); }],
       ['Sell stallions only — never the mares', '+140 gold; +5 prestige.', () => { FV.gold(140); FV.pres(5); }],
       ['Give a pair to the Shah instead', '+12 relations with the powers of Iran; +8 prestige.', () => { FV.rel('qaj', 12); FV.rel('znd', 12); FV.pres(8); }]] },
@@ -3972,7 +3988,7 @@ const FLAVOR = [
       ['Tax the pilgrims heavily', '+260 gold.', () => FV.gold(260)],
       ['Close the temple', '+6 order in the capital; −5% trade for 5 years.', () => { FV.capOrd(6); FV.mod('trade', -.05, 20, 'Indian merchants leave Baku'); }]] },
   { id: 'baku_oil', own: 'Baku', rep: 140, img: 'fire', t: 'The Wells of Balaxanı', x: 'The neft drawn in leather buckets from the hand-dug wells of Balaxanı lights lamps from Gilan to Astrakhan. The well-farmers ask to dig twenty more, if you lend the money.',
-    o: [['Lend the money', '−180 gold. +6% tax and +8% trade for 10 years.', () => { FV.gold(-180); FV.mod('tax', .06, 40, 'New oil wells'); FV.mod('trade', .08, 40, 'Neft to Gilan and Astrakhan'); }, 180],
+    o: [['Lend the money', '−180 gold. +6% tax and +8% trade for 10 years.', () => { FV.gold(-180); FV.mod('tax', .06, 40, 'New oil wells'); FV.mod('trade', .08, 40, 'Neft to Gilan and Həştərxan'); }, 180],
       ['Make the wells a monopoly of the khan', '+200 gold; −4 order in the capital.', () => { FV.gold(200); FV.capOrd(-4); }],
       ['Leave it be', 'Nothing happens.', () => { }]] },
   { id: 'quba_jews', own: 'Quba', img: 'land', t: 'The Settlement across the River', x: 'Mountain Jews driven from their villages by raiders ask leave to settle across the Qudyalçay from Quba, under your protection. They are gardeners, tanners and traders.',
@@ -4109,11 +4125,11 @@ const FLAVOR = [
     o: [['The French', '+60 Knowledge toward the arts of war; +10 relations with the Ottomans; −10 with Russia.', () => { FV.know(60); FV.rel('ott', 10); FV.rel('rus', -10); }],
       ['The English', '+400 gold in subsidy; +30 Knowledge.', () => { FV.gold(400); FV.know(30); }],
       ['The sword of the tribes has served us well', 'Courtiers\' loyalty +10; +5 order everywhere for 3 years.', () => { for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 10); FV.mod('order', 5, 12, 'The tribal khans are content'); }]] },
-  { id: 'qajar_paint', f: ['qaj'], if: () => G.year >= 1798 && !/^Agha Mohammad/.test(ruler('qaj').n), img: 'court', t: 'The Painters of the Shah', x: 'Mirzə Baba and Mehr Əli offer to paint the Shah life-size — the beard to the waist, the armlets of diamonds, the Kiani crown — and to send such portraits to the kings of Europe.',
+  { id: 'qajar_paint', f: ['qaj'], if: () => G.year >= 1798 && !/^Ağa Məhəmməd/.test(ruler('qaj').n), img: 'court', t: 'The Painters of the Shah', x: 'Mirzə Baba and Mehr Əli offer to paint the Shah life-size — the beard to the waist, the armlets of diamonds, the Kiani crown — and to send such portraits to the kings of Europe.',
     o: [['Paint the Shah for every court', '−200 gold. +20 prestige; Culture +8; +6 relations with every realm.', () => { FV.gold(-200); FV.pres(20); FV.est('arts', 14); FV.relAll(6); }, 200],
       ['One portrait for the palace', '−60 gold. +6 prestige; Culture +3.', () => { FV.gold(-60); FV.pres(6); FV.est('arts', 5); }, 60],
       ['Images are forbidden', 'Ulema +8.', () => FV.est('ulema', 8)]] },
-  { id: 'vakil', f: ['znd'], if: () => /Karim/.test(ruler('znd').n) && G.year >= 1762 && G.year <= 1779, img: 'bazaar', t: 'The Vakil\'s City', x: 'Karim Khan will not be called Shah, only Vəkil — deputy of the people. He means to give Şiraz a bazaar, a mosque, baths and gardens worthy of a capital, and asks whether the treasury can bear it.',
+  { id: 'vakil', f: ['znd'], if: () => /Kərim/.test(ruler('znd').n) && G.year >= 1762 && G.year <= 1779, img: 'bazaar', t: 'The Vakil\'s City', x: 'Karim Khan will not be called Shah, only Vəkil — deputy of the people. He means to give Şiraz a bazaar, a mosque, baths and gardens worthy of a capital, and asks whether the treasury can bear it.',
     o: [['Build it all', '−400 gold. +15% trade for 10 years; +20 prestige; Bazaar +15; Culture +6.', () => { FV.gold(-400); FV.mod('trade', .15, 40, 'The Vakil\'s bazaar'); FV.pres(20); FV.est('bazaar', 15); FV.est('arts', 10); }, 400],
       ['The bazaar first', '−180 gold. +8% trade for 8 years; Bazaar +10.', () => { FV.gold(-180); FV.mod('trade', .08, 32, 'The Vakil\'s bazaar'); FV.est('bazaar', 10); }, 180],
       ['An army first', 'A captain of the Lak horse enters your service (Command 7).', () => FV.man('Əli Murad xan', 7, 3, 4, [])]] },
@@ -4194,7 +4210,7 @@ const FLAVOR = [
     o: [['Marry into the house of the Nutsal', '−150 gold. +45 relations with the Avars; a mountain captain joins you (Command 7).', () => { FV.gold(-150); FV.rel('ava', 45); FV.man(pick(['Əlisgəndər', 'Hacı Murad', 'Gəbək']) + ' bəy', 7, 2, 3, ['raider']); }, 150],
       ['Send gifts, not a wedding party', '−60 gold. +15 relations with the Avars.', () => { FV.gold(-60); FV.rel('ava', 15); }, 60],
       ['The mountain keeps its own', 'Nothing happens.', () => { }]] },
-  { id: 'kalbali', need: ['qaj', 'eri'], f: ['nax'], if: () => /Agha Mohammad/.test(ruler('qaj').n) && G.year >= 1796 && G.year <= 1797 && alive('qaj'), img: 'death', t: 'A Summons from the Shah', x: 'Ağa Məhəmməd şah is marching north again and has commanded the khan of Naxçıvan to his stirrup. Men who answer such a summons do not always come back whole.',
+  { id: 'kalbali', need: ['qaj', 'eri'], f: ['nax'], if: () => /Ağa Məhəmməd/.test(ruler('qaj').n) && G.year >= 1796 && G.year <= 1797 && alive('qaj'), img: 'death', t: 'A Summons from the Shah', x: 'Ağa Məhəmməd şah is marching north again and has commanded the khan of Naxçıvan to his stirrup. Men who answer such a summons do not always come back whole.',
     o: [['Obey and ride to the Shah\'s camp', 'The Shah trusts no one: the ruler is blinded (−3 Command, −1 Stewardship) but keeps his khanate. +30 relations with the Qajars.', () => { const r = FV.r(); if (r) { r.cmd = Math.max(0, r.cmd - 3); r.adm = Math.max(0, r.adm - 1); FV.trait(r, 'scar'); } FV.rel('qaj', 30); }],
       ['Flee to İrəvan and wait', '−12 prestige; −20 relations with the Qajars; +15 with İrəvan.', () => { FV.pres(-12); FV.rel('qaj', -20); FV.rel('eri', 15); }],
       ['Shut the gates', '−35 relations with the Qajars; +10 prestige; +5 order everywhere for 2 years.', () => { FV.rel('qaj', -35); FV.pres(10); FV.mod('order', 5, 8, 'The gates were shut to the Shah'); }]] },
@@ -4206,7 +4222,7 @@ const FLAVOR = [
     o: [['Forbid the trade for ever', '+20 prestige; +10 order everywhere for 5 years; +15 relations with Russia and Kartli. −30 with the Ottomans; courtiers\' loyalty −12.', () => { FV.pres(20); FV.mod('order', 10, 20, 'The slave trade forbidden'); FV.rel('rus', 15); FV.rel('geo', 15); FV.rel('ott', -30); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.max(0, c.loy - 12); }],
       ['Forbid it in the royal lands only', '+8 prestige; −10 relations with the Ottomans.', () => { FV.pres(8); FV.rel('ott', -10); }],
       ['The kingdom cannot afford virtue', '+200 gold; +10 relations with the Ottomans; −10 prestige.', () => { FV.gold(200); FV.rel('ott', 10); FV.pres(-10); }]] },
-  { id: 'gelersen', own: 'Nukha', if: () => G.year <= 1770, img: 'mountain', t: 'Gələrsən-Görərsən', x: '"Come and you will see" — so Hacı Çələbi answered Nadir Şah from the rock above Şəki, and Nadir came, and saw, and went away. The walls have stood empty since. The old soldiers ask you to keep them.',
+  { id: 'gelersen', own: 'Nukha', if: () => G.year <= 1770, img: 'mountain', t: 'Gələrsən-Görərsən', x: '"Come and you will see" — so Hacı Çələbi answered Nadir Shah from the rock above Şəki, and Nadir came, and saw, and went away. The walls have stood empty since. The old soldiers ask you to keep them.',
     o: [['Garrison and repair the rock', '−160 gold. +14 prestige; +6 order everywhere for 6 years.', () => { FV.gold(-160); FV.pres(14); FV.mod('order', 6, 24, 'Gələrsən-Görərsən is kept'); }, 160],
       ['Keep the name, spare the purse', '+4 prestige.', () => FV.pres(4)],
       ['Take its stones for the town wall', '+120 gold. −6 prestige.', () => { FV.gold(120); FV.pres(-6); }]] },
@@ -4310,8 +4326,8 @@ function ours(s) {
   if (typeof s !== 'string' || !G || !G.player || !FACTIONS[G.player]) return s; const me = G.player, cul = FACTIONS[me][3], church = estName(me, 'ulema'); if (church === EST.ulema.n && cul !== 'ge') return s;
   const men = church === 'The Lamas' ? 'lamas' : 'priests', Men = men[0].toUpperCase() + men.slice(1), house = church.replace('The ', '');
   s = s.replace(/[Uu]lema(?= [+−])/g, house).replace(/The ulema(?= )/g, 'The ' + men).replace(/the ulema\b/g, 'the ' + men).replace(/\bUlema\b/g, Men);
-  if (cul === 'ge') s = s.replace(/\b(the|a|A) khan\b/g, '$1 king').replace(/your khanate/g, 'your kingdom');
-  return me === 'geo' ? s.replace(/ with (Russia and Georgia|Georgia and Russia)/g, ' with Russia') : s;
+  if (cul === 'ge') s = s.replace(/\b(the|a|A) khan\b/g, '$1 king').replace(/your khanate/g, 'your kingdom').replace(/your own beys/g, 'your own nobles').replace(/the beys are/g, 'the nobles are').replace(/nights of toy\b/g, 'nights of feasting').replace(/the mirzə measure\b/g, 'the court astronomer measure').replace(/the mirzə\b/g, 'the court scribe').replace(/ to the şikar\b/g, ' to the hunt');
+  return me === 'geo' ? s.replace(/Send to Tiflis and/g, 'Send to Həştərxan and').replace(/ with (Russia and Georgia|Georgia and Russia)/g, ' with Russia') : s;
 }
 const mapNames = s => typeof s === 'string' ? s.replace(/Bazaar/g, 'B~zaar') : s, scene = s => { const t = azText(mapNames(s)); return ours(typeof t === 'string' ? t.replace(/B~zaar/g, 'Bazaar') : t); }; // places are called as on the map; the estate keeps its name
 function inOurWords(o, k) { let v = o[k]; Object.defineProperty(o, k, { get: () => typeof v === 'function' ? function (...a) { return scene(v.apply(this, a)); } : scene(v), set: x => { v = x; }, enumerable: true, configurable: true }); }
@@ -4334,9 +4350,10 @@ const AZP = {
 // words that occur in prose (events, chronicle, campaign texts)
 const AZW = Object.assign({
   'Panah Ali Khan': 'Pənahəli xan', 'Panah Ali': 'Pənahəli', 'Ibrahim Khalil Khan': 'İbrahimxəlil xan', 'Ibrahim Khalil': 'İbrahimxəlil', 'Fatali Khan': 'Fətəli xan', 'Fatali': 'Fətəli', 'Javad Khan': 'Cavad xan', 'Haji Chalabi': 'Hacı Çələbi', 'Vagif': 'Vaqif', 'Mustafa Khan': 'Mustafa xan', 'Huseyn Qoli Khan': 'Hüseynqulu xan', 'Fath-Ali Khan Afshar': 'Fətəli xan Əfşar', 'Mehdi Qoli': 'Mehdiqulu', 'Huseyn Khan': 'Hüseyn xan', 'Khadija Bike': 'Xədicə Bikə',
-  Javanshir: 'Cavanşir', Ziyadoghlu: 'Ziyadoğlu', Karabakh: 'Qarabağ', Sheki: 'Şəki', Shirvan: 'Şirvan', Talysh: 'Talış', Karadagh: 'Qaradağ', Azerbaijan: 'Azərbaycan', Absheron: 'Abşeron', Shahsevan: 'Şahsevən', Qajar: 'Qacar', Qajars: 'Qacarlar', Afshar: 'Əfşar', Caravanserai: 'Karvansara', Madrasa: 'Mədrəsə', Kahriz: 'Kəhriz', Bazaar: 'Bazar', Panahabad: 'Pənahabad', Panahabadi: 'Pənahabadi', Khamsa: 'Xəmsə', Aras: 'Araz', Kura: 'Kür', Zangezur: 'Zəngəzur', Gavdushan: 'Gavduşan', Jazayerchi: 'Cəzairçi', Jazayerchis: 'Cəzairçis', Tufangchi: 'Tüfəngçi', Tufangchis: 'Tüfəngçis', Zamburak: 'Zənburək', Zamburaks: 'Zənburəks', Sarbaz: 'Sərbaz', Nokers: 'Nökərs', Noker: 'Nökər', Topchu: 'Topçu', Lezgi: 'Ləzgi', Lezgis: 'Ləzgis', Maktab: 'Məktəb', Divankhana: 'Divanxana', Karvansaray: 'Karvansara', Kurekchay: 'Kürəkçay', Turkmenchay: 'Türkmənçay', Aslanduz: 'Aslandüz',
+  Javanshir: 'Cavanşir', Ziyadoghlu: 'Ziyadoğlu', Karabakh: 'Qarabağ', Sheki: 'Şəki', Shirvan: 'Şirvan', Talysh: 'Talış', Karadagh: 'Qaradağ', Azerbaijan: 'Azərbaycan', Absheron: 'Abşeron', Shahsevan: 'Şahsevən', Qajar: 'Qacar', Qajars: 'Qacars', Zand: 'Zənd', Zands: 'Zənds', 'Muhammad Hasan Khan Qajar': 'Məhəmmədhəsən xan Qacar', 'Agha Mohammad Khan': 'Ağa Məhəmməd xan', 'Agha Mohammad Shah': 'Ağa Məhəmməd şah', 'Agha Mohammad': 'Ağa Məhəmməd', 'Karim Khan': 'Kərim xan', 'Lotf Ali Khan': 'Lütfəli xan', Afshar: 'Əfşar', Caravanserai: 'Karvansara', Madrasa: 'Mədrəsə', Kahriz: 'Kəhriz', Bazaar: 'Bazar', Panahabad: 'Pənahabad', Panahabadi: 'Pənahabadi', Khamsa: 'Xəmsə', Aras: 'Araz', Kura: 'Kür', Zangezur: 'Zəngəzur', Gavdushan: 'Gavduşan', Jazayerchi: 'Cəzairçi', Jazayerchis: 'Cəzairçis', Tufangchi: 'Tüfəngçi', Tufangchis: 'Tüfəngçis', Zamburak: 'Zənburək', Zamburaks: 'Zənburəks', Sarbaz: 'Sərbaz', Nokers: 'Nökərs', Noker: 'Nökər', Topchu: 'Topçu', Lezgi: 'Ləzgi', Lezgis: 'Ləzgis', Maktab: 'Məktəb', Divankhana: 'Divanxana', Karvansaray: 'Karvansara', Kurekchay: 'Kürəkçay', Turkmenchay: 'Türkmənçay', Aslanduz: 'Aslandüz',
 }, AZP);
 const AZ_RX = new RegExp('(^|[^A-Za-zƏəİıÖöÜüĞğÇçŞş])(' + Object.keys(AZW).sort((a, b) => b.length - a.length).map(k => k.replace(/[-.]/g, '\\$&')).join('|') + ')(?![A-Za-zƏəİıÖöÜüĞğÇçŞş])', 'g');
+const OLD_NAME = /Agha Mohammad|Karim Khan Zand|, son of Karim Khan$|^Qajar |Muhammad Hasan Khan Qajar|\b(Zand|Qajar)$/; // men who stood in the saves under the other spelling: see migrate() in gov.js
 const AZ_OLD = {}; // the English spelling behind a local name: painted portraits are filed under it
 const azText = s => typeof s === 'string' ? s.replace(AZ_RX, (m, a, b) => a + AZW[b]) : s;
 (() => {
@@ -4346,11 +4363,15 @@ const azText = s => typeof s === 'string' ? s.replace(AZ_RX, (m, a, b) => a + AZ
   const RN = { kar: 'Pənahəli xan Cavanşir', gan: 'Şahverdi xan Ziyadoğlu', shk: 'Hacı Çələbi xan', shr: 'Hacı Məhəmmədəli xan', qub: 'Hüseynəli xan', bak: 'Mirzə Məhəmməd xan', der: 'Məhəmmədhüseyn xan', jav: 'Tala Həsən xan', tal: 'Cəmaləddin "Qara" xan', nax: 'Heydərqulu xan Kəngərli', eri: 'Mir Mehdi xan Qasımlı', ili: 'Əli Sultan', jar: 'Car ağsaqqalı Əli', tab: 'Əmiraslan xan Əfşar', urm: 'Fətəli xan Əfşar', khy: 'Şahbaz xan Dünbüli', mak: 'Əhməd Sultan Bayat', qdg: 'Kazım xan Qaradağlı', ard: 'Nəzərəli xan Şahsevən', sar: 'Əli xan Şəqaqi', mar: 'Əliqulu xan Müqəddəm', zan: 'Zülfüqar xan Əfşar' };
   const RULERS0 = {}; for (const f in RN) RULERS0[f] = RULERS[f][0];
   for (const f in RN) RULERS[f][0] = RN[f];
-  const CN = { 'Ibrahim Khalil Javanshir': 'İbrahimxəlil xan Cavanşir', 'Mehrali Bey Javanshir': 'Mehrəli bəy Cavanşir', 'Molla Panah Vagif': 'Molla Pənah Vaqif', 'Mehdi Qoli Javanshir': 'Mehdiqulu xan Cavanşir', 'Fatali Khan of Quba': 'Fətəli xan Qubalı', 'Ahmad Khan of Quba': 'Əhməd xan Qubalı', 'Sheikh Ali Khan': 'Şeyxəli xan', 'Aghakishi Bey': 'Ağakişi bəy', 'Muhammad Huseyn Khan Mushtaq': 'Məhəmmədhüseyn xan Müştaq', 'Selim Khan': 'Səlim xan', 'Aghasi Khan Sarkar': 'Ağası xan Sərkar', 'Mustafa Khan of Shirvan': 'Mustafa xan Şirvanlı', 'Javad Khan Ziyadoghlu': 'Cavad xan Ziyadoğlu', 'Malik Muhammad Khan': 'Məlik Məhəmməd xan', 'Huseyn Qoli Khan of Baku': 'Hüseynqulu xan Bakılı', 'Mir Mustafa Khan': 'Mir Mustafa xan', 'Kalb Ali Khan Kangarli': 'Kəlbəli xan Kəngərli', 'Ehsan Khan Kangarli': 'Ehsan xan Kəngərli', 'Huseyn Ali Khan Qajar': 'Hüseynəli xan Qacar', 'Muhammad Khan Qajar of Erivan': 'Məhəmməd xan Qacar', 'Huseyn Qoli Khan Sardar': 'Hüseynqulu xan Sərdar', 'Najaf Qoli Khan Dunbuli': 'Nəcəfqulu xan Dünbüli', 'Imam Qoli Khan Afshar': 'İmamqulu xan Əfşar', 'Ahmad Khan Dunbuli': 'Əhməd xan Dünbüli', 'Jafar Qoli Khan Dunbuli': 'Cəfərqulu xan Dünbüli' };
+  const CN = { 'Ibrahim Khalil Javanshir': 'İbrahimxəlil xan Cavanşir', 'Mehrali Bey Javanshir': 'Mehrəli bəy Cavanşir', 'Molla Panah Vagif': 'Molla Pənah Vaqif', 'Mehdi Qoli Javanshir': 'Mehdiqulu xan Cavanşir', 'Fatali Khan of Quba': 'Fətəli xan Qubalı', 'Ahmad Khan of Quba': 'Əhməd xan Qubalı', 'Sheikh Ali Khan': 'Şeyxəli xan', 'Aghakishi Bey': 'Ağakişi bəy', 'Muhammad Huseyn Khan Mushtaq': 'Məhəmmədhüseyn xan Müştaq', 'Haji Abdulqadir Khan': 'Hacı Əbdülqadir xan', 'Muhammad Hasan Khan of Sheki': 'Məhəmmədhəsən xan', 'Selim Khan': 'Səlim xan', 'Aghasi Khan Sarkar': 'Ağası xan Sərkar', 'Mustafa Khan of Shirvan': 'Mustafa xan Şirvanlı', 'Javad Khan Ziyadoghlu': 'Cavad xan Ziyadoğlu', 'Malik Muhammad Khan': 'Məlik Məhəmməd xan', 'Huseyn Qoli Khan of Baku': 'Hüseynqulu xan Bakılı', 'Mir Mustafa Khan': 'Mir Mustafa xan', 'Kalb Ali Khan Kangarli': 'Kəlbəli xan Kəngərli', 'Ehsan Khan Kangarli': 'Ehsan xan Kəngərli', 'Huseyn Ali Khan Qajar': 'Hüseynəli xan Qacar', 'Muhammad Khan Qajar of Erivan': 'Məhəmməd xan Qacar', 'Huseyn Qoli Khan Sardar': 'Hüseynqulu xan Sərdar', 'Najaf Qoli Khan Dunbuli': 'Nəcəfqulu xan Dünbüli', 'Imam Qoli Khan Afshar': 'İmamqulu xan Əfşar', 'Ahmad Khan Dunbuli': 'Əhməd xan Dünbüli', 'Jafar Qoli Khan Dunbuli': 'Cəfərqulu xan Dünbüli' };
   for (const k in CN) AZ_OLD[CN[k]] = k; for (const f in RN) AZ_OLD[RN[f]] = RULERS0[f];
   for (const c of CHAR_SCRIPT) if (CN[c[2]]) c[2] = CN[c[2]];
   NAMES.az = [['Əli', 'Hüseyn', 'Həsən', 'Məmməd', 'İbrahim', 'Mustafa', 'Əhməd', 'Cəfər', 'Rəhim', 'Abbas', 'Səlim', 'Kazım', 'Uğurlu', 'Əsəd', 'Fərəculla', 'Mehdi', 'Nəcəf', 'Səfər', 'Allahverdi', 'Hacı'], ['bəy', 'xan', 'ağa', 'Sultan', 'qulu bəy', 'bəy Cavanşir', 'bəy Şahsevən', 'ağa Kəngərli', 'bəy Əfşar', 'bəy Dünbüli']];
+  NAMES.ir[1] = NAMES.ir[1].map(azText); // one house, one spelling
+  for (const f of ['qaj', 'znd']) { AZ_OLD[azText(RULERS[f][0])] = RULERS[f][0]; RULERS[f][0] = azText(RULERS[f][0]); }
+  for (const c of CHAR_SCRIPT) if (OLD_NAME.test(c[2])) { const n = azText(c[2]); AZ_OLD[n] = c[2]; c[2] = n; }
   Object.assign(UNITS.levy, { n: 'Rəiyyət Levy' }); UNITS.tuf.n = 'Tüfəngçi Musketeers'; UNITS.jaz.n = 'Cəzairçi Marksmen'; UNITS.sarbaz.n = 'Sərbaz New Order Infantry'; UNITS.noker.n = "Khan's Nökərs"; UNITS.zam.n = 'Zənburək Camel Guns'; UNITS.top.n = 'Topçu Cannon'; UNITS.lezgi.n = 'Ləzgi Mercenaries';
+  TECH.charter.n = azText(TECH.charter.n); for (const r of RUS_CHIEF) if (azText(r[2]) !== r[2]) { AZ_OLD[azText(r[2])] = r[2]; r[2] = azText(r[2]); } // one city, one name
   TECH.zamb.n = 'Zənburək Corps'; TECH.kahriz.n = 'Kəhriz Irrigation';
   BUILD.farm.n = ['Irrigation Ditches', 'Kəhriz Network', 'Great Canal']; BUILD.market.n = ['Bazar', 'Karvansara', 'Great Bazar']; BUILD.court.n = ['Divanxana', "Khan's Palace", 'Grand Court']; BUILD.school.n = ['Məktəb', 'Mədrəsə', 'Great Mədrəsə'];
   SCHOOL_NAMES.sh = SCHOOL_NAMES.su = ['Məktəb', 'Mədrəsə', 'Great Mədrəsə'];
@@ -4362,6 +4383,8 @@ const azText = s => typeof s === 'string' ? s.replace(AZ_RX, (m, a, b) => a + AZ
   for (const e of FLAVOR) { inOurWords(e, 't'); inOurWords(e, 'x'); for (const o of e.o) { inOurWords(o, 0); inOurWords(o, 1); } }
   for (const e of CEV) { inOurWords(e, 2); inOurWords(e, 3); for (const o of e[4]) { inOurWords(o, 0); inOurWords(o, 1); } }
   for (const k in MAJ_OCC) inOurWords(MAJ_OCC[k], 1);
+  inOurWords(TRAITS.lion, 'd');
+  { const q = QUESTS_ALL.find(x => x[0] === 'g_coin'), v = q[2]; Object.defineProperty(q, 2, { get: () => G && G.player && !['sh', 'su'].includes(FACTIONS[G.player][2]) ? v.replace('the khutba and the coin', 'the seal and the coin') : v, enumerable: true }); } // no khutba is read for a Christian king
   const ownNames = (k, by) => { let n = BUILD[k].n; Object.defineProperty(BUILD[k], 'n', { get: () => G && G.player && by[FACTIONS[G.player][3]] || n, set: x => { n = x; }, enumerable: true, configurable: true }); }; // what a king, a governor and a pasha call their own houses
   ownNames('court', { ge: ['Royal Court', "King's Palace", 'Grand Court'], ru: ['Chancery', "Governor's Palace", 'Grand Court'], ot: ['Divan', "Pasha's Palace", 'Grand Court'] });
   ownNames('farm', { ge: ['Irrigation Ditches', 'Irrigation Canals', 'Great Canal'], ru: ['Irrigation Ditches', 'Irrigation Canals', 'Great Canal'] });
@@ -9510,7 +9533,7 @@ const isSmall = R => R.D.f === G.player && R.win === 'A' && !R.D.gen && R.D.b.ev
 function showLosses(L) { tale({ title: `${numWord(L.length)[0].toUpperCase() + numWord(L.length).slice(1)} towns fell`, tone: 'bad', id: 'battle', place: dateStr(), text: ['They had only the town watch. An army standing there, or stronger walls, would have made the enemy think again.'], more: `<div class="k-trows">${L.slice(0, 9).map(R => `<div class="k-row"><span>${esc(W.P[R.p].name)}, to ${esc(fname(R.A.f))}</span><b><span>ours ${bigNum(R.D.m0)}, theirs ${bigNum(R.A.m0)}${G.prov[R.p].o === G.player ? ',</span> <span>taken back' : ''}</span></b></div>`).join('')}${L.length > 9 ? `<div class="dim">and ${L.length - 9} more</div>` : ''}</div>` }); }
 function showGates(p) { // a town won by patience
   const P = W.P[p.p], s = G.prov[p.p], st = steppeTown(p.p), of = p.f !== 'ind' ? ' of ' + esc(theRealm(p.f)) : '';
-  tale({ id: st ? '' : 'gates', title: `${esc(P.name)} ${st ? 'submits' : 'opens its gates'}`, place: `${esc(P.name)}, ${dateStr().toLowerCase()}, after ${p.t} season${p.t > 1 ? 's' : ''} of siege`, text: [st ? `The elders rode out at dawn with kumis and a white felt, and spread it before your horse. The riders${of} have given up their bows, and not a tent was burnt.` : `The elders came out at dawn with bread, salt and the keys on a tray. The garrison${of} has laid down its arms, and not a house was burnt.`, `${bigNum(s.pop * 1000)} people are now ours. Order stands at ${r0(s.order)}: a governor and a garrison would settle them sooner.`], opts: [['Show me the town', '', () => { A.selProv(p.p); }], ['Good. Go on', '', null]] }, { force: 0 });
+  tale({ id: st ? '' : 'gates', by: G.player, title: `${esc(P.name)} ${st ? 'submits' : 'opens its gates'}`, place: `${esc(P.name)}, ${dateStr().toLowerCase()}, after ${p.t} season${p.t > 1 ? 's' : ''} of siege`, text: [st ? `The elders rode out at dawn with kumis and a white felt, and spread it before your horse. The riders${of} have given up their bows, and not a tent was burnt.` : `The elders came out at dawn with bread, salt and the keys on a tray. The garrison${of} has laid down its arms, and not a house was burnt.`, `${bigNum(s.pop * 1000)} people are now ours. Order stands at ${r0(s.order)}: a governor and a garrison would settle them sooner.`], opts: [['Show me the town', '', () => { A.selProv(p.p); }], ['Good. Go on', '', null]] }, { force: 0 });
 }
 function showReport(R) {
   const me = G.player, iw = (R.win === 'A' ? R.A.f : R.D.f) === me, n = W.P[R.p].name, gone = !iw && R.D.f === me && G.prov[R.p].o !== me && G.notes.some(x => /^(We have lost|Rebels have seized) /.test(x.m) && x.m.includes(n)), to = G.prov[R.p].o;
@@ -9520,7 +9543,7 @@ function showCapital(p) {
   // the court may have fled more than once in a season: one window tells of the lost capital and of the place where the court sits today
   const me = G.player, now = F(me).cap, on = G.pend.filter(x => x.k === 'capital'), via = [...new Set([p.to, ...on.map(x => x.to)])].filter(x => x !== now && x !== p.p); G.pend = G.pend.filter(x => x.k !== 'capital'); if (now < 0 || now === p.p) return pump();
   const s = G.prov[p.p], b = Object.keys(s.b).filter(k => s.b[k]).map(k => bName(k, s.b[k], W.P[p.p].rel)), camp = steppeTown(p.p);
-  tale({ title: `${esc(W.P[p.p].name)}, our capital, is lost`, tone: 'bad', id: 'capital', text: [`${esc(theRealm(p.by, 1))} ${p.how === 'siege' ? 'waited until the bread was gone' : 'took it sword in hand'}. The court left by night with the ${camp ? 'white felts' : 'archive'} and what the mules could carry, and sits now in ${esc(W.P[now].name)}.${via.length ? ` ${esc(via.map(x => W.P[x].name).join(' and '))}, where it first took refuge, fell in the same season.` : ''}`, b.length ? `Left behind: ${esc(b.join(', '))}. A palace, a mint or a great house of prayer must be built anew, or the old capital won back.` : ''], opts: [['Show me the new capital', '', () => { A.selProv(now); }], ['We will return', '', null]] }, { force: 0 });
+  tale({ title: `${esc(W.P[p.p].name)}, our capital, is lost`, tone: 'bad', id: 'capital', by: p.by, text: [`${esc(theRealm(p.by, 1))} ${p.how === 'siege' ? 'waited until the bread was gone' : 'took it sword in hand'}. The court left by night with the ${camp ? 'white felts' : 'archive'} and what the mules could carry, and sits now in ${esc(W.P[now].name)}.${via.length ? ` ${esc(via.map(x => W.P[x].name).join(' and '))}, where it first took refuge, fell in the same season.` : ''}`, b.length ? `Left behind: ${esc(b.join(', '))}. A palace, a mint or a ${bName('faith', 1, W.P[p.p].rel).toLowerCase()} must be built anew, or the old capital won back.` : ''], opts: [['Show me the new capital', '', () => { A.selProv(now); }], ['We will return', '', null]] }, { force: 0 });
 }
 // all offers of trade of one season in one window (tradeOffers in src/turn.js); each realm has its own answer, and those left without one go home with nothing
 let OFFERS = null; // { l: [{ f, gain, rel }], said: { realm: 1 yes, 2 no } }
@@ -9602,8 +9625,8 @@ const taleSay = t => /^[“"]/.test(t) ? t : `“${taleEnd(t)}”`;
 const EVPIC = { kuchuk: 'sulh', georgievsk: 'sulh', kurekchay: 'sulh', gulistan: 'sulh', turkmenchay: 'sulh', adrianople: 'sulh', dervish: 'dervish', sufileave: 'dervish', qazi: 'ipek', ashiq: 'ashiq', mugham: 'mugham', calligrapher: 'xettat', chronicle: 'xettat', astrologer: 'ulduz', novruz: 'novruz', indian: 'multan', carpet: 'xalca', locust: 'sarancha', hakim: 'hekim', kahriz: 'kehriz', coin: 'monety', vaqif: 'xettat', sheki_pal: 'sebeke', sheki_silk: 'ipek', baku_oil: 'neft', quba_carpet: 'xalca', nax_salt: 'duz', geo_sayat: 'mugham', kubachi: 'kubaci', caspian_ship: 'gemi', vidadi_vaqif: 'xettat', mirza_camal: 'xettat', zakir: 'xettat', vazeh: 'xettat', lahic: 'lahic', maragha_obs: 'ulduz', gilan_silk: 'ipek', shamkhal_pension: 'maas', madder: 'boya', saffron: 'multan', inoculation: 'hekim', comet: 'ulduz', cholera: 'hekim',
   geoannex: 'acar', west1810: 'acar', baku1806: 'acar', abolish1: 'acar', abolish3: 'acar', gates: 'acar', capital: 'acar', battle: 'battle', gavdushan: 'battle', aslanduz: 'battle', ganja: 'battle', paskevich: 'battle', chalabi: 'pohod', fathali: 'pohod', fataliderbent: 'pohod', partition: 'pohod', rtw1: 'pohod', rtw2: 'pohod', rtw3: 'pohod', rtw4: 'pohod', rpw1: 'pohod', rpw2: 'pohod', zubov: 'pohod', qajshusha: 'pohod', qajaraz: 'pohod', agha: 'pohod', zandfall: 'pohod', umma: 'pohod', opw: 'pohod', azad: 'pohod', khresili: 'pohod', tsitsianov: 'pohod', bakumarriage: 'toy', wedding: 'toy', avar_match: 'toy', karimdies: 'matem', shusha97: 'matem', ateshgah: 'atesh', hunt: 'ov', bakikhanov: 'kitab', dunbuli: 'kitab', mastura: 'kitab', vidadi_geo: 'kitab', dag_alim: 'kitab', besiki: 'mugham',
   'The Caravan Returns': 'multan', Plague: 'hekim', 'A Rich Caravan': 'multan', 'A Wandering Scholar': 'xettat', 'War!': 'pohod', 'New Knowledge': 'kitab' };
-const evPic = k => typeof PICS !== 'undefined' && PICS['ev-' + k] || '', talePic = o => evPic(EVPIC[o.id] || EVPIC[(o.title || '').split(':')[0]]) || (o.hall ? 'hall' : evPic('kover')); // only paintings of our own workshop; where an event has none, the dark carpet with a candle
-// o: { ask: a question to a realm, its name set at one size for short and long names; id, face: a portrait, place, title, tone, text: [html], warn, more: html under the text, opts: [[words, what it brings, deed, why not, attributes of the button]] }
+const evPic = k => typeof PICS !== 'undefined' && PICS['ev-' + k] || '', talePic = o => !(o.by && o.by !== 'rus') && evPic(EVPIC[o.id] || EVPIC[(o.title || '').split(':')[0]]) || (o.hall ? 'hall' : evPic('kover')); // only paintings of our own workshop; where an event has none, the dark carpet with a candle
+// o: { ask: a question to a realm, its name set at one size for short and long names; id, by: who took the town (the keys and the Russian paper of "acar" are shown only where Russia took it), face: a portrait, place, title, tone, text: [html], warn, more: html under the text, opts: [[words, what it brings, deed, why not, attributes of the button]] }
 function tale(o, how) {
   const u = talePic(o), long = o.title.length > (o.ask ? 20 : 34) ? ' lng' : '', seat = F(G.player).cap >= 0 ? W.P[F(G.player).cap].name : landName(G.player), opts = o.opts && o.opts.length ? o.opts : [['Go on', '', null]];
   const at = document.activeElement; if (at && at.blur) at.blur(); // Enter must not press a button left in focus by the last window
@@ -9652,7 +9675,7 @@ A.help = i => { if (i != null) HELP = i; const K = x => `<span class="k-in">${ki
     S('Money and order', `In ${K('crown')}<b>Realm</b>, <b>Treasury</b>, move the beads to set the tax: while you hold them you see what the rate would bring and cost.`, `Order stands on the slip of every town; click the word to see its causes. Below 50 order eats income, below 22 a town may rise. Villages, markets, workshops and caravans bring the rest.`),
     S('A growing realm', `The divan can govern only so many provinces; the count is in ${K('crown')}<b>Realm</b>, <b>Offices</b>. Beyond it order falls and works are late.`, 'A higher rank widens its reach; a shah may put distant provinces under beylerbeys, who build by themselves, keep a share and steal a little.'),
     S('Court and estates', `${K('people')}<b>Court</b> holds our <b>People</b>, <b>Estates</b> and <b>Protégés</b>. Give every army a general and every rich province a governor.`, 'The five estates are won with buildings, laws and appointments as well as gold, and one\'s joy is often another\'s grievance.'),
-    S('Culture', `A library, a school and a great house of prayer draw poets, scholars and masters. They are in ${K('people')}<b>Court</b>, <b>Protégés</b>. Protect them: their works remain for ever.`, `Once a year you may call a məclis, a gathering of guests, there; those who enjoyed it are easier to talk to.`),
+    S('Culture', `A library, a school and a great mosque or church draw poets, scholars and masters. They are in ${K('people')}<b>Court</b>, <b>Protégés</b>. Protect them: their works remain for ever.`, `Once a year you may call a məclis, a gathering of guests, there; those who enjoyed it are easier to talk to.`),
     S('Diplomacy and secrets', `In ${K('banner')}<b>Diplomacy</b>, <b>Treaties</b>, what they would agree to is red and underlined, what they would refuse is slanted; rest the pointer on it to see why.`, 'Under <b>Secret work</b> settle a man in a foreign land, let his web grow, and darker things become possible. Others do the same to us: give someone the watch at our own court.'),
     S('Borrowed arts', `In ${K('scroll')}<b>Knowledge</b> the arts lie on three pages: <b>Arms</b>, <b>Trade and crafts</b>, <b>Court and law</b>. A slanted one waits for another art, named beside it.`, 'The strongest arts are foreign. Trade, alliance or vassalage with one who knows them gives you a teacher; without one the work crawls.'),
     S('History', `The great events of 1748–1829 arrive in their time. How they end for you is not written. ${K('book')}<b>Chronicle</b> lists the <b>Deeds</b> your house may be remembered for, the <b>Annals</b> of the years and the <b>Powers</b> by weight.`),
@@ -10525,10 +10548,10 @@ const STORY = { // the thirty realms without a written campaign: where they stan
   min: 'The Dadiani hold the lowland of Colchis, half in the Ottoman shadow, never quite obedient to anyone.',
   abk: 'A green coast between the sea and the snow, where the Shervashidze princes balance the Porte against the clans of the valleys.',
   sha: 'The shamkhal is the oldest title in Daghestan, and the Kumyk plain its best land. Shah and Tsar have both written to Tarki. Both expect an answer.',
-  ava: 'The nutsals of Khunzakh rule the high plateau, and half of Georgia pays them not to come. Strong men, thin soil: the plains look very green from here.',
+  ava: 'The nutsals of Khunzakh rule the high plateau, and half of Georgia bars its doors when they ride. Strong men, thin soil: the plains look very green from here.',
   gaz: 'The Laks of Kumukh gave Nadir some of his worst years. The old lion Surkhay is gone, but the swords and the silversmiths remain.',
   kai: 'The Utsmi rules by a written code older than his house, over hills that watch the coast road. The armourers of Kubachi live next door.',
-  kab: 'Princes, uorks and the best horses of the North Caucasus. The Russian line of forts creeps closer every year, and the princes cannot agree what to do about it.',
+  kab: 'Princes, uorks and the best horses of the North Caucasus. Russia already has forts on the lower Terek and will want more, and the princes cannot agree what to do about it.',
   che: 'Towers, forests and free villages that own no prince. When they stand together no one passes. They seldom stand together.',
   cir: 'A land of many princes from the Kuban to the sea, courteous, warlike and divided. The Khan of Crimea claims it, and so will others.',
   nog: 'What remains of a great horde still moves with its herds between the Kuma and the Kuban. Ploughs and forts are closing the grass from every side.',
@@ -10591,7 +10614,7 @@ window.addEventListener('load', () => { // the title is already there (index.tpl
   Promise.race([Promise.all([...document.querySelectorAll('.splash img')].map(i => i.decode()).concat(['400 9px Title', '400 9px TitleX', '500 9px Text', '500 9px TextX'].map(f => document.fonts.load(f, 'aə')))), /* the letters of both waiting screens */ new Promise(r => setTimeout(r, 500))]).catch(() => 0).then(() => { runBar(document.querySelector('.splash s'), ms); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const t = performance.now(); boot(); /* the first picture of the map is a long work too */ if (GFX.on) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => keepMs('kh_boot', performance.now() - t), 0))); }, 30))); });
 });
 // ---------- the curtain before a game: it hides the towns while they are being built and goes when the map runs smoothly ----------
-const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy what they would agree to stands in a strong hand, the rest in a pale one.', 'A library, a school and a great house of prayer draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
+const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy what they would agree to stands in a strong hand, the rest in a pale one.', 'A library, a school and a great mosque or church draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
 function curtainFill(f, sub) {
   const c = $('curtain'); if (!c) return; if (f) { const H = hallOf(f); c.querySelector('.cpic').style.backgroundImage = H.pic; c.classList.toggle('chall', !!H.own); }
   if (f) c.querySelector('.cwho').innerHTML = `<img src="${flagURL(f)}" alt=""><h1>${esc(started && G && G.player === f ? fname(f) : FACTIONS[f][0])}</h1>`;
