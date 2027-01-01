@@ -6,13 +6,13 @@ A.dtab = k => k === 'est' ? A.court('est') : A.realm(k, k === 'prov' ? '' : null
 const treasurer = () => charsOf(G.player).filter(c => c.role !== 'ruler' && c.id !== F(G.player).heir && age(c) >= 16).sort((a, b) => cst(b, 'adm') - cst(a, 'adm'))[0] || [heirOf()].filter(c => c && age(c) >= 16)[0]; // the best steward keeps the book; the heir has a seat of his own and takes the pen only when there is no one else
 const topGeneral = () => armiesOf(G.player).filter(a => a.gen && G.chars[a.gen]).sort((a, b) => aStr(b) - aStr(a)).map(a => G.chars[a.gen])[0];
 const heirOf = () => { const h = G.chars[F(G.player).heir]; return h && h.alive ? h : null; };
-function emptyOffices() { // [what stands empty, its deed]
-  const me = G.player, l = armiesOf(me).filter(a => !a.join && !(a.gen && G.chars[a.gen])).map(a => ['army', a]).concat(provsOf(me).filter(p => !govOf(p) && !inBey(p)).map(p => ['prov', p])); if (!heirOf()) l.unshift(['heir']); return l;
+function emptyOffices() { // [what stands empty, its deed]; the towns without a governor are counted apart (ungoverned)
+  const me = G.player, l = armiesOf(me).filter(a => !a.join && !(a.gen && G.chars[a.gen])).map(a => ['army', a]); if (!heirOf()) l.unshift(['heir']); return l;
 }
 function divanPeople() {
-  const me = G.player, n = income(me).net, tr = treasurer(), gen = topGeneral(), h = heirOf(), pro = cultOf(me).pro.slice().sort((a, b) => b.skill - a.skill)[0], emp = emptyOffices().length, wait = G.pend.length + G.reports.length, est = (k, seat) => { const e = estAll()[k]; return { k: seat, t: estName(me, k).replace(/^The [A-Z]/, x => x.toLowerCase().replace('t', 'T')), n: `favour ${r0(e.v)}`, s: moodOf(e.v).toLowerCase(), c: moodCls(e.v), go: `CV.est='${k}';A.court('est')`, w: Math.abs(e.v - 50) }; };
+  const me = G.player, n = income(me).net, tr = treasurer(), gen = topGeneral(), h = heirOf(), pro = cultOf(me).pro.slice().sort((a, b) => b.skill - a.skill)[0], emp = emptyOffices().length, bare = ungoverned().length, wait = G.pend.length + G.reports.length, est = (k, seat) => { const e = estAll()[k]; return { k: seat, t: estName(me, k).replace(/^The [A-Z]/, x => x.toLowerCase().replace('t', 'T')), n: `favour ${r0(e.v)}`, s: moodOf(e.v).toLowerCase(), c: moodCls(e.v), go: `CV.est='${k}';A.court('est')`, w: Math.abs(e.v - 50) }; };
   const L = [
-    { k: 'khan', t: `The ${lordOf()}’s seat`, n: 'offices of the realm', s: emp ? `${emp === 1 ? 'one office stands' : numWord(emp) + ' offices stand'} empty` : 'every office is filled', c: emp ? 'bad' : 'good', go: "A.realm('off')", on: 1 },
+    { k: 'khan', t: `The ${lordOf()}’s seat`, n: bare ? townsEmpty(bare).toLowerCase() : 'offices of the realm', s: emp ? postsEmpty(emp).toLowerCase() : bare ? '' : 'every office is filled', c: emp ? 'bad' : 'good', go: "A.realm('off')", on: 1 },
     { k: 'ledger', t: 'The ledger', n: tr ? esc(tr.n) + ', treasurer' : 'no one keeps the book', s: `${sgn(n)} every season`, c: n < 0 ? 'bad' : 'good', go: "A.realm('fin')", on: 1 },
     est('bazaar', 'bazaar'), est('ulema', 'ulema'), est('nobles', 'bek'),
     { k: 'poet', t: 'Protégés', n: pro ? esc(pro.n) : 'an empty cushion', s: pro ? joyWord(pro)[0] : 'no one lives by our bread', c: pro ? joyWord(pro)[1] : '', go: "A.court('pat')", w: pro ? Math.abs(pro.joy - 50) * .6 : 0 },
@@ -25,7 +25,7 @@ const quoted = t => `“${t}”`;
 // what weighs most on the realm now, and who says it: [key, who, words]. The first that has not been heard in the last two seasons is spoken
 function counsel() {
   const me = G.player, fs = F(me), L = lordOf(), n = income(me).net, ps = provsOf(me), tr = treasurer(), gen = topGeneral(), any = charsOf(me).filter(c => c.role !== 'ruler' && age(c) >= 16), wise = any.slice().sort((a, b) => cst(b, 'cun') - cst(a, 'cun'))[0], nm = p => esc(W.P[p].name), out = [], add = (k, c, t) => out.push([k, c || tr, t]);
-  const sg = ps.find(p => G.prov[p].siege), low = ps.filter(p => G.prov[p].order < 35).sort((a, b) => G.prov[a].order - G.prov[b].order)[0], tax = low != null ? orderParts(low).find(x => /taxes/.test(x[0]) && x[1] < -3) : null, dis = any.filter(c => !c.fam && c.loy < 30).sort((a, b) => a.loy - b.loy)[0], idle = ps.find(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)), bare = armiesOf(me).find(a => !a.join && !a.gen), gov = ps.find(p => !govOf(p) && !inBey(p)), e = estAll(), sour = estList(me).filter(k => e[k].v < 35).sort((a, b) => e[a].v - e[b].v)[0];
+  const sg = ps.find(p => G.prov[p].siege), low = risings()[0], tax = low != null ? orderParts(low).find(x => /taxes/.test(x[0]) && x[1] < -3) : null, dis = any.filter(c => !c.fam && c.loy < 30).sort((a, b) => a.loy - b.loy)[0], idle = idleTowns()[0], bare = armiesOf(me).find(a => !a.join && !a.gen), gov = ungoverned()[0], e = estAll(), sour = estList(me).filter(k => e[k].v < 35).sort((a, b) => e[a].v - e[b].v)[0];
   if (sg != null) add('siege', gen, `${nm(sg)} is shut in, my ${L}. Hunger opens gates that guns cannot.`);
   if (n < 0 && fs.gold < -n * 4) add('bare', tr, `We spend more than we gather, my ${L}. Within the year the chest will be bare.`);
   if (tax) add('tax', tr, `${nm(low)} can bear no more this year, my ${L}. Ease the tax, or send soldiers.`); else if (low != null) add('low', wise, `${nm(low)} mutters in the evenings, my ${L}. A good governor would hear it sooner.`);

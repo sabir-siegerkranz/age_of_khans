@@ -13,7 +13,7 @@ function provHtml(p) {
   let h = `<div class="k-slip k-town"><div class="k-tname"><span class="t">${esc(P.name)}</span>${own ? `<button class="dim ${TW.open === 'gov' ? 'on' : ''}" onclick="A.town('gov')">${g ? esc(g.n) : b0 ? 'no beylerbey' : '<span class="bad">no governor</span>'}</button>` : `<small class="dim">${ind ? 'a free district' : esc(fname(s.o))}</small>`}</div>`;
   const dt = own && dangers().find(t => t.p === p); if (dt) { const d = dangerWords(dt); h += `<div class="${dt.saved ? '' : 'bad'} k-dang" data-tip="${d.tip}">${d.what}. ${d.aid}</div>`; }
   if (s.siege) h += `<div class="bad">Besieged by ${esc(fname(s.siege.f))}, season ${s.siege.t} of ${siegeNeed(p)}</div>`; if (own && s.conq) h += `<div class="bad">Newly conquered, ${s.conq} more season${s.conq > 1 ? 's' : ''} of unrest</div>`;
-  h += row('People', bigNum(s.pop * 1000), 'pop'); if (gi) h += row('Order' + way((orderTarget(p) - s.order) / 2), r0(s.order), 'order', s.order < 30 ? 'bad' : '');
+  h += row('People', bigNum(s.pop * 1000), 'pop'); if (gi) h += row('Order' + way((orderTarget(p) - s.order) / 2), r0(s.order), 'order', riseIn(p) ? 'bad' : '');
   if (own) { h += row('Gold', sgn(incOf(p)), 'income', incOf(p) < 0 ? 'bad' : 'good') + row('Garrison', bigNum(garMen(p))); }
   else h += row('Garrison', 'about ' + bigNum(Math.round(garMen(p) / 50) * 50)) + (ind ? '' : row('To us', sgn(rel(me, s.o)), '', rel(me, s.o) < 0 ? 'bad' : 'good'));
   const wall = s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'No walls'; if (!own) h += row(wall, ''); if (!s.siege) h += row(`<span data-tip="${esc(wall)}">Holds a siege</span>`, `${siegeNeed(p)} season${siegeNeed(p) === 1 ? '' : 's'}`); h += '<hr>';
