@@ -271,7 +271,7 @@ function endTurn() {
   peaceTold(() => { for (const k of Object.keys(G.swar)) if (G.swar[k] <= G.turn) { const [a, b] = k.split('|'); delete G.swar[k]; if (alive(a) && alive(b)) makePeace(a, b, 20); } }, 'the great war has run its course');
   for (const f in G.fac) if (G.fac[f].alive && f !== 'ind' && !nProv(f) && !armiesOf(f).length) destroyFaction(f);
   for (const f in G.fac) if (f !== 'ind') goHome(f);
-  if (G.season === 0) yearly();
+  rusNamed(); if (G.season === 0) yearly();
   runEvents();
   for (const f of ['rus', 'ott']) reinforce(f);
   cultTick(); intrigueTick();
