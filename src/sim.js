@@ -793,7 +793,8 @@ function incomeNow(f) {
   const tribOut = fs.over && alive(fs.over) ? vassalDue(f, gross) : 0;
   const up = unitUpkeep(f), sal = charsOf(f).filter(c => c.role !== 'ruler' && !c.fam).length * 4;
   const est = estCost(f), art = cultCost(f);
-  return { tax, res, trade, lost, kept, rows, base, gross, tribIn, tribOut, up, sal, est, art, net: gross - kept + tribIn - tribOut - up - sal - est - art };
+  let debtIn = 0, debtOut = 0; for (const x of (G.loans && G.loans.l) || []) { if (x.c === f) debtIn += debtDue(x); else if (x.d === f) debtOut += debtDue(x); } // what is paid back to us this season, and what we pay back; the gold itself goes over in intrigueTick
+  return { tax, res, trade, lost, kept, rows, base, gross, tribIn, tribOut, up, sal, est, art, debtIn, debtOut, net: gross - kept + tribIn - tribOut - up - sal - est - art + debtIn - debtOut };
 }
 function vassalDue(v, gross) { if (gross == null) { const fs = F(v), np = partners(v); let t = 0; for (const p of provsOf(v)) { const i = provIncome(p, np); t += i.tax + i.res + i.trade; } gross = t; } return gross * .15; }
 function knowParts(f) { // where Knowledge comes from, as [label, amount]

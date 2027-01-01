@@ -113,6 +113,7 @@ function treat(type, from, to, arg) { // carries it out for anyone; returns { ok
 }
 function embargo(from, to) { delete G.trade[K(from, to)]; gmap('emb')[K(from, to)] = G.turn + 12; addRel(from, to, -20, 'An embargo'); let n = 0; for (const o in G.fac) if (alive(o) && o !== from && trading(o, to) && (F(o).over === from || allied(o, from) || rel(o, from) > rel(o, to) + 25)) { delete G.trade[K(o, to)]; addRel(o, to, -10, 'An embargo'); n++; } if (to === G.player) G.pend.push({ k: 'news', t: 'The Roads Are Shut', x: `${fname(from)} ${many(from) ? 'have forbidden their' : 'has forbidden its'} merchants to deal with us${n ? `, and ${n} other realm${n > 1 ? 's have' : ' has'} followed` : ''}.` }); return n; }
 function lend(cr, d, v, n) { const L = gmap('loans'); (L.l = L.l || []).push({ c: cr, d, n: n || 8, v: v || 45 }); }
+const debtDue = x => x.n > 0 && !x.late && alive(x.c) && alive(x.d) && !atWar(x.c, x.d) ? x.v : 0; // what comes of a loan this season. late: the debtor's chest was empty last season and he has let it be known that he will not pay now
 const owes = (d, c) => ((G.loans && G.loans.l) || []).find(x => x.d === d && x.c === c);
 const oldWar = declareWar;
 declareWar = function (a, b, o) { // treaties of protection wake up when war begins
@@ -177,6 +178,6 @@ function intrigueTick() {
   for (const m of ['guar', 'host', 'emb', 'intel']) if (G[m]) for (const k of Object.keys(G[m])) if (G[m][k] <= G.turn) { delete G[m][k]; termOver(m, k); }
   if (G.league) for (const k of Object.keys(G.league)) if (G.league[k] <= G.turn) { delete G.league[k]; const [a, b] = k.split('|'); if (rel(a, b) < 40) delete G.ally[k]; if (k.split('|').includes(G.player)) plog(`The league with ${fname(a === G.player ? b : a)} has run its term${allied(a, b) ? ' and has become an alliance' : ''}.`); }
   if (G.loans && G.loans.l) for (const x of G.loans.l.slice()) { if (!alive(x.c) || !alive(x.d) || --x.n < 0) { G.loans.l.splice(G.loans.l.indexOf(x), 1); continue; } if (atWar(x.c, x.d)) { x.n++; continue; } // a war delays a debt, it does not forgive it
-    if (F(x.d).gold < x.v && x.d !== G.player && rnd() < .3) { addRel(x.c, x.d, -6, 'A debt unpaid'); x.n++; continue; } F(x.d).gold -= x.v; F(x.c).gold += x.v; if (x.n === 0 && (x.c === G.player || x.d === G.player)) plog(x.d === G.player ? `Our debt to ${fname(x.c)} is paid.` : `${fname(x.d)} ${have(x.d)} paid ${many(x.d) ? 'their' : 'its'} debt.`, 'good'); }
+    if (x.late) { delete x.late; addRel(x.c, x.d, -6, 'A debt unpaid'); x.n++; continue; } F(x.d).gold -= x.v; F(x.c).gold += x.v; if (x.n === 0 && (x.c === G.player || x.d === G.player)) plog(x.d === G.player ? `Our debt to ${fname(x.c)} is paid.` : `${fname(x.d)} ${have(x.d)} paid ${many(x.d) ? 'their' : 'its'} debt.`, 'good'); if (x.n > 0 && x.d !== G.player && F(x.d).gold < x.v && rnd() < .3) x.late = 1; }
 }
 if (typeof module !== 'undefined') module.exports = {};
