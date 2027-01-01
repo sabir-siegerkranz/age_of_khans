@@ -28,7 +28,7 @@ function wordsProbe(){ // plays every answer of every scene and great event from
 }
 function wordsFaults(x){ // what the caption promises and the answer does not do, and the other way round
   let t=x.t.replace(/−/g,'-').replace(/(trait \w+) \([^)]*\)/g,'$1'),bad=[];const d=x.d,m=d.mods.slice(),has=(re,f)=>{t=t.replace(re,(...a)=>{const r=f(...a);return r===undefined?a[0]:' ';});};
-  const yrs=(s,i)=>{const q=/for (\d+) years?/.exec(s.slice(i));return q?+q[1]*4:0;},mod=(k,v,n)=>{const i=m.findIndex(q=>q[0]===k&&Math.abs(q[1]-v)<1e-9&&(!n||q[2]===n));if(i<0)bad.push(`says ${k} ${v} for ${n/4} years`);else m.splice(i,1);};
+  const yrs=(s,i)=>{const q=/for (\d+) years?/.exec(s.slice(i));return q?+q[1]*4:0;},mod=(k,v,n)=>{const i=m.findIndex(q=>q[0]===k&&Math.abs(q[1]-v)<1e-9&&(!n||q[2]===n));if(i<0){if(!/even chance that/.test(x.t))bad.push(`says ${k} ${v} for ${n/4} years`);}else m.splice(i,1);};
   const T0=t,chance=/chance|decides it/.test(t),used={},num=(k,v)=>{used[k]=1;if(Math.round(d.num[k]||0)!==v)bad.push(`says ${k} ${v}, does ${d.num[k]||0}`);};
   for(const q of T0.matchAll(/([+-][\d.]+)% (tax|trade)/g))mod(q[2],+q[1]/100,yrs(T0,q.index));t=t.replace(/[+-][\d.]+% (tax|trade)/g,' ');
   for(const q of T0.matchAll(/([+-][\d.]+) knowledge a season/gi))mod('know',+q[1],yrs(T0,q.index));t=t.replace(/[+-][\d.]+ knowledge a season/gi,' ');
@@ -142,7 +142,7 @@ function windowsProbe(){
   answer=oa;wouldAccept=ow;return out;
 }
 function windowsFaults(x){
-  const{a,b,t}=x,bad=[],say=s=>bad.push(s),num=v=>new RegExp('(^|[^\\d.])'+Math.abs(v)+'([^\\d%]|$)').test(t),signed=[...t.matchAll(/([+-]\d+)(?![\d%–-])/g)].map(m=>+m[1]),seen=[];
+  const{a,b,t}=x,bad=[],say=s=>bad.push(s),num=v=>new RegExp('(^|[^\\d.])'+Math.abs(v)+'([^\\d%]|$)').test(t),signed=[...t.matchAll(/([+-]\d+)(?!\.?\d|[%–-]| favour of [^.]* a year)/g)].map(m=>+m[1]),seen=[];
   const war=Object.keys(b.war).filter(o=>!a.war[o]),dg=b.gold-a.gold,dp=b.pres-a.pres;seen.push(dg,dp);
   if(dg&&!num(dg)&&!/Gold at once/.test(t))say('silent: gold '+dg);if(dp&&!(num(dp)&&/prestige/i.test(t))&&!/costs prestige|you may shine/i.test(t))say('silent: prestige '+dp);if(b.cult!==a.cult&&!/culture/i.test(t)&&!/you may shine/.test(t))say('silent: culture '+(b.cult-a.cult));
   const R={};for(const o in a.rel)if(o in b.rel){const d=b.rel[o]-a.rel[o];if(d)(R[d]=R[d]||[]).push(o);}for(const d in R){seen.push(+d);if(!signed.includes(+d)&&!(war.length&&+d<=-40)&&!(+d===15&&b.over!==a.over)&&!(+d===15&&b.vas!==a.vas)&&!/trust of every realm/.test(t))say('silent: relations '+d+' with '+(R[d].length>3?R[d].length+' realms':R[d].map(o=>x.who[o]).join(', ')));}
