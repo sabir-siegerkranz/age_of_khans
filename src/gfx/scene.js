@@ -112,11 +112,18 @@ function shadowLOD() {
   if (!GFX.sun.castShadow) return; const lv = V.dist < 185 ? 0 : V.dist < 400 ? 1 : 2; GFX.slN = (GFX.slN || 0) + 1; if (lv === GFX.sl && (lv === 0 || GFX.slN % 90)) return; GFX.sl = lv; if (RG.blobMat) RG.blobMat.visible = lv > 0;
   GFX.scene.traverse(o => { if (!o.isMesh) return; const u = o.userData; if (u.cs === undefined) u.cs = o.castShadow; if (u.cs) o.castShadow = lv === 0 || !!u.land || (lv === 1 && !u.tree && o.material !== GFX.fmat); });
 }
+// Is the shadow map to be drawn anew for this picture? Always, unless GFX.shHalf is set (MAP-48): then, while the eye moves higher than SH_HALF, every second picture keeps the map of the one before. A map left standing is laid on the land by the matrix it was drawn with, so the shades stay where they are; the shift off the surface must be the one of that map too, or the edges would jump to and fro. Never two pictures running; never when the eye has leapt, the sun has moved on, or other things have begun to throw shadows; and with the eye at rest each picture has its own, for the sake of those who walk
+const SH_HALF = 100;
+function shadowDue() {
+  const sh = GFX.sun.shadow, h = GFX.shH || (GFX.shH = { at: new THREE.Vector3(), sun: new THREE.Vector3(), d: NaN }), eye = V.tx + ' ' + V.tz + ' ' + V.dist + ' ' + V.yaw, rest = eye === h.eye, near = .08 * h.d; h.eye = eye;
+  if (GFX.shHalf && V.dist > SH_HALF && !rest && !h.kept && h.sl === GFX.sl && Math.abs(V.dist - h.d) < near && h.at.distanceTo(LIGHT_AT) < near && h.sun.dot(SUN_DIR) > .999999) { h.kept = 1; sh.normalBias = h.n; sh.bias = h.b; return false; }
+  h.kept = 0; h.d = V.dist; h.sl = GFX.sl; h.n = sh.normalBias; h.b = sh.bias; h.at.copy(LIGHT_AT); h.sun.copy(SUN_DIR); return true;
+}
 // from high above, towns and villages are drawn with only their larger faces
 function houseLOD() { const lv = V.dist > 220 ? 1 : 0; if (lv === GFX.hl) return; GFX.hl = lv; if (CT.fins) CT.fins.visible = lv === 0; }
 function farLOD() { const far = V.dist > 470 ? 1 : 0; if (far === GFX.far) { if (far && Object.keys(CT.farDirty).length) citiesFar(1); return; } GFX.far = far; citiesFar(far); if (PR.yards) for (const m of PR.yards) m.visible = !far; }
 function gfxRender(now) {
   if (!GFX.on) return; dayUpdate(now); camUpdate(); LIT.copy(GFX.sun.position).sub(GFX.sun.target.position).normalize(); fogUpdate(now); updateArmies(now); updateCities(now); lifeUpdate(now); caravanDraw(now); dustUpdate(now); clutterUpdate(); treesUpdate(now); TR.waterU.uTime.value = now / 1000; if (PR.riverU) PR.riverU.uTime.value = now / 1000; TR.uni.uBord.value = clamp((V.dist - 60) / 200, .1, 1); FLAGU.uT.value = GFX.anim ? now / 1000 : 0;
-  landOrder(); farLOD(); houseLOD(); housesCull(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = true;
+  landOrder(); farLOD(); houseLOD(); housesCull(); townsLOD(); shadowLOD(); if (GFX.sun.castShadow) GFX.r.shadowMap.needsUpdate = shadowDue();
   postRender(now);
 }
