@@ -20,6 +20,14 @@
 
 ## Делаю сейчас
 
+**01.01, смена до 20:00. Ветка work/ui-kartiny от 001eb65 (папка khanates-ui).** Понял так: готовые картины событий ставлю в игру в тот же час, между ними UI-70. Не делаю: других окон, прежние ветки окон не вливаю.
+
+- UI-70, b656cd4: ткань у края экрана сдвигается внутрь целиком, а когда верх знамени ушёл за экран, уходит с ним (drawOverlay, drawCloths в map.js); в прогнозе строка «The garrison is counted too.», когда в числе и войско, и гарнизон (orders.js). Идёт билет u70.sh: ui-fit 1440 и 2880 на 1790, прогноз на остальных размерах, ui-first.
+- Строки EVPIC, сверены с текстами, включать каждую только вместе с её файлом (и строку в docs/event-pictures.md: имя в список, carpet → имя в таблице): qarabagat → fl qarabagat; armenians → fl armenians; meliks → fl meliks; zorxana → fl zorxana; qurban → fl qurban; qacaq → fl qacaq и новость 'A Caravan Plundered'. kehriz → kahriz уже стоит, нужен только файл.
+- Не ставлю: qacaq к Raiders (там всадники угнали скот из города, а на картине ограбленный караван на тропе); qarabagat к shaqaqi (там наём конницы, а не табун).
+
+### Раньше, до этой смены
+
 Сданы UI-42, 48, 49, 51, 52, 56. Всё остальное сведено в work/vypusk5 поверх 3991f7f, папка khanates-ui-v5, вершина 8cdf559: UI-50 1f68952, UI-59 ca3b3c4, UI-61 c54d78e, UI-64 a23bef5, UI-66 8260628, UI-67 bb9a092, 0ce3f9b (совет, dev-ui-2), f55f9cd, 037e4c5. Править теперь только здесь; ветки work/ui50-liniya, ui59, ui61, ui64, ui67 старые.
 
 - Первый билет (proba50k.sh, сборка 955aaa5): ui2, ui-court, ui-fit 1366 и 1600 чистые, UI-61 подтверждена; снимки UI-42, 58, 64, 66, 67 хорошие. Второй билет v5b.sh (сборки v5b.html и v5bmap.html с work/map и RUL-59, папка khanates-ui-67): проба UI-50, снимки UI-59 и исправленного, ui-realm, ui-diplo. tools в khanates-ui-v5 не менять, пока идёт.
