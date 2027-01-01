@@ -22,6 +22,7 @@
 01.01, 12:16.
 - ART-38: p_az_09 и p_az_25 идут в выпуск 6 (вносит dev-ui), раздача ушла в ART-52.
 - ART-52: портреты a1d97ea4, раздача f5c4952a. Осталось: p_az_04, чистовая в очереди (bez poverh). Вышла: смотреть крупно ворот и бороду, `--card p_az_04`, коммит одного jpg, хэш dev-ui, tester-2 и продакту.
+- ART-51 (01.01, 13:18): лист `shots/art-51-bylo-stalo.jpg`, слева dev, справа с правкой. Правка `art/masterskaya/lyudi/host_js_pravki4.py` ложится на dev 001eb657 без столкновений; в игре её ещё нет. В очереди замер кадра (`perf.js places=Şuşa`), судья по ролям запущен, ответа пока нет. Дальше: ответ судьи и число мс, потом отдать dev-map.
 - ART-40: ткань `zsh art/tkan.sh gurcu khan general guard2 ulema heir petitioner bek poet bazaar scribe guard1` в очереди с 13:02, за чистовой коней designer-2 (qarabagat). Листва из листьев, стража не под колоннами: глазами не видел. Потом `proba_zala.sh`, `HALL=hall_gurcu.py zsh kuski.sh`, `gotovo.py` в `src/img/court_geo`; игра берёт зал сама, он же у Имеретии. SEATS: писец верх +19,3, bek верх -10,5.
 - ART-51, слабые места: конь, одежда, швы текстур, ещё оранжевые верблюды. `lyudi/shvy.py` и `lyudi/host_js_pravki4.py папка_игры`; конь и ткань видел, хорошо; верблюд на съёмке. Снимает `art/snimki/figury.js`. Вставляет dev-map.
 - ART-35: ворот без щели у всех, папаха m_asiq_3, тюбетейка m_xettat_2 исправлены в коде; проба `zsh art/mastera.sh lo`, чистовые `hi`. Не ставить раньше зала Грузии.
