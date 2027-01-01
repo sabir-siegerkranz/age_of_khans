@@ -1,5 +1,5 @@
 # Old-oil finish: dark painted ground, cast shadow, light painterly pass that leaves the face alone.
-import sys
+import os, sys
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, uniform_filter
@@ -32,8 +32,10 @@ def oil(src, tint=(74, 58, 42), seed=1, side=-1, face=None):
     return Image.fromarray(a.clip(0, 255).astype('uint8'))
 
 
-def save_card(im, dst, size=(300, 375), quality=82):
-    im = im.resize(size, Image.LANCZOS); im.save(dst, quality=quality, optimize=True, progressive=True); return im
+def save_card(im, dst, size=(300, 375), quality=82, ves=None):   # ves: предел в байтах, качество само спускается до 70
+    im = im.resize(size, Image.LANCZOS); im.save(dst, quality=quality, optimize=True, progressive=True)
+    while ves and os.path.getsize(dst) > ves and quality > 70: quality -= 2; im.save(dst, quality=quality, optimize=True, progressive=True)
+    return im
 
 
 if __name__ == '__main__':

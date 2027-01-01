@@ -58,7 +58,7 @@ if __name__ == '__main__':
         for pid in sys.argv[2:] or S:
             f = f'{WS}/out/{pid}.jpg'
             if not os.path.exists(f): continue
-            im = Image.open(f); q = im.width // 160; p = os.path.join(D, pid + '.jpg'); post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), p, (300, 375), 84); src, y, vid, *_ = S[pid]
+            im = Image.open(f); q = im.width // 160; p = os.path.join(D, pid + '.jpg'); post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), p, (300, 375), 84, 20000); src, y, vid, *_ = S[pid]
             
             if pid == src: print(pid, os.path.getsize(p), 'байт'); continue
             E = [m for m in E if m['id'] != pid]; m = dict(next(m for m in E if m['id'] == src)); m.update(id=pid, age=y, hat=vid.split()[0], beard=vid.split()[1]); E.append(m); print(pid, os.path.getsize(p), 'байт')
