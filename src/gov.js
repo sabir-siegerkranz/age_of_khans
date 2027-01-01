@@ -56,7 +56,7 @@ function enqueue(p, b) { const s = G.prov[p]; if (!s.q && !queued(p).length) ret
 function dequeue(p, i) { const q = queued(p); if (i >= 0 && i < q.length) q.splice(i, 1); }
 function queueNext(p) { // the next work begins when the last is done; its price is paid only now
   const s = G.prov[p]; if (s.qq && s.qf !== s.o) s.qq = null;
-  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${BUILD[b].n[Math.min(BUILD[b].n.length - 1, s.b[b] || 0)]} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
+  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${builtName(b, Math.min(BUILD[b].n.length, (s.b[b] || 0) + 1), p)} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
 }
 
 // ---------- governors: what a man would bring to this very province ----------
