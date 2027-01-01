@@ -129,6 +129,17 @@ Not painted yet; until then the carpet:
 | fl | ard_shrine | The Shrine of Şeyx Səfi | carpet |
 | fl | urm_nestor | The Christians of the Plain | carpet |
 | fl | geo_press | The Printing House of Tiflis | carpet |
+| fl | geo_silver | Whose Name on the Silver | carpet |
+| fl | geo_mouravi | The Mouravi's Keys | carpet |
+| fl | geo_watch | The Watch on the Alazani | carpet |
+| fl | geo_cocoon | The Price of a Cocoon | carpet |
+| fl | geo_granary | The Granaries of the Monasteries | carpet |
+| fl | geo_houses | Two Houses, One Wedding | carpet |
+| fl | ime_castle | The Keys of the Castle | carpet |
+| fl | ime_ransom | A Plate for the Captives | carpet |
+| fl | ime_road | The Road over the Mountains | carpet |
+| fl | ime_feud | Blood between Neighbours | carpet |
+| fl | ime_seed | The Seed Corn | carpet |
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |
@@ -255,6 +266,7 @@ Not painted yet; until then the carpet:
 | window | ransom | Our man is taken | carpet |
 | window | call | A call to arms | carpet |
 | window | asklend | A neighbour asks for a loan | carpet |
+| window | envoy | An envoy asks for the road, a marriage or an alliance | carpet |
 | window | crisis | A disputed succession | carpet |
 | window | skill | A commander has grown in renown | carpet |
 | window | capital | Our capital is lost | carpet |
