@@ -1,0 +1,2 @@
+1366x654: 168 events, set smaller 9, smallest 0, answers pressed 430, shut with a reason 0, faults 0
+the loss of a town: clean
