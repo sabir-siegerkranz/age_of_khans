@@ -73,18 +73,23 @@ def pereviaz(c, a, u, ry, rz, r, m):   # верёвка вокруг стоящ�
         t = 2 * math.pi * i / 48; d = Vector((-s * math.cos(t) * ry, k * math.cos(t) * ry, math.sin(t) * rz)); h = luch(o + d * 1.8, -d.normalized(), 2., 0)
         if h and (h - o).length > .3 * min(ry, rz) and h.z > .01: P.append(tuple(h + d.normalized() * r * .6))
     if len(P) > 8: kanat(P + P[:1], r, m)
-def holst_mat(n, c, nx, ny, bump=.4):   # грубый холст: нити видны, nx на ny нитей по развёртке, местами толще, местами грязнее
+def holst_mat(n, c, nx, ny, bump=.4, gl=.004):   # грубый холст: нити видны, nx на ny нитей по развёртке, местами толще, местами грязнее
     m = D.materials.new(n); m.use_nodes = True; t = m.node_tree; N, L = t.nodes.new, t.links.new; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .97; b.inputs['Specular IOR Level'].default_value = .1; uv = N('ShaderNodeTexCoord').outputs['UV']; W = []
     for ax, k in (('X', nx), ('Y', ny)): w = N('ShaderNodeTexWave'); w.bands_direction = ax; w.inputs['Scale'].default_value = k * .314; w.inputs['Distortion'].default_value = 1.6; w.inputs['Detail'].default_value = 2; w.inputs['Detail Scale'].default_value = 1.; L(uv, w.inputs['Vector']); W.append(w.outputs[1])
     a = N('ShaderNodeMath'); a.operation = 'MAXIMUM'; L(W[0], a.inputs[0]); L(W[1], a.inputs[1]); ns = N('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 7; ns.inputs['Detail'].default_value = 8; co = N('ShaderNodeTexCoord'); L(co.outputs['Object'], ns.inputs['Vector']); r = N('ShaderNodeMapRange'); r.inputs['From Min'].default_value = .3; r.inputs['From Max'].default_value = .7; r.inputs['To Min'].default_value = .62; r.inputs['To Max'].default_value = 1.12; L(ns.outputs[0], r.inputs['Value']); g = N('ShaderNodeMapRange'); g.inputs['To Min'].default_value = .80; g.inputs['To Max'].default_value = 1.08; L(a.outputs[0], g.inputs['Value'])
-    x = N('ShaderNodeMath'); x.operation = 'MULTIPLY'; L(r.outputs[0], x.inputs[0]); L(g.outputs[0], x.inputs[1]); h = N('ShaderNodeHueSaturation'); h.inputs['Color'].default_value = lin(c); L(x.outputs[0], h.inputs['Value']); L(h.outputs[0], b.inputs['Base Color']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = .004; L(a.outputs[0], bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal']); return m
-def meh_verbl(o, n=150000, seed=4):   # шерсть верблюду из lyudi/lib.py: короткий волос вниз и назад, на горбу, под шеей и на плечах передних ног длиннее. Единица модели 10 см, голова к -y
+    x = N('ShaderNodeMath'); x.operation = 'MULTIPLY'; L(r.outputs[0], x.inputs[0]); L(g.outputs[0], x.inputs[1]); h = N('ShaderNodeHueSaturation'); h.inputs['Color'].default_value = lin(c); L(x.outputs[0], h.inputs['Value']); L(h.outputs[0], b.inputs['Base Color']); bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = bump; bp.inputs['Distance'].default_value = gl; L(a.outputs[0], bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal']); return m
+def meh_verbl(o, n=150000, seed=4, bez=(), goly=()):   # шерсть верблюду из lyudi/lib.py: короткий волос вниз и назад, на горбу, под шеей и на плечах передних ног длиннее. Единица модели 10 см, голова к -y
     me = o.data; me.calc_loop_triangles(); V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3); vn = np.zeros(len(V) * 3); me.vertices.foreach_get('normal', vn); vn = vn.reshape(-1, 3); T = np.zeros(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('vertices', T); T = T.reshape(-1, 3); ar = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1)
     q = np.random.RandomState(seed); J = q.choice(len(T), n, p=ar / ar.sum()); f, h = q.rand(n), q.rand(n); w = f + h > 1; f[w], h[w] = 1 - f[w], 1 - h[w]; B = np.stack([1 - f - h, f, h], 1)[..., None]; P = (V[T[J]] * B).sum(1); N_ = (vn[T[J]] * B).sum(1); N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-9; x, y, z = P.T
     gorb = ss_(18.6, 20.2, z) * ss_(-3, -1, y) * ss_(5, 3, y); gor = ss_(-5.5, -7.5, y) * ss_(.1, -.5, N_[:, 2]) * ss_(20, 18, z) * ss_(10, 12, z); ple = ss_(8.5, 10.5, z) * ss_(14, 12.5, z) * ss_(-1.5, -3, y) * ss_(-7, -5.5, y); nog = ss_(9, 6.5, z); gol = ss_(-12, -13, y) * ss_(19, 20, z); pod = ss_(1.5, 1.9, np.abs(x)) * ss_(-3.2, -2.4, y) * ss_(5.4, 4.6, y) * ss_(12, 13, z)
-    l = q.uniform(.22, .46, n) * (1 + 1.3 * gorb + 1.7 * gor + .8 * ple) * (1 - .55 * nog) * (1 - .6 * gol) * (1 - .7 * pod); d = np.tile([0., .62, -.72], (n, 1)) * (1 - nog[:, None]) + np.array([0, .1, -1.]) * nog[:, None]; d = d * (1 - gor[:, None]) + np.array([0, .25, -1.]) * gor[:, None]; d += q.normal(0, .20, (n, 3)) + .35 * np.stack([shum(y * 1.1, z * 1.1, 1., k) for k in (31, 32, 33)], 1); d -= N_ * np.sum(d * N_, 1)[:, None] * .9; d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9
+    lic = ss_(-15.6, -17.2, y) * ss_(18.5, 19.2, z); l = q.uniform(.22, .46, n) * (1 + 1.3 * gorb + 1.7 * gor + .8 * ple) * (1 - .55 * nog) * (1 - .6 * gol) * (1 - .7 * pod) * (1 - .45 * lic); pusk = np.ones(n, bool)
+    if len(bez) or len(goly):   # под ремнями шерсть прижата, у глаза, ноздри и рта её нет
+        from scipy.spatial import cKDTree
+        for A, r0, r1 in ((bez, .15, .60), (goly, .34, .75)):
+            if len(A): e = cKDTree(np.array([tuple(v) for v in A])).query(P)[0]; pusk &= e > r0; l *= .30 + .70 * ss_(r0, r1, e)
+    d = np.tile([0., .62, -.72], (n, 1)) * (1 - nog[:, None]) + np.array([0, .1, -1.]) * nog[:, None]; d = d * (1 - gor[:, None]) + np.array([0, .25, -1.]) * gor[:, None]; d += q.normal(0, .20, (n, 3)) + .35 * np.stack([shum(y * 1.1, z * 1.1, 1., k) for k in (31, 32, 33)], 1); d -= N_ * np.sum(d * N_, 1)[:, None] * .9; d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9
     c0, c1, c2 = _lin((148, 112, 74)), _lin((84, 58, 38)), _lin((182, 150, 108)); k = np.clip(gorb * .7 + gor * .5 + .45 * ple + .35 * nog * ss_(7.5, 5, z), 0, 1)[:, None]; p = (ss_(-.2, -.8, N_[:, 2]) * (1 - gor))[:, None] * .7; C = c0 * (1 - k) + c1 * k; C = C * (1 - p) + c2 * p; C = C * np.clip(1 + .16 * shum(x + y * .7, z, .9, 41) + q.normal(0, .15, n), .5, 1.6)[:, None]
-    li = q.uniform(.12, .38, n)[:, None]; z0 = P - N_ * .03; Q = np.stack([z0, P + (d + N_ * li * 1.4) * l[:, None] * .5, P + (d + N_ * li * .6) * l[:, None] - np.array([0, 0, 1.]) * (.25 * l * (gor + gorb))[:, None]], 1); ok = (z > .9) & (N_[:, 2] > -.999); _lenty('meh', Q[ok], N_[ok], C[ok], np.full(ok.sum(), .075), _volos('meh', .9, .2), o)
+    li = q.uniform(.12, .38, n)[:, None]; z0 = P - N_ * .03; Q = np.stack([z0, P + (d + N_ * li * 1.4) * l[:, None] * .5, P + (d + N_ * li * .6) * l[:, None] - np.array([0, 0, 1.]) * (.25 * l * (gor + gorb))[:, None]], 1); ok = pusk & (z > .9) & (N_[:, 2] > -.999); _lenty('meh', Q[ok], N_[ok], C[ok], np.full(ok.sum(), .075), _volos('meh', .9, .2), o)
     for m in me.materials:   # кожа ровного тона, без древесных разводов
         for u in m.node_tree.nodes:
             if u.type == 'BUMP': u.inputs['Strength'].default_value = .12
@@ -129,12 +134,17 @@ def ochag(x, y, z, w, seed=3, n=46, E=90., h=.30, cell=.045, pol_=.5):   # пр�
     for a, b, r in (((-.78, -.18, .15), (.60, -.30, .19), .150), ((-.55, .42, .14), (.82, .20, .17), .140), ((-.20, -.42, .36), (.52, .46, .42), .105)): o = brevno(*[(x + e[0] * w, y + e[1] * d, z + e[2] * w) for e in (a, b)], r * w, r * w * .84, seed + int(r * 100), .2); o.data.materials.clear(); o.data.materials.append(po)
     for i in range(n): a = max(-.85, min(.85, q.gauss(0, .42))) * w; b = max(-.95, min(.6, q.gauss(-.35, .38))) * d; r = w * q.uniform(.030, .075); ugol(x + a, y + b, z + zz(a, b) + r * .25, r, M_[min(2, int(abs(a) / w * 2.2 + q.random() * 1.2))], q)
     return plamya_ob(x + .02, y + d * .25, z + w * .16, w * .72, d * .60, h, E, seed * 1.7, w / .36)
-def vyuk(x, y, z, L, d, h, a, m, naklon=0., seed=1, u_=(-.24, .24), rv=.011):   # мягкий вьюк в верёвках: осел, концы собраны, у верёвок складки. L, d, h — длина, ширина, высота
+def vyuk(x, y, z, L, d, h, a, m, naklon=0., seed=1, u_=(-.24, .24), rv=.011, shov=1, skl=1.):   # мягкий вьюк в верёвках: осел, концы собраны, у верёвок складки. L, d, h — длина, ширина, высота
     c, s = math.cos(a), math.sin(a); n, k = 110, 144; u = np.linspace(-1, 1, n)[:, None]; t = np.linspace(0, 2 * np.pi, k, endpoint=False)[None]; e = np.clip(1 - np.abs(u) ** 4.5, 0, 1) ** .45; sg = lambda v, p: np.sign(v) * np.abs(v) ** p; w = sg(np.sin(t), .62); v = sg(np.cos(t), .62); g_ = [q * 2 for q in u_]
-    pin = 1 - sum(.15 * np.exp(-((u - g) / .06) ** 2) for g in g_); wr = sum(.045 * np.exp(-np.abs(u - g) / .16) * (.45 - np.abs(np.sin(t * 5.5 + 5 * np.abs(u - g) + 1.3 * np.sin(2 * t + 5 * g + seed))) ** .6) for g in g_) + .035 * ss_(.72, 1, np.abs(u)) * np.sin(t * 9 + seed)
+    pin = 1 - sum(.15 * np.exp(-((u - g) / .06) ** 2) for g in g_); wr = skl * sum(.045 * np.exp(-np.abs(u - g) / .16) * (.45 - np.abs(np.sin(t * 5.5 + 5 * np.abs(u - g) + 1.3 * np.sin(2 * t + 5 * g + seed))) ** .6) for g in g_) + .035 * ss_(.72, 1, np.abs(u)) * np.sin(t * 9 + seed)
     H_ = .5 + .5 * w; bel = 1 + .22 * np.exp(-((H_ - .28) / .28) ** 2); Y = (d / 2 * bel * v * e) * pin + wr * d * .5 * v; Z = ((H_ - .5) * e * pin + .5 * (.5 + .5 * e)) * h + wr * h * .6 * (H_ > .12) + .05 * h * np.sin(u * 3.1 + seed) * np.clip(w, 0, 1); Z = np.maximum(Z, .004); X = u * L / 2 * np.ones_like(t); Z = Z + naklon * X; V = np.stack([x + X * c - Y * s, y + X * s + Y * c, z + Z], -1); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V[n // 2], axis=0), axis=1))]; l /= l[-1]
     F = lambda i, j: tuple(V[i, j % k]); o = ob('vyuk', V.reshape(-1, 3).tolist(), [(i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(n - 1) for j in range(k)], m, [(i / (n - 1), 1 - abs(2 * l[j] - 1)) for i in range(n) for j in range(k)], True); mid = V.mean(1); K = lambda i, j, r: tuple(V[i, j % k] + (V[i, j % k] - mid[i]) / np.linalg.norm(V[i, j % k] - mid[i]) * r)
-    [kanat([K(int((q * 2 + 1) / 2 * (n - 1)), j, .006) for j in range(0, k + 1, 3)], rv, rope) for q in u_]; kanat([K(i, k // 4, .008) for i in range(2, n - 2, 2)], rv * .9, rope); return o
+    [kanat([K(int((q * 2 + 1) / 2 * (n - 1)), j, .006) for j in range(0, k + 1, 3)], rv, rope) for q in u_]; kanat([K(i, k // 4, .008) for i in range(2, n - 2, 2)], rv * .9, rope)
+    if shov:   # шов через край грубой ниткой спереди, под верхней верёвкой
+        nit = D.materials.get('suro') or mat('suro', (120, 88, 52), .95, 0, .5, 90, .3); j0 = int(k * .40); gi = [(g + 1) / 2 * (n - 1) for g in g_]; r = rv * .34; curve([K(i, j0, r * .5) for i in range(5, n - 5, 2)], r * .7, nit)
+        for i in range(6, n - 6, 3):
+            if min(abs(i - g) for g in gi) > 3: curve([K(i - 1, j0 - 4, -r), K(i, j0 - 1, r * 1.6), K(i, j0 + 1, r * 1.6), K(i + 1, j0 + 4, -r)], r, nit)
+    return o
 def burka(x, y, z, H=.84, a=0., seed=2, n=34000, naklon=.0):   # бурка брошена на камень: прямые широкие плечи углами, ворот с застёжкой, полы колоколом, снаружи косматый ворс прядями
     fe = mat('voylok2', (22, 19, 18), .97, 0, .4, 60, .2); gl_ = mat('galun', (206, 168, 92), .35, .8, .3, 90, .2); sb = mat('zastezh', (200, 196, 186), .25, 1, .2, 60, .1); A, B = 260, 110; ca, sa = math.cos(a), math.sin(a)
     S = ((0, .095, .080, 1.), (.05, .110, .088, .95), (.09, .150, .100, .915), (.17, .330, .130, .865), (.235, .480, .160, .835), (.262, .505, .172, .800), (.30, .500, .185, .72), (.55, .520, .250, .42), (.82, .600, .340, .09), (.89, .655, .395, .030), (1, .760, .500, .008)); T = [q[0] for q in S]; u = np.linspace(0, 1, A + 1)[:, None]; v = np.linspace(0, 1, B + 1)[None]; w, d, h = (np.interp(v, T, [q[k] for q in S]) for k in (1, 2, 3)); t = -np.pi / 2 + .05 + u * (2 * np.pi - .10); k = np.clip(v - .27, 0, None) / .73
@@ -175,3 +185,56 @@ def rog_(F, r0, n=300, kol=30, seed=1, name='rog'):   # рог с кольцам
     for e in T: u = u - e * np.dot(u, e); u /= np.linalg.norm(u); U.append(u)
     U = np.array(U); W = np.cross(T, U); a = np.linspace(0, 2 * np.pi, 48, endpoint=False)[None]; ph = (t ** .85 * kol)[:, None] + .10 * np.sin(2 * a + 1) + .06 * np.sin(5 * a + t[:, None] * 20); z = ph % 1; v = np.where(z < .68, (z / .68) ** .7, ((1 - z) / .32) ** .8); s = (1 - ss_(.86, 1, t))[:, None]; R_ = r0 * (1.08 - .93 * t[:, None] ** 1.25) * (1 + .15 * (v - .5) * s + .05 * np.cos(3 * a + .6)); V = P[:, None] + R_[..., None] * (np.cos(a)[..., None] * U[:, None] + np.sin(a)[..., None] * W[:, None])
     C = np.array((176, 148, 108.)) * (.50 + .62 * v * s + .5 * (1 - s))[..., None] * (1 - .30 * t[:, None, None]) * (1 + .08 * np.sin(17 * a + 9 * t[:, None]))[..., None]; return setka(name, V, cmat('rog_c', .62, .35, 220), C)
+def _xurcun():   # картинка ковровой сумки из нашего же ковра: целая кайма по всему краю, медальон посередине; справа боковина с той же каймой сверху и снизу
+    f = H0 + 'xurcun.png'
+    if os.path.exists(f): return f
+    from PIL import Image
+    a = Image.open(H0 + '../lyudi/data/carpet1.jpg').convert('RGB'); k = a.width / 562; C_ = lambda *b: a.crop([int(round(v * k)) for v in b]); W = C_(92, 92, 470, 118).width; hk = C_(92, 92, 470, 119).height; mid = C_(92, 326, 470, 575); F = Image.new('RGB', (W, mid.height + 2 * hk)); up = C_(92, 92, 470, 119); F.paste(up, (0, 0)); F.paste(mid.resize((W, mid.height)), (0, hk)); F.paste(up.transpose(Image.FLIP_TOP_BOTTOM), (0, hk + mid.height))
+    B = Image.new('RGB', (int(F.height * .49), F.height)); m = C_(40, 163, 92, 261).resize((B.width, mid.height), Image.LANCZOS); B.paste(m, (0, hk)); e = up.crop((int(W * .25), 0, int(W * .25) + B.width, hk)); B.paste(e, (0, 0)); B.paste(e.transpose(Image.FLIP_TOP_BOTTOM), (0, hk + mid.height)); R = Image.new('RGB', (W + B.width, F.height)); R.paste(F, (0, 0)); R.paste(B, (W, 0)); R.save(f); return f
+def xurcun(o, m=None):   # развернуть ковровую сумку из lyudi/lib.py: лицо и бока каждый со своей целой каймой
+    from PIL import Image
+    f = _xurcun(); im = Image.open(f); w0 = 1 / (1 + .49 * im.height / (im.width - int(im.height * .49))); m = D.materials.get('xurcun')
+    if not m: m = D.materials.new('xurcun'); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; i = t.nodes.new('ShaderNodeTexImage'); i.image = D.images.load(f); t.links.new(i.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .95; b.inputs['Sheen Weight'].default_value = .25; bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = .35; bp.inputs['Distance'].default_value = .05; t.links.new(i.outputs[0], bp.inputs['Height']); t.links.new(bp.outputs[0], b.inputs['Normal'])
+    me = o.data; me.materials.clear(); me.materials.append(m); U = me.uv_layers[0].data; X = [max(abs(v.co[i]) for v in me.vertices) for i in range(3)]
+    for p in me.polygons:
+        ax = max(range(3), key=lambda i: abs(p.normal[i]))
+        for l in p.loop_indices:
+            c = me.vertices[me.loops[l].vertex_index].co; n = [(c[i] / X[i] + 1) / 2 for i in range(3)]; U[l].uv = (.002 + (w0 - .004) * n[1], .004 + .992 * n[2]) if ax == 0 else (w0 + .002 + (1 - w0 - .004) * n[0], .004 + .992 * n[2]) if ax == 1 else (w0 * (.3 + .4 * n[1]), .30 + .05 * n[0])
+def verblyud(do, h, seed=4):   # верблюд из lyudi/lib.py вблизи: голова с глазом, ноздрёй и ртом, узда и ошейник поверх шерсти, целая ковровая сумка, шерсть. h — где сходится недоуздок (второе из L.camel); всё в единицах модели, голова к -y
+    from mathutils.bvhtree import BVHTree
+    tel = do[0]; h = Vector(h) + Vector((0, 2.3, .9)); T = BVHTree.FromPolygons([v.co.copy() for v in tel.data.vertices], [tuple(p.vertices) for p in tel.data.polygons]); do = list(do)
+    nm = lambda o: o.material_slots[0].material.name if o.material_slots else ''; vg = lambda o: (min(q.co[1] for s in o.data.splines for q in s.points) if o.type == 'CURVE' else 0)
+    bad = [o for o in do if nm(o).startswith('halter') or nm(o) == 'tas' and vg(o) < -9]; [do.remove(o) for o in bad]; [D.objects.remove(o, do_unlink=True) for o in bad]; [xurcun(o) for o in do if nm(o).startswith('cpcarpet')]; nov = []
+    def na(p, c, e=0.):   # точка на шкуре: луч снаружи из p к c
+        p, c = Vector(p), Vector(c); q = T.ray_cast(p, (c - p).normalized()); return (q[0] + q[1] * e, q[1]) if q[0] else None
+    def petlya(c, u, v, e, n=72, r=6.):   # петля вокруг шеи или морды: лучи к c в плоскости u, v
+        c, u, v = Vector(c), Vector(u).normalized(), Vector(v).normalized(); A = [na(c + (u * math.cos(t) + v * math.sin(t)) * r, c, e) for t in [2 * math.pi * i / n for i in range(n)]]; return [a for a in A if a]
+    def remen(A, w, m, th=.07, kr=True):
+        P = [a[0] for a in A]; N_ = [a[1] for a in A]
+        if kr: P, N_ = P + P[:2], N_ + N_[:2]
+        for _ in range(3): P = [P[0]] + [(P[i - 1] + P[i] * 2 + P[i + 1]) / 4 for i in range(1, len(P) - 1)] + [P[-1]]
+        V = []
+        for i, p in enumerate(P):
+            t = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); s = t.cross(N_[i]).normalized(); n_ = s.cross(t).normalized(); n_ = n_ if n_.dot(N_[i]) > 0 else -n_
+            V += [tuple(p + s * a * w / 2 + n_ * b * th) for a, b in ((-1, 0), (-.8, 1), (.8, 1), (1, 0))]
+        o = ob('remen', V, [(4 * i + j, 4 * i + j + 1, 4 * i + j + 5, 4 * i + j + 4) for i in range(len(P) - 1) for j in range(3)], m, None, True); nov.append(o); return P
+    kr = mat('uzd_verbl', (150, 36, 30), .85, 0, .5, 3, .25); tem = mat('glaz_verbl', (20, 11, 7), .06, 0, 0, 1, 0); tem.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value = 1; kozh = mat('veko_verbl', (74, 50, 34), .8, 0, .3, 6, .2); rot = mat('rot_verbl', (34, 20, 15), .9, 0, 0, 1, 0); blik = mat('blik', (255, 246, 230), .5, 0, 0, 1, 0, ((255, 246, 230), 3.)); E_ = .17
+    def trub(P, r, m, k=None):
+        o = curve([tuple(p) for p in P], r, m, taper=k) if k else curve([tuple(p) for p in P], r, m); o = o or bpy.context.scene.collection.objects[-1]; nov.append(o); return o
+    SL = []; SL += remen(petlya(h + Vector((0, -2.45, -.05)), (1, 0, 0), (0, -.12, 1), E_), .26, kr); SL += remen(petlya(h + Vector((0, -.15, .25)), (1, 0, 0), (0, .42, 1), E_), .26, kr)   # нахрапник; ремень за ушами и под горлом
+    for s in (-1, 1): A = [na(h + Vector((s * 5, -2.45 + 2.25 * f, -.05 + .22 * f)), h + Vector((0, -2.45 + 2.25 * f, -.05 + .22 * f)), E_ + .02) for f in [i / 16 for i in range(17)]]; SL += remen([a for a in A if a], .24, kr, kr=False); q = A[0][0]; bpy.ops.mesh.primitive_torus_add(major_radius=.20, minor_radius=.055, location=q + Vector((s * .10, 0, 0)), rotation=(0, math.pi / 2, 0)); nov.append(bpy.context.object); nov[-1].data.materials.append(bra)   # щёчный ремень и кольцо
+    ce = Vector((0, -12.2, 16.6)); O_ = petlya(ce, (1, 0, 0), (0, -.89, -.46), .30, 96); SO = remen(O_, .42, kr, .10); SL += SO; niz = min(SO, key=lambda p: p.dot(Vector((0, .6, 1))))   # ошейник
+    q = random.Random(seed); kis = sorted(SO, key=lambda p: (p - niz).length)[:26:5]
+    for p in kis[1:]:
+        for _ in range(16): a = Vector((q.gauss(0, .10), q.gauss(0, .10), 0)); trub([p, p + a * .6 + Vector((0, -.12, -.35)), p + a * 1.5 + Vector((0, -.12, -1.05 - q.random() * .15))], .035, kr)
+    kol = [o for o in do if nm(o) == 'brass']; [setattr(o, 'location', niz + Vector((0, -.15, -.85))) for o in kol]; trub([niz, niz + Vector((0, -.15, -.35))], .07, bra)
+    gl = []   # глаз: тёмный шар в орбите, два века, ресницы, блик к солнцу
+    for s in (-1, 1):
+        a = na(h + Vector((s * 4, -1.42, .70)), h + Vector((0, -1.42, .70))); p, n_ = a; n_ = (n_ + Vector((s * .8, 0, 0))).normalized(); c = p - n_ * .13; gl.append(p); bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=24, radius=.34, location=c); g = bpy.context.object; g.data.materials.append(tem); bpy.ops.object.shade_smooth(); nov.append(g); X = Vector((0, 1, 0)); X = (X - n_ * X.dot(n_)).normalized(); Y = n_.cross(X); Y = Y if Y.z > 0 else -Y
+        D_ = lambda f, v, r: c + (X * math.cos(f) * 1.18 + Y * v * math.sin(f) + n_ * (.62 if v > 0 else .55)).normalized() * r
+        up = [D_(math.pi * i / 16, .78, .37) for i in range(17)]; dn = [D_(math.pi * i / 16, -.62, .36) for i in range(17)]; trub(up, .095, kozh); trub(dn, .065, kozh); trub([x + n_ * .05 - Y * .05 for x in up], .035, rot)
+        [trub([x, x + n_ * .16 - Y * .03, x + n_ * .28 - Y * .10 + X * (i - 8) * .012], .014, rot) for i, x in enumerate(up) if 2 < i < 15]
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=.055, location=c + (n_ * .80 + Y * .42 - X * .22).normalized() * .335); nov.append(bpy.context.object); nov[-1].data.materials.append(blik)
+        N3 = [na(h + Vector((s * f, -6, g)), h + Vector((s * f * .9, 0, g - .15)), -.01) for f, g in ((.14, -.20), (.22, -.06), (.32, .05), (.42, .05), (.50, -.03))]; N3 = [x[0] for x in N3 if x]; trub(N3, .085, rot) if len(N3) > 2 else None   # ноздря запятой
+        M_ = [na(h + Vector((s * 4, y, z)), h + Vector((0, y, z)), -.005) for y, z in ((-3.45, -.60), (-3.2, -.56), (-2.9, -.50), (-2.6, -.46), (-2.3, -.44), (-2.05, -.36))]; M_ = [x[0] for x in M_ if x]; gl += M_[1:5:2] + N3[1:4:2]; f_ = na(h + Vector((0, -7, -.55)), h + Vector((0, 0, -.55)), -.005); trub(([f_[0]] if f_ else []) + M_, .055, rot)   # рот: от губы к углу
+    meh_verbl(tel, seed=seed, bez=SL, goly=gl); return do + [o for o in nov if o]
