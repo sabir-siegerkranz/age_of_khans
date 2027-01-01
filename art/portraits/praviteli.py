@@ -40,6 +40,11 @@ RYAD = {   # «лица из хлеба» из той же карточки: н�
  'p_az_17': ('az', 5, 50, 'sly', dict(hfat=.3, nvol=.5, ebag=.5, cvol=.25, fhh=.25), dict(weight=.6, hat=kulah('c8a860', '5a1a1e', t=5, h=.85, hh=.6, bulk=.9), hair=boroda(.40, DBROWN, .45, side=.2, mow=.26, tip=(.38, -.16)), dress=suk('2a4468', '94442a', buttons='8a6a3a', btop=6.6, v=0., odin=1), pose=dict(yaw=-15, cam=0, pitch=-3, roll=-2)), 'scribe', ('kalam',)),
  'p_ir_04': ('ir', 4, 70, 'proud', dict(hlong=.4, nlong=.35, hump=.5, ndown=.3, cbone=.5, hold=.3, **{'cvol-': .5}), dict(weight=.25, hat=turban('d8ccb2', '2a4a34', 9, .9), hair=boroda(.66, DBROWN, 1., side=.17, dens=.8, mow=.28, tip=(.40, -.2)), dress=suk('2f4a35', '8a6a30', 'd8ccb2', buttons='8a6a3a', btop=6.6, v=0., odin=1, odz=6.79), pose=dict(yaw=15, cam=2, pitch=-2, roll=1)), 'mullah'),
  'p_az_04': ('az', 4, 70, 'proud', dict(hoval=.5, nlong=.35, hump=.4, hold=.4, fhh=.3, **{'cvol-': .45}), dict(weight=.3, hat=dict(_replace=True, k='skull', top='5a2a22', band='3a2018', h=.80, z=.40, rib=1), hair=boroda(.85, DBROWN, 1., side=.2, mow=.3, tip=(.42, -.25)), dress=suk('3a4a3c', '2f5a4a', 'd8ccb2', buttons='8a6a3a', btop=6.6, v=0., odin=1), pose=dict(yaw=-14, cam=-2, pitch=1, roll=-1)), 'scribe', ('kalam_uho',)),
+ # ART-52: между двадцатью и тридцатью пятью не было ни одного лица. Писец и воин Карабаху, писец и бек Гяндже
+ 'p_az_27': ('az', 3, 27, 'pious', dict(hoval=.5, nlong=.25, nnarrow=.3, ebag=.0, cbone=.3, chprom=.2), dict(weight=.3, skin='b98a64', eye='brown', hat=kulah('8a5a2a', '2f4a45', t=4, h=.80, hh=.6, bulk=.8), hair=boroda(.10, DBROWN, 0, side=.05, mow=.26, mothick=.7, tip=(.38, -.14), stubble=.4), dress=suk('5a4632', '2f5a5a', buttons='8a6a3a', btop=6.6, v=0., odin=1), pose=dict(yaw=14, cam=1, pitch=-2, roll=1)), 'scribe', ('kalam',)),
+ 'p_az_28': ('az', 1, 28, 'firm', dict(hsquare=.45, hwide=.3, nvol=.3, hump=.25, cbone=.5, chw=.35), dict(weight=.5, hat=dict(papaq(1.05, c='4a2e1c', fl=.16), z=.42), hair=usy(BLACK, 0, mow=.30, mothick=1.1, stubble=.45, tip=(.48, .02)), dress=suk('5a2420', '3a4a5a', buttons='8a6a3a', btop=6.6, v=0., odin=1), pose=dict(yaw=-16, cam=0, pitch=1, roll=-1)), 'general'),
+ 'p_ir_14': ('ir', 3, 26, 'sly', dict(hlong=.35, hnarrow=.3, nlong=.3, ndown=.2, esc=.2, chtri=.3), dict(weight=.25, skin='b88a68', eye='brown', hat=dict(_replace=True, k='skull', top='2f4a5a', band='2a2018', h=.80, z=.40, rib=1), hair=usy(DBROWN, 0, mow=.24, mothick=.6, stubble=.35, tip=(.40, -.08)), dress=suk('6a4a2a', '3a5a3c', buttons='8a6a3a', btop=6.6, v=0., odin=1), pose=dict(yaw=-14, cam=-1, pitch=-2, roll=-1)), 'scribe', ('kalam_uho',)),
+ 'p_ir_15': ('ir', 1, 29, 'proud', dict(hdiam=.4, hump=.4, cbone=.6, fhh=.25, chprom=.3, **{'cvol-': .3}), dict(weight=.35, hat=dict(papaq(.70, c='8a8274', fl=.12), z=.42), hair=boroda(.14, BLACK, 0, side=.06, mow=.28, mothick=1., tip=(.42, -.12), stubble=.4), dress=suk('2c3a30', 'a8843a', buttons='8a6a3a', btop=6.6, v=0., odin=1), pose=dict(yaw=15, cam=2, pitch=1, roll=1)), 'heir'),
  'p_ru_09': ('ru', 1, 50, 'firm', dict(hround=.35, nvol=.4, nup=.2, cbone=.2, ebag=.4, chw=.3, chcleft=.3), dict(weight=.55, hair=dict(len=0, side=0, mo=0, stubble=.15), pose=dict(yaw=14, cam=2, pitch=1, roll=-1)), 'chief'),
  'p_ru_08': ('ru', 4, 35, 'sly', dict(hump=.45, hoval=.35, esc=.2, cbone=.35, nnarrow=.2, chprom=.25), dict(weight=.3, hair=dict(len=0, side=0, mo=0, stubble=.2), pose=dict(yaw=-15, cam=-2, pitch=1, roll=1)), 'poet'),   # щель рта на старом портрете; после ART-45
 }
@@ -68,13 +73,14 @@ def spec_of(pid):
 if __name__ == '__main__':
     from mh import WS
     if sys.argv[1] == '--card':
-        VID = dict(r_bak='kulah dark', r_kar='black grey', r_qub='low moustache', r_shk='turban brown', r_shr='kulah dark', r_gan='brown moustache', r_eri='turban dark', r_tal='kulah dark', r_urm='furhat brown', p_az_09='low grey', p_az_25='low bare', p_ir_07='low bare', p_az_17='kulah grey', p_ir_04='turban grey', p_az_04='skull grey')   # силуэт шапки и борода: по ним src/faces.js раздаёт лица двору
+        VID = dict(r_bak='kulah dark', r_kar='black grey', r_qub='low moustache', r_shk='turban brown', r_shr='kulah dark', r_gan='brown moustache', r_eri='turban dark', r_tal='kulah dark', r_urm='furhat brown', p_az_09='low grey', p_az_25='low bare', p_ir_07='low bare', p_az_17='kulah grey', p_ir_04='turban grey', p_az_04='skull grey', p_az_27='kulah dark', p_az_28='brown moustache', p_ir_14='skull moustache', p_ir_15='low dark')   # силуэт шапки и борода: по ним src/faces.js раздаёт лица двору
         import post; from PIL import Image
         D = os.path.join(HERE, '..', '..', 'src', 'img', 'por'); mf = os.path.join(D, 'manifest.json'); E = json.load(open(mf))
         for pid in sys.argv[2:] or [*P, *RYAD]:
             f = f'{WS}/out/{pid}.jpg'
             if not os.path.exists(f): continue
             im = Image.open(f); q = im.width // 160; post.save_card(im.crop((q, q * 5 // 4, im.width - q, im.height - q * 5 // 4)), os.path.join(D, pid + '.jpg'), (300, 375), 86)
+            if pid in RYAD and not any(m['id'] == pid for m in E): E.append(dict(id=pid, people=RYAD[pid][0], ruler=None, name=None))
             for m in E:
                 if m['id'] == pid and pid in RYAD: m['role'] = RYAD[pid][6]
                 if m['id'] == pid: m['age'], m['face'] = (P.get(pid) or RYAD[pid])[2], (P.get(pid) or RYAD[pid])[1]; m['expr'] = (P.get(pid) or RYAD[pid])[3]; m.update(dict(zip(('hat', 'beard'), VID[pid].split())) if pid in VID else {})
