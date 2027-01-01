@@ -122,7 +122,7 @@ function rndName(f) { // no two men of a realm bear one name, or the dead would 
 }
 function mkChar(f, o) {
   o = o || {}; const id = 'c' + (G.nid++);
-  const c = { id, n: o.n || rndName(f), f, born: o.born || G.year - ri(22, 45), cmd: o.cmd != null ? o.cmd : ri(2, 6), adm: o.adm != null ? o.adm : ri(2, 6), cun: o.cun != null ? o.cun : ri(2, 6), tr: (o.tr || []).slice(), role: o.role || 'court', loy: o.fam ? 85 : ri(45, 80), xp: 0, lvl: 1, alive: true, fam: !!o.fam, army: null, gov: null, mis: null };
+  const c = { id, n: o.n ? azText(o.n) : rndName(f), f, born: o.born || G.year - ri(22, 45), cmd: o.cmd != null ? o.cmd : ri(2, 6), adm: o.adm != null ? o.adm : ri(2, 6), cun: o.cun != null ? o.cun : ri(2, 6), tr: (o.tr || []).slice(), role: o.role || 'court', loy: o.fam ? 85 : ri(45, 80), xp: 0, lvl: 1, alive: true, fam: !!o.fam, army: null, gov: null, mis: null };
   if (!o.tr && rnd() < .5) c.tr.push(pick(['just', 'pious', 'greedy', 'drunk', 'schemer', 'cavm', 'mtnfox', 'defend', 'raider', 'ambit', 'loyal', 'merchant', 'cruel', 'builder']));
   G.chars[id] = c; return c;
 }

@@ -402,7 +402,7 @@ const UNITS = {
   jaz: { n: 'Jazayerchi Marksmen', c: 'inf', m: 3, f: 7, ch: 0, d: 4, mo: 6, cost: 150, up: 10, b: ['barracks', 2], t: 'flint' },
   sarbaz: { n: 'Sarbaz New Order Infantry', c: 'inf', m: 6, f: 8, ch: 0, d: 6, mo: 8, cost: 220, up: 14, b: ['barracks', 2], t: 'nizam' },
   elat: { n: 'Elat Tribal Horse', c: 'cav', m: 5, f: 1, ch: 5, d: 3, mo: 5, cost: 100, up: 7 },
-  noker: { n: "Khan's Nökers", c: 'cav', m: 7, f: 2, ch: 7, d: 5, mo: 8, cost: 180, up: 13, b: ['stable', 1], t: 'guard' },
+  noker: { n: "Khan's Nokers", c: 'cav', m: 7, f: 2, ch: 7, d: 5, mo: 8, cost: 180, up: 13, b: ['stable', 1], t: 'guard' },
   kurd: { n: 'Kurdish Horse', c: 'cav', m: 6, f: 1, ch: 7, d: 3, mo: 6, cost: 110, up: 8 },
   zam: { n: 'Zamburak Camel Guns', c: 'art', m: 1, f: 7, ch: 0, d: 2, mo: 5, sg: 1, cost: 170, up: 11, b: ['barracks', 2], t: 'zamb' },
   top: { n: 'Topchi Cannon', c: 'art', m: 1, f: 10, ch: 0, d: 2, mo: 5, sg: 6, cost: 260, up: 17, b: ['barracks', 3], t: 'foundry' },

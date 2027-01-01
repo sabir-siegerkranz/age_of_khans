@@ -41,8 +41,8 @@ Not painted yet; until then the carpet:
 | ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | carpet |
 | ev | khresili | The Ottomans Invade Imereti | carpet |
 | ev | fathali | Fətəli xan Əfşar Invades / Urmiya Invades Qarabağ | carpet |
-| ev | karim | Kərim xan, Vakil of the People / The Zənds, Masters of Iran | carpet |
-| ev | karimaz | The Vakil in Azərbaycan / The Zənds in Azərbaycan | carpet |
+| ev | karim | Kərim xan, Vəkil of the People / The Zənds, Masters of Iran | carpet |
+| ev | karimaz | The Vəkil in Azərbaycan / The Zənds in Azərbaycan | carpet |
 | ev | mozdok | A Fortress at Mozdok | carpet |
 | ev | fataliderbent | Fətəli xan Claims Dərbənd / Quba Claims Dərbənd | carpet |
 | ev | partition | The Partition of Şirvan / Quba Marches on Şirvan | carpet |
@@ -163,7 +163,7 @@ Not painted yet; until then the carpet:
 | fl | griboyedov_qaj | The Mob at the Russian Embassy | carpet |
 | fl | nizam | The New Order of Abbas Mirza | carpet |
 | fl | qajar_paint | The Painters of the Shah | carpet |
-| fl | vakil | The Vakil's City | carpet |
+| fl | vakil | The Vəkil's City | carpet |
 | fl | erivan_mirrors | The Hall of Mirrors | carpet |
 | fl | cavad_ford | The Bridge of Boats | carpet |
 | fl | fit | The Rock of Fit | carpet |

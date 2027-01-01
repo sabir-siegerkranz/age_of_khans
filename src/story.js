@@ -36,12 +36,12 @@ const evMan = (f, rx, hist) => { const r = alive(f) && ruler(f); return r ? evIs
 const evFoes = (f, l) => l.filter(x => alive(x) && atWar(x, f));
 const evNew = (o, was, l) => l.filter(x => alive(x) && F(x).over === o && !was.includes(x)); // those who have just bent the knee to o
 const evS = (l, one, many) => l.length === 1 ? one : many;
-const RX = { erekle: /Erekle/, teimuraz: /Teimuraz/, chalabi: /Çələbi/, fatali: /Fətəli xan Qub/, urmfat: /Fətəli xan Əf/, karim: /Kərim/, agha: /Ağa Məhəmməd/, qajmh: /Məhəmmədhəsən/, solomon: /Solomon/, umma: /Umma/, ubashi: /Ubashi/, ibrahim: /İbrahimxəlil/, javad: /Cavad/, giorgi: /Giorgi/, bakhq: /Hüseynqulu/, fathali: /Fath-Ali|Baba/ };
+const RX = { erekle: /Erekle/, teimuraz: /Teimuraz/, chalabi: /Çələbi/, fatali: /Fətəli xan Qub/, urmfat: /Fətəli xan Əf/, karim: /Kərim/, agha: /Ağa Məhəmməd/, qajmh: /Məhəmmədhəsən/, solomon: /Solomon/, umma: /Umma/, ubashi: /Ubashi/, ibrahim: /İbrahimxəlil/, javad: /Cavad/, giorgi: /Giorgi/, bakhq: /Hüseynqulu/, fathali: /Fətəli|Baba/ };
 const FATALI = () => evMan('qub', RX.fatali, 'Fatali Khan of Quba'), AGHA = () => evMan('qaj', RX.agha, 'Agha Mohammad Khan'), KARIM = () => evMan('znd', RX.karim, 'Karim Khan');
 const FATHALI = () => alive('qaj') && evIs('qaj', RX.fathali) ? 'Fath-Ali Shah' : 'The Shah', ABBAS = () => G.year <= 1805 || alive('qaj') && charsOf('qaj').some(c => /Abbas/.test(c.n)) ? 'Abbas Mirza' : 'The Shah\'s son'; // only while they live
 
 // the summer of 1797: the Shah dies by the hand of his servants, and it is this that brings Baba Khan to the throne (see SUCC in turn.js)
-const babaKhan = () => charsOf('qaj').find(c => /^Fath-Ali/.test(c.n));
+const babaKhan = () => charsOf('qaj').find(c => /^Fətəli/.test(c.n));
 const shahAtShusha = () => { const o = owner('Shusha'); return o === 'qaj' || friendly('qaj', o) || atWar('qaj', o); }; // he is there as its master, or with his army before its walls
 
 // Prince Tsitsianov commands in Georgia; if he has fallen in a battle of this game, another man writes, marches and receives the keys

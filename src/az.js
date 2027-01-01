@@ -11,15 +11,17 @@ const AZP = {
   Ardabil: 'Ərdəbil', Namin: 'Nəmin', Khalkhal: 'Xalxal', Meshkin: 'Meşkin', Sarab: 'Sərab', Mianeh: 'Miyanə', Hashtrud: 'Həştrud', Maragha: 'Marağa', Ajabshir: 'Əcəbşir', Miandoab: 'Miyandoab', 'Qara Aghaj': 'Qaraağac', 'Sain Qaleh': 'Sayınqala',
   Urmia: 'Urmiya', Anzal: 'Ənzəl', Ushnu: 'Uşnu', 'Sauj Bulaq': 'Soyuqbulaq', Khoy: 'Xoy', Evoghli: 'Eyvoğlu', Chors: 'Çors', Arablar: 'Ərəblər', Chaldiran: 'Çaldıran', Avajiq: 'Avacıq', Zanjan: 'Zəncan', Soltaniyeh: 'Sultaniyyə', Abhar: 'Əbhər', Tarom: 'Tarım', Mahneshan: 'Mahnişan',
   Hamadan: 'Həmədan', Qazvin: 'Qəzvin', Rasht: 'Rəşt', Anzali: 'Ənzəli', Lahijan: 'Lahican', Astarabad: 'Astrabad', Kermanshah: 'Kirmanşah', Sanandaj: 'Sənəndəc', Qom: 'Qum', Kashan: 'Kaşan', Saveh: 'Savə',
-  Astrakhan: 'Həştərxan', Kizlyar: 'Qızlar', Erzurum: 'Ərzurum', Kars: 'Qars', Akhaltsikhe: 'Axısqa', Akhalkalaki: 'Axalkələk', Batumi: 'Batum', Diyarbakir: 'Diyarbəkir', Bayazit: 'Bəyazid', Tarki: 'Tarku', Khunzakh: 'Xunzax', Kumukh: 'Qazıqumuq', Akhty: 'Axtı', Kurakh: 'Kürə', Endirey: 'Əndirey', Kutaisi: 'Kutais', Gori: 'Qori', Signagi: 'Sığnaq', Sukhumi: 'Suxum',
+  Astrakhan: 'Həştərxan', Kizlyar: 'Qızlar', Erzurum: 'Ərzurum', Kars: 'Qars', Akhaltsikhe: 'Axısqa', Akhalkalaki: 'Axalkələk', Batumi: 'Batum', Diyarbakir: 'Diyarbəkir', Bayazit: 'Bəyazid', Tarki: 'Tarku', Khunzakh: 'Xunzax', Kumukh: 'Qazıqumuq', Akhty: 'Axtı', Kurakh: 'Kürə', Endirey: 'Əndirey', Kutaisi: 'Kutais', Gori: 'Qori', Signagi: 'Sığnaq', Sukhumi: 'Suxum', Kubachi: 'Kubaçi',
 };
 // words that occur in prose (events, chronicle, campaign texts)
 const AZW = Object.assign({
   'Panah Ali Khan': 'Pənahəli xan', 'Panah Ali': 'Pənahəli', 'Ibrahim Khalil Khan': 'İbrahimxəlil xan', 'Ibrahim Khalil': 'İbrahimxəlil', 'Fatali Khan': 'Fətəli xan', 'Fatali': 'Fətəli', 'Javad Khan': 'Cavad xan', 'Haji Chalabi': 'Hacı Çələbi', 'Vagif': 'Vaqif', 'Mustafa Khan': 'Mustafa xan', 'Huseyn Qoli Khan': 'Hüseynqulu xan', 'Fath-Ali Khan Afshar': 'Fətəli xan Əfşar', 'Mehdi Qoli': 'Mehdiqulu', 'Huseyn Khan': 'Hüseyn xan', 'Khadija Bike': 'Xədicə Bikə',
+  // one man and one house are written in one way: every other form that occurs in the sources stands here
+  Ziyadoglu: 'Ziyadoğlu', Dunbuli: 'Dünbüli', Dunbulis: 'Dünbülis', Kangarli: 'Kəngərli', Kengerli: 'Kəngərli', Muqaddam: 'Müqəddəm', Shaqaqi: 'Şəqaqi', Afshars: 'Əfşars', Javanshirs: 'Cavanşirs', 'Huseynali Khan': 'Hüseynəli xan', 'Ibrahim Shah Afshar': 'İbrahim şah Əfşar', 'Sadeq Khan Zand': 'Sadıq xan Zənd', 'Sadeq Khan Shaqaqi': 'Sadıq xan Şəqaqi', 'Fath-Ali': 'Fətəli', 'Fath-Ali Shah': 'Fətəli şah', 'Baba Khan': 'Baba xan', 'Javad Khan Ziyadoghlu': 'Cavad xan Ziyadoğlu', Vakil: 'Vəkil', Sardar: 'Sərdar', Melik: 'Məlik', 'Momine Khatun': 'Möminə Xatın', 'Sheikh Safi al-Din': 'Şeyx Səfiəddin', 'Sheikh Safi': 'Şeyx Səfi',
+  Shiraz: 'Şiraz', Zangi: 'Zəngi', Surakhani: 'Suraxanı', Balakhani: 'Balaxanı', 'Sukhum-Kale': 'Suxum-Kale',
   Javanshir: 'Cavanşir', Ziyadoghlu: 'Ziyadoğlu', Karabakh: 'Qarabağ', Sheki: 'Şəki', Shirvan: 'Şirvan', Talysh: 'Talış', Karadagh: 'Qaradağ', Azerbaijan: 'Azərbaycan', Absheron: 'Abşeron', Shahsevan: 'Şahsevən', Qajar: 'Qacar', Qajars: 'Qacars', Zand: 'Zənd', Zands: 'Zənds', 'Muhammad Hasan Khan Qajar': 'Məhəmmədhəsən xan Qacar', 'Agha Mohammad Khan': 'Ağa Məhəmməd xan', 'Agha Mohammad Shah': 'Ağa Məhəmməd şah', 'Agha Mohammad': 'Ağa Məhəmməd', 'Karim Khan': 'Kərim xan', 'Lotf Ali Khan': 'Lütfəli xan', Afshar: 'Əfşar', Caravanserai: 'Karvansara', Madrasa: 'Mədrəsə', Kahriz: 'Kəhriz', Bazaar: 'Bazar', Panahabad: 'Pənahabad', Panahabadi: 'Pənahabadi', Khamsa: 'Xəmsə', Aras: 'Araz', Kura: 'Kür', Zangezur: 'Zəngəzur', Gavdushan: 'Gavduşan', Jazayerchi: 'Cəzairçi', Jazayerchis: 'Cəzairçis', Tufangchi: 'Tüfəngçi', Tufangchis: 'Tüfəngçis', Zamburak: 'Zənburək', Zamburaks: 'Zənburəks', Sarbaz: 'Sərbaz', Nokers: 'Nökərs', Noker: 'Nökər', Topchu: 'Topçu', Lezgi: 'Ləzgi', Lezgis: 'Ləzgis', Maktab: 'Məktəb', Divankhana: 'Divanxana', Karvansaray: 'Karvansara', Kurekchay: 'Kürəkçay', Turkmenchay: 'Türkmənçay', Aslanduz: 'Aslandüz',
 }, AZP);
 const AZ_RX = new RegExp('(^|[^A-Za-zƏəİıÖöÜüĞğÇçŞş])(' + Object.keys(AZW).sort((a, b) => b.length - a.length).map(k => k.replace(/[-.]/g, '\\$&')).join('|') + ')(?![A-Za-zƏəİıÖöÜüĞğÇçŞş])', 'g');
-const OLD_NAME = /Agha Mohammad|Karim Khan Zand|, son of Karim Khan$|^Qajar |Muhammad Hasan Khan Qajar|\b(Zand|Qajar)$/; // men who stood in the saves under the other spelling: see migrate() in gov.js
 const AZ_OLD = {}; // the English spelling behind a local name: painted portraits are filed under it
 const azText = s => typeof s === 'string' ? s.replace(AZ_RX, (m, a, b) => a + AZW[b]) : s;
 (() => {
@@ -33,9 +35,9 @@ const azText = s => typeof s === 'string' ? s.replace(AZ_RX, (m, a, b) => a + AZ
   for (const k in CN) AZ_OLD[CN[k]] = k; for (const f in RN) AZ_OLD[RN[f]] = RULERS0[f];
   for (const c of CHAR_SCRIPT) if (CN[c[2]]) c[2] = CN[c[2]];
   NAMES.az = [['Əli', 'Hüseyn', 'Həsən', 'Məmməd', 'İbrahim', 'Mustafa', 'Əhməd', 'Cəfər', 'Rəhim', 'Abbas', 'Səlim', 'Kazım', 'Uğurlu', 'Əsəd', 'Fərəculla', 'Mehdi', 'Nəcəf', 'Səfər', 'Allahverdi', 'Hacı'], ['bəy', 'xan', 'ağa', 'Sultan', 'qulu bəy', 'bəy Cavanşir', 'bəy Şahsevən', 'ağa Kəngərli', 'bəy Əfşar', 'bəy Dünbüli']];
-  NAMES.ir[1] = NAMES.ir[1].map(azText); // one house, one spelling
-  for (const f of ['qaj', 'znd']) { AZ_OLD[azText(RULERS[f][0])] = RULERS[f][0]; RULERS[f][0] = azText(RULERS[f][0]); }
-  for (const c of CHAR_SCRIPT) if (OLD_NAME.test(c[2])) { const n = azText(c[2]); AZ_OLD[n] = c[2]; c[2] = n; }
+  for (const k in NAMES) NAMES[k][1] = NAMES[k][1].map(azText); // one house and one town, one spelling
+  const local = (o, i) => { const n = azText(o[i]); if (n !== o[i]) { AZ_OLD[n] = AZ_OLD[o[i]] || o[i]; o[i] = n; } };
+  for (const f in RULERS) if (!GREAT[f]) local(RULERS[f], 0); for (const c of CHAR_SCRIPT) local(c, 2); for (const f in FACTIONS) FACTIONS[f][5] = azText(FACTIONS[f][5]);
   Object.assign(UNITS.levy, { n: 'Rəiyyət Levy' }); UNITS.tuf.n = 'Tüfəngçi Musketeers'; UNITS.jaz.n = 'Cəzairçi Marksmen'; UNITS.sarbaz.n = 'Sərbaz New Order Infantry'; UNITS.noker.n = "Khan's Nökərs"; UNITS.zam.n = 'Zənburək Camel Guns'; UNITS.top.n = 'Topçu Cannon'; UNITS.lezgi.n = 'Ləzgi Mercenaries';
   TECH.charter.n = azText(TECH.charter.n); for (const r of RUS_CHIEF) if (azText(r[2]) !== r[2]) { AZ_OLD[azText(r[2])] = r[2]; r[2] = azText(r[2]); } // one city, one name
   TECH.zamb.n = 'Zənburək Corps'; TECH.kahriz.n = 'Kəhriz Irrigation';
