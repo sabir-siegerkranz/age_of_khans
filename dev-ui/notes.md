@@ -22,9 +22,10 @@
 
 **01.01, смена до 20:00. Ветка work/ui-kartiny от 001eb65 (папка khanates-ui).** Понял так: готовые картины событий ставлю в игру в тот же час, между ними UI-70. Не делаю: других окон, прежние ветки окон не вливаю.
 
-- UI-70, b656cd4: ткань у края экрана сдвигается внутрь целиком, а когда верх знамени ушёл за экран, уходит с ним (drawOverlay, drawCloths в map.js); в прогнозе строка «The garrison is counted too.», когда в числе и войско, и гарнизон (orders.js). Идёт билет u70.sh: ui-fit 1440 и 2880 на 1790, прогноз на остальных размерах, ui-first.
-- Строки EVPIC, сверены с текстами, включать каждую только вместе с её файлом (и строку в docs/event-pictures.md: имя в список, carpet → имя в таблице): qarabagat → fl qarabagat; armenians → fl armenians; meliks → fl meliks; zorxana → fl zorxana; qurban → fl qurban; qacaq → fl qacaq и новость 'A Caravan Plundered'. kehriz → kahriz уже стоит, нужен только файл.
-- Портреты, work/art 215976b: пробное слияние с моей веткой чистое, все 213 файлов манифеста на месте; в игре не смотрел. Вливать по слову designer или продакта, потом ui-court-test.
+- UI-70: work/ui70 от 001eb65, вершина cb9d43f. ui-fit 1440 и 2880 на 1790 целиком чистые (236 экранов), ui-first чистый. Идёт kraj.js: камера водит чужое войско через все края, число целое и не под флагом державы; потом сдача.
+- Картины: work/ui-kartiny-vyhod (папка khanates-ui-kart), 34112e6: кягриз и семь строк EVPIC. Кягриз 3115e4e вернули, merger'у ветку НЕ отдавать до нового файла. Снимки: shots/art-32-kehriz-v-igre-1600, -1366, -list. Тень под текст начинается с x = 780 из 1600, главное держать левее.
+- Портреты: беру из work/art только src/faces.js и src/img/por. Проба на 18fae65: сборка, `test.js faces` 0 ошибок, court.js 228 дворов, 0; ui-court в очереди; в ветку не внёс, жду сдачи designer.
+- Строки EVPIC стоят заранее (слово продакта), без файла событие показывает ковёр: qarabagat → fl qarabagat; armenians → fl armenians; meliks → fl meliks; zorxana → fl zorxana; qurban → fl qurban; qacaq → fl qacaq и новость 'A Caravan Plundered'. kehriz → kahriz уже стоит, нужен только файл.
 - Не ставлю: qacaq к Raiders (там всадники угнали скот из города, а на картине ограбленный караван на тропе); qarabagat к shaqaqi (там наём конницы, а не табун).
 
 ### Раньше, до этой смены
