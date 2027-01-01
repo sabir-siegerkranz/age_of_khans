@@ -426,17 +426,23 @@ function retreat(a) { // fall back to the nearest friendly town
   if (best < 0 || bd > 420) { if (here != null && G.prov[here].o === a.f && (G.prov[here].b.fort || 0) > 0) return true; destroyArmy(a, 'captured'); return false; }
   place(a, best); a.mp = 0; a.dest = null; return true;
 }
-// army `a` has just arrived in province p (or wants to act there)
-function resolveProvince(a) {
+// Armies that come to a town of ours or of a friend with an enemy before it do not fight one by one. Each waits by the town (a.relief), free to march away again, until all of its realm have moved; then they give one battle together with those inside. The player's armies fight so when he ends the season
+function relieve(f) {
+  const done = {}; for (const a of armiesOf(f)) if (a.relief && G.armies[a.id]) { const p = a.city; if (p == null || done[p]) continue; done[p] = 1; resolveProvince(a, true); }
+  for (const a of armiesOf(f)) delete a.relief;
+}
+// army `a` has just arrived in province p (or wants to act there); now: the armies that came to relieve the town have gathered
+function resolveProvince(a, now) {
   const p = a.city; if (p == null || !G.armies[a.id]) return; const s = G.prov[p], f = a.f;
   const mine = () => armiesAt(p).filter(b => b.f === f || (friendly(b.f, f) && atWar(b.f, s.o) && hostileTo(f, p)));
   if (!hostileTo(f, p)) {
     // friendly ground: fight any enemy besiegers present
-    const foes = armiesAt(p).filter(b => atWar(b.f, f)); if (!foes.length) { mergeArmies(p, f); return; }
+    const foes = armiesAt(p).filter(b => atWar(b.f, f)); if (!foes.length) { delete a.relief; mergeArmies(p, f); return; }
+    if (!now) { a.relief = 1; return; }
     const ff = foes[0].f, D = mkSide(ff, foes.filter(b => b.f === ff)), A = mkSide(f, armiesAt(p).filter(b => b.f === f || (b.f === s.o && atWar(b.f, ff))), s.o === f || friendly(f, s.o) ? null : null);
     const rep = battle(A, D, p, {});
     if (rep.win === 'A') { for (const b of D.armies) if (G.armies[b.id]) retreat(b); if (!armiesAt(p).some(b => s.siege && b.f === s.siege.f)) s.siege = null; mergeArmies(p, f); }
-    else { for (const b of A.armies) if (G.armies[b.id] && b.id === a.id) retreat(b); }
+    else { for (const b of A.armies) if (G.armies[b.id] && b.f === f && b.relief) retreat(b); }
     return;
   }
   // hostile province. third-party enemies first
@@ -486,7 +492,7 @@ function assault(p) {
 function sally(p) {
   const s = G.prov[p]; if (!s.siege) return null; const f = s.siege.f, bes = armiesAt(p).filter(a => a.f === f), own = armiesAt(p).filter(b => b.f === s.o), mine = armiesAt(p).filter(b => b.f === G.player && b.f !== s.o && b.f !== f && friendly(b.f, s.o) && atWar(b.f, f)), defs = own.concat(mine); // the player's men shut in an ally's town may break out too
   if (!bes.length || !defs.length) return null;
-  const rep = battle(mkSide(own.length ? s.o : G.player, defs), mkSide(f, bes), p, {});
+  const rep = battle(mkSide(own.length ? s.o : G.player, defs), mkSide(f, bes), p, {}); for (const b of defs) delete b.relief; // they have had their battle, and stand or shut themselves up with the rest
   if (rep.win === 'A') { for (const b of bes) if (G.armies[b.id]) retreat(b); s.siege = null; }
   return rep;
 }

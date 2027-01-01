@@ -498,6 +498,23 @@ function silenceProbe(me,lord,seed,n){
 function silence(ns){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=[['gan','kar'],['gan','geo'],['shk','geo'],['nax','eri'],['tal','ard'],['der','qub'],['ili',''],['kai',''],['bak','qub'],['mar','']],S={};let bad=0;
   for(let s=1;s<=ns;s++)for(const[f,o]of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+silenceProbe+')('+JSON.stringify(f)+','+JSON.stringify(o)+','+(s*31)+',200))',ctx));for(const k in x.R){const r=S[k]=S[k]||[0,0];r[0]+=x.R[k][0];r[1]+=x.R[k][1];bad+=x.R[k][1];}for(const b of x.bad)console.log('SILENT',b);}
   console.log('changes and how many were passed over in silence',Object.keys(S).map(k=>k+' '+S[k].join('/')).join(', '),'| faults',bad);return bad;}
+// armies that come to a besieged town in one season fight one battle: node test.js relief [battles]. Ours and the computer's by the same rule, by an order left for the season's end and by a march made at once
+function reliefProbe(n){const bad=[],out=[],far=(p,lo,hi)=>W.P.find(q=>{const d=Math.hypot(q.x-W.P[p].x,q.y-W.P[p].y);return q.id!==p&&d>lo&&d<hi&&G.prov[q.id].o===G.prov[p].o;});
+  const go=(own,foe,how,host,men,o)=>{o=o||{};let won=0,fights=0,left=0,late=0,lost=[0,0];for(let i=0;i<n;i++){newGame('kar',1,i+3);G.pend=[];for(const e of EVENTS)G.ev[e.id]=1;G.year=1748;G.season=G.turn%4;const p=F(own).cap;
+      for(const id in G.armies)if([own,foe].includes(G.armies[id].f))delete G.armies[id];if(!atWar(own,foe))declareWar(foe,own,{noCall:1});G.prov[p].b.fort=Math.max(1,G.prov[p].b.fort||0);
+      const unit=(f,k,q)=>{const a=mkArmy(f,q,Array(k).fill('tuf'));a.mp=armyMP(a);return a;},h=unit(foe,host,p);G.prov[p].siege={f:foe,t:0};
+      const A=men.map((k,j)=>{const q=unit(own,k,p);q.city=null;const c=o.late===j?W.P.find(z=>G.prov[z.id].o===own&&!reach({f:own,x:z.x,y:z.y,mp:armyMP(q)}).includes(cellAt(W.P[p].x,W.P[p].y))):far(p,14,70)||far(p,14,120);if(!c)return null;place(q,c.id);q.mp=armyMP(q);return q;});if(A.includes(null)){bad.push('no place to start from');break;}
+      if(o.gen){setGeneral(mkChar(own,{n:'The Lesser',cmd:3,tr:[]}),A[0]);setGeneral(mkChar(own,{n:'The Greater',cmd:8,tr:[]}),A[1]);}
+      const real=battle,R=[];battle=(x,y,q,z)=>{const r=real(x,y,q,z);if(q===p)R.push({a:x.armies.length,gen:x.gen&&x.gen.n,w:r.win});return r;};const ai=aiTurn;
+      try{if(how==='ai'){aiArmies(own,enemiesOf(own));}else{for(const a of A)if(how==='order')a.dest={city:p};else marchTo(a,{city:p});if(how==='click'&&R.length)bad.push('the first army fights before the second is ordered');
+        if(o.leave){const r=marchTo(A[0],{city:far(p,14,120).id});if(r.fail)bad.push('an army that came to help cannot leave: '+r.fail);}aiTurn=()=>{};endTurn();}}finally{aiTurn=ai;battle=real;}
+      fights+=R.length;if(R.length&&R[0].w==='A')won++;if(R.some(r=>r.a!==men.length-(o.late!=null?1:0)-(o.leave?1:0)))late++;if(o.gen&&R[0]&&R[0].gen!=='The Greater')bad.push('the lesser general leads');if(Object.values(G.armies).some(a=>a.relief))left++;}
+    const s=(how==='ai'?'the computer':how==='order'?'an order':'a march at once')+', '+men.map(k=>k+'00').join(' and ')+' against '+host+'00'+(o.late!=null?', the last too far':'')+(o.leave?', the first goes away again':'')+': won '+won+' of '+n+', battles '+fights;out.push(s);if(left)bad.push(s+': still waiting after the season');if(late)bad.push(s+': not one battle of all who came, '+late);return[won,fights];};
+  for(const h of['order','click']){let r=go('kar','gan',h,12,[10,10]);if(r[0]<n*.95||r[1]!==n)bad.push(h+' 2x1000: won '+r[0]+', battles '+r[1]);r=go('kar','gan',h,12,[5,5]);if(r[0]>n*.05||r[1]!==n)bad.push(h+' 2x500: won '+r[0]);r=go('kar','gan',h,12,[10,10],{late:1});if(r[0]>n*.05)bad.push('an army too far has fought');}
+  go('kar','gan','order',12,[10,10],{gen:1});go('kar','gan','click',12,[10,10],{leave:1});
+  let r=go('gan','kar','ai',12,[10,10]);if(r[0]<n*.95)bad.push('the computer does not bring its armies together: won '+r[0]);r=go('gan','kar','ai',12,[5,5]);if(r[1])bad.push('the computer goes to a hopeless battle');
+  return{bad,out};}
+function relief(n){if(!ctx.WIN&&!ctx.TX)reignsLoad();const x=JSON.parse(vm.runInContext('JSON.stringify(('+reliefProbe+')('+n+'))',ctx));for(const o of x.out)console.log(o);for(const b of [...new Set(x.bad)].slice(0,12))console.log('NOT ONE BATTLE',b);console.log('relief of towns | faults',x.bad.length);return x.bad.length;}
 // the order in which a season is read: node test.js order [games]. No battle is shown before the news of its war, no request before the battles, and all offers of trade come in one window
 const stepOf=(p,loss)=>p.war||p.wars||p.t==='War!'?0:p.k==='ev'||p.oath||(p.k==='news'&&p.id&&EVENTS.some(e=>e.id===p.id))?(loss?3:0):p.k==='capital'||p.t==='Betrayal!'||p.t==='A Beylerbey Breaks Away'?2:p.k==='end'?5:ASKS[p.k]?4:3; // 0 wars and the age, 1 battles, 2 troubles, 3 news, 4 requests, 5 the end
 // the news of a lost town names our army that stood near without an order, and is silent when the army could not help
@@ -732,6 +749,7 @@ else if(mode==='chances'){process.exitCode=chances(+process.argv[3]||6,+process.
 else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='silence'){process.exitCode=silence(process.argv[3]===undefined?2:+process.argv[3])?1:0;}
+else if(mode==='relief'){process.exitCode=relief(+process.argv[3]||20)?1:0;}
 else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
 else if(mode==='heirs')process.exitCode=heirs(process.argv[3]===undefined?4:+process.argv[3])?1:0;
 else if(mode==='nay')process.exitCode=nays()?1:0;
