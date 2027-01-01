@@ -39,15 +39,15 @@ const STORY = { // the thirty realms without a written campaign: where they stan
   bak: 'A walled town on a bare cape, rich in neft and salt and poor in soldiers. Everyone who wants the Caspian wants Baku, and the strongest of them live an easy ride away.',
   der: 'Whoever holds the wall between the mountain and the sea can bar the road of nations. The townsmen know it too, and choose their masters with care.',
   jav: 'A small khanate where the Kura meets the Araz: fish, pasture, and the road over the Mughan steppe on which Nadir was crowned. Its neighbours are larger, and hungry.',
-  nax: 'The Kengerli guard the middle Araz, between Erivan, Karabakh and Tabriz. Good horsemen, a famous old town, and no neighbour who can be left unwatched.',
+  nax: 'The Kəngərli guard the middle Araz, between Erivan, Karabakh and Tabriz. Good horsemen, a famous old town, and no neighbour who can be left unwatched.',
   ili: 'A sultanate in the high valleys above Sheki, living by its passes. Whoever crosses the Caucasus here pays, or fights men who know every stone.',
   jar: 'No khan at all: villages that rule themselves, vote for war, and have beaten the armies of shahs. Can free men remain free when kingdoms grow around them?',
   tab: 'The old capital of Azerbaijan, with a great bazaar and proud quarters. It is worth more than any other city in the north, and is harder to hold.',
-  khy: 'The Dunbuli emirs keep the road from Tabriz to the Ottoman border. They build and trade, and they need friends on both sides of it.',
+  khy: 'The Dünbüli emirs keep the road from Tabriz to the Ottoman border. They build and trade, and they need friends on both sides of it.',
   mak: 'A castle under an overhanging cliff at the edge of two empires. Almost nobody can take it. The question is what to do with the rest of the world.',
   qdg: 'Forested mountains north of Tabriz, with copper under them. Small and stubborn, between Karabakh over the river and the great city to the south.',
   ard: 'The city of the Safavids, now in the hands of the Shahsevan. Pilgrims still come to the shrine, and the name of the place still weighs more than its army.',
-  sar: 'The Shaqaqi tribe on the road between Tabriz and Ardabil. Many sons, little land, and the habit of solving that in the saddle.',
+  sar: 'The Şəqaqi tribe on the road between Tabriz and Ardabil. Many sons, little land, and the habit of solving that in the saddle.',
   mar: 'Orchards under Mount Sahand and the ruins of a famous observatory. A quiet khanate, in a century that has no patience with quiet.',
   zan: 'The gate between Azerbaijan and the Persian plateau. Every claimant to Nadir\'s crown marches through here, and each expects to be fed.',
   gil: 'Silk, rice and rain between the mountains and the Caspian. The merchants of three empires come to Rasht; the claimants to the throne come for the merchants\' gold.',
@@ -55,10 +55,10 @@ const STORY = { // the thirty realms without a written campaign: where they stan
   min: 'The Dadiani hold the lowland of Colchis, half in the Ottoman shadow, never quite obedient to anyone.',
   abk: 'A green coast between the sea and the snow, where the Shervashidze princes balance the Porte against the clans of the valleys.',
   sha: 'The shamkhal is the oldest title in Daghestan, and the Kumyk plain its best land. Shah and Tsar have both written to Tarki. Both expect an answer.',
-  ava: 'The nutsals of Khunzakh rule the high plateau, and half of Georgia pays them not to come. Strong men, thin soil: the plains look very green from here.',
+  ava: 'The nutsals of Khunzakh rule the high plateau, and half of Georgia bars its doors when they ride. Strong men, thin soil: the plains look very green from here.',
   gaz: 'The Laks of Kumukh gave Nadir some of his worst years. The old lion Surkhay is gone, but the swords and the silversmiths remain.',
   kai: 'The Utsmi rules by a written code older than his house, over hills that watch the coast road. The armourers of Kubachi live next door.',
-  kab: 'Princes, uorks and the best horses of the North Caucasus. The Russian line of forts creeps closer every year, and the princes cannot agree what to do about it.',
+  kab: 'Princes, uorks and the best horses of the North Caucasus. Russia already has forts on the lower Terek and will want more, and the princes cannot agree what to do about it.',
   che: 'Towers, forests and free villages that own no prince. When they stand together no one passes. They seldom stand together.',
   cir: 'A land of many princes from the Kuban to the sea, courteous, warlike and divided. The Khan of Crimea claims it, and so will others.',
   nog: 'What remains of a great horde still moves with its herds between the Kuma and the Kuban. Ploughs and forts are closing the grass from every side.',
@@ -121,7 +121,7 @@ window.addEventListener('load', () => { // the title is already there (index.tpl
   Promise.race([Promise.all([...document.querySelectorAll('.splash img')].map(i => i.decode()).concat(['400 9px Title', '400 9px TitleX', '500 9px Text', '500 9px TextX'].map(f => document.fonts.load(f, 'aə')))), /* the letters of both waiting screens */ new Promise(r => setTimeout(r, 500))]).catch(() => 0).then(() => { runBar(document.querySelector('.splash s'), ms); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { const t = performance.now(); boot(); /* the first picture of the map is a long work too */ if (GFX.on) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => keepMs('kh_boot', performance.now() - t), 0))); }, 30))); });
 });
 // ---------- the curtain before a game: it hides the towns while they are being built and goes when the map runs smoothly ----------
-const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy what they would agree to stands in a strong hand, the rest in a pale one.', 'A library, a school and a great house of prayer draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
+const TIPS = ['Almost every number explains itself: rest the pointer on it.', 'A right click sends the army: to march, to besiege, to attack or to join.', 'Give every army a general and every rich province a governor.', 'Below 50 order eats income; below 22 a town may rise.', 'Under Diplomacy what they would agree to stands in a strong hand, the rest in a pale one.', 'A library, a school and a great mosque or church draw poets and scholars.', 'The strongest arts are foreign: a friend who knows them is the best teacher.', 'Only our own people will serve: recruit where they live.', 'Walls must be besieged or stormed; open towns fall with their defenders.', 'The keys Q to U colour the map in seven ways.'];
 function curtainFill(f, sub) {
   const c = $('curtain'); if (!c) return; if (f) { const H = hallOf(f); c.querySelector('.cpic').style.backgroundImage = H.pic; c.classList.toggle('chall', !!H.own); }
   if (f) c.querySelector('.cwho').innerHTML = `<img src="${flagURL(f)}" alt=""><h1>${esc(started && G && G.player === f ? fname(f) : FACTIONS[f][0])}</h1>`;
