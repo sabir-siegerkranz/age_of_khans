@@ -164,7 +164,7 @@ def _make(M, d):
             if h[0]: ball(M, np.array(h[0]) + np.array([0, -.02, 0]), d.get('bsize', .035), bm_, rigid=None)
     if d.get('placket'):   # борт: тесьма вдоль застёжки и по воротнику
         pm = M.mat('plk', lin(d['placket']), .5, Metallic=.6 if d.get('trim', 1) else 0.)
-        for x_ in ((-.11, .11) if d.get('placket2', 1) else (.11,)): vline(tr, lambda z: x_ * min(1, (6.95 - z) * 2 + .3), 4.3, d.get('robe_top', 6.66) - .03, d.get('trimw', .016), pm)
+        for x_ in ((-.11, .11) if d.get('placket2', 1) else (.11,)): vline(tr, lambda z: x_ * min(1, (6.95 - z) * 2 + .3), 4.3, 6.48 if d.get('stoyka') else d.get('robe_top', 6.66) - .03, d.get('trimw', .016), pm)
     if k == 'robe': return
     if d.get('stoyka'):   # стоячий воротник архалука: полоса по шее, закрывает рваный край рубахи
         bt = BVHTree.FromPolygons([tuple(v) for v in BV], [tuple(f) for f in bf]); q = BV[(BV[:, 2] > 6.75) & (BV[:, 2] < 6.95) & (np.hypot(BV[:, 0], BV[:, 1]) < 1.2)]; cx, cy = (q[:, :2].min(0) + q[:, :2].max(0)) / 2; N = 120; an = np.arange(N) * 2 * np.pi / N; zs = [6.60, 6.68, 6.76, 6.84, 6.91]; G = np.zeros((5, N))
@@ -173,7 +173,7 @@ def _make(M, d):
                 h = bt.ray_cast(Vector((cx, cy, z)), Vector((np.cos(t), np.sin(t), 0))); G[j, i] = h[3] if h[0] else np.nan
         me_ = np.nanmedian(G[3]); G = np.where(np.isnan(G), me_, np.minimum(G, me_ * 1.09))
         for _ in range(14): G = (np.roll(G, 1, 1) + 2 * G + np.roll(G, -1, 1)) / 4
-        G = np.maximum(G, G[3] * .98); out = [(G[j] + .055, zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
+        G = np.maximum(G, G[3] * .98); out = [(G[j] + (.15, .13, .10, .075, .06)[j], zs[j]) for j in range(5)] + [(G[4] + .042, zs[4] + .020), (G[4] + .025, zs[4] + .012), (G[4] + .012, zs[4] - .05)]
         V = [(cx + r[i] * np.cos(an[i]), cy + r[i] * np.sin(an[i]), z - .03 + .10 * np.sin(an[i])) for r, z in out for i in range(N)]; F = [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(out) - 1) for i in range(N)]
         cl_, _ = mesh('stoyka', np.array(V), F, sub=1); cl_.data.materials.append(clothmat(M, 'stoyka', [q_ * .8 for q_ in lin(d.get('robe', '6e2a26'))], .85, 5, .4, .08, .3))
     # ---- outer coat

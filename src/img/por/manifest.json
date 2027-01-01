@@ -7,7 +7,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "kar",
-"name": "Panah Ali Khan Javanshir"
+"name": "Panah Ali Khan Javanshir",
+"hat": "black"
 },
 {
 "id": "r_gan",
@@ -17,7 +18,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "gan",
-"name": "Shahverdi Khan Ziyadoghlu"
+"name": "Shahverdi Khan Ziyadoghlu",
+"hat": "black"
 },
 {
 "id": "r_shk",
@@ -27,7 +29,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "shk",
-"name": "Haji Chalabi Khan"
+"name": "Haji Chalabi Khan",
+"hat": "turban"
 },
 {
 "id": "r_shr",
@@ -37,7 +40,8 @@
 "role": "ruler",
 "expr": "sly",
 "ruler": "shr",
-"name": "Haji Muhammad Ali Khan"
+"name": "Haji Muhammad Ali Khan",
+"hat": "turban"
 },
 {
 "id": "r_qub",
@@ -47,7 +51,8 @@
 "role": "ruler",
 "expr": "proud",
 "ruler": "qub",
-"name": "Huseyn Ali Khan"
+"name": "Huseyn Ali Khan",
+"hat": "black"
 },
 {
 "id": "r_bak",
@@ -57,7 +62,8 @@
 "role": "ruler",
 "expr": "merry",
 "ruler": "bak",
-"name": "Mirza Muhammad Khan"
+"name": "Mirza Muhammad Khan",
+"hat": "kulah"
 },
 {
 "id": "r_der",
@@ -67,7 +73,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "der",
-"name": "Muhammad Huseyn Khan"
+"name": "Muhammad Huseyn Khan",
+"hat": "black"
 },
 {
 "id": "r_jav",
@@ -77,7 +84,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "jav",
-"name": "Tala Hasan Khan"
+"name": "Tala Hasan Khan",
+"hat": "shag"
 },
 {
 "id": "r_tal",
@@ -87,7 +95,8 @@
 "role": "ruler",
 "expr": "sly",
 "ruler": "tal",
-"name": "Jamaladdin \"Qara\" Khan"
+"name": "Jamaladdin \"Qara\" Khan",
+"hat": "turban"
 },
 {
 "id": "r_nax",
@@ -97,7 +106,8 @@
 "role": "ruler",
 "expr": "proud",
 "ruler": "nax",
-"name": "Heydar Qoli Khan Kangarli"
+"name": "Heydar Qoli Khan Kangarli",
+"hat": "black"
 },
 {
 "id": "r_eri",
@@ -107,7 +117,8 @@
 "role": "ruler",
 "expr": "proud",
 "ruler": "eri",
-"name": "Mir Mehdi Khan Qasimli"
+"name": "Mir Mehdi Khan Qasimli",
+"hat": "kulah"
 },
 {
 "id": "r_ili",
@@ -137,7 +148,8 @@
 "role": "ruler",
 "expr": "proud",
 "ruler": "tab",
-"name": "Amir Aslan Khan Afshar"
+"name": "Amir Aslan Khan Afshar",
+"hat": "helmet"
 },
 {
 "id": "r_urm",
@@ -147,7 +159,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "urm",
-"name": "Fath-Ali Khan Afshar"
+"name": "Fath-Ali Khan Afshar",
+"hat": "furhat"
 },
 {
 "id": "r_khy",
@@ -167,7 +180,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "mak",
-"name": "Ahmad Sultan Bayat"
+"name": "Ahmad Sultan Bayat",
+"hat": "brown"
 },
 {
 "id": "r_qdg",
@@ -177,7 +191,8 @@
 "role": "ruler",
 "expr": "sly",
 "ruler": "qdg",
-"name": "Kazim Khan Qaradaghi"
+"name": "Kazim Khan Qaradaghi",
+"hat": "black"
 },
 {
 "id": "r_ard",
@@ -187,7 +202,8 @@
 "role": "ruler",
 "expr": "proud",
 "ruler": "ard",
-"name": "Nazar Ali Khan Shahsevan"
+"name": "Nazar Ali Khan Shahsevan",
+"hat": "black"
 },
 {
 "id": "r_sar",
@@ -207,7 +223,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "mar",
-"name": "Ali Qoli Khan Muqaddam"
+"name": "Ali Qoli Khan Muqaddam",
+"hat": "turban"
 },
 {
 "id": "r_zan",
@@ -427,7 +444,8 @@
 "role": "general",
 "expr": "firm",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_02",
@@ -437,7 +455,8 @@
 "role": "courtier",
 "expr": "pious",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_az_03",
@@ -447,7 +466,8 @@
 "role": "heir",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_04",
@@ -457,7 +477,8 @@
 "role": "scribe",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "skull"
 },
 {
 "id": "p_az_05",
@@ -467,7 +488,8 @@
 "role": "mullah",
 "expr": "tired",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "turban"
 },
 {
 "id": "p_az_06",
@@ -477,7 +499,8 @@
 "role": "merchant",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "turban"
 },
 {
 "id": "p_az_07",
@@ -487,7 +510,8 @@
 "role": "agent",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "brown"
 },
 {
 "id": "p_az_08",
@@ -497,7 +521,8 @@
 "role": "poet",
 "expr": "sly",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_09",
@@ -507,7 +532,8 @@
 "role": "chief",
 "expr": "firm",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "shag"
 },
 {
 "id": "p_az_10",
@@ -517,7 +543,8 @@
 "role": "general",
 "expr": "firm",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_11",
@@ -527,7 +554,8 @@
 "role": "courtier",
 "expr": "pious",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_12",
@@ -537,7 +565,8 @@
 "role": "heir",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_13",
@@ -547,7 +576,8 @@
 "role": "chief",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "shag"
 },
 {
 "id": "p_az_14",
@@ -557,7 +587,8 @@
 "role": "general",
 "expr": "tired",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_15",
@@ -567,7 +598,8 @@
 "role": "courtier",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_16",
@@ -577,7 +609,8 @@
 "role": "heir",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_17",
@@ -587,7 +620,8 @@
 "role": "scribe",
 "expr": "sly",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_az_18",
@@ -597,7 +631,8 @@
 "role": "mullah",
 "expr": "firm",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "turban"
 },
 {
 "id": "p_az_19",
@@ -607,7 +642,8 @@
 "role": "merchant",
 "expr": "firm",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_20",
@@ -617,7 +653,8 @@
 "role": "agent",
 "expr": "pious",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "brown"
 },
 {
 "id": "p_az_21",
@@ -627,7 +664,8 @@
 "role": "poet",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_az_22",
@@ -637,7 +675,8 @@
 "role": "chief",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_23",
@@ -647,7 +686,8 @@
 "role": "general",
 "expr": "tired",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "helmet"
 },
 {
 "id": "p_az_24",
@@ -657,7 +697,8 @@
 "role": "courtier",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_25",
@@ -667,7 +708,8 @@
 "role": "heir",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "black"
 },
 {
 "id": "p_az_26",
@@ -677,7 +719,8 @@
 "role": "chief",
 "expr": "sly",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "shag"
 },
 {
 "id": "p_ir_01",
@@ -687,7 +730,8 @@
 "role": "general",
 "expr": "firm",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "brown"
 },
 {
 "id": "p_ir_02",
@@ -697,7 +741,8 @@
 "role": "courtier",
 "expr": "pious",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_ir_03",
@@ -707,7 +752,8 @@
 "role": "heir",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_ir_04",
@@ -717,7 +763,8 @@
 "role": "scribe",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "turban"
 },
 {
 "id": "p_ir_05",
@@ -727,7 +774,8 @@
 "role": "mullah",
 "expr": "tired",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "turban"
 },
 {
 "id": "p_ir_06",
@@ -737,7 +785,8 @@
 "role": "merchant",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "turban"
 },
 {
 "id": "p_ir_07",
@@ -747,7 +796,8 @@
 "role": "agent",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "skull"
 },
 {
 "id": "p_ir_08",
@@ -757,7 +807,8 @@
 "role": "poet",
 "expr": "sly",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_ir_09",
@@ -767,7 +818,8 @@
 "role": "chief",
 "expr": "firm",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_ir_10",
@@ -777,7 +829,8 @@
 "role": "general",
 "expr": "firm",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "helmet"
 },
 {
 "id": "p_ir_11",
@@ -787,7 +840,8 @@
 "role": "courtier",
 "expr": "pious",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_ir_12",
@@ -797,7 +851,8 @@
 "role": "heir",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_ir_13",
@@ -807,7 +862,8 @@
 "role": "chief",
 "expr": "proud",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "kulah"
 },
 {
 "id": "p_ge_01",
@@ -1667,7 +1723,8 @@
 "role": "ruler",
 "expr": "sly",
 "ruler": "kar",
-"name": "Ibrahim Khalil Javanshir"
+"name": "Ibrahim Khalil Javanshir",
+"hat": "black"
 },
 {
 "id": "g_kar_1",
@@ -1677,7 +1734,8 @@
 "role": "general",
 "expr": "firm",
 "ruler": "kar",
-"name": "Mehrali Bey Javanshir"
+"name": "Mehrali Bey Javanshir",
+"hat": "black"
 },
 {
 "id": "g_kar_2",
@@ -1687,7 +1745,8 @@
 "role": "poet",
 "expr": "merry",
 "ruler": "kar",
-"name": "Molla Panah Vagif"
+"name": "Molla Panah Vagif",
+"hat": "turban"
 },
 {
 "id": "r_kar_3",
@@ -1697,7 +1756,8 @@
 "role": "ruler",
 "expr": "tired",
 "ruler": "kar",
-"name": "Mehdi Qoli Javanshir"
+"name": "Mehdi Qoli Javanshir",
+"hat": "black"
 },
 {
 "id": "r_qub_2",
@@ -1707,7 +1767,8 @@
 "role": "ruler",
 "expr": "proud",
 "ruler": "qub",
-"name": "Fatali Khan of Quba"
+"name": "Fatali Khan of Quba",
+"hat": "black"
 },
 {
 "id": "r_qub_3",
@@ -1717,7 +1778,8 @@
 "role": "ruler",
 "expr": "tired",
 "ruler": "qub",
-"name": "Ahmad Khan of Quba"
+"name": "Ahmad Khan of Quba",
+"hat": "black"
 },
 {
 "id": "r_qub_4",
@@ -1727,7 +1789,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "qub",
-"name": "Sheikh Ali Khan"
+"name": "Sheikh Ali Khan",
+"hat": "furhat"
 },
 {
 "id": "r_shk_2",
@@ -1737,7 +1800,8 @@
 "role": "ruler",
 "expr": "tired",
 "ruler": "shk",
-"name": "Aghakishi Bey"
+"name": "Aghakishi Bey",
+"hat": "brown"
 },
 {
 "id": "r_shk_3",
@@ -1747,7 +1811,8 @@
 "role": "ruler",
 "expr": "pious",
 "ruler": "shk",
-"name": "Muhammad Huseyn Khan Mushtaq"
+"name": "Muhammad Huseyn Khan Mushtaq",
+"hat": "kulah"
 },
 {
 "id": "r_shk_4",
@@ -1757,7 +1822,8 @@
 "role": "ruler",
 "expr": "proud",
 "ruler": "shk",
-"name": "Selim Khan"
+"name": "Selim Khan",
+"hat": "black"
 },
 {
 "id": "r_shr_2",
@@ -1767,7 +1833,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "shr",
-"name": "Aghasi Khan Sarkar"
+"name": "Aghasi Khan Sarkar",
+"hat": "black"
 },
 {
 "id": "r_shr_3",
@@ -1777,7 +1844,8 @@
 "role": "ruler",
 "expr": "sly",
 "ruler": "shr",
-"name": "Mustafa Khan of Shirvan"
+"name": "Mustafa Khan of Shirvan",
+"hat": "black"
 },
 {
 "id": "r_gan_2",
@@ -1787,7 +1855,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "gan",
-"name": "Javad Khan Ziyadoghlu"
+"name": "Javad Khan Ziyadoghlu",
+"hat": "black"
 },
 {
 "id": "r_bak_2",
@@ -1797,7 +1866,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "bak",
-"name": "Malik Muhammad Khan"
+"name": "Malik Muhammad Khan",
+"hat": "kulah"
 },
 {
 "id": "r_bak_3",
@@ -1807,7 +1877,8 @@
 "role": "ruler",
 "expr": "sly",
 "ruler": "bak",
-"name": "Huseyn Qoli Khan of Baku"
+"name": "Huseyn Qoli Khan of Baku",
+"hat": "black"
 },
 {
 "id": "r_tal_2",
@@ -1817,7 +1888,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "tal",
-"name": "Mir Mustafa Khan"
+"name": "Mir Mustafa Khan",
+"hat": "black"
 },
 {
 "id": "r_nax_2",
@@ -1827,7 +1899,8 @@
 "role": "ruler",
 "expr": "tired",
 "ruler": "nax",
-"name": "Kalb Ali Khan Kangarli"
+"name": "Kalb Ali Khan Kangarli",
+"hat": "black"
 },
 {
 "id": "r_nax_3",
@@ -1837,7 +1910,8 @@
 "role": "ruler",
 "expr": "proud",
 "ruler": "nax",
-"name": "Ehsan Khan Kangarli"
+"name": "Ehsan Khan Kangarli",
+"hat": "black"
 },
 {
 "id": "r_eri_2",
@@ -1887,7 +1961,8 @@
 "role": "ruler",
 "expr": "firm",
 "ruler": "urm",
-"name": "Imam Qoli Khan Afshar"
+"name": "Imam Qoli Khan Afshar",
+"hat": "furhat"
 },
 {
 "id": "r_khy_2",
@@ -2117,7 +2192,8 @@
 "role": "asiq",
 "expr": "merry",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "brown"
 },
 {
 "id": "m_xettat_1",
@@ -2127,6 +2203,7 @@
 "role": "xettat",
 "expr": "tired",
 "ruler": null,
-"name": null
+"name": null,
+"hat": "turban"
 }
 ]
