@@ -81,3 +81,4 @@ def locust(x, y, z, rot, s=1.):   # саранча: собирается оди�
     r.location = (x, y, z); r.rotation_euler = rot if hasattr(rot, '__len__') else (0, 0, rot); r.scale = (s,) * 3; return r
 def candle(x, y, z, h=.22, r=.022, e=14):
     lathe([(0, 0), (r, 0), (r * 1.02, h * .5), (r * .98, h - .01), (r * .8, h), (r * .3, h - .006), (0, h - .008)], x, y, z, bone); rod((x, y, z + h - .01), (x, y, z + h + .012), .002, iron); fl = mat('flm', (255, 190, 90), .5, 0, 0, 1, 0, ((255, 142, 32), 1.35)); lathe([(0, 0), (.006, .003), (.0095, .012), (.0095, .020), (.006, .036), (.002, .050), (0, .056)], x, y, z + h + .006, fl, 1., 24); l = D.lights.new('p', 'POINT'); l.energy = e; l.color = (1, .6, .28); l.shadow_soft_size = .02; o = D.objects.new('p', l); sc.collection.objects.link(o); o.location = (x, y - .01, z + h + .06)
+exec(compile(open(HERE + 'veshi2.py').read(), 'veshi2', 'exec'))
