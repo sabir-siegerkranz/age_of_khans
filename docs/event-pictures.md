@@ -123,7 +123,7 @@ Not painted yet; until then the carpet:
 | fl | shirvan_new | Old Şamaxı and New | carpet |
 | fl | ganja_nizami | The Tomb of Şeyx Nizami | carpet |
 | fl | nax_salt | The Salt Mountain | duz |
-| fl | nax_momine | Möminə Xatın | carpet |
+| fl | nax_momine | Möminə Xatun | carpet |
 | fl | eri_cath | The Catholicos at Üçkilsə | carpet |
 | fl | tal_rice | The Rice of the Lowlands | carpet |
 | fl | der_walls | The Walls of Dərbənd | carpet |
@@ -153,7 +153,7 @@ Not painted yet; until then the carpet:
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |
-| fl | kubachi | The Armourers of Kubaçi | kubaci |
+| fl | kubachi | The Armourers of Kubaçı | kubaci |
 | fl | steppe_lama | Winter on the Steppe | carpet |
 | fl | caspian_ship | A Ship from Həştərxan | gemi |
 | fl | vidadi_geo | Molla Vəli Vidadi | carpet |
