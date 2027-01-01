@@ -12,11 +12,11 @@ for (const f of JSON.parse(ev(`JSON.stringify(Object.keys(FACTIONS).filter(f=>FA
   const l = most(r.slice(0, 8).filter(x => x.grown).map(x => x.look)); alike[l] = (alike[l] || 0) + 1;
   if (most(r.map(x => x.id)) > 1) { bad++; console.log('ONE PORTRAIT TWICE', f, s); } if (r.some(x => x.id === 'p_ir_04') && r.some(x => x.id === 'p_az_04')) { kin++; bad++; } if (seen[f]) r.forEach(x => seen[f][x.id] = 1); for (const x of r) { if (x.role === 'scribe' && /^(c_|p_az_25$|p_ir_07$)/.test(x.id) || x.id === 'p_ir_04' && x.role !== 'mullah') { bad++; console.log('WRONG FACE FOR THE TRADE', f, s, x.id, x.role); } } for (const x of r) if (x.role === 'scribe' && !x.prince) { const k = !x.grown ? 'child' : /^(scribe|poet)$/.test(x.as) ? 'pen' : x.as; pens[k] = (pens[k] || 0) + 1; if (/^(heir|agent)$/.test(k)) bad++; } twice += r.filter(x => x.grown && x.as === 'mullah' && x.role !== 'mullah').length;
 }
-// whoever is shown first, a heir or any man under twenty keeps a young face: each grown courtier in turn is asked before him
-let old = 0, young = 0; for (const f of ['kar', 'gan', 'shk', 'shr', 'bak', 'qub']) for (let s = 1; s <= 20; s++) for (let k = 0; k < 10; k++) {
-  const r = JSON.parse(ev(`newGame('${f}',1,${s});while(charsOf('${f}').length<10)mkChar('${f}',{});(()=>{const l=charsOf('${f}'),g=l.filter(x=>age(x)>=20),y=l.filter(x=>age(x)>=16&&age(x)<20);for(let i=0;i<g.length;i++)pickFace(g[(i+${k})%g.length]);return JSON.stringify(y.map(x=>{const m=pickFace(x);return[m.id,m.age,age(x),x.n]}))})()`));
-  for (const x of r) { young++; if (x[1] > 25) { old++; bad++; if (old < 6) console.log('OLD FACE ON A YOUTH', f, s, k, x.join(' ')); } }
-}
-console.log('youths', young, 'with an old face', old);
+// whoever is shown first, every man of the court gets the same face; a youth's is young; a face is over ten years older only when nothing else fits
+let old = 0, young = 0, orders = 0, moved = 0, aged = 0, men = 0; for (const f of ['kar', 'gan', 'shk', 'shr', 'bak', 'qub']) for (let s = 1; s <= 20; s++) { let first = null; for (let k = 0; k < 8; k++) {
+  const r = JSON.parse(ev(`newGame('${f}',1,${s});while(charsOf('${f}').length<10)mkChar('${f}',{});(()=>{const l=charsOf('${f}'),n=l.length,w=l.map((x,i)=>l[${k}===7?n-1-i:(i+${k})%n]);for(const x of w)pickFace(x);return JSON.stringify(l.map(x=>{const m=pickFace(x);return[x.id,m&&m.id,m&&m.age,age(x),x.n,!!(m&&(m.ruler||m.name))]}))})()`));
+  const now = r.map(x => x[0] + x[1]).join(); orders++; if (first === null) first = now; else if (now !== first) { moved++; bad++; if (moved < 4) console.log('THE FACE DEPENDS ON THE ORDER', f, s, k); }
+  for (const x of r) { if (x[5] || x[3] < 16) continue; if (!k) { men++; if (x[2] - x[3] > 10) aged++; } if (x[3] < 20) { young++; if (x[2] > 25) { old++; bad++; if (old < 6) console.log('OLD FACE ON A YOUTH', f, s, k, x.join(' ')); } } } } }
+console.log('orders', orders, 'changed', moved, 'youths', young, 'with an old face', old, 'men', men, 'face over ten years older', aged);
 const both = Object.keys(seen.kar).filter(x => seen.gan[x]); if (both.length) { bad++; console.log('KARABAKH AND GANJA SHARE', both.join(' ')); }
 console.log('courts', n, 'most of one hat among eight', JSON.stringify(hats), 'most of one hat and beard', JSON.stringify(alike), 'scribes look like', JSON.stringify(pens), 'two white-bearded brothers', kin, 'laymen dressed as clerics', twice, 'faults', bad); process.exit(bad ? 1 : 0);
