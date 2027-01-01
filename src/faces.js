@@ -27,12 +27,12 @@ const ofYear = m => !m.years || G.year >= m.years[0] && G.year <= m.years[1]; //
 let dealing = false, greying = false, AGE = [0, 300, 900, 6000], TRADE = 1300, HAT4 = 1400; // what it costs to give a face 11 to 15, 16 to 20 or more years off; a face of another trade; a fourth hat of one kind
 
 const inTurn = (all, f) => { const place = new Map(all.map((o, i) => [o, o.role === 'ruler' ? -2 : G.fac[f].heir === o.id ? -1 : i])); return [...all].sort((a, b) => Math.min(place.get(a), 0) - Math.min(place.get(b), 0) || (innateRole(b) === 'scribe') - (innateRole(a) === 'scribe') || (b.cmd || 0) - (a.cmd || 0) || place.get(a) - place.get(b)); };
-// at sixty a man whose face is still young gets an old one, once: the older picture of the same face, or else an old man of his people and his trade. Khans, men history knows and masters keep theirs. face.o: it is done; face.y: the year in which no old face was free, so that nothing changes before the next
+// at sixty a man whose face is still young gets an old one, once: the older picture of the same face, or else an old man of his people and his trade. Khans, men history knows and masters keep theirs. It comes with the season after the one in which his years were first noticed, never while the book is open. face.o: it is done; face.y: the season in which it was noticed, or in which no old face was free
 const OLD = 60, youngLook = (m, y) => m.age <= 45 || y >= 70 && m.age < 60; // a face of fifty will do till seventy
 function growOld(f) {
   const M = PORM.filter(ofYear), seen = o => M.filter(m => !m.ruler && m.people + m.face === o.face.k && m.role === o.face.r).sort((a, b) => b.age - a.age)[0];
-  const due = charsOf(f).filter(o => o.face && !o.face.m && !o.face.o && o.face.y !== G.year && age(o) >= OLD && o.role !== 'ruler' && !o.craft && !knownFace(o, f)); if (!due.length) return;
-  dealing = greying = true; try { for (const o of inTurn(due, f)) { const was = o.face, m0 = seen(o); if (!m0 || !youngLook(m0, age(o))) continue; delete o.face; const m = pickFace(o); if (m && !youngLook(m, age(o)) && o.face) o.face.o = 1; else { o.face = was; was.y = G.year; } } } finally { dealing = greying = false; }
+  const due = charsOf(f).filter(o => o.face && !o.face.m && !o.face.o && age(o) >= OLD && o.role !== 'ruler' && !o.craft && !knownFace(o, f)).filter(o => { const m = seen(o); if (!m || !youngLook(m, age(o))) return false; if (o.face.y == null) o.face.y = G.turn; return o.face.y < G.turn; }); if (!due.length) return;
+  dealing = greying = true; try { for (const o of inTurn(due, f)) { const was = o.face; delete o.face; const m = pickFace(o); if (m && !youngLook(m, age(o)) && o.face) o.face.o = 1; else { o.face = was; was.y = G.turn; } } } finally { dealing = greying = false; }
 }
 
 function pickFace(c) { // the entry of the manifest that suits him; later in life the same face, older
