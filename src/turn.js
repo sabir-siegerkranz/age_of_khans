@@ -391,7 +391,7 @@ function warNews(was, wars) {
 }
 // The order in which a season is read: the wars and the events of the age, the battles (G.reports), our troubles (the capital lost, a betrayal, a beylerbey gone), the other news, and last those who ask something of us.
 // In a season of loss (G.loss: a town, the capital or an army is gone) an event of the age that brings us no war waits until the battles and the troubles are told.
-const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklend: 1, arrive: 1, cult: 1, invite: 1, beysucc: 1, beydemand: 1, fl: 1 };
+const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklend: 1, envoy: 1, arrive: 1, cult: 1, invite: 1, beysucc: 1, beydemand: 1, fl: 1 };
 const isTiding = p => p.k === 'ev' || (p.k === 'news' && !!(p.war || p.oath || p.wars || p.t === 'War!' || (p.id && EVENTS.some(e => e.id === p.id))));
 const isWarNews = p => !!(p.war || p.wars || p.t === 'War!');
 const isTrouble = p => p.k === 'capital' || (p.k === 'news' && (p.t === 'Betrayal!' || p.t === 'A Beylerbey Breaks Away'));
