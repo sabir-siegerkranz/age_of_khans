@@ -48,7 +48,7 @@ const FACTIONS = {
   znd: ['Zand Realm', '#52a3c4', 'sh', 'ir', 'Hamadan', 'Vakil', .7],
   qaj: ['Qajar Realm', '#7a3fa6', 'sh', 'ir', 'Astarabad', 'Khan', .75],
   afs: ['Afsharid Remnant', '#84849f', 'sh', 'ir', 'Qazvin', 'Shah', .3],
-  rus: ['Russian Empire', '#3d6e49', 'ch', 'ru', 'Astrakhan', 'Viceroy', 0],
+  rus: ['Russian Empire', '#3d6e49', 'ch', 'ru', 'Astrakhan', 'Governor', 0],
   ott: ['Ottoman Empire', '#a53f3f', 'su', 'ot', 'Erzurum', 'Serasker', 0],
   azd: ["Azad Khan's Afghans", '#5c5c5c', 'su', 'ir', '', 'Khan', 1],
   ind: ['Independent', '#8c8474', 'su', 'dg', '', '', 0],
@@ -580,7 +580,7 @@ const RULERS = {
   mar: ['Ali Qoli Khan Muqaddam', 1706, 4, 5, 4, []],
   zan: ['Zulfaqar Khan Afshar', 1712, 6, 5, 4, ['ambit']],
   gil: ['Hajji Jamal Fumani', 1695, 4, 6, 6, ['merchant']],
-  geo: ['King Teimuraz II', 1700, 6, 7, 6, ['wise']],
+  geo: ['King Teimuraz II', 1695, 6, 7, 6, ['wise']],
   ime: ['King Alexander V', 1704, 4, 4, 4, []],
   min: ['Otia Dadiani', 1700, 5, 4, 5, []],
   abk: ['Manuchar Shervashidze', 1705, 5, 4, 4, []],
@@ -596,10 +596,12 @@ const RULERS = {
   adl: ['Hasan Ali Khan Ardalan', 1705, 5, 5, 5, []],
   znd: ['Karim Khan Zand', 1705, 9, 8, 7, ['just', 'inspir']],
   qaj: ['Muhammad Hasan Khan Qajar', 1722, 8, 5, 5, ['lion', 'cavm']],
-  afs: ['Ibrahim Shah Afshar', 1717, 5, 3, 4, ['cruel']],
+  afs: ['Ibrahim Shah Afshar', 1725, 5, 3, 4, ['cruel']],
   rus: ['Governor of Astrakhan', 1700, 6, 6, 6, []],
   ott: ['Pasha of Erzurum', 1700, 5, 5, 5, []],
 };
+// the chief of the Russians on the Caucasus: from the year, his title, his title with the place. A viceroyalty stood there only from 1785 to 1796; "in Georgia" is said only while Tiflis is Russian (see rusChief)
+const RUS_CHIEF = [[1748, 'Governor', 'Governor of Astrakhan'], [1785, 'Viceroy', 'Viceroy of the Caucasus'], [1797, 'Governor', 'Governor of Astrakhan'], [1802, 'Commander-in-Chief', 'Commander-in-Chief in Georgia']];
 // scripted arrivals: [year, faction, name, born, cmd, adm, cun, traits, role('heir'|'gen')]
 const CHAR_SCRIPT = [
   [1748, 'kar', 'Ibrahim Khalil Javanshir', 1732, 6, 7, 7, ['schemer'], 'heir'],
@@ -611,6 +613,8 @@ const CHAR_SCRIPT = [
   [1791, 'qub', 'Sheikh Ali Khan', 1778, 7, 4, 5, ['mtnfox', 'raider'], 'heir'],
   [1748, 'shk', 'Aghakishi Bey', 1725, 4, 4, 3, [], 'heir'],
   [1759, 'shk', 'Muhammad Huseyn Khan Mushtaq', 1730, 5, 6, 6, ['poet'], 'heir'],
+  [1780, 'shk', 'Haji Abdulqadir Khan', 1730, 5, 5, 6, ['ambit'], 'heir'],
+  [1783, 'shk', 'Muhammad Hasan Khan of Sheki', 1755, 5, 6, 6, ['builder'], 'heir'],
   [1795, 'shk', 'Selim Khan', 1765, 6, 4, 5, ['ambit'], 'heir'],
   [1748, 'shr', 'Aghasi Khan Sarkar', 1731, 6, 4, 5, ['cavm'], 'heir'],
   [1790, 'shr', 'Mustafa Khan of Shirvan', 1768, 6, 6, 7, ['schemer'], 'heir'],
@@ -672,6 +676,13 @@ const REL0 = [
 ];
 // fort levels at start for notable strongholds
 const FORT0 = { Derbent: 3, Erivan: 3, Kars: 3, Erzurum: 3, Astrakhan: 3, Shusha: 1, Tiflis: 2, Ganja: 2, Baku: 2, Tabriz: 2, Akhaltsikhe: 2, Van: 2, Kizlyar: 2, Nukha: 1, Shamakhi: 1, Trabzon: 2, Mosul: 2, Diyarbakir: 2, Hamadan: 1, Qazvin: 1, Astarabad: 2, Khunzakh: 2, Gunib: 2, Kutaisi: 2, Maku: 2, Lankaran: 1, Urmia: 2, Khoy: 2, Sanandaj: 1, Tehran: 2, Kermanshah: 2, Bayazit: 2, Azov: 2, Poti: 2, Batumi: 1, Sukhumi: 1, Quba: 1, Nakhchivan: 1, Alinja: 2, Ardabil: 1, Rasht: 1, Zanjan: 1, Akhalkalaki: 2 };
+const FORE_WORD = [.97, .7, .3, .03]; // the share of such battles we win from which the forecast says "We cannot lose", "We should win", "It could go either way", "We should lose"; below the last, "We will be destroyed". "Cannot" is said only of what fails less than once in thirty
+const RELIEF = 1.2; // by how much the armies that go to relieve a town must outweigh the host before it, for the computer to send them and for the news of danger to say "that is enough": at an edge of a tenth they win one battle in three, at a fifth nearly all
+const IDLE_MEN = 200; // an army smaller than this could not have saved a town, and the news of the loss does not speak of it: a town keeps a watch of 200 men and more
+// Envoys in time of peace. gap: seasons between two of them, chance: that one comes in a season when somebody has a reason, quiet: seasons of silence after which a small scene comes
+// Every answer has its price: [gold to us, relations with him who asks, relations with the one it touches]; the no costs relations with him who asks
+const EMB = { gap: 3, chance: .6, quiet: 3, pass: { yes: [60, 8, -15], no: -6, rel: -10, t: 8 }, marry: { yes: [-100, 20, -8], no: -8, rel: 10 }, ally: { yes: [0, 10, -12], no: -8, rel: 35 } };
+const LOAN = { purse: 120, ours: 500, rel: -10, gap: 32 }; // a realm at war asks us for gold when its own chest is under `purse`, ours holds `ours` (the loan of 300 leaves us 200), it likes us better than `rel`; one request in `gap` seasons, so a long game sees one or two
 if (typeof module !== 'undefined') module.exports = {};
 // ===================== WHAT EACH REALM IS GOOD AND BAD AT =====================
 // It belongs to the realm, not to its ruler. f: [[name, why, { effect: value }], ...]; a third element true marks a burden. All balance is here.

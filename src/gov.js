@@ -56,7 +56,7 @@ function enqueue(p, b) { const s = G.prov[p]; if (!s.q && !queued(p).length) ret
 function dequeue(p, i) { const q = queued(p); if (i >= 0 && i < q.length) q.splice(i, 1); }
 function queueNext(p) { // the next work begins when the last is done; its price is paid only now
   const s = G.prov[p]; if (s.qq && s.qf !== s.o) s.qq = null;
-  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${BUILD[b].n[Math.min(BUILD[b].n.length - 1, s.b[b] || 0)]} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
+  while (!s.q && s.qq && s.qq.length) { const b = s.qq[0], why = canBuild(p, b); if (!why) { s.qq.shift(); startBuild(p, b); } else if (why === 'Not enough gold' || why === 'Under siege') break; else { s.qq.shift(); if (s.o === G.player) plog(`${W.P[p].name}: the ${builtName(b, Math.min(BUILD[b].n.length, (s.b[b] || 0) + 1), p)} was struck from the list (${why.toLowerCase()}).`, 'bad'); } }
 }
 
 // ---------- governors: what a man would bring to this very province ----------
@@ -83,7 +83,10 @@ const RANK_N = {
 function rankNames(f) { return RANK_N[FACTIONS[f][3]] || RANK_N.az; }
 function rankOf(f) { const fs = G.fac[f]; return fs && fs.rank != null ? fs.rank : 1; }
 function rankName(f) { return rankNames(f)[rankOf(f)][0]; }
-function titleOf(f) { const fs = G && G.fac[f]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
+function rusChief() { const y = G && G.year || 1748, l = RUS_CHIEF.filter(x => x[0] <= y && (!/Georgia/.test(x[2]) || owner('Tiflis') === 'rus')); return l[l.length - 1]; }
+Object.defineProperty(RULERS.rus, 0, { get: () => rusChief()[2], enumerable: true, configurable: true }); // he has no name of his own, only his post, and his portrait is found by it
+function rusNamed() { const r = ruler('rus'), n = rusChief()[2]; if (r && r.n !== n && RUS_CHIEF.some(x => x[2] === r.n)) r.n = n; } // the post is renamed in its year, in an old save too
+function titleOf(f) { const fs = G && G.fac[f]; if (f === 'rus' && G) return rusChief()[1]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
 function rankedName(f, r) { // the name of the realm with the word of its new rank
   const base = FACTIONS[f][0], w = rankNames(f)[r][0]; let m = base.match(/^(.*) (Khanate|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant)$/); if (m) return m[1] + ' ' + w;
   m = base.match(/^(Kingdom|Principality|Shamkhalate) of (.*)$/); if (m) return w + ' of ' + m[2]; return w + ' of ' + base;
@@ -187,7 +190,7 @@ function beyTick() { // every season: lost lands fall away, theft drifts, dead m
     if (b.f !== G.player || G.turn > 0) beyBuild(b);
   }
 }
-function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(NAMES[FACTIONS[f][3]][0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
+function beySon(b, old) { const f = b.f, first = (old && old.n ? fatherName(old.n) : 'the old beylerbey'); const c = mkChar(f, { n: pick(namesOf(f)[0]) + ', son of ' + first, born: G.year - ri(19, 34), adm: clamp((old ? old.adm : 4) + ri(-2, 1), 1, 9), cmd: clamp((old ? old.cmd : 4) + ri(-2, 1), 1, 9), cun: ri(2, 6) }); c.loy = 70; return c; }
 function beyChief(b) { const c = mkChar(b.f, { adm: ri(3, 6), cmd: ri(3, 7), cun: ri(2, 5) }); c.loy = ri(30, 48); return c; }
 function beySuccAI(b, old) { // without a dead man there is no son to inherit
   const free = charsOf(b.f).filter(c => c.role !== 'ruler' && age(c) >= 16 && !c.army && c.gov == null && !c.bey && !c.mis).sort((x, y) => cst(y, 'adm') - cst(x, 'adm'))[0]; if (old && (rnd() < .55 || !free)) setBey(b, beySon(b, old), 'son'); else setBey(b, free || mkChar(b.f, {}), old ? 'new' : 'app'); }

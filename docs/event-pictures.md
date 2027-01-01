@@ -56,9 +56,9 @@ Not painted yet; until then the carpet:
 | ev | vladikavkaz | Vladikavkaz — "Rule the Caucasus" | carpet |
 | ev | mansur | Sheikh Mansur Preaches Holy War | carpet |
 | ev | umma | Umma Khan Descends on Georgia / The Avars Descend on Georgia | carpet |
-| ev | tehran | Tehran, Seat of the Qacarlar / The Qacarlar Gather Strength | carpet |
+| ev | tehran | Tehran, Seat of the Qacars / The Qacars Gather Strength | carpet |
 | ev | rtw2 | The Second War of Catherine and the Sultan | carpet |
-| ev | qajaraz | Agha Mohammad in Azərbaycan / The Qacarlar in Azərbaycan | carpet |
+| ev | qajaraz | Agha Mohammad in Azərbaycan / The Qacars in Azərbaycan | carpet |
 | ev | zandfall | The Last of the Zands / Zand against Qacar / The Master of Iran | carpet |
 | ev | agha | The Shah Crosses the Araz | carpet |
 | ev | zubov | Zubov's Persian Expedition | carpet |

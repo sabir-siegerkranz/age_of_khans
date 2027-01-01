@@ -76,7 +76,7 @@ const FLAVOR = [
     o: [['Forty days of feasting', '−300 gold. +15 prestige; +8 order everywhere for 2 years; +8 relations with every neighbour.', () => { FV.gold(-300); FV.pres(15); FV.mod('order', 8, 8, 'The great wedding'); FV.relNear(8); }, 300],
       ['A decent wedding', '−90 gold. +5 prestige.', () => { FV.gold(-90); FV.pres(5); }, 90],
       ['Marry him to a rich merchant\'s daughter', '+200 gold. −6 prestige.', () => { FV.gold(200); FV.pres(-6); }]] },
-  { id: 'hunt', rep: 80, if: () => !!FV.nb(), img: 'hunt', t: 'The Great Hunt', x: function () { this._n = FV.nb(); return `The djeyran are running on the plain and the falcons are in feather. Custom says a ruler invites his neighbour to the şikar — ${fname(this._n)} ${rel(G.player, this._n) < 0 ? 'would not come gladly, but such an invitation is hard to refuse' : 'would surely come'}.`; },
+  { id: 'hunt', rep: 80, if: () => !!FV.nb(), img: 'hunt', t: 'The Great Hunt', x: function () { this._n = FV.nb(); return `The djeyran are running on the plain and the falcons are in feather. Custom says a ruler invites his neighbour to the şikar — ${evLand(this._n)} ${rel(G.player, this._n) < 0 ? 'would not come gladly, but such an invitation is hard to refuse' : 'would surely come'}.`; },
     o: [['Invite them', '−60 gold. +15 relations with them; a chance the ruler becomes a Great Hunter.', function () { FV.gold(-60); FV.rel(this._n, 15); if (rnd() < .5) FV.trait(FV.r(), 'hunter'); }, 60],
       ['Hunt with your own beys', '−20 gold. Courtiers\' loyalty +6.', () => { FV.gold(-20); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 6); }, 20],
       ['There is no time for games', 'Nothing happens.', () => { }]] },
@@ -85,7 +85,7 @@ const FLAVOR = [
     o: [['Grant them a caravanserai', '+10% trade for 8 years. −3 order in the capital. Bazaar +8.', () => { FV.mod('trade', .1, 32, 'The Indian caravanserai'); FV.est('bazaar', 8); FV.capOrd(-3); }],
       ['Let them trade, for a price', '+180 gold; +4% trade for 4 years.', () => { FV.gold(180); FV.mod('trade', .04, 16, 'Indian merchants'); }],
       ['Protect our own merchants', '+4 order in the capital.', () => FV.capOrd(4)]] },
-  { id: 'carpet', cul: AZ, rep: 110, img: 'bazaar', t: 'The Carpet for the Shrine', x: 'The weavers of your towns propose a great carpet — a year\'s work for forty women — as your gift to the shrine at Ərdəbil. Such a gift is spoken of from Tiflis to Isfahan.',
+  { id: 'carpet', cul: AZ, rep: 110, img: 'bazaar', t: 'The Carpet for the Shrine', x: () => `The weavers of your towns propose a great carpet — a year's work for forty women — as your gift to ${FACTIONS[G.player][2] === 'su' ? 'the Prophet\'s mosque at Medina. Such a gift is spoken of from Tiflis to Istanbul' : 'the shrine at Ərdəbil. Such a gift is spoken of from Tiflis to Isfahan'}.`, // Ərdəbil is the shrine of the Safavids: a Sunni khan sends nothing there
     o: [['Commission it', '−140 gold. +12 prestige; +5% trade for 5 years as orders follow.', () => { FV.gold(-140); FV.pres(12); FV.mod('trade', .05, 20, 'The fame of our carpets'); }, 140],
       ['Sell it to the Russians at Astrakhan instead', '+160 gold. −3 prestige.', () => { FV.gold(160); FV.pres(-3); }],
       ['Decline', 'Nothing happens.', () => { }]] },
@@ -118,7 +118,7 @@ const FLAVOR = [
     o: [['Make him vizier', 'Molla Pənah Vaqif enters your service (Stewardship 8, Cunning 8, Poet, Learned). +10 prestige. Culture +7.', () => { FV.man('Molla Pənah Vaqif', 2, 8, 8, ['poet', 'learned']); FV.pres(10); FV.est('arts', 12); }],
       ['Make him court poet', '+1 Knowledge a season for 15 years; +6 prestige.', () => { FV.mod('know', 1, 60, 'Vaqif\'s circle of poets'); FV.pres(6); }],
       ['A schoolmaster belongs in a school', '+15 Knowledge.', () => FV.know(15)]] },
-  { id: 'qarabagat', need: ['rus'], f: ['kar'], rep: 150, if: () => FV.iran(), img: 'hunt', t: 'The Horses of Qarabağ', x: 'The golden-chestnut horses of your stud are asked for by every court. An agent of the Russian remount service offers a princely sum for forty mares.',
+  { id: 'qarabagat', need: ['rus'], f: ['kar'], rep: 150, if: () => FV.iran(), img: 'hunt', t: 'The Horses of Qarabağ', x: 'The golden-chestnut horses of your stud are asked for by every court. A Russian buyer offers a princely sum for forty mares.',
     o: [['Sell the mares', '+350 gold. +8 relations with Russia.', () => { FV.gold(350); FV.rel('rus', 8); }],
       ['Sell stallions only — never the mares', '+140 gold; +5 prestige.', () => { FV.gold(140); FV.pres(5); }],
       ['Give a pair to the Shah instead', '+12 relations with the powers of Iran; +8 prestige.', () => { FV.rel('qaj', 12); FV.rel('znd', 12); FV.pres(8); }]] },
@@ -438,7 +438,7 @@ function flavorOk(e) {
   if (F(me).cap < 0 || !ruler(me)) return false; try { return !e.if || !!e.if(); } catch (x) { return false; }
 }
 function flavorTick() { // at most one such scene every few seasons; a realm's own stories come first
-  if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= 5 && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for more than five seasons
+  if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= EMB.quiet && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for long
  
   const ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
@@ -473,7 +473,7 @@ function ours(s) {
   if (typeof s !== 'string' || !G || !G.player || !FACTIONS[G.player]) return s; const me = G.player, cul = FACTIONS[me][3], church = estName(me, 'ulema'); if (church === EST.ulema.n && cul !== 'ge') return s;
   const men = church === 'The Lamas' ? 'lamas' : 'priests', Men = men[0].toUpperCase() + men.slice(1), house = church.replace('The ', '');
   s = s.replace(/[Uu]lema(?= [+−])/g, house).replace(/The ulema(?= )/g, 'The ' + men).replace(/the ulema\b/g, 'the ' + men).replace(/\bUlema\b/g, Men);
-  if (cul === 'ge') s = s.replace(/\b(the|a|A) khan\b/g, '$1 king').replace(/your khanate/g, 'your kingdom');
+  if (cul === 'ge') s = s.replace(/\b(the|a|A) khan\b/g, '$1 king').replace(/your khanate/g, 'your kingdom').replace(/your own beys/g, 'your own nobles').replace(/the beys are/g, 'the nobles are').replace(/nights of toy\b/g, 'nights of feasting').replace(/the mirzə\b/g, 'the court scribe').replace(/ to the şikar\b/g, ' to the hunt').replace(/Send to Tiflis and/g, 'Send to Həştərxan and');
   return me === 'geo' ? s.replace(/ with (Russia and Georgia|Georgia and Russia)/g, ' with Russia') : s;
 }
 const mapNames = s => typeof s === 'string' ? s.replace(/Bazaar/g, 'B~zaar') : s, scene = s => { const t = azText(mapNames(s)); return ours(typeof t === 'string' ? t.replace(/B~zaar/g, 'Bazaar') : t); }; // places are called as on the map; the estate keeps its name
