@@ -54,7 +54,7 @@ A.letter = (k, el) => { // the slip lies under its envelope, on whatever screen 
 const NEWS = ['loss', 'good', 'note', 'road'], lettersOwn = () => { try { return localStorage.getItem('kh_letters') !== '0'; } catch (e) { return true; } };
 let selfT = 0; const letterSoon = ms => { clearTimeout(selfT); if (started && G && firstYear() && lettersOwn()) selfT = setTimeout(letterSelf, ms || 350); };
 function letterSelf() {
-  if (!started || !G || G.over) return; if (turning > performance.now() || Object.keys(anims).length) { letterSoon(500); return; }
+  if (!started || !G || G.over) return; if (Math.max(turning, holdTill) > performance.now() || Object.keys(anims).length) { letterSoon(500); return; }
   if (G.pend.length || G.reports.length || $('modal').style.display === 'flex' || $('curtain') || V.army || V.sel != null || V.vill != null || V.alist || GOAL || document.querySelector('.k-letter')) return; // refresh and pump call again
   const o = G.flags.own || (G.flags.own = { seen: {} }), L = letterList(), news = G.turn && o.news !== G.turn && L.find(x => NEWS.includes(x[0])); let x = news;
   if (news) o.news = G.turn;
