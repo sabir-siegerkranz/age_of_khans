@@ -41,16 +41,16 @@ def kolokol(x, y, z, d, m, s=1.):   # небольшой колокол стои
     for t, r in ((.030, .166), (.072, .140), (.205, .1115), (.222, .1090)): k = O + D_ * t * s; ring(k.x, k.y, k.z, r * s, .0036 * s, m, (0, math.acos(D_.z), math.atan2(D_.y, D_.x)))
     k = O + D_ * .325 * s; ring(k.x, k.y, k.z, .034 * s, .011 * s, m, (math.pi / 2, 0, math.atan2(D_.y, D_.x))); g = O + D_ * .26 * s; e = O - D_ * .010 * s + Vector((0, 0, .060 * s)); rod(g, e, .009 * s, iron, .012 * s); sph(e.x, e.y, e.z, .030 * s, iron)
 def armenians():   # прошение купцов: тюк шёлка с пломбой, письмо и небольшой колокол
-    stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.5, .2, 1.5, .7, .5, velb); holst = mat('holst', (182, 150, 104), .95, 0, .9, 46, .3); svin = mat('svinec', (128, 128, 132), .42, 1, .4, 30, .25); bz = mat('bronza', (176, 118, 52), .30, 1, .5, 30, .35)
+    stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.5, .2, 1.5, .7, .5, velb); holst = mat('holst', (196, 168, 122), .95, 0, .35, 190, .16); svin = mat('svinec', (128, 128, 132), .42, 1, .4, 30, .25); bz = mat('bronza', (176, 118, 52), .30, 1, .5, 30, .35)
     global CAM, TGT; CAM, TGT = (.42, -1.92, 1.24), (.32, .12, .08); a = .16; c, q = math.cos(a), math.sin(a); bx, by = -.50, .56; W = lambda u, v, h: (bx + u * c - v * q, by + u * q + v * c, h)
     def T(u, t):   # мягкий тюк: осел на пол, бока провисли, верёвки врезались
-        e = max(0, 1 - abs(u / .45) ** 5) ** .42; pin = 1 - .13 * math.exp(-((u + .20) / .035) ** 2) - .13 * math.exp(-((u - .20) / .035) ** 2); w = abs(math.sin(t)) ** .62 * (1 if math.sin(t) > 0 else -1); v = abs(math.cos(t)) ** .62 * (1 if math.cos(t) > 0 else -1)
-        h = .165 + .165 * w; bel = 1 + .20 * math.exp(-((h - .09) / .09) ** 2); sag = .045 * math.cos(u * 14.5) ** 2 * max(0, w); wr = .006 * math.sin(u * 47 + 3 * math.sin(t * 2)) * (.4 + abs(v)) + .008 * math.sin(t * 5 + u * 9)
+        e = max(0, 1 - abs(u / .45) ** 5) ** .42; pin = 1 - .09 * math.exp(-((u + .20) / .030) ** 2) - .09 * math.exp(-((u - .20) / .030) ** 2); w = abs(math.sin(t)) ** .42 * (1 if math.sin(t) > 0 else -1); v = abs(math.cos(t)) ** .42 * (1 if math.cos(t) > 0 else -1)
+        h = .165 + .165 * w; bel = 1 + .20 * math.exp(-((h - .09) / .09) ** 2); sag = .012 * math.cos(u * 14.5) ** 2 * max(0, w); wr = sum(.011 * math.exp(-abs(u - g) / .055) * math.sin(t * 13 + 40 * (u - g)) for g in (-.20, .20)) + .010 * max(0, abs(u) - .30) / .15 * math.sin(t * 11)
         return W(u, (.235 * bel * v * e + wr) * pin, max(.004, (h - .165) * e * pin + .165 * (.55 + .45 * e) + .012 * math.sin(u * 5 + 1) * max(0, w) - sag + wr))
-    m_, k = 60, 72; ob('tyuk', [T(-.45 + .90 * i / m_, 6.2832 * j / k) for i in range(m_ + 1) for j in range(k)], [(i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(m_) for j in range(k)], holst, None, True)
+    m_, k = 120, 144; ob('tyuk', [T(-.45 + .90 * i / m_, 6.2832 * j / k) for i in range(m_ + 1) for j in range(k)], [(i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(m_) for j in range(k)], holst, None, True)
     ko = lambda P, h=.007: [(x + (x - bx) * .012, y + (y - by) * .035, z + h) for x, y, z in P]
     for u in (-.20, .20): curve(ko([T(u, -.75 + (4.65) * i / 30) for i in range(31)]), .0125, rope)
     curve(ko([T(-.445 + .89 * i / 40, 1.72) for i in range(41)], .008), .0115, rope); sph(*(Vector(T(.20, 1.72)) + Vector((0, 0, .012))), .028, rope, .8)
     curve([W(.20, -.03, .325), W(.24, -.13, .318), W(.27, -.225, .27), W(.275, -.285, .19)], .006, rope); o = lathe([(0, -.008), (.040, -.008), (.046, 0), (.040, .008), (.030, .006), (.028, .010), (0, .010)], 0, 0, 0, svin, 1.05, 40); lezhit(o, W(.257, -.292, .205), (q * .9, -c * .9, .25))   # свинцовая пломба на шнуре
     for i, (x, y, k, z) in enumerate(((-.74, .02, .25, .004), (-.50, -.10, .10, .004), (-.64, -.04, .60, .078))): skein(x, y, z, k, silk_((0, 3, 5)[i]), 1.15)
-    sheet(.06, -.30, .006, -.10, .66, .46, 'tx_proshenie.png', .035); surguc(.25, -.44, .026, .036); kolokol(.66, .22, .012, (-.10, .06, 1), bz, 1.25); lamp(.10, .98, .004)
+    sheet(.06, -.30, .006, -.10, .66, .46, 'tx_proshenie.png', .035); surguc(.25, -.44, .026, .036); kolokol(.46, .10, .012, (-.10, .06, 1), bz, .80); lamp(.10, .98, .004)
