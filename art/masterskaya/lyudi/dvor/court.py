@@ -43,10 +43,10 @@ _sh=lambda q,p=1.2:(1-np.abs(np.sin(q)))**p
 def prositel_tkan(C,o,zw):
     o=dict(o);R=o['topA'][:,:3];arm=o['topA'][:,3];x,y,z=R.T;N=vnorm(o['top'],o['topF']);back=np.clip((y+.45)/.35,0,1);S=lambda a_,b_,v:(lambda t:t*t*(3-2*t))(np.clip((v-a_)/(b_-a_),0,1));body=1-S(.05,.3,arm)
     a=np.arctan2(x,-(y+.35));w=.9*np.sin(x*2.3+z*1.1)+.6*np.sin(z*2.7-x*1.3+1)
-    sbor=_sh(a*6.5+.35*w)*S(zw+1.9,zw+.15,z)*.085*body                                   # сборка над кушаком
-    lop=_sh((z-1.15*np.abs(x))*3.1+.5*w)*np.exp(-((z-zw-2.15)/.75)**2)*back*.055*body      # заломы от лопаток к поясу
-    shov=(-.055*np.exp(-(x/.045)**2)+.028*np.exp(-((np.abs(x)-.13)/.055)**2))*back*body    # шов по спине
-    ruk=_sh((np.abs(x)*1.3-z*.7)*4.2+.6*w)*S(.25,.75,arm)*.065                             # рукав
+    sbor=_sh(a*6.5+.35*w)*S(zw+1.9,zw+.15,z)*.17*body                                   # сборка над кушаком
+    lop=_sh((z-1.15*np.abs(x))*3.1+.5*w)*np.exp(-((z-zw-2.15)/.75)**2)*back*.15*body      # заломы от лопаток к поясу
+    shov=(-.085*np.exp(-(x/.06)**2)+.045*np.exp(-((np.abs(x)-.17)/.07)**2))*back*body    # шов по спине
+    ruk=_sh((np.abs(x)*1.3-z*.7)*4.2+.6*w)*S(.25,.75,arm)*.13                             # рукав
     o['top']=o['top']+N*(sbor+lop+shov+ruk)[:,None]
     P=o['skirt'].copy();U=o['skU'];th=U[:,0]*2*math.pi;u=U[:,1];c=P[u<.02].mean(0);r=P[:,:2]-c[:2];r/=np.linalg.norm(r,axis=1)[:,None]+1e-9
     f=_sh(th*6.5+.5*np.sin(th*3+1)+.35*np.sin(u*3+th),.9)-.36;P[:,:2]+=r*(f*(.06+.20*u**.7))[:,None]   # тринадцать глубоких клиньев от пояса до подола
