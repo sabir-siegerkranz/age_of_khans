@@ -72,7 +72,7 @@ function whoComes(f) { // which building of the capital draws whom, in the words
 const comeRow = ([R, x]) => `<div class="k-led" data-tip="${esc(`<b>${R[0]}</b>, ${R[1]}<br>${R[2]}<br>The figures are for mastery ${x.skill}.`)}"><span>${esc(R[1][0].toUpperCase() + R[1].slice(1))}</span><i></i><b class="k-eff">${effShort(x)}</b></div>`;
 function comers(me) {
   const cap = F(me).cap, B = cap >= 0 ? G.prov[cap].b : {}, all = Object.entries(rolesOf(me)).map(([k, R]) => [R, { ck: cultKey(me), role: k, skill: 4 }]), by = {}; for (const x of all) if (x[0][4] && !B[x[0][4]]) (by[x[0][4]] = by[x[0][4]] || []).push(x);
-  return { now: all.filter(x => !x[0][4] || B[x[0][4]]), then: cap >= 0 ? Object.entries(by).map(([b, l]) => [bName(b, 1, FACTIONS[me][2]), buildCost(me, b, 1, cap), l]) : [] };
+  return { now: all.filter(x => !x[0][4] || B[x[0][4]]), then: cap >= 0 ? Object.entries(by).map(([b, l]) => [bName(b, 1, W.P[cap].rel), buildCost(me, b, 1, cap), l]) : [] };
 }
 function patScreen() {
   const me = G.player, c = cultOf(me), n = cultSlots(me), tg = cultTarget(me), why = majWhy(), g = F(me).gold, abroad = neighborsOf(me).filter(o => !GREAT[o]).concat(allies(me)).filter((o, i, a) => a.indexOf(o) === i).flatMap(o => cultOf(o).pro.map(x => [o, x])).filter(x => x[1].ck === cultKey(me)).sort((a, b) => b[1].skill - a[1].skill).slice(0, 5), loy = cultLoy(me), come = c.pro.length ? null : comers(me), cult = ` data-tip="${esc(tipTable('Culture ' + r0(c.v), cultParts(me), r0(tg), 'It moves slowly, year by year.'))}"`;
