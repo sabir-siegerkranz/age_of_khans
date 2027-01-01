@@ -4,9 +4,9 @@
 
 ## Делаю сейчас
 
-**Выпуск 6, подготовка, не выпущен.** work/vypusk 25c29ed = dev 001eb65 + b5f30fe (слияние мостов 9a0bc4c: MAP-40, 42, 50) + 25c29ed (слияние UI-70, 3b6bf36). Столкновений не было. Вернут мосты: `git revert -m 1 b5f30fe`. ART-38 придёт третьим, хэш скажет продакт.
+**Выпуск 6, подготовка, не выпущен.** work/vypusk e6402e4 = dev 001eb65 + b5f30fe (слияние мостов 9a0bc4c: MAP-40, 42, 50) + 25c29ed (слияние UI-70, 3b6bf36). Столкновений не было. Вернут мосты: `git revert -m 1 b5f30fe`. Третьим слито ART-38: e6402e4 (4631104, только p_az_09.jpg и p_az_25.jpg); вынуть: `git revert -m 1 e6402e4`. bcb56c4, c52b802, 299c1c0 не брать: раздача возвращена.
 - Чисто: сборка, lint-comments, lint-names, march.js (240 походов). `test.js` по режимам — в очереди LIGHT. Полного обхода roads.js нет: дольше десяти минут.
-- После слова «выпускай» и ОТКРЫТО: слить ART-38, собрать, check.sh (WANT_AFTER=0 ALONE=1), коммит Khanates.html, копия в stalo.html; `vypusk6.js bylo`, потом `stalo` (мосты с 12 и 30 и зимой, число войска у края на 1600, альбом двора kar, gan, bak); okna.js stalo; para.sh zagruzka, kadry, zhivo; fly.js парой bylo и stalo (dev-map: без FLY OK мосты в выпуск не брать; на старом START было FLY FAULT, 2,3 % кадров); ui-fit 1440 и 2880 на 1790 должны дать код 0. `vypusk6.js` в Chrome ещё не запускал.
+- После слова «выпускай» и ОТКРЫТО (билет в очередь раньше не ставить): check.sh (WANT_AFTER=0 ALONE=1), коммит Khanates.html, копия в stalo.html; `vypusk6.js bylo`, потом `stalo` (мосты с 12 и 30 и зимой, число войска у края на 1600, альбом двора kar, gan, bak); okna.js stalo; para.sh zagruzka, kadry, zhivo; fly.js парой bylo и stalo (dev-map: без FLY OK мосты в выпуск не брать; на старом START было FLY FAULT, 2,3 % кадров); ui-fit 1440 и 2880 на 1790 должны дать код 0. `vypusk6.js` в Chrome ещё не запускал.
 
 Вышли 01.01: окна 7b4d52c (09:04) и правила, выпуск 3, e42db01 (09:29). Сайт и файл на столе сверены байт в байт. Отчёты reviews/vypusk-2027-01-01-0732.md и -0915.md.
 
