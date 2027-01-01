@@ -289,7 +289,7 @@ function endTurn() {
 function idleNear(p, foe, hold, open) {
   const me = G.player, to = cellAt(W.P[p].x, W.P[p].y), men = a => Math.round(a.units.reduce((s, u) => s + u.men, 0)), busy = a => a.dest || a.join || a.halt === G.turn || a.city === p || besiegedInside(a) || (a.city != null && G.prov[a.city].siege && G.prov[a.city].siege.f === me);
   const l = armiesOf(me).filter(a => a.units.length && !busy(a) && a.mp >= armyMP(a) && openRoad(a, to, p)).sort((x, y) => aStr(y) - aStr(x)), now = l.reduce((t, a) => t + aStr(a), 0), a = l.find(a => men(a) >= IDLE_MEN);
-  if (!a || !(open ? foe < (hold + now) * 1.15 : now > foe)) return null;
+  if (!a || !(open ? foe < (hold + now) * 1.15 : now > foe * RELIEF)) return null;
   const g = a.gen && G.chars[a.gen]; return { a: a.id, who: `${g ? comma(g.n) : 'An army of ours'} stood with ${men(a)} men ${a.city != null ? 'at' : 'near'} ${W.P[a.p].name}` };
 }
 function openRoad(a, to, p) { // could this army come to the town in one season, or would an enemy army stop it on the road: walked as marchTo walks it, but by a shadow. Those at the town itself are the ones it was to fight
