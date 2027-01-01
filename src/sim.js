@@ -516,7 +516,7 @@ function capture(p, by, how, was) { // was: [the strength of those who came, the
   if (old !== 'ind') { G.ws[by + '>' + old] = (G.ws[by + '>' + old] || 0) + 6; addRel(by, old, -10, 'Towns taken by the sword'); }
   log(`${fname(by)} ${have(by)} taken ${P.name}${old !== 'ind' ? ' from ' + fname(old) : ''}.`, null, 'war');
   if (by === G.player) plog(`${P.name} is ours! (${loot} gold in plunder)`, 'good');
-  if (old === G.player && by !== 'ind') { const near = idleNear(p, was[0], was[1], !(s.b.fort > 0)); plog(`We have lost ${P.name} to ${fname(by)}!${near ? idleSay(near, [P.name]) : ''}`, 'bad'); G.notes[G.notes.length - 1].lost = [P.name, by, near]; } // a rising has its own word: "Rebels have seized"
+  if (old === G.player && by !== 'ind') { const near = how !== 'revolt' && idleNear(p, was[0], was[1], !(s.b.fort > 0)); plog(`We have lost ${P.name} to ${fname(by)}!${near ? idleSay(near, [P.name]) : ''}`, 'bad'); Object.assign(G.notes[G.notes.length - 1], { lost: [P.name, by, near], gone: [p] }); } // gone: the numbers of the towns this news says are lost, for the window of the battle; a rising has its own word, "Rebels have seized", and the same mark
   if (old !== 'ind' && G.fac[old].alive) {
     const fo = G.fac[old], ps = provsOf(old);
     if (!ps.length) destroyFaction(old, by);
