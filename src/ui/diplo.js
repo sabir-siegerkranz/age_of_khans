@@ -79,7 +79,7 @@ A.watch = id => { if (id) setWatch(G.chars[id]); else for (const c of charsOf(G.
 A.mission = (k, tf) => { const c = G.chars[DV.man], ch = c && missionChance(c, k, tf); if (!c) return; c.guard = 0; if (!startMission(c, k, tf, DV.prov)) { toast('Not enough gold.'); return; } DV.msg = { ok: 1, msg: `${c.n} sets out: ${MISSIONS[k].n.toLowerCase()}, ${r0(ch * 100)}% that he succeeds.` }; DV.man = null; refresh(); A.diplo(tf); };
 A.dip = (t, f, arg) => {
   const me = G.player, go = () => { let r; if (t === 'embargo') { const n = embargo(me, f); r = { ok: 1, msg: `The roads are shut${n ? `, and ${n} other realm${n > 1 ? 's follow' : ' follows'} us` : ''}.` }; } else if (['call', 'guar', 'league', 'loan', 'lend', 'buy', 'sell', 'med', 'host', 'ultim'].includes(t)) r = treat(t, me, f, arg); else r = doDiplo(t, f, arg); mapDirty = true; refresh(); if (alive(f)) { A.diplo(f); DV.msg = r && r.msg ? r : null; A.diplo(f); } else closeModal(); };
-  const q = { war: `Declare war on ${theRealm(f)}?`, protect: `Become a vassal of ${theRealm(f)}?`, break: `Renounce ${theRealm(f)}?`, ultim: `Send ${theRealm(f)} an ultimatum?`, sell: arg != null && W.P[arg] && `Sell ${W.P[arg].name}?` }[t];
+  const q = { war: `Declare war on ${theRealm(f)}?`, protect: `Become a vassal of ${theRealm(f)}?`, break: `Renounce ${theRealm(f)}?`, ultim: `Send ${theRealm(f)} an ultimatum?`, sell: arg != null && W.P[arg] && `Sell ${W.P[arg].name} to ${theRealm(f)}?` }[t];
   if (q) { const [words, brings, no] = stateAsk(t, me, f, arg); tale({ hall: 1, ask: 1, face: ruler(f) ? portrait(ruler(f)) : '', title: esc(q), text: [words], opts: [['So be it', brings, go, no], ['Not today', 'Nothing changes', () => A.diplo(f)]] }, { force: 0 }); } else go();
 };
 function pendSpy(p) {
