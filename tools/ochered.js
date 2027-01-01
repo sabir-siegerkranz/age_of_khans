@@ -38,7 +38,7 @@ function look(now = Date.now()) {
   const busy = new Set();
   for (const r of runs) {
     const log = r.file.replace(/json$/, 'log'), lt = Math.max(mtime(log), r.t);
-    if (r.exit === undefined && alive(r.pid)) { if (now - lt < QUIET_LOG * MIN) busy.add(r.who); else out.push({ t: lt, kind: 'run', who: r.who, key: 'q' + r.t, text: `${r.who}: «${r.what}» идёт ${min(r.t)} мин, журнал молчит ${min(lt)} мин. Последняя строка: ${last(log) || 'пусто'}. Посмотри, не зависла ли` }); }
+    if (r.exit === undefined && alive(r.pid)) { if (now - lt < (/^жду очередь/.test(last(log)) ? 3 : 1) * QUIET_LOG * MIN) busy.add(r.who); /* в очереди heavy.sh журнал молчит законно: тревога через час */ else out.push({ t: lt, kind: 'run', who: r.who, key: 'q' + r.t, text: `${r.who}: «${r.what}» идёт ${min(r.t)} мин, журнал молчит ${min(lt)} мин. Последняя строка: ${last(log) || 'пусто'}. Посмотри, не зависла ли` }); }
     else { const t = r.end || lt; if (now - t >= GRACE * MIN) out.push({ t, kind: 'run', who: r.who, key: 'f' + r.t, text: `${r.who}: «${r.what}» упала ${min(t)} мин назад (${r.exit === undefined ? 'процесс пропал' : 'код ' + r.exit}). ${last(log)}. Напиши ему: он может не знать` }); }
   }
   const work = cards().filter(c => c.col === 'В работе');
