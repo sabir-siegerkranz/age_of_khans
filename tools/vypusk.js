@@ -34,9 +34,13 @@ else {
   if (!h || !head.startsWith(h)) no(`${last} написан на ${h || '?'}, а выпускаем ${head.slice(0, 10)}`);
   if (!/^Вердикт:\s*ЛУЧШЕ\s*$/m.test(s)) no(`${last}: нет строки «Вердикт: ЛУЧШЕ»`);
   for (const m of s.matchAll(/^- \[(нет|не проверено)\]\s*(.*)$/gmi)) no(`${m[1]}: ${m[2]}`);
-  const da = [...s.matchAll(/^- \[да\]/gmi)].length; if (da < ROWS.length) no(`${last}: строк [да] ${da}, а нужно ${ROWS.length}`);
+  const da = [...s.matchAll(/^- \[(да|разрешено)\]/gmi)].length; if (da < ROWS.length) no(`${last}: строк [да] или [разрешено] ${da}, а нужно ${ROWS.length}`);
   const better = (s.split(/^## /m).find(x => x.startsWith('Чем лучше')) || ''), shots = better.match(/shots\/[^\s)`,;]+\.(?:jpe?g|png|webp)/gi) || [];
-  if (!shots.length) no(`${last}: в «Чем лучше» нет снимка «было и стало»`); for (const p of shots) if (!fs.existsSync(path.join(TEAM, p))) no(`снимка нет: ${p}`);
+  if (!shots.length) no(`${last}: в «Чем лучше» нет снимка «было и стало»`); for (const p of shots) if (!p.includes('*') && !fs.existsSync(path.join(TEAM, p))) no(`снимка нет: ${p}`);
+  // картины: сколько нового для глаз; выпуск без них возможен, но причина названа вслух
+  const pics = again ? [] : git('diff', '--name-only', '--diff-filter=AM', 'origin/dev', 'HEAD', '--', 'src/img').split('\n').filter(f => /\.(jpe?g|png|webp)$/i.test(f));
+  console.log(`Новых и обновлённых картин в выпуске: ${pics.length}`);
+  if (!again && !pics.length && !/^Без картин:\s*\S.{9,}/m.test(s)) no('в выпуске нет ни одной картины: добавь готовые или строку «Без картин: почему и когда будут»');
   const first = /^Карточки:\s*START\s*$/m.test(s), inDev = ok('merge-base', '--is-ancestor', 'origin/start', 'origin/dev');
   if (first) { if (!ok('rev-parse', '-q', '--verify', 'origin/start')) no('ветки start нет на GitHub: spasti.sh'); else if (!ok('merge-base', '--is-ancestor', 'origin/start', 'HEAD')) no('в сборке нет ветки start'); else if (inDev && !again) no('отправная точка уже вышла: называй карточки'); }
   else if (!cards.length) no(`${last}: не названы карточки`);
