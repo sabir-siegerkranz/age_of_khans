@@ -44,11 +44,11 @@ const finRight = () => { if (RV.fp === 'send' && !beysOf(G.player).length) RV.fp
 const HEAD = [['name', 'Province'], ['pop', 'People'], ['order', 'Order'], ['inc', 'Gold']], LAST = { gov: ['Governor', 'Sorted by Stewardship'], q: ['Building', 'What is being built, and how long it will take'], slots: ['Free places', 'Free places for new buildings'], vill: ['Villages', 'Villages that can be improved'] };
 const headRow = last => `<tr>${HEAD.concat([[last, LAST[last][0], LAST[last][1]]]).map(h => `<th><button class="${RV.sort === h[0] ? 'on' : ''}" onclick="A.rsort('${h[0]}')"${h[2] ? ` data-tip="${esc(h[2])}"` : ''}>${h[1]}${RV.sort === h[0] ? (RV.dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`).join('')}</tr>`;
 const trend = d => d > .8 ? '<sup class="good">↑</sup>' : d < -.8 ? '<sup class="bad">↓</sup>' : '';
-const given = n => n.replace(/\s(?:bəy|xan|ağa|bey|khan|agha)(?=\s|$).*/i, ''); // the name without the title and the house: the column of the wide list is narrow
+const given = n => n.replace(/\s(?:bəy|xan|ağa|bey|khan|agha)(?=\s|$).*/i, ''); // the name without the title and the house: the column is narrow, the whole name is in the tip
 function lastCell(p, k) {
   const s = G.prov[p], P = W.P[p], g = govOf(p), q = queued(p).length, br = P.vill.filter(i => G.vill[i].d).length; if (k === 'q') return s.q ? [`${bName(s.q.b, (s.b[s.q.b] || 0) + 1, P.rel)}, ${s.q.t}`, '', `${s.q.t} season${s.q.t > 1 ? 's' : ''} left${q ? `; ${q} more waiting` : ''}`] : ['nothing', 'bad'];
   if (k === 'slots') return [freeSlots(p) ? numWord(freeSlots(p)) : 'none', freeSlots(p) ? '' : 'dim']; if (k === 'vill') return br ? [br + ' burnt', 'bad'] : upVills(p) ? [`${upVills(p)} to improve`, ''] : ['all complete', 'dim'];
-  return g ? [esc(RV.tab === 'prov' ? given(g.n) : g.n), '', '', g.id] : [RV.tab === 'prov' ? 'none' : 'no governor', 'dim', 'No governor. An able man brings gold and order'];
+  return g ? [esc(given(g.n)), '', '', g.id] : [RV.tab === 'prov' ? 'none' : 'no governor', 'dim', 'No governor. An able man brings gold and order'];
 }
 function landRow(p, last, inb, hot) { // hot: the one the note in the margin speaks of; red everywhere would say nothing
   const s = G.prov[p], P = W.P[p], l = lastCell(p, last), tr = s.siege ? 'siege' : trouble(p), note = tr || (F(s.o).cap === p ? 'capital' : ''), on = RV.tab === 'prov' && (manyOn() ? !!RV.marks[p] : !RV.bey && RV.sel === p);
