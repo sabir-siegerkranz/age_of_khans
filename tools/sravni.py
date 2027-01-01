@@ -28,4 +28,10 @@ for a, b, ta, tb, h in rows:
     y += h + 24
 out.save(sys.argv[3], quality=92)
 far = sum(i * c for i, c in enumerate(d.histogram())) / (W * H) / 255 * 100
+h = d.histogram(); wide = sum(h[26:]) / sum(h) * 100
 print(f'Среднее расхождение {far:.1f}%. Лист: {sys.argv[3]}. Число — подсказка, решают глаза.')
+if wide > 40: print(f'КАДРЫ РАЗНЫЕ: расходится {wide:.0f}% площади. Красное поле ничего не доказывает: сними то же место, высоту, сезон и окно или укажи одинаковые куски.')
+def tone(im):  # яркость, насыщенность, теплота в процентах
+    q = im.resize((160, 90), Image.BOX); n = 160 * 90; v = q.tobytes(); r, g, b = [sum(v[i::3]) / n / 2.55 for i in range(3)]
+    return (r * .3 + g * .59 + b * .11, sum(q.convert('HSV').tobytes()[1::3]) / n / 2.55, r - b)
+for name, m in (('эталон', A), ('игра  ', B)): print('%s: яркость %.0f, насыщенность %.0f, теплота %.0f' % ((name,) + tone(m)))
