@@ -19,11 +19,11 @@
 
 ## Делаю сейчас
 
-01.01, 12:00. Идут рендеры, все под `ochered.js zapusk designer`:
-- ART-38: `zsh art/chistovye.sh p_az_09 p_az_25`, потом билеты `p_az_17 p_ir_04` и `p_az_04 p_ir_07`. Один чистовой — две с половиной минуты. Готовый и новый чистовой не повторяется (`FORCE=1` — пересчитать). p_az_09 посмотрел: хорош. Дальше: посмотреть каждое, `praviteli.py --card` на шесть, `sh build.sh`, `court.js` (сейчас 228 дворов, нарушений 0), `test.js faces`, `ui-court-test.js`, снимки двора Карабаха и Гянджи, сдача одним коммитом.
-- ART-40: `zsh art/tkan.sh gurcu khan general guard2 …` считает ткань по три человека на билет, готовых пропускает. Сделано в коде, глазами не видел: листва из листьев, стража не под колоннами, вечернее солнце; посоха с красным платом в зале больше нет. Дальше: `zsh art/proba_zala.sh hall_gurcu.py вых.png`, потом `HALL=hall_gurcu.py zsh kuski.sh`, `gotovo.py` в `src/img/court_geo`; игра берёт зал сама, он же у Имеретии. В json поправить SEATS по `podpisi.py`: писец на груди (верх +19,3), bek верх -10,5.
-- ART-38, изъян: у безбородых p_az_25 и p_ir_07 под воротом дыра. Закрыто в `praviteli.py` (v=0, stn) и `dress.py`, оба в очереди заново, глазами не видел.
-- ART-51, три слабых места: конь (белый фарфор без глаз и тёмной гривы), одежда (розовая грудь), чёрные чёрточки в швах. Исправлено: `lyudi/shvy.py` закрашивает чёрный фон текстур (host.json легче на 400 КБ), `lyudi/host_js_pravki4.py папка_игры` правит шейдер. Проверка в копии игры: `art/snimki/figury.js`, листы «было и стало» в очереди Chrome, глазами не видел. Вставляет dev-map.
+01.01, 12:16.
+- ART-38: пять чистовых в игре (p_az_09, p_az_17, p_ir_04, p_az_04, p_ir_07), p_az_25 досчитывается. У p_ir_04 висящий калам стёрт с рендера, `art/portraits/bez_kalama.py`. Дальше: `praviteli.py --card p_az_25`, в VID у него `low moustache`, `sh build.sh`, `court.js`, `test.js faces`, `ui-court-test.js`, `node art/snimki/dvor.js папка kar gan shk shr`, лист с эталоном 6, сдача. `masters.py` и `praviteli.py` не править, пока p_az_25 не вышел.
+- ART-40: ткань `zsh art/tkan.sh gurcu khan general guard2 ulema heir petitioner bek poet bazaar scribe guard1` ставить только после p_az_25. Листва из листьев, стража не под колоннами: глазами не видел. Потом `proba_zala.sh`, `HALL=hall_gurcu.py zsh kuski.sh`, `gotovo.py` в `src/img/court_geo`; игра берёт зал сама, он же у Имеретии. SEATS: писец верх +19,3, bek верх -10,5.
+- ART-51, слабые места: конь, одежда, швы текстур, ещё оранжевые верблюды. `lyudi/shvy.py` и `lyudi/host_js_pravki4.py папка_игры`; конь и ткань видел, хорошо; верблюд на съёмке. Снимает `art/snimki/figury.js`. Вставляет dev-map.
+- ART-35: ворот без щели у всех, папаха m_asiq_3, тюбетейка m_xettat_2 исправлены в коде; проба `zsh art/mastera.sh lo`, чистовые `hi`. Не ставить раньше зала Грузии.
 Потом ART-35. Остальные ART не открывать. Старые скрипты в чужом scratchpad больше не нужны.
 
 ### Полезное из прежнего, если карточки откроют снова
