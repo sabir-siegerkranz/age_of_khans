@@ -677,7 +677,13 @@ const REL0 = [
 // fort levels at start for notable strongholds
 const FORT0 = { Derbent: 3, Erivan: 3, Kars: 3, Erzurum: 3, Astrakhan: 3, Shusha: 1, Tiflis: 2, Ganja: 2, Baku: 2, Tabriz: 2, Akhaltsikhe: 2, Van: 2, Kizlyar: 2, Nukha: 1, Shamakhi: 1, Trabzon: 2, Mosul: 2, Diyarbakir: 2, Hamadan: 1, Qazvin: 1, Astarabad: 2, Khunzakh: 2, Gunib: 2, Kutaisi: 2, Maku: 2, Lankaran: 1, Urmia: 2, Khoy: 2, Sanandaj: 1, Tehran: 2, Kermanshah: 2, Bayazit: 2, Azov: 2, Poti: 2, Batumi: 1, Sukhumi: 1, Quba: 1, Nakhchivan: 1, Alinja: 2, Ardabil: 1, Rasht: 1, Zanjan: 1, Akhalkalaki: 2 };
 const RELIEF = 1.2; // by how much the armies that go to relieve a town must outweigh the host before it, for the computer to send them and for the news of danger to say "that is enough": at an edge of a tenth they win one battle in three, at a fifth nearly all
+const BLIND_ODDS = .88; // the best the forecast promises for a town we do not see: of 4946 such marches that looked certain we won 88 in a hundred, the rest met an army we knew nothing of
+const FORE_WORD = [.97, .7, .3, .03]; // the share of such battles we win from which the forecast says "We cannot lose", "We should win", "It could go either way", "We should lose"; below the last, "We will be destroyed". "Cannot" is said only of what fails less than once in thirty
 const IDLE_MEN = 200; // an army smaller than this could not have saved a town, and the news of the loss does not speak of it: a town keeps a watch of 200 men and more
+// Envoys in time of peace. gap: seasons between two of them, chance: that one comes in a season when somebody has a reason, quiet: seasons of silence after which a small scene comes
+// Every answer has its price: [gold to us, relations with him who asks, relations with the one it touches]; the no costs relations with him who asks
+const EMB = { gap: 3, chance: .6, quiet: 3, again: 32, pass: { yes: [60, 8, -15], no: -6, rel: -10, t: 8 }, marry: { yes: [-100, 20, -8], no: -8, rel: 10 }, ally: { yes: [0, 10, -12], no: -8, rel: 35 }, loan: { yes: [-300, 12, -8], no: -4, back: [50, 6] } }; // loan: what comes back a season and for how many seasons: as much as was given, no more
+const LOAN = { purse: 120, ours: 500, rel: -10, gap: 32 }; // a realm at war asks us for gold when its own chest is under `purse`, ours holds `ours` (the loan of 300 leaves us 200), it likes us better than `rel`; one request in `gap` seasons, so a long game sees one or two. The price of the answers is in EMB.loan
 if (typeof module !== 'undefined') module.exports = {};
 // ===================== WHAT EACH REALM IS GOOD AND BAD AT =====================
 // It belongs to the realm, not to its ruler. f: [[name, why, { effect: value }], ...]; a third element true marks a burden. All balance is here.

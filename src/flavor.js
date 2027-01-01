@@ -190,6 +190,50 @@ const FLAVOR = [
     o: [['Print laws and learning', '−150 gold. +2 Knowledge a season for 10 years.', () => { FV.gold(-150); FV.mod('know', 2, 40, 'The printing house of Tiflis'); }, 150],
       ['Print prayer books only', '−60 gold. +4 order everywhere for 5 years.', () => { FV.gold(-60); FV.mod('order', 4, 20, 'Prayer books for every parish'); }, 60],
       ['Paper is dear', 'Nothing happens.', () => { }]] },
+  // ---------- the courts of the Georgian kings (RUL-57): what is known of them is in docs/history-sources.md; where it is only likely, no one is named ----------
+  { id: 'geo_silver', f: ['geo'], own: 'Tiflis', if: () => G.year >= 1762 && G.year <= 1778 && alive('znd') && /Kərim/.test(ruler('znd').n) && F('geo').over !== 'znd', img: 'bazaar', t: 'Whose Name on the Silver', x: 'The silver struck in Tiflis bears the name of Karim Khan, and for that the merchants of Persia take it without weighing. The nobles ask how long a Christian king will put another man\'s name on his coin.',
+    o: [['Let the name stand', '+6% trade for 6 years; −6 prestige.', () => { FV.mod('trade', .06, 24, 'Silver the Persians trust'); FV.pres(-6); }],
+      ['Strike silver without it', '−60 gold. +10 prestige; −12 relations with the Zands; −4% trade for 3 years.', () => { FV.gold(-60); FV.pres(10); FV.rel('znd', -12, 'His name taken from our silver'); FV.mod('trade', -.04, 12, 'New silver, weighed twice'); }, 60]] },
+  { id: 'geo_mouravi', hall: 1, f: ['geo'], rep: 72, img: 'court', t: 'The Mouravi\'s Keys', x: 'A mouravi, governor of one of your districts, is dead. His son has brought the keys on a tray and asks to keep them: his father held the post, and his father\'s father. Another house offers silver for the same keys.',
+    o: [['The son shall have them', 'Courtiers\' loyalty +6. −3% tax for 5 years.', () => { for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 6); FV.mod('tax', -.03, 20, 'A post that passes from father to son'); }],
+      ['Send a man of the court', '+4% tax for 5 years. Courtiers\' loyalty −6.', () => { FV.mod('tax', .04, 20, 'The king\'s own mouravi'); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.max(0, c.loy - 6); }],
+      ['To him who pays', '+130 gold. −4 order everywhere for 3 years.', () => { FV.gold(130); FV.mod('order', -4, 12, 'A bought post'); }]] },
+  { id: 'geo_watch', f: ['geo'], rep: 64, if: () => G.year < 1801, img: 'war', t: 'The Watch on the Alazani', x: 'When the snow leaves the passes, the raiders come down from the mountains. The villages along the Alazani ask who will stand guard this summer, and who will bring in the harvest while they stand.',
+    o: [['Each village sends its men in turn', '+5 order everywhere for 3 years. −3% tax for 3 years.', () => { FV.mod('order', 5, 12, 'The watch on the Alazani'); FV.mod('tax', -.03, 12, 'Hands taken from the harvest'); }],
+      ['Hire men for the summer', '−110 gold. +4 order everywhere for 2 years; +3 prestige.', () => { FV.gold(-110); FV.mod('order', 4, 8, 'Hired guards on the Alazani'); FV.pres(3); }, 110],
+      ['Let each keep behind his own wall', '−5 order everywhere for 2 years.', () => FV.mod('order', -5, 8, 'The valley left unguarded')]] },
+  { id: 'geo_cocoon', f: ['geo'], rep: 76, img: 'bazaar', t: 'The Price of a Cocoon', x: 'The baskets of cocoons have come down to the market. Three merchant houses offer to take them all, at one price, settled among themselves. The villages say it is the price of a rope to hang by.',
+    o: [['Sell to the three houses', '+120 gold. −3 order everywhere for 2 years; Bazaar +6.', () => { FV.gold(120); FV.mod('order', -3, 8, 'The price of the cocoons'); FV.est('bazaar', 6); }],
+      ['An open market, and a fair scale', '+5% trade for 4 years. Bazaar −8.', () => { FV.mod('trade', .05, 16, 'An open silk market'); FV.est('bazaar', -8); }],
+      ['The treasury buys', '−90 gold. +4 order everywhere for 3 years; +2% tax for 3 years.', () => { FV.gold(-90); FV.mod('order', 4, 12, 'The king bought the cocoons'); FV.mod('tax', .02, 12, 'Silk of the treasury'); }, 90]] },
+  { id: 'geo_granary', hall: 1, f: ['geo'], rep: 88, img: 'plague', t: 'The Granaries of the Monasteries', x: 'The ears are empty this year. In the villages they grind acorns; in the barns of the monasteries there is grain from three harvests. The abbots say it is kept for God\'s poor. The poor have come to ask when.',
+    o: [['Buy it and give it out', '−130 gold. +5 order everywhere for 2 years; Ulema +5.', () => { FV.gold(-130); FV.mod('order', 5, 8, 'The king\'s bread'); FV.est('ulema', 5); }, 130],
+      ['Open the barns by the king\'s order', '+6 order everywhere for 2 years. Ulema −14.', () => { FV.mod('order', 6, 8, 'The barns were opened'); FV.est('ulema', -14); }],
+      ['Ask the Catholicos to open them', '−5 prestige. +3 order everywhere for 2 years.', () => { FV.pres(-5); FV.mod('order', 3, 8, 'Bread from the monasteries'); }]] },
+  { id: 'geo_houses', hall: 1, f: ['geo'], rep: 96, img: 'feast', t: 'Two Houses, One Wedding', x: 'Two princely houses that have killed each other\'s sons for thirty years will end it with a wedding. All is agreed but one thing: which of the two fathers shall sit nearer the king.',
+    o: [['The elder house', '+5 prestige. Courtiers\' loyalty −4.', () => { FV.pres(5); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.max(0, c.loy - 4); }],
+      ['He who fought best for us', 'Courtiers\' loyalty +6. −3 order everywhere for 2 years.', () => { for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 6); FV.mod('order', -3, 8, 'A slight at the wedding'); }],
+      ['Both below the bishop, and gifts to both', '−80 gold. +4 order everywhere for 3 years; Ulema +4.', () => { FV.gold(-80); FV.mod('order', 4, 12, 'Two houses at peace'); FV.est('ulema', 4); }, 80]] },
+  { id: 'ime_castle', hall: 1, f: ['ime'], rep: 80, img: 'court', t: 'The Keys of the Castle', x: 'A great prince of Imereti has shut his gates on the king\'s tax-gatherer. From the wall his men called down that the castle was built by their lord\'s forefathers, and that the king might count his own sheep.',
+    o: [['The keys, or the king comes himself', '−60 gold. +7 prestige; courtiers\' loyalty −6.', () => { FV.gold(-60); FV.pres(7); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.max(0, c.loy - 6); }, 60],
+      ['Let him keep them, and send his son to court', '+5 order everywhere for 3 years. −3% tax for 3 years.', () => { FV.mod('order', 5, 12, 'The prince\'s son at court'); FV.mod('tax', -.03, 12, 'A castle that pays nothing'); }],
+      ['Forget the matter', 'Courtiers\' loyalty +4. −6 prestige.', () => { for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.min(100, c.loy + 4); FV.pres(-6); }]] },
+  { id: 'ime_ransom', f: ['ime'], rep: 72, if: () => G.year <= 1810, img: 'church', t: 'A Plate for the Captives', x: 'Eleven people were carried off in the night, and a boat is waiting for them on the coast. The village priest has gone from door to door with a plate. There are spoons on it, and a child\'s bracelet. It is not enough.',
+    o: [['Pay for them all', '−120 gold. +6 order everywhere for 3 years; +4 prestige.', () => { FV.gold(-120); FV.mod('order', 6, 12, 'The captives came home'); FV.pres(4); }, 120],
+      ['Pay for the children', '−50 gold. +2 order everywhere for 2 years; −2 prestige.', () => { FV.gold(-50); FV.mod('order', 2, 8, 'The children came home'); FV.pres(-2); }, 50],
+      ['Close the road to the coast', '−6% trade for 3 years. +4 order everywhere for 3 years.', () => { FV.mod('trade', -.06, 12, 'The coast road closed'); FV.mod('order', 4, 12, 'The coast road closed'); }]] },
+  { id: 'ime_road', f: ['ime'], need: ['geo'], rep: 88, img: 'mountain', t: 'The Road over the Mountains', x: 'The king in Tiflis has sent a map. One road joins his land and yours over the mountains, and every spring the water takes it. He will mend his half if you mend yours.',
+    o: [['Mend it together', '−100 gold. +6% trade for 6 years; +10 relations with Kartli-Kakheti.', () => { FV.gold(-100); FV.mod('trade', .06, 24, 'The road over the mountains'); FV.rel('geo', 10, 'The road we mended together'); }, 100],
+      ['Mend it, and set a toll', '−40 gold. +3% tax for 5 years; −4 relations with Kartli-Kakheti.', () => { FV.gold(-40); FV.mod('tax', .03, 20, 'The toll on the mountain road'); FV.rel('geo', -4, 'The toll on the mountain road'); }, 40],
+      ['A bad road is a good wall', '+3 order everywhere for 3 years. −6 relations with Kartli-Kakheti; −2% trade for 3 years.', () => { FV.mod('order', 3, 12, 'The passes are quiet'); FV.rel('geo', -6, 'The road left unmended'); FV.mod('trade', -.02, 12, 'The road left unmended'); }]] },
+  { id: 'ime_feud', hall: 1, f: ['ime'], rep: 80, img: 'war', t: 'Blood between Neighbours', x: 'Two houses fought over a summer pasture with drums and banners, as if it were a war. Nine are dead. Both sides have sent the king a broken sabre, and each swears that the other struck first.',
+    o: [['Let blood be paid in silver', '+70 gold. −3 order everywhere for 2 years.', () => { FV.gold(70); FV.mod('order', -3, 8, 'Blood paid in silver'); }],
+      ['Banish him who began it', '+5 order everywhere for 3 years. Courtiers\' loyalty −5.', () => { FV.mod('order', 5, 12, 'The king judged the feud'); for (const c of charsOf(G.player)) if (!c.fam) c.loy = Math.max(0, c.loy - 5); }],
+      ['The pasture is the king\'s from today', '+2% tax for 5 years. −5 order in the capital; −3 prestige.', () => { FV.mod('tax', .02, 20, 'The king\'s pasture'); FV.capOrd(-5); FV.pres(-3); }]] },
+  { id: 'ime_seed', hall: 1, f: ['ime'], rep: 88, if: () => G.season === 0, img: 'plague', t: 'The Seed Corn', x: 'It is spring, and in the upper villages they are eating what should be sown. An elder has laid an empty ear before the king. He says nothing; he has walked three days to say it.',
+    o: [['Give them seed', '−90 gold. Population grows 20% faster for 3 years.', () => { FV.gold(-90); FV.mod('growth', .2, 12, 'Seed from the king'); }, 90],
+      ['Lend it until autumn', '−40 gold. +3% tax for 2 years; −3 order everywhere for 2 years.', () => { FV.gold(-40); FV.mod('tax', .03, 8, 'The seed debt'); FV.mod('order', -3, 8, 'The seed debt'); }, 40],
+      ['Let no grain leave the kingdom', '−5% trade for 2 years. +3 order everywhere for 2 years.', () => { FV.mod('trade', -.05, 8, 'No grain leaves the kingdom'); FV.mod('order', 3, 8, 'No grain leaves the kingdom'); }]] },
   { id: 'geo_sayat', f: ['geo'], if: () => G.year <= 1765, img: 'poet', t: 'Sayat-Nova', x: 'The court aşıq sings in Georgian, Armenian and Azerbaijani, and all Tiflis sings after him. But the priests whisper that he looks too long at the king\'s sister.',
     o: [['Keep him at court', '+10 prestige; +1 Knowledge a season for 8 years; −3 order in the capital.', () => { FV.pres(10); FV.mod('know', 1, 32, 'Sayat-Nova at court'); FV.capOrd(-3); }],
       ['Send him to a monastery', '+5 order in the capital.', () => FV.capOrd(5)],
@@ -431,16 +475,16 @@ const FLAVOR = [
       ['Give her honour and a pension, not offices', '−100 gold. +4 order in the capital.', () => { FV.gold(-100); FV.capOrd(4); }, 100],
       ['Send her on the pilgrimage she has long desired', '−180 gold. +8 prestige; the divan breathes: +3% tax for 4 years.', () => { FV.gold(-180); FV.pres(8); FV.mod('tax', .03, 16, 'An honest treasury'); }, 180]] },
 ];
-function flavorOk(e) {
+function flavorOk(e, soon) { // soon: a scene may come again after that many seasons, though its own time is not yet up
   const me = G.player, F0 = FACTIONS[me]; if (e.own) { if (W.byName[e.own] === undefined || !owns(me, e.own)) return false; } else if (e.f && !e.f.includes(me)) return false; if (e.cul && !e.cul.includes(F0[3])) return false; if (e.rel && !e.rel.includes(F0[2])) return false;
   if (e.need && e.need.some(f => !alive(f) || f === me || atWar(f, me))) return false; // no one deals with a realm that is gone, nor in the middle of a war with it
-  const last = G.fl && G.fl[e.id]; if (last != null && (!e.rep || G.turn - last < e.rep)) return false;
+  const last = G.fl && G.fl[e.id]; if (last != null && (!e.rep || G.turn - last < Math.min(e.rep, soon || e.rep))) return false;
   if (F(me).cap < 0 || !ruler(me)) return false; try { return !e.if || !!e.if(); } catch (x) { return false; }
 }
 function flavorTick() { // at most one such scene every few seasons; a realm's own stories come first
-  if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= 5 && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for more than five seasons
+  if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= EMB.quiet && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for long
  
-  const ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
+  let ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length && still) { const t = e => G.fl[e.id] || 0; ok = FLAVOR.filter(e => e.img !== 'poet' && flavorOk(e, EMB.again) && !flavorPoor(e)).sort((a, b) => t(a) - t(b)).slice(0, 1); } /* a court with few scenes of its own, as the kings' and the lamas', hears the one it heard longest ago */ if (!ok.length) return; const own = ok.filter(e => e.f || e.own), e = own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
 }
 const REL_WHY = { // what the others remember of each answer, when it touched them: told among the reasons for their opinion of us

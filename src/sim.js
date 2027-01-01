@@ -397,12 +397,12 @@ const stormOdds = p => { const s = G.prov[p]; if (!s.siege) return 0; const [A, 
 const BEFORE = { were: 'are', was: 'is', broke: 'break', held: 'hold', relied: 'rely', suited: 'suits', favoured: 'favour', had: 'have', stood: 'stand', attacked: 'attack' }; // the words of the account, said before the battle
 function forecast(a, tgt) {
   const now = () => typeof performance === 'undefined' ? Date.now() : performance.now(), t = now(), f = a.f, place = tgt.army != null ? G.armies[tgt.army].p : tgt.city, blind = tgt.army == null && !tgt.storm && !seenBy(f)[place];
-  const Z = tgt.storm ? stormSides(tgt.city, f, a) : marchSides(a, tgt, blind), [A, D] = sidesOf(Z, f), { odds, lost } = onPaper(A, D, Z.p, Z.o), about = blind || Z.Ds.some(b => !knowsOf(f, b.f)) || !!Z.gar && !knowsOf(f, D.f), near = (n, k) => about && n > 0 ? Math.max(k, Math.round(n / k) * k) : Math.round(n);
+  const Z = tgt.storm ? stormSides(tgt.city, f, a) : marchSides(a, tgt, blind), [A, D] = sidesOf(Z, f), { odds: clear, lost } = onPaper(A, D, Z.p, Z.o), odds = blind ? Math.min(clear, BLIND_ODDS) : clear, about = blind || Z.Ds.some(b => !knowsOf(f, b.f)) || !!Z.gar && !knowsOf(f, D.f), near = (n, k) => about && n > 0 ? Math.max(k, Math.round(n / k) * k) : Math.round(n);
   const men = [menOf(A), near(menOf(D), 50)], told = S => ({ f: S.f, gen: S.gen && S.gen.n, cmd: S.gen ? cst(S.gen, 'cmd') : 0 }), W_ = battleTold({ p: Z.p, assault: !!Z.o.assault, win: 'A', wall: fightRules(A, D, Z.p, Z.o).wall, why: battleWhy(A, D, Z.p, Z.o, odds), A: { ...told(A), m0: men[0] }, D: { ...told(D), m0: (about ? 'about ' : '') + men[1] } }, 3);
   const say = l => l.map(c => c[1].replace(/walls broke/, 'walls break').replace(/\b(were|was|broke|held|relied|suited|favoured|had|stood|attacked)\b/g, w => BEFORE[w])), ms = now() - t;
   return { kind: Z.kind, odds: oddsSay(odds), share: odds, my: Math.round(strOf(Z.As)), his: near(Z.his, 5), men, lose: ms > 30 ? null : Math.round(lost / 20) * 20, for: say(W_.for), against: say(W_.against), about, blind, ms };
 }
-const oddsSay = x => x > .9 ? 'overwhelming' : x > .65 ? 'favourable' : x > .35 ? 'even' : x > .1 ? 'poor' : 'hopeless';
+const oddsSay = x => x >= FORE_WORD[0] ? 'overwhelming' : x >= FORE_WORD[1] ? 'favourable' : x > FORE_WORD[2] ? 'even' : x > FORE_WORD[3] ? 'poor' : 'hopeless';
 function captureKnowhow(wf, lf) {
   const a = G.fac[wf], b = G.fac[lf]; if (!a || !b) return; const c = Object.keys(b.tech).filter(t => !a.tech[t] && TECH[t].br === 'mil' && reqOk(wf, t)); if (!c.length) return;
   const t = pick(c); a.tp[t] = (a.tp[t] || 0) + TECH[t].cost * .12; if (wf === G.player) plog(`Captured arms and prisoners teach us something of ${TECH[t].n}.`, 'good'); checkTech(wf, t);
@@ -793,7 +793,8 @@ function incomeNow(f) {
   const tribOut = fs.over && alive(fs.over) ? vassalDue(f, gross) : 0;
   const up = unitUpkeep(f), sal = charsOf(f).filter(c => c.role !== 'ruler' && !c.fam).length * 4;
   const est = estCost(f), art = cultCost(f);
-  return { tax, res, trade, lost, kept, rows, base, gross, tribIn, tribOut, up, sal, est, art, net: gross - kept + tribIn - tribOut - up - sal - est - art };
+  let debtIn = 0, debtOut = 0; for (const x of (G.loans && G.loans.l) || []) { if (x.c === f) debtIn += debtDue(x); else if (x.d === f) debtOut += debtDue(x); } // what is paid back to us this season, and what we pay back; the gold itself goes over in intrigueTick
+  return { tax, res, trade, lost, kept, rows, base, gross, tribIn, tribOut, up, sal, est, art, debtIn, debtOut, net: gross - kept + tribIn - tribOut - up - sal - est - art + debtIn - debtOut };
 }
 function vassalDue(v, gross) { if (gross == null) { const fs = F(v), np = partners(v); let t = 0; for (const p of provsOf(v)) { const i = provIncome(p, np); t += i.tax + i.res + i.trade; } gross = t; } return gross * .15; }
 function knowParts(f) { // where Knowledge comes from, as [label, amount]
