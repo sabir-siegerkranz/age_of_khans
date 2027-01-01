@@ -224,7 +224,9 @@ function armyMP(a) {
   const g = a.gen && G.chars[a.gen]; let mp = (allCav ? 120 : 82) - (art ? 8 : 0) + (hasTech(a.f, 'staff') ? 10 : 0) + (g && ctr(g, 'logis') ? 12 : 0) + natV(a.f, 'mp') + estMarch(a.f);
   return Math.round(mp * (G.season === 3 && !natV(a.f, 'winter') ? .85 : 1));
 }
+let armyFell = false; // an army of ours was destroyed in the season now ending; endTurn clears it and reads it
 function destroyArmy(a, why) {
+  if (a.f === G.player) armyFell = true;
   const g = a.gen && G.chars[a.gen], dead = g && why === 'captured' && rnd() < .4; if (g) g.army = null;
   if (a.f === G.player) armyGone(a, why, g, dead); if (dead) killChar(g, 'was captured and put to death');
   delete G.armies[a.id];
