@@ -20,6 +20,7 @@ const FV = {
 };
 const MUS = ['sh', 'su'], AZ = ['az'], CAUC = ['dg', 'nc'];
 const AUL = ['kai', 'gaz', 'ava', 'sha', 'ili', 'jar']; // the realms whose rulers receive in the stone house with the pillar and the fire in the middle
+const WATTLE = ['kab', 'che', 'cir', 'abk']; // and those of the whitened wattle house with the weapons on the wall
 const FLAVOR = [
   // ---------- faith and the inner life ----------
   { id: 'dervish', rel: MUS, rep: 90, img: 'dervish', t: 'A Dervish at the Gate', x: () => `A barefoot dərviş in a patched xirqə has sat for three days at the gate of ${FV.capN()}, a kəşkül in his hand, speaking of the vanity of thrones. The bazaar listens to him. He asks nothing of you but an hour of your time.`,
@@ -304,6 +305,22 @@ const FLAVOR = [
     o: [['Every wedding pays for its powder', '+80 gold. −4 order everywhere for 2 years.', () => { FV.gold(80); FV.mod('order', -4, 8, 'A price on wedding powder'); }],
       ['Buy more, and say nothing', '−70 gold. +5 order everywhere for 2 years.', () => { FV.gold(-70); FV.mod('order', 5, 8, 'Nobody asked about the powder'); }, 70],
       ['Next time let them invite us', '+5 prestige. −3% tax for 2 years.', () => { FV.pres(5); FV.mod('tax', -.03, 8, 'Wedding gifts from the treasury'); }]] },
+  { id: 'wat_guest', hall: 1, home: 1, f: WATTLE, rep: 64, img: 'mountain', t: 'A Guest Who Stays', x: 'A guest has hung his sword on a peg in your guest house, and nobody asks a guest how long. That was two moons ago. The peg has begun to look as if it had been made for the sword.',
+    o: [['Feed him until he goes', '−70 gold. +6 prestige.', () => { FV.gold(-70); FV.pres(6); }, 70],
+      ['Ask him to judge a few quarrels', '+4 order everywhere for 3 years. Nobles −6.', () => { FV.mod('order', 4, 12, 'A guest judged our quarrels'); FV.est('nobles', -6); }],
+      ['Have his horse saddled for him', '+2% tax for 2 years. −5 prestige.', () => { FV.mod('tax', .02, 8, 'One guest fewer at the table'); FV.pres(-5); }]] },
+  { id: 'wat_gate', hall: 1, home: 1, f: WATTLE, rep: 72, img: 'mountain', t: 'One Gate', x: 'The village stands in a ring, with the cattle in the middle and one gate. Last night forty head went out by it. The gatekeeper says he saw nobody whom he did not know.',
+    o: [['Ask him whom he knew', '+5 order everywhere for 3 years. Nobles −9.', () => { FV.mod('order', 5, 12, 'The gatekeeper gave the names'); FV.est('nobles', -9); }],
+      ['Make it good from your own herd', '−80 gold. +5 order everywhere for 2 years; +2 prestige.', () => { FV.gold(-80); FV.mod('order', 5, 8, 'The stolen cattle made good'); FV.pres(2); }, 80],
+      ['Let the village pay for its gate', '+70 gold. −5 order everywhere for 2 years.', () => { FV.gold(70); FV.mod('order', -5, 8, 'A fine on the village gate'); }]] },
+  { id: 'wat_sabre', hall: 1, home: 1, f: WATTLE, rep: 80, if: () => G.season === 0, img: 'mountain', t: 'One Sabre Too Many', x: 'In spring the walls are whitened with clay, and the weapons are taken down and counted. There is one sabre more than there should be. It is a good one. Nobody has asked for it, which is the trouble.',
+    o: [['Ask in every village whose it is', '−50 gold. +3 prestige; +3 order everywhere for 2 years.', () => { FV.gold(-50); FV.pres(3); FV.mod('order', 3, 8, 'Every village was asked about the sabre'); }, 50],
+      ['Hang it back, and wait for him', '+5 prestige. −4 order everywhere for 2 years.', () => { FV.pres(5); FV.mod('order', -4, 8, 'A strange sabre on our wall'); }],
+      ['Sell it', '+90 gold. −6 prestige.', () => { FV.gold(90); FV.pres(-6); }]] },
+  { id: 'wat_bow', hall: 1, home: 1, f: WATTLE, rep: 88, if: () => G.year < 1800, img: 'mountain', t: 'The Bow and the Gun', x: 'The old men say that a gun wakes the game, the enemy and the baby. The young men say that a bow does not wake anybody. They have set up a mark before your door, and want you to judge.',
+    o: [['Buy the young men their guns', '−100 gold. +15 Knowledge; +2 prestige.', () => { FV.gold(-100); FV.know(15); FV.pres(2); }, 100],
+      ['Say that the bow has won', '+5 order everywhere for 2 years. −4 prestige.', () => { FV.mod('order', 5, 8, 'The bow has won'); FV.pres(-4); }],
+      ['Take a stake on every shot', '+70 gold. −4 order everywhere for 2 years.', () => { FV.gold(70); FV.mod('order', -4, 8, 'Money on every shot'); }]] },
   { id: 'geo_sayat', f: ['geo'], if: () => G.year <= 1765, img: 'poet', t: 'Sayat-Nova', x: 'The court aşıq sings in Georgian, Armenian and Azerbaijani, and all Tiflis sings after him. But the priests whisper that he looks too long at the king\'s sister.',
     o: [['Keep him at court', '+10 prestige; +1 Knowledge a season for 8 years; −3 order in the capital.', () => { FV.pres(10); FV.mod('know', 1, 32, 'Sayat-Nova at court'); FV.capOrd(-3); }],
       ['Send him to a monastery', '+5 order in the capital.', () => FV.capOrd(5)],

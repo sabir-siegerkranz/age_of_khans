@@ -159,6 +159,10 @@ Not painted yet; until then the carpet:
 | fl | aul_sack | A Large Sack | hall |
 | fl | aul_tolls | One Flock, Two Tolls | hall |
 | fl | aul_powder | Eleven Weddings | hall |
+| fl | wat_guest | A Guest Who Stays | hall |
+| fl | wat_gate | One Gate | hall |
+| fl | wat_sabre | One Sabre Too Many | hall |
+| fl | wat_bow | The Bow and the Gun | hall |
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |

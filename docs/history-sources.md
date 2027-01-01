@@ -52,6 +52,9 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 | shk_gun (scene) | 1759 to 1780, Vaqif and the khan Müştaq | The two exchanged verses about a flintlock; the khan ruled in these years. What was asked is not told here, the answers are invented | az.wikipedia, Məhəmmədhüseyn xan Müştaq; Kerim-aga Fateh |
 | aul_pillar, aul_sack (scenes) | the carved pillar; grain in the oak partition | Both attested in houses of Avaria and Kumukh; the events are invented | Nikolskaya 1947; Movchan 1969 |
 | aul_tolls, aul_powder (scenes) | no names, no years | Invented; that every man had a gun is attested by Gerber | Gadzhieva 1981 |
+| wat_guest, wat_sabre (scenes) | the guest house, the weapons on the pegs, walls of clay | Attested for the Circassians; that nobody asks how long, and the whitening in spring, are invented | Bell 1837-1839; Pallas 1793 |
+| wat_gate (scene) | a village in a ring, the cattle inside, one gate | Attested for the Circassians only; for Abkhazia and Chechnya it is a guess. The theft is invented | Pallas 1793 |
+| wat_bow (scene) | to 1800, bow against gun | The bow is attested there in 1793; the quarrel and the year are ours | Pallas 1793 |
 | lahic (scene) | the masters ask for copper (was "Daşkəsən ore") | The craft ok. No source says where the copper came from, and Daşkəsən is known for iron | unesco.az, Copper craftsmanship of Lahij; W/Lahıc,_Ismailli |
 | fit (scene) | from 1790, the rock of Fit as a refuge | The fortress with the khan's house on Fit dağı ok; people of Shamakhi lived there under Mustafa Khan | dspace.asoiu.edu.az (conference of July 2023, p. 163 to 184); isamveri.org (Abdullayev, 2017) |
 
