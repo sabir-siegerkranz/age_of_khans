@@ -148,13 +148,15 @@ function drawOverlay() {
   // realm names when looking from afar
   const laid = [], cloths = (V.plA || []).map(([r, id]) => { const t = (V.hitA || []).find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * .7), r[1] - 16, Math.max(r[2], t[0] + t[2] * .7), Math.max(r[3], r[3] + (t[1] - r[3]) * .55)] : r; }); // where the armies hung their cloths and banners a frame ago
   if (MN.scr === 'pick') V.labels.sort((a, b) => (b.f === pickF) - (a.f === pickF) || b.s - a.s);
-  const nu = parseFloat(document.documentElement.style.fontSize) / 10;
+  const nu = parseFloat(document.documentElement.style.fontSize) / 10, spot = V.spot || (V.spot = {}), named = {}; // named: the realms whose names are written now
   if (V.dist > 380) for (const L of V.labels) {
     if (!placeSeen(L.x, L.y)) continue;
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
     const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', ''), px = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.44, 14 * Math.max(1, nu), 50 * Math.max(1, nu)), w2 = wide(nm, `400 100px ${TITLE_F}`) * px / 200, b = [q[0] - w2, q[1] - px * .5, q[0] + w2, q[1] + px * .5];
-    { const c = (V.plA || []).map(r => r[0]).find(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]); if (c) { const d = q[1] < (c[1] + c[3]) / 2 ? c[1] - b[3] - 2 : c[3] - b[1] + 2; q[1] += d; b[1] += d; b[3] += d; } } // it steps off an army's cloth
-    if (laid.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1]) || covered(b, w, h, nu)) continue; laid.push(b); // no room: a small realm waits until he comes nearer
+    // it stands in its own land or close beside it, where neither another name, nor a cloth with its banner, nor the interface is in the way; if there is no such place a small realm waits until he comes nearer
+    const over = (b, c) => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1], put = d => [b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]], free = d => { const r = put(d); return !laid.some(c => over(r, c)) && !cloths.some(c => over(r, c)) && !covered(r, w, h, nu); }, c = cloths.find(c => over(b, c)) || laid.find(c => over(b, c));
+    const at = [[0, 0]].concat(c ? [[0, c[3] - b[1] + 2], [c[2] - b[0] + 4, 0], [c[0] - b[2] - 4, 0], [0, c[1] - b[3] - 2], [c[2] - b[0] + 4, px], [c[0] - b[2] - 4, px]] : []).map(d => Math.abs(d[0]) <= w2 + 44 * nu && Math.abs(d[1]) <= px + 40 * nu ? d : null), last = at[spot[L.f]]; let n = last && free(last) ? spot[L.f] : at.findIndex(d => d && free(d)); // where it stood a moment ago it stays, or it would hop about while the map moves
+    if (n < 0) { if (L.f !== me && L.f !== (MN.scr === 'pick' && pickF) || laid.some(c => over(b, c)) || covered(b, w, h, nu)) continue; n = 0; } spot[L.f] = n; q[0] += at[n][0]; q[1] += at[n][1]; laid.push(put(at[n])); named[L.f] = nm;
     const step = Math.ceil(Math.log(px / 14) / Math.log(1.15) - 1e-6), big = 14 * Math.pow(1.15, Math.max(0, step)), N = nameImg(nm, big, TITLE_F, '#f4e3c0'), k1 = px / (Math.round(big * 2) / 2); // painted in a few sizes only and drawn a little smaller, or every turn of the wheel would paint all of them again
     if (N) cx.drawImage(N.c, q[0] - N.w * k1 / 2, q[1] - N.h * k1 / 2, N.w * k1, N.h * k1); else { cx.font = `400 ${px}px ${TITLE_F}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = px * .15; cx.strokeStyle = 'rgba(11,6,3,.45)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = '#f4e3c0'; cx.fillText(nm, q[0], q[1]); reqDraw(); }
   }
@@ -178,7 +180,7 @@ function drawOverlay() {
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
     if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
     if (cap && V.dist >= 800) { if (laid.some(c => q[0] > c[0] - 5 && q[0] < c[2] + 5 && q[1] > c[1] - 4 && q[1] < c[3] + 4)) continue; /* it would stand on the letters */ cx.fillStyle = '#e3b765'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
-    const thr = s.o === me && dg.find(t => t.p === p);
+    const thr = s.o === me && dg.find(t => t.p === p); if (cap && named[s.o] === P.name && p !== V.sel && !thr && !s.siege) continue; // the realm bears the same name and it is written already
     if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
     const size = Math.max(15, 23 * u); const w2 = wide(P.name, `400 ${size}px ${TITLE_F}`) / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
