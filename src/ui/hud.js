@@ -5,8 +5,9 @@ function foeAt(e) {
   const me = G.player, see = seenBy(me), ps = provsOf(me); let b = null, bd = 1e18; for (const a of armiesOf(e)) if (see[a.p] && a.units.length) for (const p of ps) { const d = (W.P[p].x - a.x) ** 2 + (W.P[p].y - a.y) ** 2; if (d < bd) { bd = d; b = a; } }
   if (b) return [`seen near ${esc(W.P[b.p].name)}`, `A.selArmy('${b.id}')`]; const p = ps.filter(p => W.P[p].adj.some(q => G.prov[q].o === e)).sort((x, y) => G.prov[y].pop - G.prov[x].pop)[0]; return p == null ? null : [`no army in sight, our border is at ${esc(W.P[p].name)}`, `A.selProv(${p})`];
 }
-// a great realm always has idle towns and empty seats: they lie in one letter, the last of the row. Once read it comes back in spring, or when things have grown worse
-const CARE_AT = 10;
+// a great realm always has idle towns and empty seats: they lie in one letter, the last of the row. Once read it comes back in spring, or when things have grown worse.
+// Not in the first year of a new game: some realms begin great, and there each matter is taught by a letter of its own
+const CARE_AT = 10, firstYear = () => !!G.flags.first && G.turn < 4;
 function careOf(idle, empty) {
   if (G.auto && G.auto.plan) idle = 0; /* the naibs see to them */ if (!idle && !empty) return null; const c = G.flags.care; careOf.n = [idle, empty];
   if (c && c.t !== G.turn && c.t >> 2 === G.turn >> 2 && idle <= c.i + 2 && empty <= c.e) return null;
@@ -21,7 +22,7 @@ A.naibs = () => { // they spend every season: what they build, with what and wha
 // a letter: [key, war or good, its first line, how many, what the slip says or what reckons it, [word, deed]]; the same matters lie in one envelope
 function letterList() {
   const me = G.player, fs = F(me), L = [], add = (k, c, t, n, body, act) => L.push([k, c, t, n, body, act]), ps = provsOf(me), as = armiesOf(me).filter(a => !a.join), nm = p => esc(W.P[p].name), few = (l, f) => { const m = new Map(); for (const x of l) { const n = f(x); m.set(n, (m.get(n) || 0) + 1); } const w = [...m].map(([n, k]) => k > 1 ? `${n} (${k})` : n), more = [...m].slice(5).reduce((t, x) => t + x[1], 0); return w.slice(0, 5).join(', ') + (more ? ` and ${more} more` : ''); }; // one place is named once, with how many wait there
-  const sg = ps.filter(p => G.prov[p].siege), en = enemiesOf(me), hungry = as.filter(a => unitsIn(a.p, me) > supplyOf(a.p, me)), idle = ps.filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)), none = emptyOffices(), big = ps.length >= CARE_AT, emp = big ? none.filter(x => x[0] !== 'prov') : none, until = e => G.swar[K(me, e)] > G.turn ? `, until the treaty of ${1748 + (G.swar[K(me, e)] >> 2)}` : '';
+  const sg = ps.filter(p => G.prov[p].siege), en = enemiesOf(me), hungry = as.filter(a => unitsIn(a.p, me) > supplyOf(a.p, me)), idle = ps.filter(p => !G.prov[p].q && !G.prov[p].siege && idleCanBuild(p)), none = emptyOffices(), big = ps.length >= CARE_AT && !firstYear(), emp = big ? none.filter(x => x[0] !== 'prov') : none, until = e => G.swar[K(me, e)] > G.turn ? `, until the treaty of ${1748 + (G.swar[K(me, e)] >> 2)}` : '';
   if (sg.length) add('siege', 'war', sg.length > 1 ? `${numWord(sg.length)} of our towns are under siege` : `${nm(sg[0])} is under siege`, sg.length, sg.map(p => `${nm(p)}: ${esc(fname(G.prov[p].siege.f))} at the walls, season ${G.prov[p].siege.t} of ${siegeNeed(p)}.`).join('<br>'), ['Go to the walls', `A.selProv(${sg[0]})`]);
   const dg = dangers(); if (dg.length) add('danger', 'war', dg.length > 1 ? `${numWord(dg.length)} of our towns may fall this season` : `${nm(dg[0].p)} may fall this season`, dg.length, dg.slice(0, 5).map(dangerRow).join(''), ['See the town', `A.selProv(${dg[0].p})`]);
   if (en.length) add('war', 'war', `We are at war with ${en.length === 1 ? esc(fname(en[0])) : numWord(en.length) + ' realms'}`, en.length, en.map(e => { const at = foeAt(e); return at ? `<button class="go" onclick="slipOff();${at[1]}">${esc(fname(e))}${until(e)}<br><span class="dim">${at[0]}</span></button>` : `<div>${esc(fname(e))}${until(e)}<br><span class="dim">no army in sight</span></div>`; }).join(''), ['Send word', `A.diplo('${en[0]}')`]);
@@ -49,7 +50,7 @@ A.letter = (k, el) => { // the slip lies under its envelope, on whatever screen 
 };
 // in the first year of a new game a letter opens by itself, one at a time and only over the bare map: first the news of the season, then the first matter in order; the next one waits until this one is dealt with
 const NEWS = ['loss', 'good', 'note', 'road'], lettersOwn = () => { try { return localStorage.getItem('kh_letters') !== '0'; } catch (e) { return true; } };
-let selfT = 0; const letterSoon = ms => { clearTimeout(selfT); if (started && G && G.flags.first && G.turn < 4 && lettersOwn()) selfT = setTimeout(letterSelf, ms || 350); };
+let selfT = 0; const letterSoon = ms => { clearTimeout(selfT); if (started && G && firstYear() && lettersOwn()) selfT = setTimeout(letterSelf, ms || 350); };
 function letterSelf() {
   if (!started || !G || G.over) return; if (turning > performance.now() || Object.keys(anims).length) { letterSoon(500); return; }
   if (G.pend.length || G.reports.length || $('modal').style.display === 'flex' || $('curtain') || V.army || V.sel != null || V.vill != null || V.alist || GOAL || document.querySelector('.k-letter')) return; // refresh and pump call again
