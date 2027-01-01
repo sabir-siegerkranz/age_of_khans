@@ -1,6 +1,6 @@
 'use strict';
 // ===================== MOVEMENT =====================
-function besiegedInside(a) { if (a.city == null) return false; const s = G.prov[a.city]; return !!(s.siege && (s.o === a.f || friendly(s.o, a.f)) && s.siege.f !== a.f && armiesAt(a.city).some(b => b.f === s.siege.f)); }
+function besiegedInside(a) { if (a.city == null || a.relief) return false; const s = G.prov[a.city]; return !!(s.siege && (s.o === a.f || friendly(s.o, a.f)) && s.siege.f !== a.f && armiesAt(a.city).some(b => b.f === s.siege.f)); }
 function bfs(f, from) {
   const n = G.prov.length, dist = new Int16Array(n).fill(-1), first = new Int16Array(n).fill(-1), q = [from], ok = okMask(f), foe = {}; dist[from] = 0;
   for (let h = 0; h < q.length; h++) {
@@ -91,9 +91,19 @@ function aiRecruit(f, inc, atw) {
     const t = opts[Math.min(opts.length - 1, ri(0, 2))]; recruit(p, t); up += UNITS[t].up; tot++; if (UNITS[t].c === 'art') art++;
   }
 }
+// A besieged town that no army of the realm can save alone: those who can come this season go together, the strongest first, no more than are needed
+function aiRelief(f) {
+  for (const p of provsOf(f)) {
+    const s = G.prov[p]; if (!s.siege || !atWar(f, s.siege.f)) continue; let bes = 0, sum = 0; for (const b of armiesAt(p)) if (atWar(b.f, f)) bes += aStr(b); else if (b.f === f) sum += aStr(b);
+    const cell = cellAt(W.P[p].x, W.P[p].y), near = armiesOf(f).filter(a => a.units.length && a.city !== p && a.mp >= 8 && !a.relief && !besiegedInside(a) && !(a.city != null && G.prov[a.city].siege && G.prov[a.city].siege.f === f) && Math.hypot(a.x - W.P[p].x, a.y - W.P[p].y) < 200).sort((x, y) => aStr(y) - aStr(x));
+    if (near.length < 2 || sum + aStr(near[0]) > bes * RELIEF) continue; const go = []; for (const a of near) { if (sum > bes * RELIEF) break; if (reach(a).includes(cell)) { go.push(a); sum += aStr(a); } }
+    if (go.length > 1 && sum > bes * RELIEF) for (const a of go) marchTo(a, { city: p });
+  }
+}
 function aiArmies(f, en) {
-  const raid = !GREAT[f] && rnd() < FACTIONS[f][6] * .25;
-  for (const a of armiesOf(f)) for (let st = 0; st < 3; st++) { if (!G.armies[a.id] || a.mp < 8) break; if (!aiMove(a, en, raid)) break; }
+  const raid = !GREAT[f] && rnd() < FACTIONS[f][6] * .25; if (en.length) aiRelief(f);
+  for (const a of armiesOf(f)) for (let st = 0; st < 3; st++) { if (!G.armies[a.id] || a.mp < 8 || a.relief) break; if (!aiMove(a, en, raid)) break; }
+  relieve(f);
   const seen = {}; for (const a of armiesOf(f)) if (a.city != null && !seen[a.city]) { seen[a.city] = 1; if (!hostileTo(f, a.city) || (G.prov[a.city].siege && G.prov[a.city].siege.f === f)) mergeArmies(a.city, f); }
 }
 function stormMind(c, f) { // will the host under these walls storm them, or wait for hunger: 2 it storms, 1 it may, 0 it waits
@@ -205,7 +215,7 @@ function resolveMission(c) {
 }
 
 // ===================== END OF TURN =====================
-const SUCC = [[1758, 'qub', 'Fətəli'], [1763, 'kar', 'İbrahimxəlil'], [1762, 'geo', 'Erekle'], [1759, 'shk', 'Məhəmmədhüseyn'], [1780, 'shk', 'Əbdülqadir'], [1783, 'shk', 'Məhəmmədhəsən'], [1779, 'qaj', 'Ağa Məhəmməd'], [1786, 'gan', 'Cavad'], [1777, 'ava', 'Umma'], [1789, 'znd', 'Lütfəli'], [1797, 'qaj', 'Fath-Ali'], [1761, 'kal', 'Ubashi'], [1754, 'adl', 'Khosrow'], [1785, 'che', 'Mansur'], [1786, 'tal', 'Mir Mustafa'], [1792, 'shr', 'Mustafa'], [1752, 'ime', 'Solomon I'], [1765, 'urm', 'İmamqulu'], [1763, 'khy', 'Əhməd xan'], [1753, 'gil', 'Hedayatollah'], [1751, 'kai', 'Amir Hamza'], [1789, 'gaz', 'Surkhay'], [1784, 'eri', 'Məhəmməd xan'], [1807, 'eri', 'Hüseynqulu'], [1798, 'geo', 'Giorgi XII'], [1780, 'nax', 'Kəlbəli'], [1763, 'tab', 'Nəcəfqulu'], [1768, 'bak', 'Məlik Məhəmməd'], [1757, 'min', 'Katsia']];
+const SUCC = [[1758, 'qub', 'Fətəli'], [1763, 'kar', 'İbrahimxəlil'], [1762, 'geo', 'Erekle'], [1759, 'shk', 'Məhəmmədhüseyn'], [1780, 'shk', 'Əbdülqadir'], [1783, 'shk', 'Məhəmmədhəsən'], [1779, 'qaj', 'Ağa Məhəmməd'], [1786, 'gan', 'Cavad'], [1777, 'ava', 'Umma'], [1789, 'znd', 'Lütfəli'], [1797, 'qaj', 'Fətəli'], [1761, 'kal', 'Ubashi'], [1754, 'adl', 'Khosrow'], [1785, 'che', 'Mansur'], [1786, 'tal', 'Mir Mustafa'], [1792, 'shr', 'Mustafa'], [1752, 'ime', 'Solomon I'], [1765, 'urm', 'İmamqulu'], [1763, 'khy', 'Əhməd xan'], [1753, 'gil', 'Hedayatollah'], [1751, 'kai', 'Amir Hamza'], [1789, 'gaz', 'Surkhay'], [1784, 'eri', 'Məhəmməd xan'], [1807, 'eri', 'Hüseynqulu'], [1798, 'geo', 'Giorgi XII'], [1780, 'nax', 'Kəlbəli'], [1763, 'tab', 'Nəcəfqulu'], [1768, 'bak', 'Məlik Məhəmməd'], [1757, 'min', 'Katsia']];
 function endTurn() {
   G.notes = []; armyFell = false; const held = G.player ? provsOf(G.player) : [];
   if (G.pass) for (const k of Object.keys(G.pass)) if (G.pass[k] <= G.turn + 1) { delete G.pass[k]; const me = G.player, o = k.split('|').find(x => x !== me); if (o && alive(me) && !friendly(me, o) && !atWar(me, o)) { plog(`Our right of passage through the lands of ${fname(o)} has run out.`, 'bad'); for (const ar of armiesOf(me)) if (G.prov[ar.p].o === o) { if (F(me).cap >= 0) { place(ar, F(me).cap); ar.dest = null; ar.mp = 0; } } } }
@@ -214,7 +224,7 @@ function endTurn() {
   // economy & research
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind') continue;
-    const inc = income(f); fs.gold += inc.net; for (const b of beysOf(f)) { const R = inc.rows[b.id]; if (R) { b.fund += R.kept; b.sentY += R.sent; b.stolenY = (b.stolenY || 0) + R.lost; } }
+    const inc = income(f); fs.gold += inc.net - inc.debtIn + inc.debtOut; /* debts are paid once, in intrigueTick */ for (const b of beysOf(f)) { const R = inc.rows[b.id]; if (R) { b.fund += R.kept; b.sentY += R.sent; b.stolenY = (b.stolenY || 0) + R.lost; } }
     if (fs.gold < -150) { const as = armiesOf(f).filter(a => a.units.length); if (as.length) { const a = pick(as), u = a.units.splice(ri(0, a.units.length - 1), 1)[0]; if (f === G.player) plog(`Unpaid soldiers desert: ${u.men} of our men near ${W.P[a.p].name} have gone home. We owe ${Math.round(-fs.gold)} gold, and more will go until the debt is under 150.`, 'bad'); } fs.gold = Math.max(fs.gold, -400); }
     const kr = knowRate(f);
     if (fs.res && !fs.tech[fs.res]) { fs.tp[fs.res] = (fs.tp[fs.res] || 0) + kr * techSpeed(f, fs.res); checkTech(f, fs.res); } else { fs.res = null; fs.know = Math.min(80, fs.know + kr); }
@@ -225,7 +235,7 @@ function endTurn() {
     if (s.siege) {
       const sf = s.siege.f; if (!armiesAt(p).some(a => a.f === sf) || !atWar(sf, f)) s.siege = null;
       else { s.siege.t++; s.pop = siegeLoss(s.pop); if (s.siege.t >= siegeNeed(p)) { if (f === G.player) plog(`${P.name} has surrendered after a long siege.`, 'bad'); if (sf === G.player) { plog(`${P.name} opens its gates to us.`, 'good'); G.pend.push({ k: 'gates', p, f, t: s.siege.t }); } capture(p, sf, 'siege'); countAgain(); }
-        else if (sf === G.player || f === G.player) { const n = siegeNeed(p) - s.siege.t; noteAt(`${sf === G.player ? 'The siege of ' + P.name + ' goes on' : P.name + ' is under siege by ' + fname(sf)}: ${pick(sf === G.player ? ['bread is dear inside', 'the wells are watched', 'deserters come over the wall by night', 'the garrison eats its horses'] : ['the gates hold', 'bread is counted out by the loaf', 'the watch looks for our banners on the road'])}. ${sf !== G.player && stormMind(p, sf) === 2 ? 'They are strong enough to storm it and will not wait for hunger: without help they will be over the walls this season' : `${n} season${n > 1 ? 's' : ''} more and the gates open${sf !== G.player && stormMind(p, sf) ? ', if they do not storm it first' : ''}`}.`, sf === G.player ? '' : 'bad', null, p); } }
+        else if (sf === G.player || f === G.player) { const n = siegeNeed(p) - s.siege.t; noteAt(`${sf === G.player ? 'The siege of ' + P.name + ' goes on' : P.name + ' is under siege by ' + fname(sf)}: ${pick(sf === G.player ? ['bread is dear inside', 'the wells are watched', 'deserters come over the wall by night', 'the garrison eats its horses'] : ['the gates hold', 'bread is counted out by the loaf', 'the watch looks for our banners on the road'])}. ${sf !== G.player && stormMind(p, sf) === 2 ? 'They are strong enough to storm it and will not wait for hunger: without help they will be over the walls this season' : `It falls ${n > 1 ? `in ${n} seasons` : 'this season'}${sf !== G.player && stormMind(p, sf) ? ', if they do not storm it first' : ''}`}.`, sf === G.player ? '' : 'bad', null, p); } }
     }
     if (s.o === 'ind') { s.order = 60; continue; }
     const fs = F(s.o);
@@ -273,11 +283,24 @@ function endTurn() {
   estSettle(); gatherNotes();
   if (armyFell || held.some(p => G.prov[p].o !== G.player) || G.pend.some(isTrouble)) G.loss = G.turn; // a season of loss: see pendRank
 }
+// The town p has fallen: the strongest army of ours that stood still all the season without an order, though it could have come there in time and saved the town. { a: its id, who: with how many men and where } or null, for idleSay.
+// foe, hold: the strength that came against the town and what held it, taken before the fight (see capture); open: it has no walls. Not spoken of: an army on the march, at a siege, shut up in a town, of fewer than IDLE_MEN, one whose order ended this season
+// because the way was barred or there was no road (a.halt), one that an enemy army would have stopped on the road, and armies that even all together with the town were weaker than the enemy: the same count as in threats()
+function idleNear(p, foe, hold, open) {
+  const me = G.player, to = cellAt(W.P[p].x, W.P[p].y), men = a => Math.round(a.units.reduce((s, u) => s + u.men, 0)), busy = a => a.dest || a.join || a.halt === G.turn || a.city === p || besiegedInside(a) || (a.city != null && G.prov[a.city].siege && G.prov[a.city].siege.f === me);
+  const l = armiesOf(me).filter(a => a.units.length && !busy(a) && a.mp >= armyMP(a) && openRoad(a, to, p)).sort((x, y) => aStr(y) - aStr(x)), now = l.reduce((t, a) => t + aStr(a), 0), a = l.find(a => men(a) >= IDLE_MEN);
+  if (!a || !(open ? foe < (hold + now) * 1.15 : now > foe * RELIEF)) return null;
+  const g = a.gen && G.chars[a.gen]; return { a: a.id, who: `${g ? comma(g.n) : 'An army of ours'} stood with ${men(a)} men ${a.city != null ? 'at' : 'near'} ${W.P[a.p].name}` };
+}
+function openRoad(a, to, p) { // could this army come to the town in one season, or would an enemy army stop it on the road: walked as marchTo walks it, but by a shadow. Those at the town itself are the ones it was to fight
+  if (!reach(a).includes(to)) return false; const sc = cellAt(a.x, a.y), cells = sc === to ? [sc] : astar(sc, to, okMask(a.f), 80000); return !!cells && walkPath({ f: a.f, x: a.x, y: a.y, mp: a.mp }, cells, { city: p }).arrived;
+}
+const idleSay = (x, towns) => ` ${x.who}, within a season's march of ${andList(towns)}, and had no orders.`;
 // Works finished and towns lost in one season are told in one line each; the chronicle keeps every one of them
 function gatherNotes() {
-  const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c }; G.notes = G.notes.filter(x => !x[k]); };
+  const one = (k, say) => { const l = G.notes.filter(x => x[k]); if (l.length < 2) return; const i = G.notes.indexOf(l[0]); const gone = [...new Set(l.flatMap(x => x.gone || []))]; G.notes[i] = { m: say(l.map(x => x[k])), c: l[0].c, ...(gone.length && { gone }) }; G.notes = G.notes.filter(x => !x[k]); };
   one('built', l => `Completed this season: ${andList(l.map(x => `${x[0]} in ${x[1]}`))}.`);
-  one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!`; });
+  one('lost', l => { const by = {}; for (const [n, f] of l) (by[f] = by[f] || new Set()).add(n); return `We have lost ${new Set(l.map(x => x[0])).size > 1 ? 'these towns this season: ' : ''}${Object.keys(by).map(f => `${andList([...by[f]])} to ${fname(f)}`).join(', ')}!${[...new Set(l.filter(x => x[2]).map(x => x[2].a))].map(a => { const q = l.filter(x => x[2] && x[2].a === a); return idleSay(q[0][2], [...new Set(q.map(x => x[0]))]); }).join('')}`; });
 }
 function reinforce(f) {
   if (!alive(f) || !enemiesOf(f).length) return; const fs = F(f); let n = 0; for (const a of armiesOf(f)) n += a.units.length;
@@ -291,7 +314,7 @@ function revolt(p) {
   if (rep.win === 'A') {
     const back = s.prevO && s.prevO !== f && s.prevO !== 'ind' && alive(s.prevO) && !atWar(s.prevO, f) ? 'ind' : (s.prevO && s.prevO !== f && s.prevO !== 'ind' && alive(s.prevO) ? s.prevO : 'ind');
     for (const a of defs) if (G.armies[a.id]) retreat(a, null);
-    if (f === G.player) plog(`Rebels have seized ${P.name}!`, 'bad');
+    if (f === G.player) { plog(`Rebels have seized ${P.name}!`, 'bad'); G.notes[G.notes.length - 1].gone = [p]; }
     capture(p, back, 'revolt'); s.order = 60; s.conq = 0;
   } else { s.order = Math.min(100, s.order + 25); if (f === G.player) plog(`A revolt in ${P.name} was put down.`, 'war'); }
 }
@@ -357,13 +380,13 @@ function autoMove() { // the player's armies carry on with the orders left from 
   for (const a of armiesOf(me)) {
     const d = a.dest; if (!d || a.join || !G.armies[a.id]) continue; if (a.mp < 6 || besiegedInside(a)) continue;
     if (d.city != null && a.city === d.city) { a.dest = null; continue; }
-    if (d.army != null) { const b = G.armies[d.army]; if (!b || (b.f !== me && !atWar(me, b.f))) { a.dest = null; continue; } }
+    if (d.army != null) { const b = G.armies[d.army]; if (!b || (b.f !== me && !atWar(me, b.f))) { a.dest = null; a.halt = G.turn; continue; } }
     const r = marchTo(a, d); if (!G.armies[a.id]) continue;
     if (r.fail || r.arrived || r.contact || r.merged || r.blocked) a.dest = null;
-    if ((r.blocked || r.fail) && !r.contact && !r.arrived) { const b = r.blocked && G.armies[r.blocked.id]; noteAt(`${armyCalled(a)} has halted near ${W.P[a.p].name}: ${b ? 'an army of ' + fname(b.f) + ' bars the way' : 'there is no open road'}. The order to march is ended.`, 'bad', a.id); }
+    if ((r.blocked || r.fail) && !r.contact && !r.arrived) { a.halt = G.turn; const b = r.blocked && G.armies[r.blocked.id]; noteAt(`${armyCalled(a)} has halted near ${W.P[a.p].name}: ${b ? 'an army of ' + fname(b.f) + ' bars the way' : 'there is no open road'}. The order to march is ended.`, 'bad', a.id); }
     if (d.vill != null && r.arrived && atWar(me, G.prov[W.vill[d.vill].p].o)) { sackVillage(d.vill, me); a.mp = 0; }
   }
-  recruitsMarch();
+  relieve(me); recruitsMarch(); relieve(me);
 }
 const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + comma(G.chars[a.gen].n) : 'Our army';
 function noteAt(m, c, army, p) { log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
@@ -376,7 +399,7 @@ function warNews(was, wars) {
 }
 // The order in which a season is read: the wars and the events of the age, the battles (G.reports), our troubles (the capital lost, a betrayal, a beylerbey or a vassal gone), the other news, and last those who ask something of us.
 // In a season of loss (G.loss: a town, the capital or an army is gone) an event of the age that brings us no war waits until the battles and the troubles are told.
-const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklend: 1, arrive: 1, cult: 1, invite: 1, beysucc: 1, beydemand: 1, fl: 1 };
+const ASKS = { peace: 1, demand: 1, offer: 1, call: 1, spy: 1, ransom: 1, asklend: 1, envoy: 1, arrive: 1, cult: 1, invite: 1, beysucc: 1, beydemand: 1, fl: 1 };
 const isTiding = p => p.k === 'ev' || (p.k === 'news' && !!(p.war || p.oath || p.wars || p.t === 'War!' || (p.id && EVENTS.some(e => e.id === p.id))));
 const isWarNews = p => !!(p.war || p.wars || p.t === 'War!');
 const isTrouble = p => p.k === 'capital' || (p.k === 'news' && !!(p.bad || p.t === 'Betrayal!' || p.t === 'A Beylerbey Breaks Away' || p.t === 'A Vassal Has Left Us')); // bad: the mark of a trouble in the news itself; the titles are for saves made before it

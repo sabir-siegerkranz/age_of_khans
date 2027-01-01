@@ -125,7 +125,7 @@ function plaque(text, x, y, o) {
 function covered(b, w, h, u) {
   const hit = (l, t, r, d) => b[0] < r && b[2] > l && b[1] < d && b[3] > t;
   if (MN.scr === 'pick') return hit(0, 0, 35 * 10 * u, h) || hit(w - 470 * u, 0, w, h);
-  return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 480 * u, h - 104 * u, w / 2 + 480 * u, h);
+  return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 480 * u, h - (document.getElementsByClassName('k-anote').length ? 148 : 104) * u, w / 2 + 480 * u, h);
 }
 const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
 function drawOverlay() {
@@ -167,12 +167,11 @@ function drawOverlay() {
     if (cap && V.dist >= 800) { if (laid.some(c => q[0] > c[0] - 5 && q[0] < c[2] + 5 && q[1] > c[1] - 4 && q[1] < c[3] + 4)) continue; /* it would stand on the letters */ cx.fillStyle = '#e3b765'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
     const thr = s.o === me && dg.find(t => t.p === p); if (cap && named[s.o] === P.name && p !== V.sel && !thr && !s.siege) continue; // the realm bears the same name and it is written already
     if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
-    const left = s.siege && s.siege.f ? Math.max(1, siegeNeed(p) - s.siege.t) : 0;
     const size = Math.max(15, 23 * u); const w2 = wide(P.name, `400 ${size}px ${TITLE_F}`) / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
     at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } else if (p !== V.sel && !thr && !cap) continue; } } // it steps aside from an army's cloth and banner, or is not written
     if (at[1] < 46 * u && !MN.scr || p !== V.sel && !thr && covered(at, w, h, u)) continue;
-    V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ef8f68' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#d9a24a' : '#8f1d16'), note: s.siege ? `under siege, falls in ${left}` : '' }), p]);
+    V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ef8f68' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#d9a24a' : '#8f1d16'), note: s.siege ? `under siege, ${fallsIn(p)}` : '' }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#a9cf83'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
   // villages
@@ -202,7 +201,7 @@ function drawCloths(list, far, u) {
   if (!CL.box) { CL.box = document.createElement('div'); CL.box.id = 'cloths'; CL.box.className = 'k'; $('game').insertBefore(CL.box, $('panel')); }
   const me = G.player, seen = {}, laid = []; list.sort((a, b) => (b[0] === V.army) - (a[0] === V.army) || a[3] - b[3]);
   for (const [id, a, x, y0] of list) {
-    const on = id === V.army, name = (on || id === V.hovA) && a.gen && G.chars[a.gen] ? G.chars[a.gen].n : '', men = a.units.reduce((t, n) => t + n.men, 0), know = a.f === me || knowsOf(me, a.f), f = a.f === me ? 'own' : !me || a.f === 'ind' ? 'neu' : atWar(a.f, me) ? 'foe' : allied(a.f, me) || vassalOf(a.f, me) || vassalOf(me, a.f) ? 'ally' : 'neu';
+    const on = id === V.army, know = armyKnown(a), name = know && (on || id === V.hovA) && a.gen && G.chars[a.gen] ? G.chars[a.gen].n : '', men = armyMen(a), f = a.f === me ? 'own' : !me || a.f === 'ind' ? 'neu' : atWar(a.f, me) ? 'foe' : allied(a.f, me) || vassalOf(a.f, me) || vassalOf(me, a.f) ? 'ally' : 'neu';
     const key = [f, on, a.f === me && a.mp < 6, far, name, know ? men : Math.round(men / 50) * 50, u].join('|'); let c = CL.by[id]; if (!c) { c = CL.by[id] = { e: document.createElement('div'), key: '', at: '' }; CL.box.appendChild(c.e); }
     if (c.key !== key) { c.key = key; c.e.className = `k-cloth ${f}${on ? ' on' : ''}${a.f === me && a.mp < 6 ? ' spent' : ''}${far ? ' far' + far : ''}`; c.e.innerHTML = far > 1 ? '' : `${name ? `<div class="t">${esc(name)}</div>` : ''}${know ? bigNum(men) : '~' + bigNum(Math.max(50, Math.round(men / 50) * 50))}`; [c.w, c.h] = clothBox(name, far > 1 ? '' : (know ? '' : '~') + bigNum(know ? men : Math.max(50, Math.round(men / 50) * 50)), far, u); }
     seen[id] = 1; if (c.off) { c.off = 0; c.e.style.display = ''; }
