@@ -175,7 +175,7 @@ BROVI = {   # шесть форм брови; все ложатся на над�
 }
 BROV = dict(r_bak='perelom', m_dervis_1='mohnataya', m_dervis_2='pryamaya', m_dervis_3='duga', m_asiq_1='mohnataya', m_asiq_2='redkaya', m_asiq_3='pokataya', m_xanende_1='perelom', m_xanende_2='duga', m_xanende_3='pryamaya', m_axund_1='mohnataya', m_axund_2='sroslaya', m_axund_3='redkaya',
             m_xettat_1='pokataya', m_xettat_2='pryamaya', m_xettat_3='redkaya', m_alim_1='duga', m_alim_2='perelom', m_alim_3='mohnataya',
-            r_kar='pokataya', r_qub='pryamaya', r_shk='mohnataya', r_shr='redkaya', r_gan='mohnataya', r_geo='duga', r_qaj='perelom', r_eri='duga', r_tal='sroslaya', r_urm='pryamaya', p_ge_02='pokataya', p_ru_09='redkaya', p_az_09='perelom', p_az_25='redkaya', p_ir_07='pryamaya', p_az_17='duga', p_ir_04='mohnataya', p_az_04='pokataya', r_rus_2='redkaya', g_rus_1='pryamaya')
+            r_kar='pokataya', r_qub='pryamaya', r_shk='mohnataya', r_shr='redkaya', r_gan='mohnataya', r_geo='duga', r_qaj='perelom', r_eri='duga', r_tal='sroslaya', r_urm='pryamaya', p_ge_02='pokataya', p_ru_09='redkaya', p_az_09='perelom', p_az_25='duga', p_ir_07='pryamaya', p_az_17='duga', p_ir_04='mohnataya', p_az_04='pokataya', r_rus_2='redkaya', g_rus_1='pryamaya')
 
 
 def brov(C, pid, k=1.):   # выражение поднимало всем одну и ту же бровь: от него остаётся четверть
