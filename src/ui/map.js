@@ -95,7 +95,7 @@ function draw() {
   const key = (can ? ar.id + '|' + ar.mp + '|' + ar.x + '|' + ar.y + '|' + G.turn + '|' + Object.keys(G.war).length : '') + '#' + V.sel + '#' + V.hov;
   if (V.reachKey !== key) { V.reachKey = key; paintReach(can ? reach(ar) : null, V.sel); if (V.hov >= 0 && V.hov !== V.sel && !can) { const d = TR.reachData, cp = MV.cprov; for (let c = 0; c < cp.length; c++) if (cp[c] === V.hov) d[c * 4 + 1] = 255; TR.reach.needsUpdate = true; } }
   if (!can) V.path = null;
-  const now = performance.now(); gfxRender(now); drawOverlay(); drawMini(); osPlace();
+  const now = performance.now(); gfxRender(now); drawOverlay(); inkDraw(); drawMini(); osPlace();
   for (const k in anims) { reqDraw(); break; }
 }
 // the name of a place, written on the land itself: a soft dark edge, no plate. o: { size, title, col, walls, on, mark, note }
@@ -128,7 +128,48 @@ function covered(b, w, h, u) {
   return hit(0, 0, w, 46 * u) || hit(w - 60 * u, 80 * u, w, 330 * u) || hit(w - 130 * u, h - 130 * u, w, h) || hit(0, h - 146 * u, 146 * u, h) || !!(V.army && G.armies[V.army]) && hit(w / 2 - 480 * u, h - (document.getElementsByClassName('k-anote').length ? 148 : 104) * u, w / 2 + 480 * u, h);
 }
 const onPlate = (L, sx, sy) => { for (let i = (L || []).length - 1; i >= 0; i--) { const r = L[i][0]; if (sx >= r[0] && sx <= r[2] && sy >= r[1] && sy <= r[3]) return L[i][1]; } return -1; }; // the name is as good as the place: the plate drawn last lies on top
+// ---------- the way of an army as it will really go: drawn by the curve of the march itself (marchCurve), round the walls and not over the roofs. It begins at the edge of the ring under the three figures, wherever they stand on the screen, and ends where the army will camp by the town (armyRest), or at the feet of the army it is bound for; where the camp is not known, before the walls
+const WAYS = {}, wayDot = q => proj(q[0], Math.max(gAt(q[0], q[1]), footAt(q[0], q[1])) + 1.2, q[1]), /* over a river by the deck of the bridge */ townAt = (x, y) => W.P.find(P => Math.hypot(P.x - x, P.y - y) < 4);
+const cellWay = (a, x, y) => { const c = astar(cellAt(a.x, a.y), cellAt(x, y), okMask(a.f), 50000); return c && c.length > 1 ? c.map(q => [cellX(q), cellY(q)]) : [[a.x, a.y], [x, y]]; };
+const wallEdge = (P, x, y) => { const p = W.P.indexOf(P), t = CT.wp && CT.wp[p]; return (t ? wallAt(t, 1.5708 - Math.atan2(x - P.x, y - P.y)) * OS : wallMax(p)) + 2; };
+function wayCut(c, x, y, R) { // the beginning of the way is taken off as far as R from a place
+  let i = 0; while (i < c.length - 1 && Math.hypot(c[i][0] - x, c[i][1] - y) < R) i++; if (!i) return c; const a = c[i - 1], b = c[i], d0 = Math.hypot(a[0] - x, a[1] - y), d1 = Math.hypot(b[0] - x, b[1] - y), u = d1 > d0 ? clamp((R - d0) / (d1 - d0), 0, 1) : 1; return [[a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], ...c.slice(i)];
+}
+// the ground the army will really tread, its wheels as it sets off and draws up included: the march itself reckons it (marchOf in gfx/armies.js). p the corners of the way, from and to the places it is seen to stand in, A and Z the towns, end the way it will face
+function wayWalk(a, p, from, to, A, Z, end) {
+  const g = AR.g && AR.g[a.id], U = g && g.userData, len = p.reduce((l, q, i) => i ? l + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0), m = marchOf(p, len, from, to && [to[0], to[1]], A, Z, U && U.th != null ? U.th : null, end, U && U.trio, true), r = [[m.p[0], m.p[1]]];
+  for (let i = 1; i < m.n; i++) { const x = m.p[i * 3], y = m.p[i * 3 + 1], e = r[r.length - 1]; if (i === m.n - 1 || Math.hypot(x - e[0], y - e[1]) >= 1) r.push([x, y]); } return r;
+}
+function wayOf(a, key, cells, goal) { // goal: the army it goes to, if it is one
+  const at = id => { const q = AR.pos && AR.pos[id]; return q ? [q[0], q[2]] : null; }, from = at(a.id), have = WAYS[a.id], end = have && have.key === key ? have.p[have.p.length - 1] : null, camp = (x, y) => { const P = goal ? null : townAt(x, y); return P && typeof armyRest === 'function' ? armyRest(a, W.P.indexOf(P)) : null; }, far = (p, q) => !p !== !q || !!p && Math.hypot(p[0] - q[0], p[1] - q[1]) > .5, ring = 7.5 * .8 * (AR.k || .5) + .6; let w = have, to = goal ? at(goal.id) : end && camp(end[0], end[1]);
+  const now = performance.now(), zoom = !!w && w.key === key && (far(w.from, from) || far(w.to, to)), rest = !!w && !!w.late && now > w.late; if (w && w.late && !rest) reqDraw();
+  if (!w || w.key !== key || zoom || rest) { // reckoned anew only when the goal changes, or when zooming has moved the figures
+    let p = w && w.key === key ? w.p : null, e, Z; if (!p) { p = cells().slice(); p[0] = [a.x, a.y]; e = p[p.length - 1]; Z = goal ? null : townAt(e[0], e[1]); if (Z) p.push([Z.x, Z.y]); } /* the same corners as the march is given: from its very place and into the town (doMove) */ e = p[p.length - 1]; Z = goal ? null : townAt(e[0], e[1]); if (!goal) to = camp(e[0], e[1]); const A = townAt(a.x, a.y), out = (P, q) => Math.hypot(q[0] - P.x, q[1] - P.y) >= wallEdge(P, q[0], q[1]); let c = from && !zoom && typeof marchOf === 'function' ? wayWalk(a, p, from, to, A, Z, to ? !goal && to[2] != null ? to[2] : AR_FACE : null) : marchCurve(p, from, to, A, Z); /* while he zooms the wheels are left out, they cost more than a frame; they are drawn when the eye has come to rest */ if (A && !from) { let n = 0; while (n < c.length - 2 && !out(A, c[n])) n++; c = c.slice(n); } /* not drawn yet: from the walls */ if (Z && !to) { let n = c.length; while (n > 2 && !out(Z, c[n - 1])) n--; c = c.slice(0, n); } w = WAYS[a.id] = { key, from, to, p, c, late: zoom ? now + 160 : 0 }; if (zoom) reqDraw();
+  }
+  let c = w.c; if (from) c = wayCut(c, from[0], from[1], ring); if (to) c = wayCut(c.slice().reverse(), to[0], to[1], ring).reverse(); return c;
+}
+// ---------- the line of a march lies on the land and not on the glass: it is laid over the finished picture, point by point, only where nothing stands before it. Men, horses, banners, walls and houses hide it by themselves
+const INK = { l: [] };
+// pts: places of the screen with their depth [x, y, z], col: the dots, a: how strong, u: the measure of the letters
+function wayInk(pts, col, a, u) { const r = []; for (const p of pts) { const e = r[r.length - 1]; if (!e || Math.hypot(p[0] - e[0], p[1] - e[1]) > 2.5) r.push(p); } if (r.length > 1) INK.l.push({ p: r, c: [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16) / 255), a, u }); }
+function inkDraw() {
+  if (!INK.l.length || !GFX.r) return; const r = GFX.r, w = GFX.w, h = GFX.h, P = [], S = [], C = [], I = [];
+  for (const { p, c, a, u } of INK.l) { const W = 3.5 * u + 1.5, len = [0]; for (let i = 1; i < p.length; i++) len.push(len[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const L = len[len.length - 1], n0 = P.length / 3;
+    p.forEach((q, i) => { const A = p[Math.max(0, i - 1)], B = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, tx = (B[0] - A[0]) / l, ty = (B[1] - A[1]) / l, e = i ? i === p.length - 1 ? W : 0 : -W; for (const s of [-1, 1]) { P.push((q[0] + tx * e - ty * s * W) / w * 2 - 1, 1 - (q[1] + ty * e + tx * s * W) / h * 2, q[2]); S.push(len[i] + e, s * W, L, u); C.push(...c, a); } if (i) { const k = n0 + i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } }); }
+  if (!INK.m) { INK.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, uniforms: { tZ: { value: null }, uZ: { value: 0 }, uR: { value: new THREE.Vector2() }, uPx: { value: new THREE.Vector2() }, uN: { value: new THREE.Vector2() } },
+    vertexShader: 'attribute vec4 aS, aC; varying vec4 vS, vC; varying float vZ; uniform float uZ; void main() { vS = aS; vC = aC; vZ = position.z * .5 + .5; gl_Position = vec4(position.xy, position.z - (1. - uZ) * .0004, 1.); }',
+    fragmentShader: `uniform sampler2D tZ; uniform float uZ; uniform vec2 uR, uPx, uN; varying vec4 vS, vC; varying float vZ;
+float far(float z) { return uN.x * uN.y / (uN.y - z * (uN.y - uN.x)); } // how far before the eye, from the depth of the picture
+void main() {
+  float s = vS.x, t = vS.y, L = vS.z, u = vS.w, e = .75 * uPx.x, R = 3.5 * u, r = 2. * u, d = length(vec2(max(0., max(-s, s - L)), t)), band = .5 * smoothstep(R + e, R - e, d), T = 1. + 11. * u, m = mod(s - .5 + T * .5, T) - T * .5, dt = s < -r || s > L + r ? 0. : smoothstep(r + e, r - e, length(vec2(max(abs(m) - .5, 0.), t)));
+  float seen = 1.; if (uZ > .5) { float me = far(vZ), b = .35 + .004 * me; vec2 q = gl_FragCoord.xy / uR; seen = 0.; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -.5 : .5, i == 0 || i == 2 ? -.5 : .5) / vec2(textureSize(tZ, 0)); seen += .25 * step(me - b, far(texture2D(tZ, q + o).x)); } }
+  float a = mix(band, 1., dt); gl_FragColor = vec4(mix(vec3(.039, .02, .008), vC.rgb, dt), a * vC.a * seen);
+}` }); INK.s = new THREE.Scene(); INK.o = new THREE.Mesh(undefined, INK.m); INK.o.frustumCulled = false; INK.s.add(INK.o); INK.c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); }
+  const g = new THREE.BufferGeometry(), f = (n, l, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(l, k)), post = POST.on && !!POST.rt, U = INK.m.uniforms; f('position', P, 3); f('aS', S, 4); f('aC', C, 4); g.setIndex(I); INK.o.geometry.dispose(); INK.o.geometry = g; r.getDrawingBufferSize(U.uR.value); U.uPx.value.set(w / U.uR.value.x, 1); U.uN.value.set(GFX.cam.near, GFX.cam.far); U.uZ.value = post ? 1 : 0; U.tZ.value = post ? POST.rt.depthTexture : null; INK.m.depthTest = !post;
+  const was = r.autoClear; r.autoClear = false; r.setRenderTarget(null); r.render(INK.s, INK.c); r.autoClear = was;
+}
 function drawOverlay() {
+  INK.l = [];
   const w = GFX.w, h = GFX.h, me = G.player; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h); cx.lineJoin = 'round'; cx.lineCap = 'round';
   V.newN = 0; if (MN.scr === 'main') return; // the main menu shows the land alone
   // realm names when looking from afar
@@ -146,17 +187,19 @@ function drawOverlay() {
     const step = Math.ceil(Math.log(px / 14) / Math.log(1.15) - 1e-6), big = 14 * Math.pow(1.15, Math.max(0, step)), N = nameImg(nm, big, TITLE_F, '#f4e3c0'), k1 = px / (Math.round(big * 2) / 2); // painted in a few sizes only and drawn a little smaller, or every turn of the wheel would paint all of them again
     if (N) cx.drawImage(N.c, q[0] - N.w * k1 / 2, q[1] - N.h * k1 / 2, N.w * k1, N.h * k1); else { cx.font = `400 ${px}px ${TITLE_F}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = px * .15; cx.strokeStyle = 'rgba(11,6,3,.45)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = '#f4e3c0'; cx.fillText(nm, q[0], q[1]); reqDraw(); }
   }
-  // the road the selected army would take
+  // the road the selected army would take; its seal with the number of seasons is put down last, and the names step aside from it
+  let seal = null;
   const ar = V.army && G.armies[V.army];
-  const line = pts => { const l = pts.filter(Boolean); if (l.length > 1) road(cx, l, '#ffd98c', parseFloat(document.documentElement.style.fontSize) / 10); };
+  const line = pts => { const l = pts.filter(Boolean); wayInk(l, '#ffd98c', 1, parseFloat(document.documentElement.style.fontSize) / 10); };
   if (ar && V.path && V.path.cells.length > 1) {
-    const pc = V.path.cells, n1 = V.path.n, pa = [], pb = [];
-    const u = parseFloat(document.documentElement.style.fontSize) / 10, col = V.path.hostile ? '#ff9a6a' : '#ffd98c', mean = (i, f) => { let t = 0, k = 0; for (let q = Math.max(0, i - 3); q <= Math.min(pc.length - 1, i + 3); q++) { t += f(pc[q]); k++; } return t / k; }; // the steps of the grid are rounded off
-    for (let i = 0; i < pc.length; i++) { const end = !i || i === pc.length - 1, x = end ? cellX(pc[i]) : mean(i, cellX), y = end ? cellY(pc[i]) : mean(i, cellY), q = proj(x, gAt(x, y) + 1.2, y); if (!q) continue; if (i <= n1) pa.push(q); if (i >= n1) pb.push(q); }
-    if (pb.length > 1) { cx.globalAlpha = .5; road(cx, pb, col, u); cx.globalAlpha = 1; } if (pa.length > 1) road(cx, pa, col, u); const e = (pb.length > 1 ? pb : pa).slice(-1)[0]; if (e) roadEnd(cx, e[0], e[1], V.path.seasons, u);
-  } else if (ar && ar.f === me && ar.dest) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y, pts = []; if (tx != null) for (let i = 0; i <= 14; i++) { const x = ar.x + (tx - ar.x) * i / 14, y = ar.y + (ty - ar.y) * i / 14; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts); }
+    const pc = V.path.cells, n1 = V.path.n, u = parseFloat(document.documentElement.style.fontSize) / 10, col = V.path.hostile ? '#ff9a6a' : '#ffd98c', foe = V.path.foe && G.armies[V.path.foe];
+    const c = wayOf(ar, pc.length + ':' + pc[0] + ':' + pc[pc.length - 1], () => pc.map(q => [cellX(q), cellY(q)]), foe), pts = c.map(wayDot); let m = c.length - 1;
+    if (n1 < pc.length - 1) { let b = 1e18; const x = cellX(pc[n1]), y = cellY(pc[n1]); c.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) { b = d; m = i; } }); } // as far as this season carries it
+    const pa = pts.slice(0, m + 1).filter(Boolean), pb = pts.slice(m).filter(Boolean);
+    wayInk(pb, col, .5, u); wayInk(pa, col, 1, u); const e = pts[pts.length - 1]; if (e) seal = [e[0] - 17 * u, e[1] - 17 * u, e[0] + 17 * u, e[1] + 17 * u, () => roadEnd(cx, e[0], e[1], V.path.seasons, u)];
+  } else if (ar && ar.f === me && ar.dest && !anims[ar.id]) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y; if (tx != null) line(wayOf(ar, [r0(ar.x), r0(ar.y), r0(tx), r0(ty), G.turn].join(), () => cellWay(ar, tx, ty), db && placeSeen(db.x, db.y) ? db : null).map(wayDot)); }
   // recruits on the road to their army
-  for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; const pts = []; for (let i = 0; i <= 10; i++) { const x = b.x + (a.x - b.x) * i / 10, y = b.y + (a.y - b.y) * i / 10; pts.push(proj(x, gAt(x, y) + 1.2, y)); } line(pts); }
+  for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; if (!anims[b.id]) line(wayOf(b, [r0(b.x), r0(b.y), r0(a.x), r0(a.y), G.turn].join(), () => cellWay(b, a.x, a.y), a).map(wayDot)); }
   // towns
   V.hitC = []; V.plC = []; V.plV = []; const u = parseFloat(document.documentElement.style.fontSize) / 10, dg = MN.scr ? [] : dangers(), all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
@@ -170,6 +213,7 @@ function drawOverlay() {
     const size = Math.max(15, 23 * u); const w2 = wide(P.name, `400 ${size}px ${TITLE_F}`) / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
     at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } else if (p !== V.sel && !thr && !cap) continue; } } // it steps aside from an army's cloth and banner, or is not written
+    if (seal && at[0] < seal[2] && at[2] > seal[0] && at[1] < seal[3] && at[3] > seal[1]) { const l = seal[0] - at[2] - 3 * u, r = seal[2] - at[0] + 3 * u, d = -l < r ? l : r; q[0] += d; at[0] += d; at[2] += d; }
     if (at[1] < 46 * u && !MN.scr || p !== V.sel && !thr && covered(at, w, h, u)) continue;
     V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ef8f68' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#d9a24a' : '#8f1d16'), note: s.siege ? `under siege, ${fallsIn(p)}` : '' }), p]);
     if (s.q && s.o === me) { cx.fillStyle = '#a9cf83'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
@@ -183,12 +227,13 @@ function drawOverlay() {
   for (const id in AR.pos) {
     const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
     if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the cloths of far armies */
-    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const g = AR.g[id]; if (g) CLV.set(5.5, 3.5, 0).applyMatrix4(g.userData.pivot.matrixWorld); const b = g ? proj(CLV.x, CLV.y, CLV.z) : proj(x, gy + 22 * k, y); if (b && b[1] > 46 * u) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner and goes where the banner goes; under the strip at the top there is none
+    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const g = AR.g[id]; if (g) CLV.set(5.5, 3.5, 0).applyMatrix4(g.userData.pivot.matrixWorld); const b = g ? proj(CLV.x, CLV.y, CLV.z) : proj(x, gy + 22 * k, y); if (b && b[1] > 46 * u && b[1] < h && b[0] > 0 && b[0] < w) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner and goes where the banner goes; under the strip at the top there is none, and where the banner has left the screen its cloth leaves with it
   }
   drawCloths(list, far, u);
   // the names of villages come last and give way: to the armies with their banners, to the walls and flags of towns, to other names and to the interface
-  const taken = V.plC.map(r => r[0]).concat(V.plA.map(([r, id]) => { const t = V.hitA.find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * 1.2), r[1], Math.max(r[2], t[0] + t[2] * 1.2), t[1] + t[2]] : r; }), V.hitC.map(c => [c[0] - c[2] * .85, c[1] - c[2] * .9, c[0] + c[2] * .85, c[1] + c[2] * .5]));
+  const taken = V.plC.map(r => r[0]).concat(V.plA.map(([r, id]) => { const t = V.hitA.find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * 1.2), r[1], Math.max(r[2], t[0] + t[2] * 1.2), t[1] + t[2]] : r; }), V.hitC.map(c => [c[0] - c[2] * .85, c[1] - c[2] * .9, c[0] + c[2] * .85, c[1] + c[2] * .5]), seal ? [seal] : []);
   for (const [i, t, x, y, o] of names) { const w2 = wide(t, `500 ${o.size}px ${TEXT_F}`) / 2 + 3, h2 = o.size * .6; if (i !== V.vill && (covered([x - w2, y - h2, x + w2, y + h2], w, h, u) || taken.some(r => x - w2 < r[2] && x + w2 > r[0] && y - h2 < r[3] && y + h2 > r[1]))) continue; const b = plaque(t, x, y, o); taken.push(b); V.plV.push([b, i]); }
+  if (seal) seal[4]();
 }
 // one element for every army in sight; it is moved by transform alone and written anew only when its words change
 const CL = { by: {}, box: null }, CLV = new THREE.Vector3();
@@ -206,8 +251,8 @@ function drawCloths(list, far, u) {
     if (c.key !== key) { c.key = key; c.e.className = `k-cloth ${f}${on ? ' on' : ''}${a.f === me && a.mp < 6 ? ' spent' : ''}${far ? ' far' + far : ''}`; c.e.innerHTML = far > 1 ? '' : `${name ? `<div class="t">${esc(name)}</div>` : ''}${know ? bigNum(men) : '~' + bigNum(Math.max(50, Math.round(men / 50) * 50))}`; [c.w, c.h] = clothBox(name, far > 1 ? '' : (know ? '' : '~') + bigNum(know ? men : Math.max(50, Math.round(men / 50) * 50)), far, u); }
     seen[id] = 1; if (c.off) { c.off = 0; c.e.style.display = ''; }
   }
-  for (const [id, , x, y0] of list) {
-    const c = CL.by[id]; let y = Math.max(y0, 50 * u + c.h); for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
+  for (const [id, , x0, y0] of list) {
+    const c = CL.by[id]; let y = Math.max(y0, 50 * u + c.h); const low = y + 6 * u > innerHeight - 146 * u, x = clamp(x0, c.w / 2 + (y - c.h < 82 * u ? 70 : low ? 146 : 4) * u, innerWidth - c.w / 2 - (y - c.h < 330 * u ? 60 : low ? 130 : 4) * u); /* at the side of the screen it keeps whole and stands beside the flag, the signs, the small map and the seal, not under them: a number cut in two is a wrong number */ for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
     laid.push([x, y, c.w, c.h]); V.plA.push([[x - c.w / 2, y - c.h, x + c.w / 2, y + 6 * u], id]); const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; if (c.at !== at) { c.at = at; c.e.style.transform = at; }
   }
   for (const id in CL.by) if (!seen[id]) { const c = CL.by[id]; if (!G.armies[id]) { c.e.remove(); delete CL.by[id]; } else if (!c.off) { c.off = 1; c.e.style.display = 'none'; } }
