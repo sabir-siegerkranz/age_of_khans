@@ -38,6 +38,13 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 | vazeh (scene) | from 1820 (was 1815), a young teacher in Ganja | Birth given as anything from 1792 to 1807; he taught in Ganja, the years are not known, left for Tiflis in 1840 | W/Mirza_Shafi_Vazeh; GE/26 |
 | bakikhanov (scene) | 1812 to 1820 (was without end), a youth (was "a boy") | Born 1794; in Quba from 1813, in Tiflis from 1819 or 1820 | W/Abbasgulu_Bakikhanov; KU/37 |
 | fatali_union (scene) | a council of khans is proposed | Invented; the union itself is history, the council is not | W/Fath-Ali_Khan_of_Quba |
+| bak_fleet (scene) | 1748 to 1768, six ships of Mirza Muhammad Khan | He had been Nadir Shah's admiral, rebuilt the fleet and in 1748 took John Elton's company into service: three warships, three merchantmen. The captains' question is invented | W/Mirza_Muhammad_Khan_I |
+| bak_garden (scene) | a garden with a pool at the khan's house | The garden and the pool are attested, the drought is invented | W/Baku_Khans%27_Palace |
+| bak_salt, bak_wreck (scenes) | no names, no years | Invented | |
+| shr_cloth (scene) | qutnu, mov, qanovuz of Şamaxı | Gmelin in 1770: Kutna, Mof, Kanawat; the reading is ours. The bargain is invented | S. G. Gmelin, Reise durch Russland, part 3, 1774, p. 60-74 |
+| shr_hill (scene) | the court between Ağsu and old Şamaxı | The khan sat in New Shamakhi (Ağsu), his rivals in the old town; the summer journey is invented | Gmelin, the same |
+| shr_rites (scene) | townsmen and Xançobanı of two rites | Most townsmen Shia, the Xançobanı Sunni; the question is invented | ru.wikipedia, Ширванское ханство; W/Mostafa_Khan_of_Shirvan |
+| shr_wall (scene) | to 1792, a broken wall with cannon, headmen of the quarters | Gmelin in 1770 saw the wall broken in places, a rampart with cannon and kətxudas; the goats are invented | Gmelin, the same |
 | lahic (scene) | the masters ask for copper (was "Daşkəsən ore") | The craft ok. No source says where the copper came from, and Daşkəsən is known for iron | unesco.az, Copper craftsmanship of Lahij; W/Lahıc,_Ismailli |
 | fit (scene) | from 1790, the rock of Fit as a refuge | The fortress with the khan's house on Fit dağı ok; people of Shamakhi lived there under Mustafa Khan | dspace.asoiu.edu.az (conference of July 2023, p. 163 to 184); isamveri.org (Abdullayev, 2017) |
 

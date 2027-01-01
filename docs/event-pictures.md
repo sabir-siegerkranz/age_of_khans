@@ -41,8 +41,8 @@ Not painted yet; until then the carpet:
 | ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | carpet |
 | ev | khresili | The Ottomans Invade Imereti | carpet |
 | ev | fathali | Fətəli xan Əfşar Invades / Urmiya Invades Qarabağ | carpet |
-| ev | karim | Kərim xan, Vakil of the People / The Zənds, Masters of Iran | carpet |
-| ev | karimaz | The Vakil in Azərbaycan / The Zənds in Azərbaycan | carpet |
+| ev | karim | Kərim xan, Vəkil of the People / The Zənds, Masters of Iran | carpet |
+| ev | karimaz | The Vəkil in Azərbaycan / The Zənds in Azərbaycan | carpet |
 | ev | mozdok | A Fortress at Mozdok | carpet |
 | ev | fataliderbent | Fətəli xan Claims Dərbənd / Quba Claims Dərbənd | carpet |
 | ev | partition | The Partition of Şirvan / Quba Marches on Şirvan | carpet |
@@ -123,7 +123,7 @@ Not painted yet; until then the carpet:
 | fl | shirvan_new | Old Şamaxı and New | carpet |
 | fl | ganja_nizami | The Tomb of Şeyx Nizami | carpet |
 | fl | nax_salt | The Salt Mountain | duz |
-| fl | nax_momine | Möminə Xatın | carpet |
+| fl | nax_momine | Möminə Xatun | carpet |
 | fl | eri_cath | The Catholicos at Üçkilsə | carpet |
 | fl | tal_rice | The Rice of the Lowlands | carpet |
 | fl | der_walls | The Walls of Dərbənd | carpet |
@@ -142,10 +142,18 @@ Not painted yet; until then the carpet:
 | fl | ime_road | The Road over the Mountains | pohod |
 | fl | ime_feud | Blood between Neighbours | hall |
 | fl | ime_seed | The Seed Corn | hall |
+| fl | bak_fleet | What the Ships Are For | hall |
+| fl | bak_salt | Salt before the Rain | hall |
+| fl | bak_wreck | What the Sea Throws Up | hall |
+| fl | bak_garden | The Pool in the Garden | hall |
+| fl | shr_cloth | Three Cloths of Şamaxı | hall |
+| fl | shr_hill | The Court in Summer | hall |
+| fl | shr_rites | Beside Whom the Khan Stands | hall |
+| fl | shr_wall | Goats among the Cannon | hall |
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |
-| fl | kubachi | The Armourers of Kubaçi | kubaci |
+| fl | kubachi | The Armourers of Kubaçı | kubaci |
 | fl | steppe_lama | Winter on the Steppe | carpet |
 | fl | caspian_ship | A Ship from Həştərxan | gemi |
 | fl | vidadi_geo | Molla Vəli Vidadi | carpet |
@@ -163,7 +171,7 @@ Not painted yet; until then the carpet:
 | fl | griboyedov_qaj | The Mob at the Russian Embassy | carpet |
 | fl | nizam | The New Order of Abbas Mirza | carpet |
 | fl | qajar_paint | The Painters of the Shah | carpet |
-| fl | vakil | The Vakil's City | carpet |
+| fl | vakil | The Vəkil's City | carpet |
 | fl | erivan_mirrors | The Hall of Mirrors | carpet |
 | fl | cavad_ford | The Bridge of Boats | carpet |
 | fl | fit | The Rock of Fit | carpet |
