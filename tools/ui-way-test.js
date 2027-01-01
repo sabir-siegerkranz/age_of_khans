@@ -20,7 +20,7 @@ const OUT = process.argv[2] || path.join(require('os').tmpdir(), 'kh-ui-way');
     // what zooming costs: the curve is reckoned anew while the figures shift
     const ms = await ev(`(()=>{let m=0;for(let i=0;i<8;i++){delete WAYS[V.army];const a=performance.now();aim(${g});m=Math.max(m,performance.now()-a)}return m})()`); ok(f + ': reckoned within a frame', ms < 16, ms.toFixed(1) + ' ms');
     // the march itself against the line
-    await ev(`V.dist=190;V.yaw=0;camUpdate();0`); await sleep(900); await ev(`aim(${g});window.L0=wayLine();window.S0=[];window.ID=V.army;G.armies[ID].mp=99;doMarch(G.armies[ID],{city:${g}});closeModal();window.T0=setInterval(()=>{const q=AR.pos[ID];if(q&&anims[ID])S0.push([q[0],q[2]])},60);0`); await sleep(7000);
+    await ev(`V.dist=190;V.yaw=0;camUpdate();0`); await sleep(900); await ev(`aim(${g});window.L0=wayLine();window.S0=[];window.ID=V.army;G.armies[ID].mp=99;doMarch(G.armies[ID],{city:${g}});closeModal();window.T0=setInterval(()=>{const q=AR.pos[ID];if(q&&(anims[ID]||AR.march&&AR.march[ID]))S0.push([q[0],q[2]])},60);0`); await sleep(7000);
     const d = JSON.parse(await ev(`(()=>{clearInterval(T0);const e=L0[L0.length-1],s=L0[0],mid=S0.filter(q=>Math.hypot(q[0]-s[0],q[1]-s[1])>14&&Math.hypot(q[0]-e[0],q[1]-e[1])>14),off=mid.map(q=>Math.min(...L0.map(c=>Math.hypot(c[0]-q[0],c[1]-q[1]))));return JSON.stringify([mid.length,Math.max(0,...off)])})()`)); ok(f + ': the march goes by the line', d[0] > 3 && d[1] < 3, `${d[0]} places, off by ${d[1].toFixed(1)} at most`);
   }
   ok('no page errors', !B.errs.length, B.errs.slice(0, 3).join(' | ')); console.log(bad ? 'WAY TEST: ' + bad + ' FAILED' : 'WAY TEST CLEAN'); await B.close(); process.exit(bad ? 1 : 0);
