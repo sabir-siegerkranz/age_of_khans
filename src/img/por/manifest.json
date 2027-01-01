@@ -546,7 +546,7 @@
 "expr": "sly",
 "ruler": null,
 "name": null,
-"hat": "black",
+"hat": "low",
 "beard": "brown"
 },
 {
@@ -558,7 +558,7 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "shag",
+"hat": "low",
 "beard": "grey"
 },
 {
@@ -655,7 +655,7 @@
 "ruler": null,
 "name": null,
 "hat": "kulah",
-"beard": "dark"
+"beard": "grey"
 },
 {
 "id": "p_az_18",
@@ -678,7 +678,7 @@
 "expr": "firm",
 "ruler": null,
 "name": null,
-"hat": "black",
+"hat": "low",
 "beard": "grey"
 },
 {
@@ -690,7 +690,7 @@
 "expr": "pious",
 "ruler": null,
 "name": null,
-"hat": "brown",
+"hat": "low",
 "beard": "moustache"
 },
 {
@@ -714,7 +714,7 @@
 "expr": "proud",
 "ruler": null,
 "name": null,
-"hat": "black",
+"hat": "low",
 "beard": "moustache"
 },
 {
@@ -750,7 +750,7 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "black",
+"hat": "low",
 "beard": "bare"
 },
 {
@@ -846,7 +846,7 @@
 "expr": "merry",
 "ruler": null,
 "name": null,
-"hat": "skull",
+"hat": "low",
 "beard": "bare"
 },
 {

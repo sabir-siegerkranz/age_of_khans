@@ -146,12 +146,13 @@ def make(M, h):
                'kavuk': [(-.03, 0), (.04, .3), (.1, .8), (.12, 1.2), (-.02, 1.55), (-.42, 1.72), (-.79, 1.76)],
                'skull': [(-.02, 0), (.0, .15), (-.03, .42), (-.2, .66), (-.5, .8), (-.79, .84)]}[k]
         Hs = h.get('h', 1.); cap = [(r, z * Hs) for r, z in cap]
-        rib = (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None
-        o, hp = lathe(M, 'cap', cap, hz, tilt, mod=rib, sq=h.get('sq', 0)); _subs(o); o.data.materials.append(clothmat(M, 'capm', lin(h.get('top', '6d1f1f')), .75, 9, .25, .03, .4))
+        rib = (lambda a, j: .012 + .042 * abs(math.cos(a * 8)) ** .7 * (1, 1, 1, .8, .4, 0)[min(j, 5)]) if k == 'skull' and h.get('rib') else (lambda a, j: .02 * math.cos(a * 14) * (j > 0)) if k == 'kavuk' or h.get('rib') else None   # тюбетейка простёгана клиньями: подушечки наружу, шов не проваливается под кожу
+        o, hp = lathe(M, 'cap', cap, hz, tilt, mod=rib, sq=h.get('sq', 0)); _subs(o); o.data.materials.append(clothmat(M, 'capm', lin(h.get('top', '6d1f1f')), *((.97, 26, .6, .03, .15) if k == 'skull' else (.75, 9, .25, .03, .4))))
         for zb in h.get('bands', ()):   # flat gold bands lying on the cap
             rb_ = float(np.interp(zb * Hs, [p[1] for p in cap], [p[0] for p in cap])); tube(M, [hp(i / 64 * 2 * math.pi, rb_ + .012, zb * Hs) for i in range(64)], .03, M.mat('bandg', lin(h.get('bandc', 'c9a24a')), .4, Metallic=.85), True)
         if k == 'skull' and h.get('band'):
-            P = [hp(i / 60 * 2 * math.pi, .012, .1) for i in range(60)]; tube(M, P, .035, M.mat('bandm', lin(h['band']), .5, Metallic=.6), True)
+            bm_ = clothmat(M, 'bandm', lin(h['band']), .95, 40, .6, .02, .2)   # край обшит тесьмой, а не железным обручем
+            for zb, rr in ((.03, .03), (.075, .036), (.12, .034)): tube(M, [hp(i / 60 * 2 * math.pi, rr + .012, zb) for i in range(60)], .03, bm_, True)
         if k != 'skull' or h.get('t'):
             t = h.get('t', {'turban': 9, 'kulah': 5, 'kavuk': 6}.get(k, 4))
             wrap(M, h, hz, tilt, c, t, .08, .08 + .62 * h.get('hh', {'turban': 1., 'kulah': .6, 'kavuk': .75}.get(k, .5)), h.get('bulk', {'turban': 1., 'kulah': .7, 'kavuk': 1.5}.get(k, .6)), thick=h.get('thick', (.1, .135)), sl=h.get('sl', (.10, .2)))
