@@ -138,7 +138,7 @@ function wayCut(c, x, y, R) { // the beginning of the way is taken off as far as
 function wayOf(a, key, cells, goal) { // goal: the army it goes to, if it is one
   const at = id => { const q = AR.pos && AR.pos[id]; return q ? [q[0], q[2]] : null; }, from = at(a.id), to = goal ? at(goal.id) : null, far = (p, q) => !p !== !q || !!p && Math.hypot(p[0] - q[0], p[1] - q[1]) > .5, ring = 7.5 * .8 * (AR.k || .5) + .6; let w = WAYS[a.id];
   if (!w || w.key !== key || far(w.from, from) || far(w.to, to)) { // reckoned anew only when the goal changes, or when zooming has moved the figures
-    const p = w && w.key === key ? w.p : cells(), e = p[p.length - 1], Z = townAt(e[0], e[1]); const A = townAt(a.x, a.y), out = (P, q) => Math.hypot(q[0] - P.x, q[1] - P.y) >= wallEdge(P, q[0], q[1]); let c = marchCurve(p, from, to, A, Z); if (A && !from) { let n = 0; while (n < c.length - 2 && !out(A, c[n])) n++; c = c.slice(n); } /* not drawn yet: from the walls */ if (Z && !to) { let n = c.length; while (n > 2 && !out(Z, c[n - 1])) n--; c = c.slice(0, n); } w = WAYS[a.id] = { key, from, to, p, c };
+    const p = w && w.key === key ? w.p : cells(), e = p[p.length - 1], Z = townAt(e[0], e[1]); let c = marchCurve(p, from, to, townAt(a.x, a.y), Z); if (Z && !to) { let n = c.length; while (n > 2 && Math.hypot(c[n - 1][0] - Z.x, c[n - 1][1] - Z.y) < wallEdge(Z, c[n - 1][0], c[n - 1][1])) n--; c = c.slice(0, n); } w = WAYS[a.id] = { key, from, to, p, c };
   }
   let c = w.c; if (from) c = wayCut(c, from[0], from[1], ring); if (to) c = wayCut(c.slice().reverse(), to[0], to[1], ring).reverse(); return c;
 }
