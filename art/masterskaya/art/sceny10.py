@@ -28,7 +28,8 @@ def zorxana():   # пехлеван: на утоптанном полу зорх
     for s in (-1, 1):
         k, l = 44, 22; ob('shtan', [V_(s, i / k, -1 + 2 * j / l) for i in range(k + 1) for j in range(l + 1)], [(i * (l + 1) + j, (i + 1) * (l + 1) + j, (i + 1) * (l + 1) + j + 1, i * (l + 1) + j + 1) for i in range(k) for j in range(l)], kz, None, True)
         for u, m, r in ((.90, 0, .006), (.94, 1, .008), (.98, 0, .006), (.84, 2, .004)): curve([V_(s, u, -.97 + 1.94 * i / 24, .002) for i in range(25)], r, nit[m])   # кайма у колена
-        curve([V_(s, .46 + .11 * math.sin(t), .48 * math.cos(t), .003) for t in [6.2832 * i / 30 for i in range(30)]], .005, nit[0], True); curve([V_(s, .46 + .06 * math.sin(t), .26 * math.cos(t), .003) for t in [6.2832 * i / 30 for i in range(30)]], .005, nit[1], True)
+        for n_, (u0, m) in enumerate(((.26, 0), (.44, 1), (.62, 0))): [curve([V_(s, u0 + .075 * e * a, .30 * e * b, .003) for a, b in ((1, 0), (.5, .5), (0, 1), (-.5, .5), (-1, 0), (-.5, -.5), (0, -1), (.5, -.5))], .0042, nit[(m + k_) % 3], True) for k_, e in enumerate((1, .5))]   # вышивка: ромбы в ряд по штанине
+        [curve([V_(s, .14 + .62 * i / 24, .62 * e + .03 * math.sin(i * 1.57), .003) for i in range(25)], .0032, nit[0]) for e in (-1, 1)]
     for u, m, r in ((.0, 2, .016), (.05, 2, .006), (.09, 1, .005)): curve([V_(-1, u, -.97 + 1.94 * i / 16, .003) for i in range(17)] + [V_(1, u, -.90 + 1.87 * i / 16, .003) for i in range(17)], r, nit[m])   # пояс и шнур
     curve([G(-.02, -.02, .07), G(.06, -.05, .07), G(.12, -.02, .065), G(.17, -.07, .06)], .007, rope); curve([G(-.02, .02, .07), G(.05, .05, .07), G(.10, .03, .065), G(.15, .08, .06)], .007, rope); lamp(-.06, 1.06, .004)
 def sm10_(u): t = max(0, min(1, (u - .16) / .14)); return t * t * (3 - 2 * t)
