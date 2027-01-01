@@ -1,6 +1,6 @@
 'use strict';
 // ===================== MOVEMENT =====================
-function besiegedInside(a) { if (a.city == null) return false; const s = G.prov[a.city]; return !!(s.siege && (s.o === a.f || friendly(s.o, a.f)) && s.siege.f !== a.f && armiesAt(a.city).some(b => b.f === s.siege.f)); }
+function besiegedInside(a) { if (a.city == null || a.relief) return false; const s = G.prov[a.city]; return !!(s.siege && (s.o === a.f || friendly(s.o, a.f)) && s.siege.f !== a.f && armiesAt(a.city).some(b => b.f === s.siege.f)); }
 function bfs(f, from) {
   const n = G.prov.length, dist = new Int16Array(n).fill(-1), first = new Int16Array(n).fill(-1), q = [from], ok = okMask(f), foe = {}; dist[from] = 0;
   for (let h = 0; h < q.length; h++) {
@@ -91,9 +91,19 @@ function aiRecruit(f, inc, atw) {
     const t = opts[Math.min(opts.length - 1, ri(0, 2))]; recruit(p, t); up += UNITS[t].up; tot++; if (UNITS[t].c === 'art') art++;
   }
 }
+// A besieged town that no army of the realm can save alone: those who can come this season go together, the strongest first, no more than are needed
+function aiRelief(f) {
+  for (const p of provsOf(f)) {
+    const s = G.prov[p]; if (!s.siege || !atWar(f, s.siege.f)) continue; let bes = 0, sum = 0; for (const b of armiesAt(p)) if (atWar(b.f, f)) bes += aStr(b); else if (b.f === f) sum += aStr(b);
+    const cell = cellAt(W.P[p].x, W.P[p].y), near = armiesOf(f).filter(a => a.units.length && a.city !== p && a.mp >= 8 && !a.relief && !besiegedInside(a) && !(a.city != null && G.prov[a.city].siege && G.prov[a.city].siege.f === f) && Math.hypot(a.x - W.P[p].x, a.y - W.P[p].y) < 200).sort((x, y) => aStr(y) - aStr(x));
+    if (near.length < 2 || sum + aStr(near[0]) > bes * RELIEF) continue; const go = []; for (const a of near) { if (sum > bes * RELIEF) break; if (reach(a).includes(cell)) { go.push(a); sum += aStr(a); } }
+    if (go.length > 1 && sum > bes * RELIEF) for (const a of go) marchTo(a, { city: p });
+  }
+}
 function aiArmies(f, en) {
-  const raid = !GREAT[f] && rnd() < FACTIONS[f][6] * .25;
-  for (const a of armiesOf(f)) for (let st = 0; st < 3; st++) { if (!G.armies[a.id] || a.mp < 8) break; if (!aiMove(a, en, raid)) break; }
+  const raid = !GREAT[f] && rnd() < FACTIONS[f][6] * .25; if (en.length) aiRelief(f);
+  for (const a of armiesOf(f)) for (let st = 0; st < 3; st++) { if (!G.armies[a.id] || a.mp < 8 || a.relief) break; if (!aiMove(a, en, raid)) break; }
+  relieve(f);
   const seen = {}; for (const a of armiesOf(f)) if (a.city != null && !seen[a.city]) { seen[a.city] = 1; if (!hostileTo(f, a.city) || (G.prov[a.city].siege && G.prov[a.city].siege.f === f)) mergeArmies(a.city, f); }
 }
 function stormMind(c, f) { // will the host under these walls storm them, or wait for hunger: 2 it storms, 1 it may, 0 it waits
@@ -376,7 +386,7 @@ function autoMove() { // the player's armies carry on with the orders left from 
     if ((r.blocked || r.fail) && !r.contact && !r.arrived) { a.halt = G.turn; const b = r.blocked && G.armies[r.blocked.id]; noteAt(`${armyCalled(a)} has halted near ${W.P[a.p].name}: ${b ? 'an army of ' + fname(b.f) + ' bars the way' : 'there is no open road'}. The order to march is ended.`, 'bad', a.id); }
     if (d.vill != null && r.arrived && atWar(me, G.prov[W.vill[d.vill].p].o)) { sackVillage(d.vill, me); a.mp = 0; }
   }
-  recruitsMarch();
+  relieve(me); recruitsMarch(); relieve(me);
 }
 const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + comma(G.chars[a.gen].n) : 'Our army';
 function noteAt(m, c, army, p) { log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
