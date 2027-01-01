@@ -28,7 +28,7 @@
 - Архив команды и папка `Agentic process` (его копия) не сохранены нарочно: внутри `.claude`.
 
 ## Смена картин, 01.01, с 11:42 до 20:00
-Запущены в 11:50: merger (выпуск 5), designer (ART-38, khanates-art), designer-2 (ART-32, khanates-art-2), dev-map (мосты, khanates-map-mosty), dev-ui (UI-70 и вставка картин, khanates-ui). tester-2 — с первой готовой картиной. Норма: 6 лиц, 4 картины, зал, мосты и марш, фигуры. В dev пока 0.
+Запущены в 11:44: merger (выпуск 5), designer (ART-38, khanates-art), designer-2 (ART-32, khanates-art-2), dev-map (мосты, khanates-map-mosty), dev-ui (UI-70 и вставка картин, khanates-ui). tester-2 — с первой готовой картиной. Норма: 6 лиц, 4 картины, зал, мосты и марш, фигуры. В dev пока 0.
 
 ## Делаю сейчас
 
