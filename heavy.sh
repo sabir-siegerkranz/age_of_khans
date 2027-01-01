@@ -29,6 +29,6 @@ if [ -n "$ALONE" ]; then
   want=""; t0=$SECONDS; until whole; do [ "$(cat "$B-want/pid" 2>/dev/null)" = "$$" ] || want=""; [ -z "$want" ] && [ $((SECONDS-t0)) -ge "${WANT_AFTER:-600}" ] && take "$B-want" && want=1; wait_msg; done; until take "$B-alone"; do wait_msg; done; [ -n "$want" ] && drop "$B-want"
 elif [ -n "$LIGHT" ]; then until quiet && take "$B-light"; do wait_msg; done
 elif [ -n "$ART" ]; then until quiet && take "$B-2"; do wait_msg; done
-else until quiet && { take "$B" || { ! art && take "$B-2"; }; }; do wait_msg; done; fi
+else until first && quiet && { take "$B" || { ! art && take "$B-2"; }; }; do wait_msg; done; fi
 rm -f "$T"
 "$@"
