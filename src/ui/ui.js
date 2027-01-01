@@ -29,8 +29,8 @@ const kMin = (src, st) => `<span class="k-min"${st ? ` style="${st}"` : ''}>${sr
 // what may be told of an army: a stranger's is seen from afar, so neither its leader nor its true number is known until a man of ours has counted it. The tip of the map, its cloth, the line at the foot and the lists all ask here
 const armyKnown = a => !!G.player && (a.f === G.player || knowsOf(G.player, a.f)), armyMen = a => a.units.reduce((t, u) => t + u.men, 0);
 const menSaid = a => armyKnown(a) ? bigNum(armyMen(a)) : 'about ' + bigNum(Math.max(50, Math.round(armyMen(a) / 50) * 50));
-// one word for a chance, in every window: the steps are those of the forecast of a battle
-const ODDW = { overwhelming: 'Almost sure', favourable: 'Good odds', even: 'Even odds', poor: 'Poor odds', hopeless: 'Slim odds' }, oddsWord = x => ODDW[oddsSay(Math.round(x * 100) / 100)];
+// one word for a chance, in every window: the steps are those of the forecast of a battle, and its wide middle is parted at one half
+const ODDW = { overwhelming: 'Almost sure', favourable: 'Good odds', even: 'Fair odds', poor: 'Poor odds', hopeless: 'Slim odds' }, oddsWord = x => { const s = Math.round(x * 100) / 100, k = oddsSay(s); return k === 'even' && s < .5 ? 'Doubtful odds' : ODDW[k]; };
 const kLed = (l, v, c, tip) => `<div class="k-led"${tip || ''}><span>${l}</span><i></i><b class="${c || ''}">${v}</b></div>`;
 const titleIn = f => titleOf(f).replace(/^X[aə]n$/, 'Khan'); // one word for him in our sentences; in his own name he stays xan
 const lordOf = () => { const t = titleOf(G.player); return /^x[aə]n$|^khan$/i.test(t) ? 'khan' : /governor|viceroy|commander/i.test(t) ? 'lord' : t.toLowerCase(); }; // how his own people speak to him
