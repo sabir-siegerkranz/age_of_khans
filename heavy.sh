@@ -11,8 +11,9 @@
 # ALONE=1 даётся только замерам скорости и полной проверке. Съёмка, тесты окон и партии с ним идут как обычные: иначе они останавливают рендер.
 # Проверка выпуска: WANT_AFTER=0 ALONE=1 — своя очередь, не стоит за терпеливыми замерами; новые команды ждут, пока она не пройдёт.
 # Остальные шаги выпуска, запущенные из khanates-vypusk, встают первыми в обычной очереди: ноль перед временем билета.
+# FIRST=1 — впереди всех в обычной очереди, даже выпуска. Только по слову продакта и только для билета короче четырёх минут.
 case "$*" in *perf*|*load.js*|*fly*|*zhivo*|*lag*|*ryvki*|*para.sh*|*check.sh*) ;; *) [ -n "$ALONE" ] && { echo "ALONE снят: это не замер скорости, рендер идёт рядом"; ALONE=; } ;; esac
-B="${TMPDIR:-/tmp}"; B="${B%/}/khanates-heavy"; mine=(); said=""; Q="$B-q"; [ -n "$LIGHT" ] && Q="$B-ql"; [ -n "$ALONE" ] && { Q="$B-qa"; [ "${WANT_AFTER:-}" = 0 ] && Q="$B-qw"; }; [ -n "$ART" ] && Q="$B-qart"; mkdir -p "$Q"; p=; if [ "$Q" = "$B-q" ]; then case "$PWD" in */khanates-vypusk) p=0 ;; esac; fi; T="$Q/$p$(date +%s)-$$"
+B="${TMPDIR:-/tmp}"; B="${B%/}/khanates-heavy"; mine=(); said=""; Q="$B-q"; [ -n "$LIGHT" ] && Q="$B-ql"; [ -n "$ALONE" ] && { Q="$B-qa"; [ "${WANT_AFTER:-}" = 0 ] && Q="$B-qw"; }; [ -n "$ART" ] && Q="$B-qart"; mkdir -p "$Q"; p=; if [ "$Q" = "$B-q" ]; then case "$PWD" in */khanates-vypusk) p=0 ;; esac; [ -n "$FIRST" ] && p=00; fi; T="$Q/$p$(date +%s)-$$"
 free() { [ -d "$1" ] && rm -f "$1/pid" "$1/what" && rmdir "$1" 2>/dev/null; }
 drop() { [ "$(cat "$1/pid" 2>/dev/null)" = "$$" ] && free "$1"; } # отдаём только своё: бронь мог уже взять следующий
 dead() { local p; p=$(cat "$1/pid" 2>/dev/null); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null; } # хозяин умер, место осталось занятым
