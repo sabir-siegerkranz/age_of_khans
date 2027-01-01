@@ -12,7 +12,14 @@ def rezba(n, f, k=1., rep=None):   # резьба: рисунок рельефо
     t.links.new(im.outputs[0], bp.inputs['Height']); t.links.new(im.outputs[0], rp.inputs[0]); t.links.new(rp.outputs[0], b.inputs['Base Color']); t.links.new(bp.outputs[0], b.inputs['Normal'])
     if rep: uv = t.nodes.new('ShaderNodeTexCoord'); mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (rep, rep, 1); t.links.new(uv.outputs['Object'], mp.inputs[0]); t.links.new(mp.outputs[0], im.inputs[0])
     return a
-pn = rezba('pn', 'panel.png', 1.1); fz = rezba('fz', 'friz.png'); rs = rezba('rs', 'setka.png', 1.3, .62); [setattr(q.color_ramp.elements[0], 'color', lin((212, 201, 182))) for q in rs.node_tree.nodes if q.type == 'VALTORGB']
+pn = rezba('pn', 'panel.png', 1.1); fz = rezba('fz', 'friz.png'); 
+def raspisnoy():   # поле свода: белый гипс с росписью, вдоль рёбер полоса плитки; граница — по расстоянию до ребра (атрибут d)
+    a = D.materials.new('rs'); a.use_nodes = True; t = a.node_tree; N, L = t.nodes.new, t.links.new; b = t.nodes['Principled BSDF']; uv = N('ShaderNodeTexCoord'); IM = []
+    for f, k in (('rospis.png', .95), ('plitka.png', 1.9), ('setka.png', .95)):
+        mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (k, k, 1); L(uv.outputs['Object'], mp.inputs[0]); i = N('ShaderNodeTexImage'); i.image = D.images.load(HERE + f); L(mp.outputs[0], i.inputs[0]); IM.append(i)
+    IM[2].image.colorspace_settings.name = 'Non-Color'; at = N('ShaderNodeAttribute'); at.attribute_name = 'd'; r = N('ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'; E = r.color_ramp.elements; E[0].position = 0; E[0].color = (1, 1, 1, 1); E[1].position = PL1; E[1].color = (0, 0, 0, 1); L(at.outputs['Fac'], r.inputs[0])
+    x = N('ShaderNodeMix'); x.data_type = 'RGBA'; L(r.outputs[0], x.inputs[0]); L(IM[0].outputs[0], x.inputs[6]); L(IM[1].outputs[0], x.inputs[7]); L(x.outputs[2], b.inputs['Base Color']); g = N('ShaderNodeMapRange'); g.inputs['To Min'].default_value = .88; g.inputs['To Max'].default_value = .25; L(r.outputs[0], g.inputs['Value']); L(g.outputs[0], b.inputs['Roughness']); p = N('ShaderNodeBump'); p.inputs['Strength'].default_value = .25; p.inputs['Distance'].default_value = .010; L(IM[2].outputs[0], p.inputs['Height']); L(p.outputs[0], b.inputs['Normal']); return a
+PL0, PL1 = .30, .50; rs = raspisnoy()
 def bx(T, u0, u1, d0, d1, z0, z1, m, b=.01): p, q = T(u0, d0, z0), T(u1, d1, z1); return box(*[min(x, y) for x, y in zip(p, q)], *[max(x, y) for x, y in zip(p, q)], m, b)
 def plosk(T, u0, u1, z0, z1, m, uv=((0, 0), (1, 0), (1, 1), (0, 1)), d=-.012): return quad([T(u0, d, z0), T(u1, d, z0), T(u1, d, z1), T(u0, d, z1)], m, uv)
 def ZUB(ul, ur, zs, zt, n=70): m, w = (ul + ur) / 2, (ur - ul) / 2; return [(m - w * r * math.cos(t), zs + (zt - zs) * r * math.sin(t) ** .8) for t in [i / n * math.pi for i in range(n + 1)] for r in (.90 + .10 * abs(math.sin(5 * t)) ** .6,)]   # зубчатая арка
@@ -41,7 +48,7 @@ def per(a, b, c, d): r = (b[0] - a[0], b[1] - a[1]); s = (d[0] - c[0], d[1] - c[
 IN = [per(*RB[k][:2], *RB[(k + 1) % 8][:2]) for k in range(8)]
 g = np.linspace(-1, 1, 321); X, Y = np.meshgrid(g * R, YC + WV(g) * LY); dmin = np.full(X.shape, 9.)
 for (x0, y0), (x1, y1), w in RB: L2 = (x1 - x0) ** 2 + (y1 - y0) ** 2; t = np.clip(((X - x0) * (x1 - x0) + (Y - y0) * (y1 - y0)) / L2, 0, 1); dmin = np.minimum(dmin, np.hypot(X - x0 - t * (x1 - x0), Y - y0 - t * (y1 - y0)))
-ro = np.hypot(X, Y - YC); edge = np.clip((1 - np.maximum(np.abs(X / R), np.abs(UW(Y)))) / .06, 0, 1); ZZ = hv(X, Y) + .07 * (1 - np.exp(-(dmin / .42) ** 2)) * edge; n = len(g); I = np.arange(n * n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = ro[:-1, :-1].ravel() > RF - .02; ob('svod', np.stack([X, Y, ZZ], -1).reshape(-1, 3).tolist(), F[keep].tolist(), rs, None, True)
+ro = np.hypot(X, Y - YC); edge = np.clip((1 - np.maximum(np.abs(X / R), np.abs(UW(Y)))) / .06, 0, 1); ZZ = hv(X, Y) + .07 * (1 - np.exp(-(dmin / .42) ** 2)) * edge; n = len(g); I = np.arange(n * n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = ro[:-1, :-1].ravel() > RF - .02; ob('svod', np.stack([X, Y, ZZ], -1).reshape(-1, 3).tolist(), F[keep].tolist(), rs, None, True); _sv = D.objects['svod'].data.attributes.new('d', 'FLOAT', 'POINT'); _sv.data.foreach_set('value', dmin.ravel().astype(np.float32))
 rbk = rezba('rbk', 'friz.png', .8); [(setattr(q.color_ramp.elements[0], 'color', lin((206, 196, 178))), setattr(q.color_ramp.elements[1], 'color', lin((236, 229, 212)))) for q in rbk.node_tree.nodes if q.type == 'VALTORGB']
 def polosa(S, W0):   # ребро: плоская полоса с гранями и резьбой; бока уходят в поле свода, у стены шире
     n = len(S); V = []; UV = []; L = 0
@@ -49,7 +56,7 @@ def polosa(S, W0):   # ребро: плоская полоса с гранями
         a, b = S[max(i - 1, 0)], S[min(i + 1, n - 1)]; dx, dy = b[0] - a[0], b[1] - a[1]; q = math.hypot(dx, dy); nx, ny = -dy / q, dx / q
         if i: L += math.dist(S[i - 1], S[i])
         k = W0 * (1 + .75 * max(0, 1 - (z - Z) / (ZV * .55)) ** 1.5); d = W0 * .20
-        for o, h in ((-2.3, .05), (-1, -d), (-.80, -d - .010), (.80, -d - .010), (1, -d), (2.3, .05)): V.append((x + nx * k * o, y + ny * k * o, z + h)); UV.append((L / (W0 * 9), (o + .8) / 1.6))
+        for o, h in ((-2.15, .05), (-1, -d), (-.80, -d - .010), (.80, -d - .010), (1, -d), (2.15, .05)): V.append((x + nx * k * o, y + ny * k * o, z + h)); UV.append((L / (W0 * 9), (o + .8) / 1.6))
     for m, cols in ((gs2, (0, 1, 3, 4)), (rbk, (2,))): lenta(V, [(6 * i + c, 6 * i + c + 1, 6 * i + c + 7, 6 * i + c + 6) for i in range(n - 1) for c in cols], m, UV)
 def lenta(V, F, m, UV):
     me = D.meshes.new('rebro'); me.from_pydata(V, [], F); u = me.uv_layers.new()
@@ -98,10 +105,10 @@ if SVOE:
     lathe([(0, 0), (.38, 0), (.45, .03), (.46, .05), (.43, .04), (.36, .02), (0, .02)], -.95, 2.45, .025, cop, 1.); sh = [mat('sh%d' % i, c, .32, 0, .6, 90, .2, None, .1) for i, c in enumerate(((236, 222, 184), (206, 168, 84), (150, 30, 62), (52, 88, 150)))]
     for i, (x, y, a) in enumerate(((-1.09, 2.40, .3), (-.89, 2.56, 1.1), (-.81, 2.34, -.5), (-.97, 2.28, .1))): o = cyl(x, y, .10 + .02 * (i == 1), .055, .32, sh[i], 'X'); o.rotation_euler = (0, math.pi / 2, a)
     for i, (y, z) in enumerate(((5.35, .09), (5.53, .09), (5.44, .24))): cyl(3.35, y, z, .085, .85, sh[(i + 1) % 4], 'X')
-    lathe(JUG, .98, 3.05, .025, ser, .85, 56); lathe([(0, 0), (.10, 0), (.13, .05), (.25, .10), (.26, .11), (.20, .10), (0, .06)], 1.20, 2.75, .025, ser, 1., 48)
+    lathe(JUG, 1.55, 3.35, .025, ser, .85, 56); lathe([(0, 0), (.10, 0), (.13, .05), (.25, .10), (.26, .11), (.20, .10), (0, .06)], 1.78, 3.05, .025, ser, 1., 48)
 # ---- подставка и книга писца
-_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1').replace('.80, 2.22', '.44, 1.74'); H1 = H0 + 'baku/'; exec(compile(_b, 'kniga', 'exec'))
-PLACES = {'khan': (0, 5.40, .515, .0), 'general': (-2.35, 4.75, 0.03, 0.62), 'bazaar': (-3.01, 3.85, 0.03, 1.0), 'bek': (-2.79, 2.1, 0.03, 1.25), 'scribe': (0.94, 2.25, 0.03, -1.45), 'heir': (2.46, 4.75, 0.03, -0.6), 'ulema': (2.8, 3.8, 0.03, -0.95), 'poet': (2.62, 1.75, 0.03, -1.2), 'petitioner': (-1.3, 3.7, 0.03, math.pi + .36), 'guard1': (-1.4, 5.9, 0, 0.12), 'guard2': (1.37, 5.9, 0, -0.15)}
+_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1').replace('.80, 2.22', '0.11, 1.69'); H1 = H0 + 'baku/'; exec(compile(_b, 'kniga', 'exec'))
+PLACES = {'khan': (0, 5.40, .515, .0), 'general': (-2.35, 4.75, 0.03, 0.62), 'bazaar': (-3.01, 3.85, 0.03, 1.0), 'bek': (-2.79, 2.1, 0.03, 1.25), 'scribe': (0.61, 2.2, 0.03, -1.45), 'heir': (1.76, 4.75, 0.03, -0.35), 'ulema': (3.52, 3.7, 0.03, -1.0), 'poet': (1.84, 1.45, 0.03, -1.5), 'petitioner': (-1.3, 3.7, 0.03, math.pi + .36), 'guard1': (-1.4, 5.9, 0, 0.12), 'guard2': (1.36, 5.9, 0, -0.15)}
 PEOPLE = 'lyudi_sirvan'; CAM = ((.12, -2.62, 1.70), (.0, 5.4, 1.30), 27); FOG = .012; EXP = .0; SKY = .6; BACK = B - .02
 LIGHTS = [((.4, -1.2, 2.5), (0, 5, 1.1), 34, 1.6, (1, .92, .80)), ((0, 3.6, .9), (0, 4.0, 3.0), 26, 2.2, (1, .95, .86)), ((2.6, .6, 2.3), (-2.4, 4, .8), 16, 1.2, (1, .88, .72)), ((xk, B - .5, .35), (xk - .6, 3, .6), 14, .3, (1, .50, .20))]
 # ---- свет: небо за окном, луч из фонаря на ковёр перед ханом

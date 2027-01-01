@@ -50,7 +50,7 @@ def solnce(d, e, c, a=.012): l = D.lights.new('s', 'SUN'); l.energy = e; l.color
 def dymka(y0, y1, z1, d, c=(1, .84, .64), an=.5):   # дымка в низине: рассеяние в ящике
     m = D.materials.new('dymka'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (*c, 1); v.inputs['Density'].default_value = d; v.inputs['Anisotropy'].default_value = an; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-60, y0, -2, 60, y1, z1, m)
 _L = []
-MAST = dict(qizil=(.50, .172, .034), sari=(.60, .260, .066), kumral=(.33, .118, .042), tund=(.115, .052, .030), boz=(.46, .44, .41))   # золотисто-рыжая, светлая, тёмно-рыжая, тёмно-гнедая, серая
+MAST = dict(qizil=(.27, .085, .020), sari=(.36, .165, .050), kumral=(.17, .058, .024), tund=(.065, .030, .019), boz=(.34, .325, .30))   # золотисто-рыжая, светлая, тёмно-рыжая, тёмно-гнедая, серая
 def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.):   # конь карабахской породы из модели карты, в позе: stoit, paset (голова к траве), idet
     if not _L: sys.path.insert(0, H0 + '../lyudi/'); cw = os.getcwd(); import lib; os.chdir(cw); _L.append(lib)
     L = _L[0]; M = np.array((L.R_walk if pose == 'idet' else L.hidle)[int(t * 24) % 24]); M = np.array([np.asarray(q) for q in M]); J = [(4, 0, -2.6, 13.6), (5, 0, -4.6, 15.6), (6, 0, -6.6, 17.2), (7, 0, -9.9, 18.2)]; A = {'paset': (44, 36, 24, -66)}.get(pose, (nod, nod * .6, 0, -nod)); G = np.eye(4)
@@ -61,7 +61,7 @@ def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.)
     for m in o.data.materials:   # шерсть, а не лак
         b = m.node_tree.nodes['Principled BSDF']; i = b.inputs['Roughness']
         if i.links: m.node_tree.links.remove(i.links[0])
-        i.default_value = .72; b.inputs['Specular IOR Level'].default_value = .25; b.inputs['Sheen Weight'].default_value = .25; [setattr(k.inputs[0], 'default_value', .5) for k in m.node_tree.nodes if k.type == 'NORMAL_MAP']
+        i.default_value = .92; b.inputs['Specular IOR Level'].default_value = .08; b.inputs['Sheen Weight'].default_value = .15; [setattr(k.inputs[0], 'default_value', .8) for k in m.node_tree.nodes if k.type == 'NORMAL_MAP']
     I = L.HRS; bad = [i for i, n in enumerate(I['names']) if n in ('tack', 'rein', 'stir', 'saddle')]; me = o.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); import bmesh; pt = I['part']
     if pose == 'paset':   # грива ложится к шее, а не торчит гребнем
         from scipy.spatial import cKDTree; V = V.reshape(-1, 3); w = I['W'][:, 3:11].sum(1); g = (pt == I['names'].index('hair')) & (w > .5); B = V[pt == I['names'].index('hbody')]; q = B[cKDTree(B).query(V[g])[1]]; V[g] = q + (V[g] - q) * .35 - [0, 0, .12]; me.vertices.foreach_set('co', V.ravel()); me.update()

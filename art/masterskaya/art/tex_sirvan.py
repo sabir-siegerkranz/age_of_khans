@@ -46,6 +46,36 @@ def friz(W=1200, H=150):   # пояс: волна с листьями, стык 
         for j in range(6): a = j * math.pi / 3; d.ellipse((x + 17 * math.cos(a) - 12, y + 17 * math.sin(a) - 12, x + 17 * math.cos(a) + 12, y + 17 * math.sin(a) + 12), fill=230)
         d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=90); [d.polygon([(x + s * 30, y), (x + s * 42, y - 10), (x + s * 58, y + k * 8), (x + s * 42, y + 10)], fill=215) for s in (1, -1)]
     relef(m, 'friz.png', 1.4)
+# ---- свод: роспись по белому и плитка вдоль рёбер, обе без шва
+def rospis(S=1024):   # белое поле, звёздчатые медальоны и побеги кобальтом и бирюзой, редкие цветки мареной
+    K = 2; W = S * K; WH, CO, TU, MA, OH = (240, 234, 218), (38, 62, 128), (44, 132, 142), (160, 52, 58), (198, 152, 70); m = Image.new('RGB', (W, W), WH); d = ImageDraw.Draw(m)
+    def kr(x, y, f):   # рисовать с переносом через край
+        for i in (-W, 0, W):
+            for j in (-W, 0, W):
+                if -W * .4 < x + i < W * 1.4 and -W * .4 < y + j < W * 1.4: f(x + i, y + j)
+    def cvet(x, y, r, c, c2): [d.ellipse((x + r * .62 * math.cos(k * 1.0472) - r * .42, y + r * .62 * math.sin(k * 1.0472) - r * .42, x + r * .62 * math.cos(k * 1.0472) + r * .42, y + r * .62 * math.sin(k * 1.0472) + r * .42), fill=c) for k in range(6)]; d.ellipse((x - r * .30, y - r * .30, x + r * .30, y + r * .30), fill=c2)
+    def medal(x, y, R=W * .17):
+        for r, c, w in ((1., CO, 16), (.84, TU, 9)): p = [(x + R * r * (1 if k % 2 == 0 else .78) * math.cos(k * math.pi / 8), y + R * r * (1 if k % 2 == 0 else .78) * math.sin(k * math.pi / 8)) for k in range(16)]; d.line(p + p[:2], fill=c, width=w, joint='curve')
+        for k in range(8): a = k * math.pi / 4; u, v = math.cos(a), math.sin(a); d.polygon([(x + R * .18 * u, y + R * .18 * v), (x + R * .40 * u - R * .09 * v, y + R * .40 * v + R * .09 * u), (x + R * .66 * u, y + R * .66 * v), (x + R * .40 * u + R * .09 * v, y + R * .40 * v - R * .09 * u)], fill=CO if k % 2 else TU)
+        cvet(x, y, R * .20, MA, OH)
+    def pobeg(x, y, a, k):
+        for s in (1, -1):
+            b, X, Y, P = a + (0 if s > 0 else math.pi), x, y, []
+            for i in range(46):
+                X += W * .0062 * math.cos(b); Y += W * .0062 * math.sin(b); b += k * (.035 + .0022 * i); P.append((X, Y))
+                if i % 9 == 5: [d.polygon([(X, Y), (X + 34 * math.cos(b + q * .7) - 11 * math.sin(b + q * .7), Y + 34 * math.sin(b + q * .7) + 11 * math.cos(b + q * .7)), (X + 64 * math.cos(b + q * .7), Y + 64 * math.sin(b + q * .7)), (X + 34 * math.cos(b + q * .7) + 11 * math.sin(b + q * .7), Y + 34 * math.sin(b + q * .7) - 11 * math.cos(b + q * .7))], fill=TU) for q in (1, -1)]
+            d.line(P, fill=CO, width=9, joint='curve'); cvet(X, Y, 34, CO if s > 0 else MA, OH)
+    for x, y in ((.25, .25), (.75, .75)): kr(x * W, y * W, medal)
+    for x, y, a, k in ((.75, .25, .78, 1), (.25, .75, .78, -1)): kr(x * W, y * W, lambda u, v: pobeg(u, v, a, k)); kr(x * W, y * W, lambda u, v: pobeg(u, v, a + 1.57, k)); kr(x * W, y * W, lambda u, v: cvet(u, v, 62, CO, OH))
+    m.resize((S, S), Image.LANCZOS).save(OUT + 'rospis.png')
+def plitka(S=128, n=4):   # звезда и крест: бирюза, кобальт, белый шов
+    K = 4; s = S * K; m = Image.new('RGB', (s * n, s * n), (232, 226, 208)); d = ImageDraw.Draw(m); C = ((40, 128, 140), (34, 56, 122), (52, 146, 150), (30, 48, 104)); r = np.random.RandomState(3)
+    for j in range(n + 1):
+        for i in range(n + 1):
+            x, y = i * s, j * s; c = C[((i % n) + 2 * (j % n)) % 2]; R = s * .36; d.polygon([(x + R * (1 if k % 2 == 0 else .765) * math.cos(k * math.pi / 8), y + R * (1 if k % 2 == 0 else .765) * math.sin(k * math.pi / 8)) for k in range(16)], fill=c); d.ellipse((x - s * .13, y - s * .13, x + s * .13, y + s * .13), fill=(232, 222, 196)); d.ellipse((x - s * .07, y - s * .07, x + s * .07, y + s * .07), fill=(196, 148, 62))
+    for j in range(n):
+        for i in range(n): x, y = (i + .5) * s, (j + .5) * s; q = s * .30; e = s * .11; d.polygon([(x - q, y), (x - e, y - e), (x, y - q), (x + e, y - e), (x + q, y), (x + e, y + e), (x, y + q), (x - e, y + e)], fill=C[3 if (i + j) % 2 else 1])
+    m.resize((S * n,) * 2, Image.LANCZOS).save(OUT + 'plitka.png')
 # ---- шебеке: мелкие звёзды, стекло прозрачное и бледно-голубое
 def sheb(nx=10, ny=14, S=110):
     W, H = nx * S, ny * S; K = 2; g = Image.new('RGB', (W * K, H * K), (244, 244, 236)); d = ImageDraw.Draw(g); l = Image.new('L', (W * K, H * K), 0); e = ImageDraw.Draw(l); s = S * K; P = [(238, 242, 240), (176, 210, 226), (222, 232, 232), (120, 172, 204), (246, 236, 206)]
@@ -83,4 +113,4 @@ def carpet(o, W, H, fld, kai, seed, sx, sy, r, pal):
         for i in range(-3, 4): x = cx + round(i * sx + off); c, e, f = pal[(abs(i * 2 + (1 if off and i >= 0 else 0) + (1 if off and i < 0 else 0)) + j) % len(pal)] if not off else pal[(j + min(abs(i), abs(i + 1))) % len(pal)]; palmetta(q, x, y, r, c, e, f, 1 if j % 2 else -1)
     m.paste(F.crop((53, 53, W - 53, H - 53)), (53, 53)); knot(m, o, W, H, seed)
 if __name__ == '__main__':
-    setka(); panel(); friz(); sheb(); carpet('carpet1.png', 240, 384, NAVY, IV, 3, 46, 46, 17, ((MD, OC, NAVY), (RS, IV, TQ), (OC, MD, IV), (TQ, IV, MD))); carpet('carpet2.png', 200, 420, (196, 176, 132), NAVY, 7, 36, 38, 11, ((NAVY, IV, MD), (TQ, IV, NAVY), (MD, OC, NAVY)))
+    rospis(); plitka(); setka(); panel(); friz(); sheb(); carpet('carpet1.png', 240, 384, NAVY, IV, 3, 46, 46, 17, ((MD, OC, NAVY), (RS, IV, TQ), (OC, MD, IV), (TQ, IV, MD))); carpet('carpet2.png', 200, 420, (196, 176, 132), NAVY, 7, 36, 38, 11, ((NAVY, IV, MD), (TQ, IV, NAVY), (MD, OC, NAVY)))

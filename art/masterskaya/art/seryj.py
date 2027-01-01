@@ -26,11 +26,14 @@ for o in sc.objects:
     ix = np.repeat(np.arange(nt), k); u, q = rg.rand(len(ix)), rg.rand(len(ix)); s = u + q > 1; u[s], q[s] = 1 - u[s], 1 - q[s]; p = a[ix] + (b - a)[ix] * u[:, None] + (d - a)[ix] * q[:, None]; pc = (p - cp) @ M; z = -pc[:, 2]; ok = z > .05; X = (W_ / 2 + f * pc[:, 0] / np.maximum(z, .05)).astype(int); Y = (H_ / 2 - f * pc[:, 1] / np.maximum(z, .05)).astype(int); ok &= (X >= 0) & (X < W_) & (Y >= 0) & (Y < H_); m = o.material_slots[0].material if o.material_slots else None; col = np.full((len(ix), 3), .7)
     if m and m.use_nodes:
         im = [x for x in m.node_tree.nodes if x.type == 'TEX_IMAGE']; bs = m.node_tree.nodes.get('Principled BSDF')
-        if im and me.uv_layers:
+        if m.name == 'rs' and 'd' in me.attributes:   # расписной свод: узор по координатам, плитка по расстоянию до ребра
+            dv = np.zeros(len(me.vertices)); me.attributes['d'].data.foreach_get('value', dv); tt = t[ix]; dd = dv[tt[:, 0]] + (dv[tt[:, 1]] - dv[tt[:, 0]]) * u + (dv[tt[:, 2]] - dv[tt[:, 0]]) * q; A2 = [np.asarray(Image.open(HERE + 'sirvan/' + f).convert('RGB')).astype(float)[::-1] / 255 for f in ('rospis.png', 'plitka.png')]
+            sm = lambda A, k: A[(p[:, 1] * k % 1 * (A.shape[0] - 1)).astype(int), (p[:, 0] * k % 1 * (A.shape[1] - 1)).astype(int)]; col = np.where((dd < N['PL1'])[:, None], sm(A2[1], 1.9), sm(A2[0], .95))
+        elif im and me.uv_layers:
             i = im[0].image
             if i.name not in img: img[i.name] = np.asarray(Image.open(bpy.path.abspath(i.filepath)).convert('RGB')).astype(float)[::-1] / 255
             A = img[i.name]; uv = np.zeros(len(me.loops) * 2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)[tl]; U = uv[ix, 0] + (uv[ix, 1] - uv[ix, 0]) * u[:, None] + (uv[ix, 2] - uv[ix, 0]) * q[:, None]; col = A[(U[:, 1] % 1 * (A.shape[0] - 1)).astype(int), (U[:, 0] % 1 * (A.shape[1] - 1)).astype(int)]; col = .55 + .4 * col if 'rezb' in m.name or m.name in ('pn', 'fz', 'rbk') else col
-        elif bs: col = np.clip(np.tile(np.array(bs.inputs['Base Color'].default_value[:3]) ** (1 / 2.2), (len(ix), 1)), 0, 1) if m.name not in ('rs',) else np.full((len(ix), 3), .88)
+        elif bs: col = np.clip(np.tile(np.array(bs.inputs['Base Color'].default_value[:3]) ** (1 / 2.2), (len(ix), 1)), 0, 1) 
     sh = nn[ix]; fl = np.sum(sh * (cp - p), 1) < 0; sh = np.where(fl[:, None], -sh, sh); lit = .50 + .42 * np.clip(sh @ L, 0, 1) + .10 * sh[:, 2]; I = (Y * W_ + X)[ok]; z = z[ok]; lit = lit + (.34 if m and m.name in ('rs', 'rbk') else 0); col = (col * lit[:, None])[ok]; od = np.argsort(-z); I, z, col = I[od], z[od], col[od]; g = z < Zb[I]; I, z, col = I[g], z[g], col[g]; C[I] = col; Zb[I] = z; e.to_mesh_clear()
 Zi = Zb.reshape(H_, W_); g = np.where(Zi > 1e8, 20, Zi); e = np.zeros_like(g)
 for r in (2, 5, 9): bl = np.asarray(Image.fromarray(g.astype('float32')).resize((W_ // r, H_ // r), Image.BOX).resize((W_, H_), Image.BILINEAR)); e += np.clip((g - bl) / (.06 * g), 0, 1) / 3   # тень в углах
