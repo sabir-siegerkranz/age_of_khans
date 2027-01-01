@@ -676,6 +676,7 @@ const REL0 = [
 const FORT0 = { Derbent: 3, Erivan: 3, Kars: 3, Erzurum: 3, Astrakhan: 3, Shusha: 1, Tiflis: 2, Ganja: 2, Baku: 2, Tabriz: 2, Akhaltsikhe: 2, Van: 2, Kizlyar: 2, Nukha: 1, Shamakhi: 1, Trabzon: 2, Mosul: 2, Diyarbakir: 2, Hamadan: 1, Qazvin: 1, Astarabad: 2, Khunzakh: 2, Gunib: 2, Kutaisi: 2, Maku: 2, Lankaran: 1, Urmia: 2, Khoy: 2, Sanandaj: 1, Tehran: 2, Kermanshah: 2, Bayazit: 2, Azov: 2, Poti: 2, Batumi: 1, Sukhumi: 1, Quba: 1, Nakhchivan: 1, Alinja: 2, Ardabil: 1, Rasht: 1, Zanjan: 1, Akhalkalaki: 2 };
 const FORE_WORD = [.97, .7, .3, .03]; // the share of such battles we win from which the forecast says "We cannot lose", "We should win", "It could go either way", "We should lose"; below the last, "We will be destroyed". "Cannot" is said only of what fails less than once in thirty
 const IDLE_MEN = 200; // an army smaller than this could not have saved a town, and the news of the loss does not speak of it: a town keeps a watch of 200 men and more
+const LOAN = { purse: 120, ours: 500, rel: -10, gap: 32 }; // a realm at war asks us for gold when its own chest is under `purse`, ours holds `ours` (the loan of 300 leaves us 200), it likes us better than `rel`; one request in `gap` seasons, so a long game sees one or two
 if (typeof module !== 'undefined') module.exports = {};
 // ===================== WHAT EACH REALM IS GOOD AND BAD AT =====================
 // It belongs to the realm, not to its ruler. f: [[name, why, { effect: value }], ...]; a third element true marks a burden. All balance is here.

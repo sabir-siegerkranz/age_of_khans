@@ -120,9 +120,15 @@ declareWar = function (a, b, o) { // treaties of protection wake up when war beg
   oldWar(a, b, o); if (was || G.war[k] === undefined || (o && o.noCall)) return;
   for (const g in G.fac) if (g !== a && g !== b && alive(g) && guards(g, b) && !atWar(g, a) && !friendly(g, a)) { if (g === G.player) { if (!G.pend.some(x => x.k === 'call' && x.ally === b)) G.pend.push({ k: 'call', ally: b, foe: a, guar: 1 }); } else if (fStr(g) + fStr(b) > fStr(a) * .8) oldWar(g, a, { noCall: 1, why: { k: 'guard', of: b } }); else { delete G.guar[kDir(g, b)]; F(g).pres = Math.max(0, F(g).pres - 8); } }
 };
+// A realm at war whose chests are near empty asks us for gold: a neighbour or one we trade with, if it does not hate us and we have gold to spare. One such request in LOAN.gap seasons
+function askLoan() {
+  const me = G.player; if (F(me).gold < LOAN.ours || Object.keys(G.nay || {}).some(k => / loan$/.test(k) && G.turn - G.nay[k].t < LOAN.gap)) return;
+  const l = Object.keys(G.fac).filter(f => f !== me && f !== 'ind' && f !== 'azd' && !GREAT[f] && alive(f) && !atWar(f, me) && F(f).gold < LOAN.purse && enemiesOf(f).some(e => e !== 'ind') && (trading(f, me) || neighborsOf(f).includes(me)) && rel(f, me) > LOAN.rel && !(G.loans && G.loans.l || []).some(x => x.d === f) && !refused(f, 'loan'));
+  if (l.length) { const f = l.sort((a, b) => rel(b, me) - rel(a, me))[0]; G.pend.push({ k: 'asklend', from: f }); asked(f, 'loan'); }
+}
 function aiTreat(f) { // the computer uses the same treaties, each where it pays
   if (GREAT[f] || f === 'azd' || rnd() > .09) return; const fs = F(f), nb = neighborsOf(f).filter(o => alive(o)), my = fStr(f), en = enemiesOf(f), ai = nb.filter(o => o !== G.player), r = rnd();
-  if (en.length) { const al = Object.keys(G.fac).find(o => o !== G.player && alive(o) && allied(f, o) && !atWar(o, en[0]) && en[0] !== 'ind' && answer('call', f, o, en[0]).ok); if (al) { treat('call', f, al, en[0]); return; } if (fs.gold < 60) { const l = ai.find(o => answer('loan', f, o).ok); if (l) { treat('loan', f, l); return; } if (nb.includes(G.player) && rel(f, G.player) > 5 && F(G.player).gold > 500 && !owes(f, G.player) && !refused(f, 'loan') && !G.pend.some(x => x.k === 'asklend')) { G.pend.push({ k: 'asklend', from: f }); asked(f, 'loan'); return; } } }
+  if (en.length) { const al = Object.keys(G.fac).find(o => o !== G.player && alive(o) && allied(f, o) && !atWar(o, en[0]) && en[0] !== 'ind' && answer('call', f, o, en[0]).ok); if (al) { treat('call', f, al, en[0]); return; } if (fs.gold < 60) { const l = ai.find(o => answer('loan', f, o).ok); if (l) { treat('loan', f, l); return; } } }
   if (r < .2) { const w = nb.find(o => !GREAT[o] && !friendly(f, o) && rel(f, o) < -45 && !embargoed(f, o) && !atWar(f, o)); if (w) embargo(f, w); }
   else if (r < .36) { const w = ai.find(o => rel(f, o) > 25 && fStr(o) < my * .6 && answer('guar', f, o).ok); if (w) treat('guar', f, w); }
   else if (r < .52 && rnd() < .6) { for (const o of ai) { const d = danger(f, o); if (d && !allied(f, o) && answer('league', f, o, d).ok) { treat('league', f, o, d); break; } } }
@@ -139,6 +145,7 @@ function termOver(m, k) { // a term that has run out is told to him whom it conc
 }
 function intrigueTick() {
   for (const f in G.fac) if (alive(f) && f !== 'ind' && f !== G.player && G.turn > 4) { aiSpy(f); aiTreat(f); }
+  if (G.player && alive(G.player) && G.turn > 4) askLoan();
   for (const id in G.chars) { const c = G.chars[id]; if (c.alive && c.mis && c.mis.until && c.mis.until <= G.turn) c.mis = null; }
   if (G.net) for (const k of Object.keys(G.net)) { const [f, t] = k.split('>'); if (!alive(f) || !alive(t)) delete G.net[k]; else if (!netMan(f, t)) netAdd(f, t, -1.2); }
   for (const m of ['guar', 'host', 'emb', 'intel']) if (G[m]) for (const k of Object.keys(G[m])) if (G[m][k] <= G.turn) { delete G[m][k]; termOver(m, k); }
