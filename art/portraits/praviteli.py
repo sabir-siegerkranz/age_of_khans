@@ -67,7 +67,7 @@ def spec_of(pid):
 if __name__ == '__main__':
     from mh import WS
     if sys.argv[1] == '--card':
-        VID = dict(r_bak='kulah dark', r_kar='black grey', r_qub='low moustache', r_shk='turban brown', r_shr='kulah dark', r_gan='brown moustache', r_eri='turban dark', r_tal='kulah dark', r_urm='furhat brown', p_az_09='low grey', p_az_25='low bare', p_ir_07='low bare', p_az_17='kulah grey', p_ir_04='turban grey', p_az_04='skull grey')   # силуэт шапки и борода: по ним src/faces.js раздаёт лица двору
+        VID = dict(r_bak='kulah dark', r_kar='black grey', r_qub='low moustache', r_shk='turban brown', r_shr='kulah dark', r_gan='brown moustache', r_eri='turban dark', r_tal='kulah dark', r_urm='furhat brown', p_az_09='low grey', p_az_25='low moustache', p_ir_07='low bare', p_az_17='kulah grey', p_ir_04='turban grey', p_az_04='skull grey')   # силуэт шапки и борода: по ним src/faces.js раздаёт лица двору
         import post; from PIL import Image
         D = os.path.join(HERE, '..', '..', 'src', 'img', 'por'); mf = os.path.join(D, 'manifest.json'); E = json.load(open(mf))
         for pid in sys.argv[2:] or [*P, *RYAD]:

@@ -747,14 +747,14 @@
 {
 "id": "p_az_25",
 "people": "az",
-"face": 1,
+"face": 2,
 "age": 20,
 "role": "heir",
 "expr": "merry",
 "ruler": null,
 "name": null,
 "hat": "low",
-"beard": "bare"
+"beard": "moustache"
 },
 {
 "id": "p_az_26",
