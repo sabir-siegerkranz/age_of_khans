@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import re,subprocess,sys,os
-T=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); HASH='6246326'
+T=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); HASH='26f3601'
 def da(t): return ('да',t)
 def zh(t): return ('не проверено',t)
 def vid(t): return ('не касается','вид: мерит «Вид»; '+t)
@@ -52,7 +52,7 @@ for k in (sys.argv[1:] or C):
     subprocess.run(['node',T+'/tools/vorota.js','otchet','UI-'+k,'igra'],stdout=subprocess.DEVNULL,check=True)
     L=open(f).read().split('\n'); c=C[k]; c.setdefault('quick',QUICK); sec='';n=0;out=[];marks=[]
     for l in L:
-        if l.startswith('Коммит:'): l=f'Коммит: {HASH}'+'\nШаги прошли на 8a83dd3, 7709167 и df632f4. Места, которые менялись после шага, пройдены заново; отличия 6246326 от df632f4 слова и цвет.'
+        if l.startswith('Коммит:'): l=f'Коммит: {HASH if k!="41" else "6246326"}'+'\nШаги прошли на 8a83dd3, 7709167 и df632f4. Места, которые менялись после шага, пройдены заново; отличия 6246326 от df632f4 слова и цвет. 26f3601 против 6246326: только место строки «Only the free» у двора и ui-fit-test.js, разницу прочитал, заново не гонял (слово продакта, 01.01).' if k!='41' else ''
         if l.startswith('## '):
             if sec=='Готово, когда' and c.get('extra'):
                 while out and not out[-1]: out.pop()
