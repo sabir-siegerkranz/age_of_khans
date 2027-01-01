@@ -41,13 +41,29 @@ def per(a, b, c, d): r = (b[0] - a[0], b[1] - a[1]); s = (d[0] - c[0], d[1] - c[
 IN = [per(*RB[k][:2], *RB[(k + 1) % 8][:2]) for k in range(8)]; RB += [(IN[k], IN[(k + 3) % 8], .036) for k in range(8)]   # меньшая звезда
 g = np.linspace(-1, 1, 321); X, Y = np.meshgrid(g * R, YC + WV(g) * LY); dmin = np.full(X.shape, 9.)
 for (x0, y0), (x1, y1), w in RB: L2 = (x1 - x0) ** 2 + (y1 - y0) ** 2; t = np.clip(((X - x0) * (x1 - x0) + (Y - y0) * (y1 - y0)) / L2, 0, 1); dmin = np.minimum(dmin, np.hypot(X - x0 - t * (x1 - x0), Y - y0 - t * (y1 - y0)))
-ro = np.hypot(X, Y - YC); edge = np.clip((1 - np.maximum(np.abs(X / R), np.abs(UW(Y)))) / .06, 0, 1); ZZ = hv(X, Y) + .11 * (1 - np.exp(-(dmin / .22) ** 1.5)) * edge; n = len(g); I = np.arange(n * n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = ro[:-1, :-1].ravel() > RF - .02; ob('svod', np.stack([X, Y, ZZ], -1).reshape(-1, 3).tolist(), F[keep].tolist(), rs, None, True)
+ro = np.hypot(X, Y - YC); edge = np.clip((1 - np.maximum(np.abs(X / R), np.abs(UW(Y)))) / .06, 0, 1); ZZ = hv(X, Y) + .11 * (1 - np.exp(-(dmin / .30) ** 1.5)) * edge; n = len(g); I = np.arange(n * n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); keep = ro[:-1, :-1].ravel() > RF - .02; ob('svod', np.stack([X, Y, ZZ], -1).reshape(-1, 3).tolist(), F[keep].tolist(), rs, None, True)
+rbk = rezba('rbk', 'friz.png', .8); [(setattr(q.color_ramp.elements[0], 'color', lin((206, 196, 178))), setattr(q.color_ramp.elements[1], 'color', lin((236, 229, 212)))) for q in rbk.node_tree.nodes if q.type == 'VALTORGB']
+def polosa(S, W0):   # ребро: плоская полоса с гранями и резьбой; бока уходят в поле свода, у стены шире
+    n = len(S); V = []; UV = []; L = 0
+    for i, (x, y, z) in enumerate(S):
+        a, b = S[max(i - 1, 0)], S[min(i + 1, n - 1)]; dx, dy = b[0] - a[0], b[1] - a[1]; q = math.hypot(dx, dy); nx, ny = -dy / q, dx / q
+        if i: L += math.dist(S[i - 1], S[i])
+        k = W0 * (1 + .75 * max(0, 1 - (z - Z) / (ZV * .55)) ** 1.5); d = W0 * .42
+        for o, h in ((-1.5, .09), (-1, -d), (-.72, -d - .012), (.72, -d - .012), (1, -d), (1.5, .09)): V.append((x + nx * k * o, y + ny * k * o, z + h)); UV.append((L / (W0 * 9), (o + .72) / 1.44))
+    for m, cols in ((gs2, (0, 1, 3, 4)), (rbk, (2,))): lenta(V, [(6 * i + c, 6 * i + c + 1, 6 * i + c + 7, 6 * i + c + 6) for i in range(n - 1) for c in cols], m, UV)
+def lenta(V, F, m, UV):
+    me = D.meshes.new('rebro'); me.from_pydata(V, [], F); u = me.uv_layers.new()
+    for l in me.loops: u.data[l.index].uv = UV[l.vertex_index]
+    me.materials.append(m); o = D.objects.new('rebro', me); sc.collection.objects.link(o); return o
 for a, b, w in RB:
-    P = [(a[0] + (b[0] - a[0]) * i / 60, a[1] + (b[1] - a[1]) * i / 60) for i in range(61)]; S = []
-    for x, y in P:
-        if math.hypot(x, y - YC) > RF: S.append((x, y, float(hv(np.array(x), np.array(y))) - .012))
-        elif len(S) > 1: truba(S, w, gs2); S = []
-    if len(S) > 1: truba(S, w, gs2); truba([(x, y, z - w * .9) for x, y, z in S], w * .38, gs2)
+    S = []
+    for i in range(91):
+        x, y = a[0] + (b[0] - a[0]) * i / 90, a[1] + (b[1] - a[1]) * i / 90
+        if math.hypot(x, y - YC) > RF: S.append((x, y, float(hv(np.array(x), np.array(y)))))
+        else:
+            if len(S) > 1: polosa(S, w * 1.9)
+            S = []
+    if len(S) > 1: polosa(S, w * 1.9)
 for x, y in IN + oc: lathe([(0, -.10), (.05, -.09), (.085, -.05), (.10, .0), (.10, .03)], x, y, float(hv(np.array(x), np.array(y))) - .02, gs2, 1, 20)   # розетки на перекрестьях
 zf = float(hv(np.array(RF), np.array(YC))); N8 = lambda r, z: [(r * math.cos(k * math.pi / 4 + math.pi / 8), YC + r * math.sin(k * math.pi / 4 + math.pi / 8), z) for k in range(8)]; rf = RF * 1.06; truba(N8(rf, zf + .02), .07, gs2, True); truba(N8(rf, zf + .40), .05, gs2, True)   # гранёный фонарь: столбики, стекло, шатёр
 [truba([a, b], .035, gs2) for a, b in zip(N8(rf, zf), N8(rf, zf + .40))]; nb = mat('svet', (255, 246, 226), 1, 0, 0, 1, 0, ((255, 246, 226), 5.0)); q = N8(rf + .05, zf + .05) + N8(rf + .05, zf + .38); f_ = ob('fon', q, [(k, (k + 1) % 8, 8 + (k + 1) % 8, 8 + k) for k in range(8)], nb); f_.visible_shadow = False; ob('sha', N8(rf + .08, zf + .40) + [(0, YC, zf + .7)], [(k, (k + 1) % 8, 8) for k in range(8)], gs)
@@ -84,8 +100,8 @@ if SVOE:
     for i, (y, z) in enumerate(((5.35, .09), (5.53, .09), (5.44, .24))): cyl(3.35, y, z, .085, .85, sh[(i + 1) % 4], 'X')
     lathe(JUG, .98, 3.05, .025, ser, .85, 56); lathe([(0, 0), (.10, 0), (.13, .05), (.25, .10), (.26, .11), (.20, .10), (0, .06)], 1.20, 2.75, .025, ser, 1., 48)
 # ---- подставка и книга писца
-_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1').replace('.80, 2.22', '.32, 1.22'); H1 = H0 + 'baku/'; exec(compile(_b, 'kniga', 'exec'))
-PLACES = {'khan': (0, 5.40, .515, .0), 'general': (-2.35, 4.75, 0.03, 0.62), 'bazaar': (-3.01, 3.85, 0.03, 1.0), 'bek': (-2.79, 2.1, 0.03, 1.25), 'scribe': (0.84, 1.75, 0.03, -1.45), 'heir': (2.4, 4.75, 0.03, -0.6), 'ulema': (2.76, 3.9, 0.03, -0.95), 'poet': (2.62, 1.75, 0.03, -1.2), 'petitioner': (-1.3, 3.7, 0.03, math.pi + .36), 'guard1': (-1.4, 5.9, 0, 0.12), 'guard2': (1.37, 5.9, 0, -0.15)}
+_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1').replace('.80, 2.22', '.44, 1.74'); H1 = H0 + 'baku/'; exec(compile(_b, 'kniga', 'exec'))
+PLACES = {'khan': (0, 5.40, .515, .0), 'general': (-2.35, 4.75, 0.03, 0.62), 'bazaar': (-3.01, 3.85, 0.03, 1.0), 'bek': (-2.79, 2.1, 0.03, 1.25), 'scribe': (0.94, 2.25, 0.03, -1.45), 'heir': (2.46, 4.75, 0.03, -0.6), 'ulema': (2.8, 3.8, 0.03, -0.95), 'poet': (2.62, 1.75, 0.03, -1.2), 'petitioner': (-1.3, 3.7, 0.03, math.pi + .36), 'guard1': (-1.4, 5.9, 0, 0.12), 'guard2': (1.37, 5.9, 0, -0.15)}
 PEOPLE = 'lyudi_sirvan'; CAM = ((.12, -2.62, 1.70), (.0, 5.4, 1.30), 27); FOG = .012; EXP = .0; SKY = .6; BACK = B - .02
 LIGHTS = [((.4, -1.2, 2.5), (0, 5, 1.1), 34, 1.6, (1, .92, .80)), ((0, 3.6, .9), (0, 4.0, 3.0), 26, 2.2, (1, .95, .86)), ((2.6, .6, 2.3), (-2.4, 4, .8), 16, 1.2, (1, .88, .72)), ((xk, B - .5, .35), (xk - .6, 3, .6), 14, .3, (1, .50, .20))]
 # ---- свет: небо за окном, луч из фонаря на ковёр перед ханом
