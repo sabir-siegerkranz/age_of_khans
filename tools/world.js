@@ -7,6 +7,8 @@ const canvas = () => { const c = { width: 1, height: 1, style: {}, addEventListe
 Object.assign(globalThis, { document: { createElement: canvas, getElementById: canvas, querySelector: canvas, addEventListener() { }, body: canvas() }, window: globalThis, addEventListener() { }, Image: class { }, ImageData: class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } } });
 const order = fs.readFileSync(path.resolve(__dirname, '../build.sh'), 'utf8').match(/for f in \[('data'[^\]]*)\]/)[1].split(',').map(s => s.trim().slice(1, -1)).filter(f => !/^(ui\/(?!core$)|art|portrait|faces|theme)/.test(f));
 const js = order.map(f => fs.readFileSync(R + f + '.js', 'utf8')).join('\n').replace("if (typeof module !== 'undefined') module.exports = {};", '');
+// a browser has names of its own that cannot be written to: a slip that writes to an undeclared 'top' gives a number here and the window there (01.01.2027: foreign armies marched to nowhere in the game, and every check was green)
+for (const k of ['top', 'location']) if (!(k in globalThis)) Object.defineProperty(globalThis, k, { value: {}, writable: false });
 vm.runInThisContext('const TEXS = {}, FLAGPNG = {}, PICS = {}, HOST = ' + fs.readFileSync(R + 'model/host.json', 'utf8') + ';\n' + js + '\n;globalThis.RUN = s => eval(s);', { filename: 'game.js' });
 RUN("cv = document.createElement('canvas'); buildWorld(); buildMoveGrid(); buildHeights(); for (const f in FACTIONS) FC[f] = hex(FACTIONS[f][1]); GFX.scene = new THREE.Scene(); GFX.pmat = GFX.cast = GFX.fmat = new THREE.MeshLambertMaterial(); buildTerrain(GFX.scene); buildProps(GFX.scene); newGame('kar', 1, 11); initCities(GFX.scene); GFX.on = true; refreshCities();");
 module.exports = () => RUN;
