@@ -29,6 +29,8 @@ const AUDIT = `(()=>{
   for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) { const [a, e, t, n] = rects[i], [c, f, u, m] = rects[j]; if (n === m || e.closest('#tip,#toast') || f.closest('#tip,#toast')) continue;
     const x = Math.min(a.right, c.right) - Math.max(a.left, c.left), y = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (x > 3 && y > Math.min(a.height, c.height) * .45) add('OVERLAP with "' + u.slice(0, 24) + '"', e, t); }
   return out; })()`;
+// a slip or a letter comes up in .12 s; on a busy machine the count would catch it half seen and call its ink pale
+const RISING = `document.getAnimations().some(a => a.animationName === 'krise' && a.playState !== 'finished')`;
 // [name, how to open it]
 // a letter must really lie open: one that is not there is a fault and not a clean screen. The matters before it are put away when the strip has no room for it; the game is given back as it was afterwards (UNDO)
 const open1 = (ks, make) => `(()=>{window.KG=JSON.stringify(G);V.read={};${make || ''};G.pend=[];refresh();const L=letterList(),k=${JSON.stringify([].concat(ks))}.find(k=>L.some(x=>x[0]===k));if(!k)throw new Error('no letter ${ks} in this game');const q='#top [data-letter="'+k+'"]';if(!document.querySelector(q)){for(const x of L)if(x[0]!==k)V.read[x[0]]=G.turn+':'+x[3];refresh();}const b=document.querySelector(q);if(!b)throw new Error('the letter '+k+' has no seal on the strip');b.click();const e=document.querySelector('.k-letter');if(!e||e.dataset.k!==k||!e.getBoundingClientRect().height)throw new Error('the letter '+k+' did not open');})()`;
@@ -51,7 +53,7 @@ if (require.main === module) (async () => {
     empty: `(()=>{const f=G.player,r=ruler(f);for(const c of charsOf(f))if(c!==r)c.alive=false;F(f).gold=0;G.notes=[];})()` };
   for (const [w, h, k] of SIZES) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: k, mobile: false });
     for (const d in DATA) { await B.load(); if (late) { await ev(`G=JSON.parse(${JSON.stringify(late)});enter();0`); await sleep(1200); } else await B.start('kar'); await ev(DATA[d] + ';refresh();0');
-      for (const [n, js] of SCREENS) { if (only && !n.startsWith(only)) continue; const id = `${n}-${w}-${d}`; let r; try { await ev(`closeModal();slipOff();A.desel();${js};0`); await sleep(350); r = await ev(AUDIT); } catch (e) { r = ['ERROR ' + e.message.slice(0, 200)]; }
+      for (const [n, js] of SCREENS) { if (only && !n.startsWith(only)) continue; const id = `${n}-${w}-${d}`; let r; try { await ev(`closeModal();slipOff();A.desel();${js};0`); await sleep(350); for (let i = 0; i < 20 && await ev(RISING); i++) await sleep(100); r = await ev(AUDIT); } catch (e) { r = ['ERROR ' + e.message.slice(0, 200)]; }
         if (r.length) { bad += r.length; console.log(id + '\n  ' + r.slice(0, 12).join('\n  ')); } await B.shot(path.join(OUT, id + '.jpg'), { jpg: 1 }); await ev(UNDO + ';0'); } } }
   { const r = await ev(`closeModal();['map','ovl','cloths'].map(i=>{const e=document.getElementById(i),b=e&&e.getBoundingClientRect();return e?[b.left,b.top,i==='cloths'?0:b.width,i==='cloths'?0:b.height].join():''})`); if (r[0] !== r[1] || r[2] && r[2].split(',').slice(0, 2).join() !== r[0].split(',').slice(0, 2).join()) { bad++; console.log('the names do not lie over the map: map ' + r[0] + ', names ' + r[1] + ', cloths ' + r[2]); } } // the layer of names must cover the land exactly
   if (B.errs.length) { bad++; console.log('PAGE ERRORS', B.errs.slice(0, 4)); }
