@@ -498,6 +498,15 @@ function silenceProbe(me,lord,seed,n){
 function silence(ns){if(!ctx.WIN&&!ctx.TX)reignsLoad();const L=[['gan','kar'],['gan','geo'],['shk','geo'],['nax','eri'],['tal','ard'],['der','qub'],['ili',''],['kai',''],['bak','qub'],['mar','']],S={};let bad=0;
   for(let s=1;s<=ns;s++)for(const[f,o]of L){const x=JSON.parse(vm.runInContext('JSON.stringify(('+silenceProbe+')('+JSON.stringify(f)+','+JSON.stringify(o)+','+(s*31)+',200))',ctx));for(const k in x.R){const r=S[k]=S[k]||[0,0];r[0]+=x.R[k][0];r[1]+=x.R[k][1];bad+=x.R[k][1];}for(const b of x.bad)console.log('SILENT',b);}
   console.log('changes and how many were passed over in silence',Object.keys(S).map(k=>k+' '+S[k].join('/')).join(', '),'| faults',bad);return bad;}
+// one house, one name: the page of the town, the reasons of its order, the news of a spy and of a work struck from the list: node test.js houses
+function housesProbe(){const bad=[],out=[],common=[...BUILD.faith.n,...BUILD.school.n];newGame('kar',1,3);const real=plog;let said=[];plog=(m,c)=>{said.push(m);return real(m,c);};
+  try{for(const rel of[...new Set(W.P.map(p=>p.rel))]){const P=W.P.find(p=>p.rel===rel&&G.prov[p.id].o!=='ind'),p=P&&P.id;if(p==null)continue;transfer(p,'kar');const s=G.prov[p];for(const b of['faith','school'])for(const lvl of[1,2,3]){const book=bName(b,lvl,P.rel);s.siege=null;
+    s.b={[b]:lvl};if(b==='faith'&&!orderParts(p).some(x=>x[0]===book&&x[1]===lvl*7))bad.push(P.name+': the book '+book+', the order '+orderParts(p)[1][0]);
+    said=[];const c=charsOf('kar').find(c=>c.role!=='ruler');c.mis={type:'sabotage',p,t:0,f:'kar'};const mr=Math.random,rr=rnd;let k=0;for(;k<40&&!said.some(x=>/destroyed the/.test(x));k++){s.b={[b]:lvl};c.alive=true;c.mis={type:'sabotage',p,t:0,f:'kar'};resolveMission(c);}const spy=said.find(x=>/destroyed the/.test(x))||'';if(!spy.includes('the '+book+' in'))bad.push(P.name+': the book '+book+', the spy: '+spy);
+    said=[];s.b={};if(lvl>1)s.b[b]=lvl-1;s.q=null;s.qq=[b];s.qf='kar';const cb=canBuild;canBuild=()=>'No free plot';try{queueNext(p);}finally{canBuild=cb;}const st=said[0]||'';if(!st.includes('the '+book+' was struck'))bad.push(P.name+': the book '+book+', the list: '+st);
+    out.push(REL_NAME[rel]+' | '+P.name+' | '+book+' | '+spy+' | '+st);if(common.some(n=>!FAITH_NAMES.sh.concat(SCHOOL_NAMES.sh).includes(n)&&(spy+st).includes(n)))bad.push('a common name is seen: '+spy+st);}}}finally{plog=real;}
+  return{bad,out};}
+function houses(){reignsLoad();const x=JSON.parse(vm.runInContext('JSON.stringify(('+housesProbe+')())',ctx));for(const o of x.out)console.log(o);for(const b of x.bad)console.log('TWO NAMES FOR ONE HOUSE',b);console.log('names of houses',x.out.length,'| faults',x.bad.length);return x.bad.length;}
 // armies that come to a besieged town in one season fight one battle: node test.js relief [battles]. Ours and the computer's by the same rule, by an order left for the season's end and by a march made at once
 function reliefProbe(n){const bad=[],out=[],far=(p,lo,hi)=>W.P.find(q=>{const d=Math.hypot(q.x-W.P[p].x,q.y-W.P[p].y);return q.id!==p&&d>lo&&d<hi&&G.prov[q.id].o===G.prov[p].o;});
   const go=(own,foe,how,host,men,o)=>{o=o||{};let won=0,fights=0,left=0,late=0,lost=[0,0];for(let i=0;i<n;i++){newGame('kar',1,i+3);G.pend=[];for(const e of EVENTS)G.ev[e.id]=1;G.year=1748;G.season=G.turn%4;const p=F(own).cap;
@@ -750,6 +759,7 @@ else if(mode==='people'){process.exitCode=people()?1:0;}
 else if(mode==='promises'){process.exitCode=promises()?1:0;}
 else if(mode==='silence'){process.exitCode=silence(process.argv[3]===undefined?2:+process.argv[3])?1:0;}
 else if(mode==='relief'){process.exitCode=relief(+process.argv[3]||20)?1:0;}
+else if(mode==='houses'){process.exitCode=houses()?1:0;}
 else if(mode==='order'){process.exitCode=order(process.argv[3]===undefined?4:+process.argv[3])?1:0;}
 else if(mode==='heirs')process.exitCode=heirs(process.argv[3]===undefined?4:+process.argv[3])?1:0;
 else if(mode==='nay')process.exitCode=nays()?1:0;
