@@ -218,6 +218,6 @@ html{font-size:min(.625vw,1.1111vh)}
 .k-chron .k-open{margin:.4rem 0 1rem}.k-chron .k-open .k-min{width:12rem;flex:none}.k-chron .k-nat{margin-bottom:.3rem}.k-years+.k-opening{margin-top:1.6rem}.k-ann{font-size:2.6rem;line-height:1.3}.k-ann .scroll h3{margin:1.6rem 0 .7rem}.k-ann .scroll h3:first-child{margin-top:0}.k-ann .k-opening h3{margin-bottom:1rem}.k-ann .k-open{margin:0 0 1rem}.k-ann .k-realm,.k-ann .k-nat{font-size:2.6rem}.k-ann .k-opening .k-led{font-size:2.1rem;line-height:1.35}.k-ann .k-years .dim{font-size:2.1rem}
 .k-event .opt:disabled{opacity:1}.k-event .opt:disabled .t,.k-event .opt:disabled small>:not(:last-child){opacity:.45}
 .k-rise,.k-letter{animation:krise .12s ease-out}@keyframes krise{from{opacity:0;translate:0 .6rem}}.k-up{animation:none}
-.k-fsiege{line-height:1.22}.k-fsiege .dim{float:none;margin-top:.5rem}
+.k-fsiege{line-height:1.22}.k-fsiege .k-ink{margin-top:.5rem}.k-slip .k-ink{color:var(--ink);font-weight:600}
 .k-years .dim,.k-call .k-odds{color:var(--ink)}.k-call .k-odds{font-weight:700}.k-who .t{white-space:nowrap}
-.k-event p+.k-sides{margin-top:2.2rem}.k-event p+.k-trows{margin-top:1.4rem}
+.k-event p+.k-sides{margin-top:2.2rem}.k-event p+.k-trows{margin-top:2.2rem}
