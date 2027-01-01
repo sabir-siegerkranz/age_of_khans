@@ -1,0 +1,11 @@
+p_ir_04 p_ir_04 Əli ağa Kəngərli 70 mullah
+p_az_17 p_az_17 Həsən bəy Əfşar 50 scribe
+p_ir_07 p_ir_07 Cəfər bəy 20 agent
+1600 p_ir_04 pictures of him on the page 2
+1600 p_az_17 pictures of him on the page 2
+1600 p_ir_07 pictures of him on the page 2
+1366 p_ir_04 pictures of him on the page 2
+1366 p_az_17 pictures of him on the page 2
+1366 p_ir_07 pictures of him on the page 2
+page errors 0 []
+FACES CLEAN

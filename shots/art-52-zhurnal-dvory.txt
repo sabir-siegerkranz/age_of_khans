@@ -1,0 +1,10 @@
+kar 1600 10 men: Pənahəli xan Cavanşir 55 ruler r_kar 55; Əsəd bəy 43 court p_ir_09 50; İbrahimxəlil xan Cavanşir 16 court HEIR p_az_25 17; Mehrəli bəy Cavanşir 13 court c_az_3 12 NOT ON THE PAGE; Abbas bəy Şahsevən 32 court p_ir_11 50; Fərəculla bəy Dünbüli 27 court p_az_01 35; Mustafa bəy 22 court p_ir_12 35; Cəfər bəy 23 court p_az_07 20; Əsəd ağa 39 court p_az_08 35 NOT ON THE PAGE; Uğurlu qulu bəy 44 court p_az_13 50
+kar 1600 faces met twice 0 
+kar 1366 10 men: Pənahəli xan Cavanşir 55 ruler r_kar 55; Hacı bəy Cavanşir 27 court p_az_16 20; İbrahimxəlil xan Cavanşir 16 court HEIR p_az_25 17; Mehrəli bəy Cavanşir 13 court c_az_3 12 NOT ON THE PAGE; Rəhim bəy Dünbüli 34 court p_ir_12 35; Mustafa ağa Kəngərli 40 court p_az_17 50; Məmməd bəy Cavanşir 44 court p_az_13 50; Fərəculla ağa 32 court p_ir_11 50; Əli bəy Əfşar 25 court p_az_01 35; Səlim ağa 24 court p_az_08 35 NOT ON THE PAGE
+kar 1366 faces met twice 0 
+gan 1600 10 men: Şahverdi xan Ziyadoğlu 48 ruler r_gan 48; Cavad xan Ziyadoğlu 0 court HEIR c_ir_1 12; Hüseyn bəy Şahsevən 30 court p_ir_01 35; Nəcəf bəy Əfşar 22 court p_ir_08 35; Mustafa ağa Kəngərli 34 court p_ir_03 35 NOT ON THE PAGE; Uğurlu xan 36 court p_az_22 50; Əli ağa 33 court p_az_14 35; Məmməd bəy Dünbüli 42 court p_az_09 50; Həsən bəy Şahsevən 24 court p_ir_07 20; Səlim Sultan 27 court p_az_12 35 NOT ON THE PAGE
+gan 1600 faces met twice 0 
+gan 1366 10 men: Şahverdi xan Ziyadoğlu 48 ruler r_gan 48; Cavad xan Ziyadoğlu 0 court HEIR c_ir_1 12; Səfər bəy Əfşar 34 court p_ir_01 35; Cəfər qulu bəy 32 court p_az_20 20; Səfər qulu bəy 22 court p_ir_07 20; Fərəculla ağa 38 court p_az_21 50 NOT ON THE PAGE; Nəcəf ağa 44 court p_az_22 50; Fərəculla ağa Kəngərli 37 court p_ir_08 35; Əhməd Sultan 29 court p_ir_03 35 NOT ON THE PAGE; Həsən bəy Cavanşir 27 court p_az_14 35
+gan 1366 faces met twice 0 
+page errors 0 []
+TEN CLEAN
