@@ -284,8 +284,8 @@ class Man:
             else: shadow += np.clip(reg(p2)[0] * .75, 0, .75) * min(1, dens + .3)
         else:
             st = H.get('stubble', .35)
-            if st and C.get('volos'):   # щетина волосками: без неё подбородок кукольный
-                pf, nf = self.sample(lambda q, _: sm(np.interp(abs(q[:, 0]), edge_x, edge_z) + .06, np.interp(abs(q[:, 0]), edge_x, edge_z) - .12, q[:, 2]) * (q[:, 1] < .1) * (q[:, 2] > chin - .30) * (1 - np.exp(-((q[:, 0] / .25) ** 4 + ((q[:, 2] - mz) / .08) ** 4))), int(15000 * st))
+            if st and C.get('volos'):   # щетина волосками: без неё подбородок кукольный; в ухе её нет
+                pf, nf = self.sample(lambda q, _: sm(np.interp(abs(q[:, 0]), edge_x, edge_z) + .06, np.interp(abs(q[:, 0]), edge_x, edge_z) - .12, q[:, 2]) * (q[:, 1] < .1) * (q[:, 2] > chin - .30) * (1 - np.exp(-((q[:, 0] / .25) ** 4 + ((q[:, 2] - mz) / .08) ** 4))) * (1 - sm(-.68, -.60, q[:, 1]) * sm(nz - .24, nz - .14, q[:, 2])), int(15000 * st))
                 self.hairs('shet', pf - nf * .004, nf * .6 + np.array([0, -.05, -.8]), rng.uniform(.016, .034, len(pf)), 4, .0013, hm, grav=.05, jit=.3, tip=.3)
             if st:
                 x = X; ln = np.interp(x, edge_x, edge_z); shadow += st * sm(ln + .1, ln - .15, Z) * fr * (Z > chin - .35) * (1 - np.exp(-((x / .25) ** 4 + ((Z - mz) / .08) ** 4)))
@@ -357,7 +357,7 @@ class Man:
     def finish_skin(self):
         C = self.C; me = self.me; n = self.tone_n; age = C.get('age', .5)
         set_co(me, self.pose(self.p2))
-        col = me.color_attributes.new('tone', 'FLOAT_COLOR', 'POINT'); col.data.foreach_set('color', np.concatenate([np.clip(self._tone * .5, 0, 1), np.ones((n, 1))], 1).reshape(-1).astype(np.float32))
+        col = me.color_attributes.new('tone', 'FLOAT_COLOR', 'POINT'); col.data.foreach_set('color', np.concatenate([np.clip(self._tone * .5, 0, 1), self.visok()[:, None]], 1).reshape(-1).astype(np.float32))
         fam = C.get('fam', 'cau'); ta = C.get('texage', age); i0 = 0 if ta < .5 else 1; mixf = float(np.clip(ta * 2 - i0, 0, 1))
         sk = bpy.data.materials.new('skin'); sk.use_nodes=True; nt = sk.node_tree; b = nt.nodes['Principled BSDF']; N = nt.nodes.new; Lk = nt.links.new
         t0 = N('ShaderNodeTexImage'); t0.image = bpy.data.images[os.path.basename(SKINS[fam][i0])]; t1 = N('ShaderNodeTexImage'); t1.image = bpy.data.images[os.path.basename(SKINS[fam][i0 + 1])]
@@ -368,8 +368,10 @@ class Man:
                 q[k, 0] = q[k, 1] * (m_ + (r[k] - m_) * (1 - C['rovno'])); im.pixels.foreach_set(px); im.update()
         # tint: multiply by target/mean, then by the painted zones (stored at half value)
         base = np.array(lin(C['skin'])); tm = self._texmean(t0.image) * (1 - mixf) + self._texmean(t1.image) * mixf; gain = base / tm
-        g = N('ShaderNodeVectorMath'); g.operation = 'MULTIPLY'; g.inputs[1].default_value = tuple(gain); Lk(mx.outputs[2], g.inputs[0])
-        a = N('ShaderNodeVertexColor'); a.layer_name = 'tone'; g2 = N('ShaderNodeVectorMath'); g2.operation = 'MULTIPLY'; Lk(g.outputs[0], g2.inputs[0]); Lk(a.outputs[0], g2.inputs[1])
+        g = N('ShaderNodeVectorMath'); g.operation = 'MULTIPLY'; g.inputs[1].default_value = tuple(gain); Lk(mx.outputs[2], g.inputs[0]); bez = not (C.get('hair') or {}).get('len') and C.get('volos')
+        a = N('ShaderNodeVertexColor'); a.layer_name = 'tone'; vm = None
+        if bez: vm = N('ShaderNodeMix'); vm.data_type = 'RGBA'; vm.inputs[6].default_value = (*map(float, tm), 1); Lk(a.outputs[1], vm.inputs[0]); Lk(mx.outputs[2], vm.inputs[7]); Lk(vm.outputs[2], g.inputs[0])   # на виске фотография кожи растянута в полосы: там её ровный тон
+        g2 = N('ShaderNodeVectorMath'); g2.operation = 'MULTIPLY'; Lk(g.outputs[0], g2.inputs[0]); Lk(a.outputs[0], g2.inputs[1])
         g3 = N('ShaderNodeVectorMath'); g3.operation = 'SCALE'; g3.inputs['Scale'].default_value = 2.0; Lk(g2.outputs[0], g3.inputs[0])
         hs = N('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = C.get('skinsat', .78); Lk(g3.outputs[0], hs.inputs['Color']); nk = N('ShaderNodeTexNoise'); nk.inputs['Scale'].default_value = 7; nk.inputs['Detail'].default_value = 9; nk.inputs['Roughness'].default_value = .72; mk = N('ShaderNodeMapRange'); mk.inputs[1].default_value = .3; mk.inputs[2].default_value = .7; mk.inputs[3].default_value = 1 - .13 * C.get('pory', 0); mk.inputs[4].default_value = 1 + .09 * C.get('pory', 0); tk = N('ShaderNodeTexCoord'); Lk(tk.outputs['Object'], nk.inputs['Vector']); Lk(nk.outputs[0], mk.inputs[0]); Lk(mk.outputs[0], hs.inputs['Value']); Lk(hs.outputs[0], b.inputs['Base Color'])
         b.subsurface_method = 'BURLEY'; b.inputs['Subsurface Weight'].default_value = .4; b.inputs['Subsurface Radius'].default_value = (.11, .042, .022); b.inputs['Subsurface Scale'].default_value = C.get('sss_scale', 1.0); b.inputs['Specular IOR Level'].default_value = C.get('blik', .42)
@@ -381,6 +383,10 @@ class Man:
             for q, op, v in ((0, 'GREATER_THAN', .74), (1, 'LESS_THAN', .15)): x = N('ShaderNodeMath'); x.operation = op; x.inputs[1].default_value = v; Lk(se.outputs[q], x.inputs[0]); A_.append(x)
             x = N('ShaderNodeMath'); x.operation = 'MULTIPLY'; Lk(A_[0].outputs[0], x.inputs[0]); Lk(A_[1].outputs[0], x.inputs[1]); y = N('ShaderNodeMath'); y.operation = 'SUBTRACT'; y.inputs[0].default_value = 1; Lk(x.outputs[0], y.inputs[1]); Lk(y.outputs[0], b.inputs['Alpha'])
         mr = N('ShaderNodeMapRange'); mr.inputs[3].default_value = .43 + C.get('mat', 0); mr.inputs[4].default_value = .55 + C.get('mat', 0); Lk(f.outputs[0], mr.inputs[0]); Lk(mr.outputs[0], b.inputs['Roughness']); me.materials.append(sk)
+
+    def visok(self):   # 1 — кожа из фотографии, меньше — ровный тон: висок и щека перед ухом
+        q = self.p2; x = abs(q[:, 0]); y = q[:, 1]; z = q[:, 2]; ez = self.ez
+        return (1 - .8 * sm(.60, .74, x) * sm(-1.12, -.92, y) * (1 - sm(-.60, -.52, y)) * sm(ez - .95, ez - .65, z) * (1 - sm(ez + .5, ez + .8, z))).astype(np.float32)
 
     _tm = {}
     def _texmean(self, im):
