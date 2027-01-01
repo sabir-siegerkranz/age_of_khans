@@ -199,7 +199,7 @@ def xurcun(o, m=None):   # развернуть ковровую сумку из
     for p in me.polygons:
         ax = max(range(3), key=lambda i: abs(p.normal[i]))
         for l in p.loop_indices:
-            c = me.vertices[me.loops[l].vertex_index].co; n = [(c[i] / X[i] + 1) / 2 for i in range(3)]; U[l].uv = (.002 + (w0 - .004) * n[1], .004 + .992 * n[2]) if ax == 0 else (w0 + .002 + (1 - w0 - .004) * n[0], .004 + .992 * n[2]) if ax == 1 else (w0 * (.3 + .4 * n[1]), .30 + .05 * n[0])
+            c = me.vertices[me.loops[l].vertex_index].co; n = [(c[i] / X[i] + 1) / 2 for i in range(3)]; U[l].uv = (.002 + (w0 - .004) * n[1], .004 + .992 * n[2]) if ax == 0 else (w0 + .002 + (1 - w0 - .004) * n[0], .004 + .992 * n[2]) if ax == 1 else (0.4836 + 0.0623 * n[1], 0.8417 + 0.0541 * n[0])
 def verblyud(do, h, seed=4):   # верблюд из lyudi/lib.py вблизи: голова с глазом, ноздрёй и ртом, узда и ошейник поверх шерсти, целая ковровая сумка, шерсть. h — где сходится недоуздок (второе из L.camel); всё в единицах модели, голова к -y
     from mathutils.bvhtree import BVHTree
     tel = do[0]; h = Vector(h) + Vector((0, 2.3, .9)); T = BVHTree.FromPolygons([v.co.copy() for v in tel.data.vertices], [tuple(p.vertices) for p in tel.data.polygons]); do = list(do)
