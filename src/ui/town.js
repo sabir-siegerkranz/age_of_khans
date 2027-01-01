@@ -31,6 +31,12 @@ const byPurse = (p, busy) => { const s = G.prov[p], can = b => (s.b[b] || 0) < B
 // what the next level adds to a building that already stands, in the words of its rules
 const RAISE = { market: 'more income from trade', works: 'more income from the villages', fort: 'a larger garrison, longer sieges', barracks: 'better troops, more recruits', stable: 'the nobles will be pleased', faith: 'more order', court: 'better taxes, more knowledge and order', lib: 'one more place for a protégé', port: 'more trade by sea' };
 const raiseOf = (b, n) => b === 'school' ? `knowledge: ${BUILD.school.d.match(/\+[\d.]+/g)[n - 1]} a season` : RAISE[b] || gainOf(BUILD[b]);
+// the list of buildings shows three whole rows, the rest lies under More: a row is never cut in two
+function townList() {
+  const e = document.querySelector('#panel .k-tl'), m = document.querySelector('#panel .k-tmore'); if (!e || !m) return; const r = e.children, n = 3;
+  if (r.length > n) e.style.height = r[n].getBoundingClientRect().top - r[0].getBoundingClientRect().top + 'px'; const foot = () => m.classList.toggle('end', e.scrollTop + e.clientHeight >= e.scrollHeight - 3); e.onscroll = foot; foot();
+}
+const townMore = () => { const e = document.querySelector('#panel .k-tl'); if (e) e.scrollBy({ top: e.clientHeight, behavior: 'smooth' }); };
 function townSlip(p) {
   const k = TW.open, me = G.player, s = G.prov[p], P = W.P[p], own = s.o === me; if (k !== 'build') TW.ord = null; if (!k) return ''; const box = (t, h) => `<div class="k-slip k-town2"><div class="t">${t}</div>${h}</div>`;
   if (['pop', 'order', 'income', 'supply'].includes(k)) return `<div class="k-slip k-town2 k-reason">${reasonSlip(liveTip(k + ':' + p))}</div>`;
@@ -46,11 +52,11 @@ function townSlip(p) {
     if (!ownPeople(me, p)) return box('Recruits', `<div>The people here are ${PPL_NAME[peopleOf(p)]}. They will not serve in our army.</div>`);
     return box('Recruits', ROSTER[FACTIONS[me][3]].map(t => { const T = UNITS[t], why = canRecruit(p, t); return why && /Requires/.test(why) && T.t && !hasTech(me, T.t) && TECH[T.t].tier === 3 ? '' : `<button class="k-row k-pick" ${why ? 'disabled' : ''} onclick="A.recruit(${p},'${t}')" data-tip="${esc(`<b>${T.n}</b><br>${unitNums(T)}${why ? '<br><span class=bad>' + why + '</span>' : ''}`)}"><span>${T.n}</span><b>${unitCost(me, t, p)}</b></button>`; }).join(''));
   }
-  const qq = queued(p), busy = s.q || qq.length; let h = qq.map((b, i) => `<div class="k-row"><span>then ${bName(b, Math.min(BUILD[b].n.length, (s.b[b] || 0) + (s.q && s.q.b === b ? 1 : 0) + qq.slice(0, i).filter(x => x === b).length + 1), P.rel)}</span><button onclick="A.deq(${p},${i})">Remove</button></div>`).join(''); if (h) h += '<hr>';
+  const qq = queued(p), busy = s.q || qq.length; let h = qq.map((b, i) => `<div class="k-row"><span>then ${bName(b, Math.min(BUILD[b].n.length, (s.b[b] || 0) + (s.q && s.q.b === b ? 1 : 0) + qq.slice(0, i).filter(x => x === b).length + 1), P.rel)}</span><button onclick="A.deq(${p},${i})">Remove</button></div>`).join(''); if (h) h += '<hr>'; const head = h; h = '';
   if (!TW.ord) TW.ord = byPurse(p, busy); // what he can pay for stands first; the order holds while the slip is open
   for (const b of TW.ord) {
     const lvl = s.b[b] || 0, B = BUILD[b], nx = lvl + (s.q && s.q.b === b ? 1 : 0) + qq.filter(x => x === b).length + 1, max = nx > B.n.length, why = max ? null : busy ? canQueue(p, b) : canBuild(p, b); if (!lvl && (why === 'Capital only' || why === 'Coastal only')) continue; const likes = estLikes(b).filter(e => estList(me).includes(e));
     h += `<div class="k-row k-call"><span data-tip="${esc(`<b>${bName(b, Math.max(1, lvl), P.rel)}</b><br>${B.d}${likes.length ? '<br><span class=good>It will please: ' + likes.map(e => estName(me, e)).join(', ') + '</span>' : ''}${why ? '<br><span class=bad>' + why + '</span>' : ''}`)}"><b>${bName(b, Math.max(1, lvl), P.rel)}</b> ${lvls(lvl, B.n.length)}<small>${lvl && !max ? raiseOf(b, nx) : gainOf(B)}</small></span>${max ? '<span class="dim">complete</span>' : `<button class="act" ${why ? 'disabled' : ''} onclick="A.enq(${p},'${b}')">${busy ? 'Queue' : lvl ? 'Raise' : 'Build'}, ${buildCost(me, b, nx, p)}</button>`}</div>`;
   }
-  return box('Build', h + (canRaze(p).length ? `<button style="margin-top:.8rem" onclick="RV.sel=${p};RV.bey=null;RV.marks={};RV.lp='build';RV.men=false;A.realm('prov','');RV.raze=${p};A.realm()">Pull down a building…</button>` : ''));
+  return box('<span class="k-row">Build<button class="k-tmore" onclick="townMore()">More</button></span>', head + `<div class="k-tl">${h}` + (canRaze(p).length ? `<button style="margin-top:.8rem" onclick="RV.sel=${p};RV.bey=null;RV.marks={};RV.lp='build';RV.men=false;A.realm('prov','');RV.raze=${p};A.realm()">Pull down a building…</button>` : '') + '</div>');
 }
