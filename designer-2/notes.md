@@ -4,6 +4,14 @@
 
 ## Делаю сейчас
 
+01.01, 11:53. ART-32, чистовые, «да» продакта на все семь есть. Порядок: meliks, kehriz, armenians, qarabagat, потом zorxana, qacaq, qurban; дальше ART-39.
+- kehriz в игре: 3115e4e, строка в EVPIC уже была.
+- Чистовой: `ART=1 nice -n 10 bash heavy.sh bash art/masterskaya/art/sob_kuski.sh имя …` (три прохода по 32, готовые `ev_имя_pK.png` не пересчитывает). Проба и кусок крупно: `sob_proby.sh имя имя:x0,x1,y0,y1` → `ev_имя_proba.png`, `kr_имя.png`. Запуск через `ochered.js zapusk`.
+- В очереди рендера: проба шерсти коней (`sherst.py`, kr_qarabagat.png), купцы чистовые, мелики заново (лист лежал выше ковра), пробы барана, качаков, зорханы.
+- Письма снимает `art/style/shoot.js`, только через heavy.sh без LIGHT.
+
+### Раньше
+
 ART-32, 01.01. Понял так: кони Карабаха, потом кягриз, у каждой картины своё место, свет и план; потом Qurban, качаги, пехлеван, мелики, купцы. Не делаю: людей, придуманные письма, вышедшие картины.
 Черновик коней и кягриза у продакта: shots/art-32-koni-kehriz-chernovik.jpg. Остальные пять сцен написаны, пробы в очереди рендера, глазами ещё не смотрены.
 - Инструмент: `art/masterskaya/art/pole.py`, сцены в `pole_sceny.py`: qarabagat, kehriz, qurban, qacaq, zorxana, armenians, meliks.
