@@ -2,9 +2,9 @@
 ВИСИТ — вещь (или связка вещей) ни с чем не соприкасается. КРАЙ — вещь касается опоры лишь частью нижнего края, дальше зазор. Трава, листья и камни россыпью не проверяются."""
 from mathutils.bvhtree import BVHTree
 import numpy as np
-bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); KAS = .006; PRO = ('tr', 'l', 'k', 'vors', 'sherst', 'pryadi', 'runo', 'gora', 'shk'); W_ = []
+bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); KAS = .006; PRO = ('tr', 'k', 'vors', 'sherst', 'pryadi', 'runo', 'gora', 'shk'); W_ = []
 for o in sc.objects:
-    if o.type not in ('MESH', 'CURVE') or o.name.split('.')[0] in PRO: continue
+    if o.type not in ('MESH', 'CURVE') or o.name.split('.')[0] in PRO or (o.name.split('.')[0] == 'l' and o.data.materials and o.data.materials[0] and o.data.materials[0].name.startswith('list')): continue   # 'l' зовут и листья, и всё точёное из lathe: пропускаем только листья
     e = o.evaluated_get(dg); me = e.to_mesh()
     if me is None or not len(me.polygons): e.to_mesh_clear(); continue
     V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); M_ = np.array(e.matrix_world); V = V.reshape(-1, 3) @ M_[:3, :3].T + M_[:3, 3]
