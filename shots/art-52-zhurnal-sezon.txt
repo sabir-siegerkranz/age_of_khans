@@ -1,0 +1,6 @@
+kar: Pənahəli xan Cavanşir 55 r_kar; Fərəculla qulu bəy 31 p_az_01; İbrahimxəlil xan Cavanşir 16 HEIR p_az_25; Mehrəli bəy Cavanşir 13 c_az_3
+1790: Mehdiqulu xan Cavanşir 27 p_az_25; Allahverdi qulu bəy 56 p_az_17; Məmməd, son of İbrahimxəlil xan 21 HEIR p_az_16; Əsəd, son of İbrahimxəlil xan 12 c_ir_2; Kazım Sultan 37 p_ir_12; Əli, son of Mehdiqulu xan 4 c_az_2; Kazım bəy Şahsevən 45 p_az_15; Hacı, son of Mehdiqulu xan 1 c_az_1
+season 168 > 169
+1790 after: Mehdiqulu xan Cavanşir 27 p_az_25; Allahverdi qulu bəy 56 p_az_17; Məmməd, son of İbrahimxəlil xan 21 HEIR p_az_16; Əsəd, son of İbrahimxəlil xan 12 c_ir_2; Kazım Sultan 37 p_ir_12; Əli, son of Mehdiqulu xan 4 c_az_2; Kazım bəy Şahsevən 45 p_az_15; Hacı, son of Mehdiqulu xan 1 c_az_1
+page errors 0 []
+COURTS CLEAN

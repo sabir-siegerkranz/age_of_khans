@@ -1,0 +1,45 @@
+ok   the hall: khan
+ok   the hall: ledger
+ok   the hall: bazaar
+ok   the hall: ulema
+ok   the hall: bek
+ok   the hall: poet
+ok   the hall: heir
+ok   the hall: general
+ok   no more than four names over the heads
+ok   the keeper of the book is not the heir
+ok   the counsel does not change within a season
+ok   nor repeats for three seasons
+ok   the names over the heads touch in no hall, a petitioner among them — 
+ok   with no grown man at court the scribe speaks of debt, and the ruler never to himself — 
+ok   the way to Treasury
+ok   the way to Provinces
+ok   the way to Estates
+ok   and back from the book
+ok   F2 opens the court from the hall
+ok   F2 closes it
+ok   F1 opens the hall
+ok   Esc closes it
+ok   faces in the album, the ruler first
+ok   sorted by Command
+ok   sorted by Stewardship
+ok   sorted by Cunning
+ok   only the free are shown
+ok   every person explains himself — 
+ok   a man is rewarded
+ok   a man is recalled
+ok   an heir is named
+ok   a man is given a province
+ok   and another post
+ok   a man is dismissed
+ok   a captain is hired
+ok   a face opens its page
+ok   the reasons in 52 tips of loyalty, favour and relations add up — 
+ok   every estate with reasons and effects
+ok   a payment changes at once and the window stays
+ok   a protégé is shown
+ok   guests are chosen, each with his odds
+ok   the evening runs to its end
+ok   arrivals, events and invitations open — 
+ok   no page errors — 
+COURT TEST CLEAN

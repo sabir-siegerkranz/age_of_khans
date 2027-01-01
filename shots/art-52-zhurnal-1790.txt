@@ -1,0 +1,9 @@
+after diplomacy [["Pənahəli xan Cavanşir",55,"ruler","","r_kar",55,"dark"],["Hüseyn bəy",45,"court","","p_ir_11",50,"dark"],["İbrahimxəlil xan Cavanşir",16,"court","HEIR","p_az_25",17,"bare"],["Mehrəli bəy Cavanşir",13,"court","","c_az_3",12,""]]
+another first İbrahimxəlil xan Cavanşir 16 p_az_25 17 bare
+generals clicked Əsəd ağa4
+generals heir p_az_25
+divan clicked The army Pənahəli xan Cavanşir, general of our own house
+divan heir p_az_25
+1790 [["Mehdiqulu xan Cavanşir",27,"ruler","","p_az_25",17,"bare"],["Allahverdi qulu bəy",56,"court","","p_az_17",50,"grey"],["Məmməd, son of İbrahimxəlil xan",21,"court","HEIR","p_az_16",20,"moustache"],["Əsəd, son of İbrahimxəlil xan",12,"court","","c_ir_2",12,""],["Kazım Sultan",37,"court","","p_ir_12",35,"dark"],["Əli, son of Mehdiqulu xan",4,"court","","c_az_2",12,""],["Kazım bəy Şahsevən",45,"court","","p_az_15",50,"dark"],["Hacı, son of Mehdiqulu xan",1,"court","","c_az_1",12,""]]
+faces in the save 0 changed 0 
+page errors 0 []
