@@ -5,7 +5,7 @@ const BRIEF = [[/^A realm the divan can truly govern$/, 'A compact realm'], [/^T
 const reasonSlip = t => t.replace(/^<b>[^]*?<\/b>/, '').replace(/(?:<br>)?<span class="dim">(?:(?!<\/span>)[^])*<\/span>$/, '').replace(/<td>([^<]*)<\/td>/g, (m, l) => { for (const [a, b] of BRIEF) if (a.test(l)) return `<td>${l.replace(a, b)}</td>`; return m; });
 const TW = { p: null, open: '', ord: null }; // open: 'build', 'men', 'vill', 'gov', or a list of reasons: 'pop', 'order', 'income', 'supply'
 const garMen = p => garrison(p).reduce((t, u) => t + u.men, 0);
-A.town = k => { TW.open = TW.open === k ? '' : k; $('tip').style.display = 'none'; renderPanel(); };
+A.town = k => { TW.open = TW.open === k ? '' : k; $('tip').style.display = 'none'; if (TW.open && V.alist) { V.alist = false; renderTop(); } renderPanel(); }; // never more than two slips at once: the list of armies gives way
 function provHtml(p) {
   const me = G.player, s = G.prov[p], P = W.P[p], own = s.o === me, ind = s.o === 'ind', cap = !ind && F(s.o).cap === p, g = own && govOf(p), b0 = own && inBey(p); if (TW.p !== p) { TW.p = p; TW.open = V.vill != null ? 'vill' : ''; }
   const row = (l, v, k, c) => `<div class="k-row"><span>${k ? `<button class="k-why ${TW.open === k ? 'on' : ''}" onclick="A.town('${k}')" ${['pop', 'order', 'income', 'supply'].includes(k) ? `data-tipf="${k}:${p}"` : ''}>${l}</button>` : l}</span><b class="${c || ''}">${v}</b></div>`, act = (l, t, k) => `<div class="k-row"><span>${l}</span><button class="act ${TW.open === k ? 'on' : ''}" onclick="A.town('${k}')">${t}</button></div>`;
@@ -26,6 +26,9 @@ function provHtml(p) {
   return h + '</div>' + townSlip(p);
 }
 const gainOf = B => { const t = B.d.replace(/^(Capital|Coastal) only\. /, '').split(/;| and a |\.(?= |$)/)[0].split(', ').slice(0, 2).join(', ').replace(/( \/ \+[\d.]+)+/, ''); return t[0].toLowerCase() + t.slice(1); }; // the first words of what is said about the building
+// what the next level adds to a building that already stands, in the words of its rules
+const RAISE = { market: 'more income from trade', works: 'more income from the villages', fort: 'a larger garrison, longer sieges', barracks: 'better troops, more recruits', stable: 'the nobles will be pleased', faith: 'more order', court: 'better taxes, more knowledge and order', lib: 'one more place for a protégé', port: 'more trade by sea' };
+const raiseOf = (b, n) => b === 'school' ? `knowledge: ${BUILD.school.d.match(/\+[\d.]+/g)[n - 1]} a season` : RAISE[b] || gainOf(BUILD[b]);
 function townSlip(p) {
   const k = TW.open, me = G.player, s = G.prov[p], P = W.P[p], own = s.o === me; if (k !== 'build') TW.ord = null; if (!k) return ''; const box = (t, h) => `<div class="k-slip k-town2"><div class="t">${t}</div>${h}</div>`;
   if (['pop', 'order', 'income', 'supply'].includes(k)) return `<div class="k-slip k-town2 k-reason">${reasonSlip(liveTip(k + ':' + p))}</div>`;
@@ -45,7 +48,7 @@ function townSlip(p) {
   if (!TW.ord) { const can = b => (s.b[b] || 0) < BUILD[b].n.length && !(busy ? canQueue(p, b) : canBuild(p, b)); TW.ord = Object.keys(BUILD).sort((a, b) => can(b) - can(a)); } // what he can pay for stands first; the order holds while the slip is open
   for (const b of TW.ord) {
     const lvl = s.b[b] || 0, B = BUILD[b], nx = lvl + (s.q && s.q.b === b ? 1 : 0) + qq.filter(x => x === b).length + 1, max = nx > B.n.length, why = max ? null : busy ? canQueue(p, b) : canBuild(p, b); if (!lvl && (why === 'Capital only' || why === 'Coastal only')) continue; const likes = estLikes(b).filter(e => estList(me).includes(e));
-    h += `<div class="k-row k-call"><span data-tip="${esc(`<b>${bName(b, Math.max(1, lvl), P.rel)}</b><br>${B.d}${likes.length ? '<br><span class=good>It will please: ' + likes.map(e => estName(me, e)).join(', ') + '</span>' : ''}${why ? '<br><span class=bad>' + why + '</span>' : ''}`)}"><b>${bName(b, Math.max(1, lvl), P.rel)}</b><small>${lvl ? `level ${lvl} of ${B.n.length}` : gainOf(B)}${lvl && !(s.q && s.q.b === b) ? `, <button class="k-why" data-tip="The place is freed and ${demolishRefund(p, b)} gold recovered" onclick="A.demolish(${p},'${b}')">pull down</button>` : ''}</small></span>${max ? '<span class="dim">complete</span>' : `<button class="act" ${why ? 'disabled' : ''} onclick="A.enq(${p},'${b}')">${busy ? 'Queue' : lvl ? 'Raise' : 'Build'}, ${buildCost(me, b, nx, p)}</button>`}</div>`;
+    h += `<div class="k-row k-call"><span data-tip="${esc(`<b>${bName(b, Math.max(1, lvl), P.rel)}</b><br>${B.d}${likes.length ? '<br><span class=good>It will please: ' + likes.map(e => estName(me, e)).join(', ') + '</span>' : ''}${why ? '<br><span class=bad>' + why + '</span>' : ''}`)}"><b>${bName(b, Math.max(1, lvl), P.rel)}</b><small>${lvl ? `${max ? '' : raiseOf(b, nx) + '<br>'}level ${lvl} of ${B.n.length}` : gainOf(B)}${lvl && !(s.q && s.q.b === b) ? `, <button class="k-why" data-tip="The place is freed and ${demolishRefund(p, b)} gold recovered" onclick="A.demolish(${p},'${b}')">pull down</button>` : ''}</small></span>${max ? '<span class="dim">complete</span>' : `<button class="act" ${why ? 'disabled' : ''} onclick="A.enq(${p},'${b}')">${busy ? 'Queue' : lvl ? 'Raise' : 'Build'}, ${buildCost(me, b, nx, p)}</button>`}</div>`;
   }
   return box('Build', h);
 }

@@ -44,7 +44,9 @@ function letters() {
 const slipOff = () => { for (const e of document.querySelectorAll('.k-letter')) e.remove(); };
 A.letter = (k, el) => { // the slip lies under its envelope, on whatever screen he looks at
   const open = document.querySelector('.k-letter'), same = open && open.dataset.k === k; slipOff(); if (same) return; const L = letterList(), x = L.find(q => q[0] === k), root = el.closest('.k'), r = el.getBoundingClientRect(), d = document.createElement('div'); if (!x && k !== 'more') return; $('tip').style.display = 'none'; careSeen(k);
-  d.className = 'k-slip k-letter hit'; d.dataset.k = k; d.style.left = r.left + 'px'; d.style.top = r.bottom + 10 + 'px';
+  // beside an open town it is the second slip: the town's own second slip and the list of armies are put away, and it lies to the right of the town, not over it
+  let left = r.left; const town = $('modal').style.display !== 'flex' && document.querySelector('#panel .k-town'); if (town) { if (TW.open) { TW.open = ''; renderPanel(); } if (V.alist) { V.alist = false; renderTop(); } left = Math.max(left, document.querySelector('#panel .k-town').getBoundingClientRect().right + 10); }
+  d.className = 'k-slip k-letter hit'; d.dataset.k = k; d.style.left = left + 'px'; d.style.top = r.bottom + 10 + 'px';
   d.innerHTML = x ? `<div class="t">${x[2][0].toUpperCase() + x[2].slice(1)}</div><div class="k-lt">${typeof x[4] === 'function' ? x[4]() : x[4]}</div><button class="act" onclick="slipOff();${esc(x[5][1])}">${x[5][0]}</button>` : `<div class="t">More letters</div>${L.slice(5).map(q => `<button class="go" onclick="slipOff();${esc(q[5][1])}">${q[2][0].toUpperCase() + q[2].slice(1)}</button>`).join('')}`;
   root.appendChild(d);
 };
@@ -68,7 +70,7 @@ window.addEventListener('resize', slipOff); window.addEventListener('pointerdown
 function armySlip() {
   const as = armiesOf(G.player); return `<div class="k-slip k-alist hit"><div class="t">Armies</div>${as.map(a => { const g = a.gen && G.chars[a.gen], men = a.units.reduce((t, u) => t + u.men, 0); return `<button class="${a.id === V.army ? 'on' : ''} ${a.mp >= 6 ? '' : 'spent'}" onclick="A.selArmy('${a.id}')"><span class="k-row"><b>${a.join ? 'Recruits' : g ? esc(g.n) : 'No general'}</b><b>${bigNum(men)}</b></span><small>${a.city != null ? 'in' : 'near'} ${esc(W.P[a.p].name)}${a.join ? ', on their way' : a.dest ? ', marching' : ''}</small><u><i style="width:${clamp(a.mp / Math.max(1, armyMP(a)) * 100, 0, 100)}%"></i></u></button>`; }).join('') || '<div class="dim">We have no army in the field.</div>'}</div>`;
 }
-A.showArmies = () => { const w = $('modal').style.display === 'flex'; if (w) closeModal(); V.alist = w || !V.alist; refresh(); if (w) pump(); };
+A.showArmies = () => { const w = $('modal').style.display === 'flex'; if (w) closeModal(); V.alist = w || !V.alist; if (V.alist) TW.open = ''; refresh(); if (w) pump(); };
 // ---------- the strip itself, the small map, the seal ----------
 function renderTop() { const sl = document.querySelector('#top .k-letter'); $('top').innerHTML = kFrame(V.alist ? 'arm' : '', V.army && G.armies[V.army] && G.armies[V.army].f === G.player ? 'arm' : V.sel != null && G.prov[V.sel].o === G.player ? 'realm' : '') + (V.alist ? armySlip() : ''); if (sl) $('top').appendChild(sl); }
 function renderHud() {
