@@ -55,7 +55,7 @@ function initInput() {
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (ha) { V.army = ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (V.army) { if (own && G.flags.first && !G.flags.marchSaid) { G.flags.marchSaid = 1; toast('The army is let go. A right click would send it here.'); } V.army = null; V.reachKey = null; refresh(); return; } // with an army in hand a plain click on the land only lets it go; the next click opens the land
-    if (!provSeen(p)) { V.sel = null; V.vill = null; refresh(); toast('These lands are unknown to us.'); return; }
+    if (p < 0 && hv < 0 || p >= 0 && !provSeen(p)) { openPlace(wp); return; }
     landClick(p, hv);
   });
   cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -77,8 +77,8 @@ function initInput() {
       e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); tipHide();
       if ($('modal').style.display === 'flex') { if (modalCloseable) { closeModal(); pump(); } return; }
       if (GOAL) { osOff(); return; } if (document.querySelector('.k-letter')) { slipOff(); return; } if (V.alist) { V.alist = false; refresh(); return; }
-      if (!V.army && V.sel == null && V.vill == null && !V.path) { A.menu(); return; }
-      V.army = null; V.sel = null; V.vill = null; V.path = null; V.reachKey = null; refresh(); return;
+      if (!V.army && V.sel == null && V.vill == null && !V.place && !V.path) { A.menu(); return; }
+      V.army = null; V.sel = null; V.vill = null; V.place = null; V.path = null; V.reachKey = null; refresh(); return;
     }
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -98,10 +98,9 @@ function initInput() {
     else if (c === 'Slash' || c === 'KeyH') { A.help(); e.preventDefault(); }
   });
 }
-// a plain click anywhere on the land: our own province opens its management, a foreign realm its diplomacy, a free district its card; the sea closes what is open
+// a plain click anywhere on the land: our own province opens its management, a foreign realm its diplomacy, a free district its card; water, empty country and the haze the slip of the place (place.js)
 function landClick(p, hv) {
   const me = G.player; if (hv >= 0) p = W.vill[hv].p;
-  if (p < 0) { V.sel = null; V.vill = null; refresh(); return; }
   const o = G.prov[p].o; V.vill = hv >= 0 ? hv : null;
   if (o === me || o === 'ind') { V.sel = p; refresh(); if (hv >= 0) setTimeout(() => { const e = document.querySelector('#panel .vrow.on'); if (e) e.scrollIntoView({ block: 'nearest' }); }, 0); return; }
   V.sel = p; refresh(); A.diplo(o, p);
@@ -114,4 +113,4 @@ function marchWord(ar, p, hc) {
   const n = V.path.seasons; return say(`Right-click: ${V.path.hostile ? 'attack' : 'march here'}, ${n} season${n > 1 ? 's' : ''}`, 'good');
 }
 A.selProv = p => { closeModal(); if (!provSeen(p)) { V.vill = V.sel = V.army = null; center(p); refresh(); toast('These lands are unknown to us.'); return; } V.vill = null; V.sel = p; V.army = null; center(p); refresh(); };
-A.desel = () => { osOff(); V.army = null; V.sel = null; V.vill = null; V.path = null; V.reachKey = null; refresh(); };
+A.desel = () => { osOff(); V.army = null; V.sel = null; V.vill = null; V.place = null; V.path = null; V.reachKey = null; refresh(); };

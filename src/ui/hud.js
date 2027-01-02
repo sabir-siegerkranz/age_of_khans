@@ -55,7 +55,7 @@ const NEWS = ['loss', 'good', 'note', 'road'], lettersOwn = () => { try { return
 let selfT = 0; const letterSoon = ms => { clearTimeout(selfT); if (started && G && firstYear() && lettersOwn()) selfT = setTimeout(letterSelf, ms || 350); };
 function letterSelf() {
   if (!started || !G || G.over) return; if (Math.max(turning, holdTill) > performance.now() || Object.keys(anims).length) { letterSoon(500); return; }
-  if (G.pend.length || G.reports.length || $('modal').style.display === 'flex' || $('curtain') || V.army || V.sel != null || V.vill != null || V.alist || GOAL || document.querySelector('.k-letter')) return; // refresh and pump call again
+  if (G.pend.length || G.reports.length || $('modal').style.display === 'flex' || $('curtain') || V.army || V.sel != null || V.vill != null || V.place || V.alist || GOAL || document.querySelector('.k-letter')) return; // refresh and pump call again
   const o = G.flags.own || (G.flags.own = { seen: {} }), L = letterList(), news = G.turn && o.news !== G.turn && L.find(x => NEWS.includes(x[0])); let x = news;
   if (news) o.news = G.turn;
   else {
