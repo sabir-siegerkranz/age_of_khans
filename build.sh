@@ -2,20 +2,22 @@
 # Builds the single-file game: Khanates.html
 cd "$(dirname "$0")"
 python3 - <<'PY'
-import re,os,base64
+import re,os,base64,sys
+sys.dont_write_bytecode=True; sys.path.insert(0,'tools'); from webp import uris,named # pictures go in as webp, the sources stay
 def uicss(): # the approved look: its pictures become variables, so that a picture used twice is carried once; its letters go in as they are
-    s=open('src/ui/ui.css').read(); m={'webp':'image/webp','jpg':'image/jpeg','png':'image/png'}; d=lambda f,t:'url(data:'+t+';base64,'+base64.b64encode(open('src/ui/'+f,'rb').read()).decode()+')'
-    v=''.join('--k-%s:%s;'%(f.rsplit('.',1)[0],d('img/'+f,m[f.rsplit('.',1)[1]])) for f in sorted(os.listdir('src/ui/img')) if f.rsplit('.',1)[-1] in m)
+    s=open('src/ui/ui.css').read(); m=('webp','jpg','png'); d=lambda f,t:'url(data:'+t+';base64,'+base64.b64encode(open('src/ui/'+f,'rb').read()).decode()+')'
+    fs=sorted(f for f in os.listdir('src/ui/img') if f.rsplit('.',1)[-1] in m); v=''.join('--k-%s:url(%s);'%(f.rsplit('.',1)[0],u) for f,u in zip(fs,uris(['src/ui/img/'+f for f in fs])))
     s=re.sub(r'url\(img/([\w-]+)\.\w+\)',r'var(--k-\1)',s); return ':root{'+v+'}'+re.sub(r'url\((fonts/[\w.-]+)\)',lambda x:d(x.group(1),'font/woff2'),s)
 css=open('src/style.css').read()+uicss()
 js='\n'.join(open('src/%s.js'%f).read() for f in ['data','sim','move','turn','gov','muster','story','estates','culture','intrigue','flavor','az','gfx/heights','gfx/occ','gfx/textures','gfx/terrain','gfx/cities','gfx/trees','gfx/props','gfx/host','gfx/armies','gfx/extra','vnames','gfx/rig','gfx/town','gfx/life','gfx/caravan','gfx/audit','gfx/day','gfx/fog','gfx/post','gfx/scene','portrait','faces','ui/core','ui/ui','ui/map','ui/orders','ui/input','ui/top','ui/hud','ui/town','ui/place','ui/events','ui/tale','ui/works','ui/saves','ui/realm','ui/ledger','ui/lands','ui/army','ui/court','ui/divan','ui/album','ui/diplo','ui/tech','ui/chron','ui/menu'])
 js=js.replace("if (typeof module !== 'undefined') module.exports = {};","")
 import os,base64,json
-pics={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/img/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/img')) if f.endswith('.jpg') and (f.startswith('ev-') or os.path.exists('src/img/'+f[:-4]+'.json'))} if os.path.isdir('src/img') else {}
-texs={f[:-4]:'data:image/jpeg;base64,'+base64.b64encode(open('src/tex/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/tex')) if f.endswith('.jpg')} if os.path.isdir('src/tex') else {}
-flags={f[:-4]:'data:image/'+('png' if f.endswith('.png') else 'jpeg')+';base64,'+base64.b64encode(open('src/flags/'+f,'rb').read()).decode() for f in sorted(os.listdir('src/flags')) if f.endswith(('.png','.jpg'))} if os.path.isdir('src/flags') else {}
+ls=lambda d,ext: [(f[:-4],d+'/'+f) for f in sorted(os.listdir(d)) if f.endswith(ext)] if os.path.isdir(d) else []
+pics=named([(n,f) for n,f in ls('src/img','.jpg') if n.startswith('ev-') or os.path.exists('src/img/'+n+'.json')])
+texs=named(ls('src/tex','.jpg'))
+flags=named(ls('src/flags',('.png','.jpg')))
 pd='src/img/por'; pman=[m for m in json.load(open(pd+'/manifest.json')) if os.path.exists(pd+'/'+m['id']+'.jpg')] if os.path.exists(pd+'/manifest.json') else []
-por={m['id']:'data:image/jpeg;base64,'+base64.b64encode(open(pd+'/'+m['id']+'.jpg','rb').read()).decode() for m in pman}
+por=named([(m['id'],pd+'/'+m['id']+'.jpg') for m in pman])
 js='const PORM = '+json.dumps(pman)+';\nconst POR = '+json.dumps(por)+';\n'+js
 import sys; sys.dont_write_bytecode=True; sys.path.insert(0,'tools/model'); from pack import packed; js='const HOST = hostOpen('+packed(open('src/model/host.json').read())+');\n'+js
 js='const FLAGPNG = '+json.dumps(flags)+';\n'+js
