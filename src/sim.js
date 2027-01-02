@@ -531,6 +531,8 @@ function goHome(f) { // a court that had to flee returns as soon as its own town
 }
 function capture(p, by, how, was) { // was: [the strength of those who came, the strength that held the town] before the fight, for idleNear
   const s = G.prov[p], old = s.o, P = W.P[p]; if (!was && old === G.player) was = fightStr(p, by);
+  if (G.year < EARLY.until && EARLY.kneel && how !== 'revolt' && old !== 'ind' && by !== 'ind' && old !== G.player && by !== G.player && nProv(old) === 1) { // see EARLY: the last town of a small realm bows instead of falling
+    const o = F(by).over || by; if (o !== old && o !== G.player) { s.siege = null; setVassal(old, o); return; } }
   for (const a of armiesAt(p)) if (a.f === old && old !== 'ind') destroyArmy(a, 'captured');
   let g = null; for (const a of armiesAt(p)) if (a.f === by && a.gen) g = G.chars[a.gen];
   if (s.gov && G.chars[s.gov]) G.chars[s.gov].gov = null;

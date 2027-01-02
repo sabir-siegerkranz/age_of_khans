@@ -18,7 +18,11 @@ function aiTurn(f) {
   const inc = income(f), en = enemiesOf(f);
   fs.tax = fs.gold < 0 ? 75 : 50;
   if (!fs.res) { const av = availTech(f); if (av.length) { av.sort((a, b) => TECH[a].cost / techSpeed(f, a) - TECH[b].cost / techSpeed(f, b)); fs.res = av[Math.min(av.length - 1, ri(0, 2))]; } }
-  aiChars(f); aiDiplo(f, en); aiBuild(f); if (fs.gold > 900) { aiBuild(f); aiBuild(f); } aiRecruit(f, inc, en.length > 0); aiArmies(f, enemiesOf(f));
+  aiChars(f); aiLargess(f); aiDiplo(f, en); aiBuild(f); if (fs.gold > 900) { aiBuild(f); aiBuild(f); } aiRecruit(f, inc, en.length > 0); aiArmies(f, enemiesOf(f));
+}
+function aiLargess(f) {
+  const fs = F(f), over = Math.round((fs.gold - RICH.keep) * RICH.share); if (over <= 0) return; fs.gold -= over;
+  const l = neighborsOf(f).filter(o => o !== G.player && alive(o) && !atWar(f, o) && rel(f, o) < 40); if (l.length) addRel(f, pick(l), RICH.rel, 'Gifts');
 }
 function aiChars(f) {
   const fs = F(f), cs = charsOf(f).filter(c => age(c) >= 16 && !c.mis);
@@ -50,7 +54,7 @@ function aiDiplo(f, en) {
       if (friendly(f, nb) || hostageOf(nb, f) || guards(f, nb) || GREAT[nb] || (G.truce[K(f, nb)] || 0) > G.turn || !alive(nb)) continue;
       let ts = fStr(nb); const o = F(nb).over; if (o && o !== f) { if (GREAT[o]) continue; ts += fStr(o) * .8; }
       for (const id in G.fac) if (alive(id) && (allied(id, nb) || guards(id, nb))) ts += fStr(id) * .4;
-      const sc = my / ts - 1.35 - rel(f, nb) / 120 + (nb === G.player ? [-.3, 0, .25][G.diff] : 0) + (FACTIONS[nb][2] !== FACTIONS[f][2] ? .1 : 0) + rnd() * .2;
+      const sc = my / ts - 1.35 - rel(f, nb) / 120 + (nb === G.player ? [-.3, 0, .25][G.diff] : 0) + (FACTIONS[nb][2] !== FACTIONS[f][2] ? .1 : 0) + rnd() * .2 - (G.year < EARLY.until && nProv(nb) <= EARLY.provs ? EARLY.less : 0);
       if (sc > bs) { bs = sc; best = nb; bts = ts; }
     }
     if (best) { if (best === G.player && my > bts * 1.8 && !F(G.player).over && rnd() < .6) G.pend.push({ k: 'demand', from: f }); else declareWar(f, best, best === G.player ? { why: { k: 'ai', r: my / bts, rel: rel(f, best), help: bts > fStr(best), faith: FACTIONS[best][2] !== FACTIONS[f][2] } } : null); }
@@ -75,7 +79,7 @@ function aiBuild(f) {
       const v = w * (s.pop / 8 + .5) / Math.sqrt(c / 100) * (.8 + rnd() * .4); if (v > bs) { bs = v; best = [p, b]; }
     }
   }
-  if (best) { const [p, b] = best; if (THIRD[b] && G.prov[p].b[b] === 2) choose3(p, b, fs.gold > THIRD[b].cost + 600 && (p + G.turn) % 2 === 0); startBuild(p, b); }
+  if (best) { const [p, b] = best; if (THIRD[b] && G.prov[p].b[b] === 2) choose3(p, b, fs.gold > THIRD[b].cost + 600 && (fs.gold > RICH.keep || (p + G.turn) % 2 === 0)); startBuild(p, b); }
   if (fs.gold > 320 && rnd() < .35) { const p = pick(ps), vs = W.P[p].vill.filter(i => !G.vill[i].d && G.vill[i].l < 3); if (vs.length) improveVillage(pick(vs)); }
 }
 function aiRecruit(f, inc, atw) {

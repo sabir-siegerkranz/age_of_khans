@@ -55,6 +55,11 @@ const FACTIONS = {
 };
 const NONPLAY = { rus: 1, ott: 1, azd: 1, ind: 1 };
 const GREAT = { rus: 1, ott: 1 };
+// Two habits of the AI, to be undone here. RICH: gold above `keep` is not hoarded: the dear third level is built, and each season `share` of the rest goes on the court and on gifts (a neighbour thinks better of us by `rel`).
+const RICH = { keep: 2000, share: .5, rel: 4 };
+// EARLY: until the year `until` a realm of `provs` provinces or fewer is a less tempting prey (`less` off the score of a war), and with `kneel` an AI that takes the last town of an AI realm gets a vassal, not the town.
+// share: 0 turns RICH off; less: 0 and kneel: 0 turn EARLY off
+const EARLY = { until: 1758, provs: 2, less: .5, kneel: 1 };
 const REL_NAME = { sh: 'Shia', su: 'Sunni', ch: 'Orthodox', ar: 'Armenian', bu: 'Buddhist' };
 const TER_NAME = { p: 'Plains', h: 'Hills', m: 'Mountains', s: 'Steppe', f: 'Forest', d: 'Arid' };
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
