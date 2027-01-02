@@ -32,7 +32,7 @@ function modal(html, btns, o) {
 function closeModal() { $('modal').style.display = 'none'; $('tip').className = 'kt'; modal.kind = null; }
 A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };
 // ---------- redrawing ----------
-function refresh() { if (!G || !started) return; renderTop(); renderHud(); renderPanel(); reqDraw(); letterSoon(); }
+function refresh() { if (!G || !started) return; if (G.player && alive(G.player)) { const see = memoSeen(G.player), a = V.army && G.armies[V.army]; /* what has gone into the haze is not looked into any more */ if (V.sel != null && !see[V.sel] && !provSeen(V.sel)) V.sel = V.vill = null; if (a && !armySeen(a)) V.army = null; } renderTop(); renderHud(); renderPanel(); reqDraw(); letterSoon(); }
 function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toDataURL()); }
 // the flags that have no picture of their own are drawn and packed while nothing else goes on, one at a time: else the first look at the realms packed them all at once
 function idleWarm() { if (!started || !G.player || typeof requestIdleCallback !== 'function') return; /* not every browser has idle moments: there they are drawn when first asked for, as before */ const f = Object.keys(G.fac).find(f => f !== 'ind' && !FLAGPNG[f] && !TX['fu_' + f] && alive(f)), old = !TX['rm_' + G.player]; if (f || old) requestIdleCallback(() => { if (!started || !G.player) return; if (f) flagURL(f); else realmOld(); idleWarm(); }); }

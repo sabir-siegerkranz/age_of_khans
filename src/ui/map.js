@@ -31,7 +31,8 @@ const PPL_NAME = { az: 'Turkic', ir: 'Persian', ku: 'Kurdish', ge: 'Georgian', d
 const pplOf = p => peopleOf(p);
 function ramp(t) { t = clamp(t, 0, 1); return t < .5 ? [200, 60 + 240 * t, 52] : [200 - 280 * (t - .5), 180 - 30 * (t - .5), 52 + 60 * (t - .5)]; }
 function provColor(i) {
-  const o = G.prov[i].o, me = G.player, m = V.mode;
+  const o = landOwner(i), me = G.player, m = V.mode;
+  if ((m === 'ord' || m === 'inc') && !provSeen(i)) return [120, 114, 104]; // what goes on there now we do not know
   if (m === 'dip' && me) {
     if (o === me) return [70, 150, 80]; if (o === 'ind') return [140, 132, 116]; if (atWar(o, me)) return [200, 62, 52];
     if (vassalOf(o, me) || vassalOf(me, o)) return [70, 110, 200]; if (allied(o, me)) return [80, 170, 200]; if (trading(o, me)) return [205, 190, 90];
@@ -54,10 +55,10 @@ function modeLegend() {
   return '';
 }
 function recolor() {
-  const NP = W.P.length, oc = new Uint8Array(NP * 3), ow = G.prov;
+  const NP = W.P.length, oc = new Uint8Array(NP * 3), ow = G.prov.map((s, i) => ({ o: landOwner(i) })); // the small map and the names show each land as it was last seen
   if (V.mode === 'inc') { let mx = 8; for (const p of provsOf(G.player)) { const x = provIncome(p); mx = Math.max(mx, x.tax + x.res + x.trade); } V.incMax = mx; }
   for (let i = 0; i < NP; i++) { const c = provColor(i); oc[i * 3] = c[0]; oc[i * 3 + 1] = c[1]; oc[i * 3 + 2] = c[2]; }
-  let sig = V.mode + (V.mode === 'pick' ? pickF : ''); for (let i = 0; i < NP; i++) sig += ow[i].o; if (V.mode === 'dip') sig += Object.keys(G.war).join() + Object.keys(G.ally).join() + Object.keys(G.trade).join(); if (V.mode === 'ord' || V.mode === 'inc') sig += G.turn + '|' + F(G.player).tax + '|' + r0(F(G.player).gold);
+  let sig = V.mode + (V.mode === 'pick' ? pickF : ''); for (let i = 0; i < NP; i++) sig += ow[i].o + (landKnown(i) ? +provSeen(i) : '-'); if (V.mode === 'dip') sig += Object.keys(G.war).join() + Object.keys(G.ally).join() + Object.keys(G.trade).join(); if (V.mode === 'ord' || V.mode === 'inc') sig += G.turn + '|' + F(G.player).tax + '|' + r0(F(G.player).gold);
   if (sig === V.polSig) { refreshCities(); return; } V.polSig = sig; // armies moving about do not repaint the frontiers
   paintPolitics(oc); TR.uni.uTint.value = V.mode === 'pol' ? 0 : V.mode === 'own' || V.mode === 'dip' ? .5 : V.mode === 'pick' ? .55 : .66;
   if (V.mode === 'pick') { const d2 = TR.polData, g2 = W.grid; for (let i = 0, j = 3; i < g2.length; i++, j += 4) if (g2[i] < 0xFFF0 && ow[g2[i]].o !== pickF && d2[j] === 48) d2[j] = 10; TR.pol.needsUpdate = true; } // only the chosen realm is coloured, the rest stays land
@@ -66,12 +67,12 @@ function recolor() {
   for (let cy = 0, c = 0; cy < ch; cy++) for (let cx2 = 0; cx2 < cw; cx2++, c++) {
     const id = g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)], j = c * 4; let col;
     if (id === SEA || id === BSEA || id === LAKE) col = [40, 92, 116]; else { col = [ML[j], ML[j + 1], ML[j + 2]]; if (id !== WASTE) { const o = ow[id].o, q = fc[o], r = cx2 ? g[Math.min(MAP.H - 1, cy * CS + 3) * MAP.W + (cx2 - 1) * CS + 3] : id, t = cy ? g[((cy - 1) * CS + 3) * MAP.W + Math.min(MAP.W - 1, cx2 * CS + 3)] : id, edge = r < W.P.length && ow[r].o !== o || t < W.P.length && ow[t].o !== o, k = o === G.player ? .34 : .16; col = edge ? [74, 48, 28] : col.map((v, n) => v * (1 - k) + q[n] * k); } }
-    if (!placeSeen(cx2 * CS + 3, cy * CS + 3)) col = id === SEA || id === BSEA || id === LAKE ? [70, 82, 88] : [ML[j] * .42 + 34, ML[j + 1] * .42 + 30, ML[j + 2] * .42 + 28]; // the unknown lands lie in shade
+    if (!placeSeen(cx2 * CS + 3, cy * CS + 3)) { const dark = id === SEA || id === BSEA || id === LAKE ? [70, 82, 88] : [ML[j] * .42 + 34, ML[j + 1] * .42 + 30, ML[j + 2] * .42 + 28]; col = id < NP && landKnown(id) ? col.map((v, n) => v * .55 + dark[n] * .45) : dark; } // the unknown lands lie in shade, the remembered ones in half of it
     d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
   }
   miniCv.getContext('2d').putImageData(miniImg, 0, 0);
   // a realm's name lies on its largest unbroken stretch of land
-  V.labels = []; const seen = new Uint8Array(NP), big = {}; for (let p = 0; p < NP; p++) { const o = ow[p].o; if (seen[p] || o === 'ind') continue; const q = [p]; seen[p] = 1; const a = { x: 0, y: 0, w: 0, n: 0 }; while (q.length) { const c = q.pop(), P = W.P[c]; a.x += P.x * P.cells; a.y += P.y * P.cells; a.w += P.cells; a.n++; for (const n of P.adj) if (!seen[n] && ow[n].o === o) { seen[n] = 1; q.push(n); } } if (!big[o] || a.w > big[o].w) big[o] = a; }
+  V.labels = []; const seen = new Uint8Array(NP), big = {}; for (let p = 0; p < NP; p++) { const o = ow[p].o; if (seen[p] || o === 'ind' || !landKnown(p)) continue; const q = [p]; seen[p] = 1; const a = { x: 0, y: 0, w: 0, n: 0 }; while (q.length) { const c = q.pop(), P = W.P[c]; a.x += P.x * P.cells; a.y += P.y * P.cells; a.w += P.cells; a.n++; for (const n of P.adj) if (!seen[n] && ow[n].o === o && landKnown(n)) { seen[n] = 1; q.push(n); } } if (!big[o] || a.w > big[o].w) big[o] = a; }
   for (const f in big) { const a = big[f]; if (a.n >= 3) V.labels.push({ f, x: a.x / a.w, y: a.y / a.w, s: clamp(Math.sqrt(a.w) / 9, 9, 30) }); } V.labels.sort((a, b) => b.s - a.s);
   refreshCities();
 }
@@ -177,7 +178,6 @@ function drawOverlay() {
   if (MN.scr === 'pick') V.labels.sort((a, b) => (b.f === pickF) - (a.f === pickF) || b.s - a.s);
   const nu = parseFloat(document.documentElement.style.fontSize) / 10, spot = V.spot || (V.spot = {}), named = {}, men = (V.plA || []).map(([r, id]) => { const t = (V.hitA || []).find(h => h[3] === id); return t ? [Math.min(r[0], t[0] - t[2] * .8), r[1], Math.max(r[2], t[0] + t[2] * .8), Math.max(r[3], t[1] + t[2] * .8)] : r; }); // men: the armies whole, from the cloth to the hoofs; named: the realms whose names are written now
   if (V.dist > 380) for (const L of V.labels) {
-    if (!placeSeen(L.x, L.y)) continue;
     const q = proj(L.x, gAt(L.x, L.y) + 3, L.y); if (!q || q[0] < -100 || q[0] > w + 100 || q[1] < 0 || q[1] > h) continue;
     const nm = fname(L.f).replace(/ Khanate| Realm|Kingdom of |Principality of | Empire| Communities| Sultanate| Utsmiate| Horde| Lands| Remnant/g, '').replace('Shamkhalate of ', ''), px = clamp(L.s * pxPerUnit(L.x, 0, L.y) * 1.44, 14 * Math.max(1, nu), 50 * Math.max(1, nu)), w2 = wide(nm, `400 100px ${TITLE_F}`) * px / 200, b = [q[0] - w2, q[1] - px * .5, q[0] + w2, q[1] + px * .5];
     // it stands in its own land or close beside it, where neither another name, nor an army with its banner, nor the interface is in the way; if there is no such place it waits until he comes nearer
@@ -199,31 +199,31 @@ function drawOverlay() {
   const ar = V.army && G.armies[V.army];
   const line = pts => { const l = pts.filter(Boolean); wayInk(l, '#ffd98c', 1, parseFloat(document.documentElement.style.fontSize) / 10); };
   if (ar && V.path && V.path.cells.length > 1) {
-    const pc = V.path.cells, n1 = V.path.n, u = parseFloat(document.documentElement.style.fontSize) / 10, col = V.path.hostile ? '#ff9a6a' : '#ffd98c', foe = V.path.foe && G.armies[V.path.foe];
+    const pc = V.path.cells, n1 = V.path.n, u = parseFloat(document.documentElement.style.fontSize) / 10, col = V.path.hostile ? '#ff9a6a' : '#ffd98c', foe = V.path.foe && G.armies[V.path.foe] && armySeen(G.armies[V.path.foe]) ? G.armies[V.path.foe] : undefined;
     const c = wayOf(ar, pc.length + ':' + pc[0] + ':' + pc[pc.length - 1], () => pc.map(q => [cellX(q), cellY(q)]), foe), pts = c.map(wayDot); let m = c.length - 1;
     if (n1 < pc.length - 1) { let b = 1e18; const x = cellX(pc[n1]), y = cellY(pc[n1]); c.forEach((q, i) => { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) { b = d; m = i; } }); } // as far as this season carries it
     const pa = pts.slice(0, m + 1).filter(Boolean), pb = pts.slice(m).filter(Boolean);
     wayInk(pb, col, .5, u); wayInk(pa, col, 1, u); const e = pts[pts.length - 1]; if (e) seal = [e[0] - 17 * u, e[1] - 17 * u, e[0] + 17 * u, e[1] + 17 * u, () => roadEnd(cx, e[0], e[1], V.path.seasons, u)];
-  } else if (ar && ar.f === me && ar.dest && !anims[ar.id]) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y; if (tx != null) line(wayOf(ar, [r0(ar.x), r0(ar.y), r0(tx), r0(ty), G.turn].join(), () => cellWay(ar, tx, ty), db && placeSeen(db.x, db.y) ? db : null).map(wayDot)); }
+  } else if (ar && ar.f === me && ar.dest && !anims[ar.id]) { const d = ar.dest, db = d.army != null && G.armies[d.army], tx = db ? db.x : d.city != null ? W.P[d.city].x : d.x, ty = db ? db.y : d.city != null ? W.P[d.city].y : d.y; if (tx != null && (!db || armySeen(db))) line(wayOf(ar, [r0(ar.x), r0(ar.y), r0(tx), r0(ty), G.turn].join(), () => cellWay(ar, tx, ty), db || null).map(wayDot)); }
   // recruits on the road to their army
   for (const id in G.armies) { const b = G.armies[id], a = b.join && b.f === me && G.armies[b.join]; if (!a || (V.army && V.army !== a.id && V.army !== b.id)) continue; if (!anims[b.id]) line(wayOf(b, [r0(b.x), r0(b.y), r0(a.x), r0(a.y), G.turn].join(), () => cellWay(b, a.x, a.y), a).map(wayDot)); }
   // towns
   V.hitC = []; V.plC = []; V.plV = []; const u = parseFloat(document.documentElement.style.fontSize) / 10, dg = MN.scr ? [] : dangers(), all = V.dist < 330, far2 = Math.pow(V.dist * 1.9 + 160, 2);
   for (let p = 0; p < W.P.length; p++) {
-    if (!provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
-    const s = G.prov[p], cap = s.o !== 'ind' && F(s.o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
+    const old = !provSeen(p) && landKnown(p); if (!old && !provShown(p)) continue; const P = W.P[p], ph = hAt(P.x, P.y), q = proj(P.x, ph, P.y); if (!q || q[0] < -80 || q[0] > w + 80 || q[1] < -60 || q[1] > h + 80) continue;
+    const s = G.prov[p], o = landOwner(p), cap = o !== 'ind' && F(o).cap === p, R = (CT.R[p] || 8) * pxPerUnit(P.x, ph, P.y);
     V.hitC.push([q[0], q[1] - R * .2, Math.max(13, R * 1.05), p]);
     if (V.dist < 40 && Math.hypot(P.x - V.tx, P.y - V.tz) > 30 + V.dist * 2) continue; /* with the eye near the ground the names of far towns would crowd along the skyline */
     if (cap && V.dist >= 800) { if (laid.some(c => q[0] > c[0] - 5 && q[0] < c[2] + 5 && q[1] > c[1] - 4 && q[1] < c[3] + 4)) continue; /* it would stand on the letters */ cx.fillStyle = '#e3b765'; cx.strokeStyle = 'rgba(20,14,8,.85)'; cx.lineWidth = 2.5; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2 : 4.6; cx.lineTo(q[0] + Math.cos(a) * r, q[1] + Math.sin(a) * r); } cx.closePath(); cx.stroke(); cx.fill(); continue; } // from high up a star is enough: the realm's own name is written there
-    const thr = s.o === me && dg.find(t => t.p === p); if (cap && named[s.o] === P.name && p !== V.sel && !thr && !s.siege) continue; // the realm bears the same name and it is written already
+    const thr = !old && s.o === me && dg.find(t => t.p === p); if (cap && named[o] === P.name && p !== V.sel && !thr && (old || !s.siege)) continue; // the realm bears the same name and it is written already
     if (!thr && !(cap ? V.dist < 1500 : all && (P.x - V.tx) * (P.x - V.tx) + (P.y - V.tz) * (P.y - V.tz) < far2)) continue;
     const size = Math.max(15, 23 * u); const w2 = wide(P.name, `400 ${size}px ${TITLE_F}`) / 2, at = [q[0] - w2, 0, q[0] + w2, 0]; let y = q[1] + R * .8 + 13 * u;
     { const o = laid.find(c => at[0] < c[2] && at[2] > c[0] && y - size * .5 < c[3] && y + size * .5 > c[1]); if (o) y = o[3] + size * .5; } // the name of the realm lies there: the town stands under it
     at[1] = y - size * .5; at[3] = y + size * .5; { const c = cloths.find(r => at[0] < r[2] && at[2] > r[0] && at[1] < r[3] && at[3] > r[1]); if (c) { const l = c[0] - at[2] - 4 * u, r = c[2] - at[0] + 4 * u, d = -l < r ? l : r; if (Math.abs(d) < 75 * u) { q[0] += d; at[0] += d; at[2] += d; } else if (p !== V.sel && !thr && !cap) continue; } } // it steps aside from an army's cloth and banner, or is not written
     if (seal && at[0] < seal[2] && at[2] > seal[0] && at[1] < seal[3] && at[3] > seal[1]) { const l = seal[0] - at[2] - 3 * u, r = seal[2] - at[0] + 3 * u, d = -l < r ? l : r; q[0] += d; at[0] += d; at[2] += d; }
     if (at[1] < 46 * u && !MN.scr || p !== V.sel && !thr && covered(at, w, h, u)) continue;
-    V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: atWar(s.o, me) ? '#ef8f68' : '#ffe6b0', walls: V.dist < 330 ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#d9a24a' : '#8f1d16'), note: s.siege ? `under siege, ${fallsIn(p)}` : '' }), p]);
-    if (s.q && s.o === me) { cx.fillStyle = '#a9cf83'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
+    V.plC.push([plaque(P.name, q[0], y, { u, title: 1, size, col: old ? '#bda983' : atWar(o, me) ? '#ef8f68' : '#ffe6b0', walls: V.dist < 330 && !old ? s.b.fort || 0 : null, on: p === V.sel, mark: thr && (thr.saved ? '#d9a24a' : '#8f1d16'), note: s.siege && !old ? `under siege, ${fallsIn(p)}` : '' }) /* a remembered town: its name only, paler */, p]);
+    if (s.q && s.o === me && !old) { cx.fillStyle = '#a9cf83'; cx.beginPath(); cx.arc(V.plC[V.plC.length - 1][0][0] - 7 * u, y, 3.5 * u, 0, 7); cx.fill(); } // something is being built
   }
   // villages
   V.hitV = []; const names = [];

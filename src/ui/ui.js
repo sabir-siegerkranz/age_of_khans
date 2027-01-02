@@ -28,6 +28,9 @@ function roadEnd(cx, x, y, n, u = 1) { cx.beginPath(); cx.arc(x, y, 14 * u, 0, 7
 const kMin = (src, st) => `<span class="k-min"${st ? ` style="${st}"` : ''}>${src ? `<img src="${src}" alt="">` : ''}</span>`;
 // what may be told of an army: a stranger's is seen from afar, so neither its leader nor its true number is known until a man of ours has counted it. The tip of the map, its cloth, the line at the foot and the lists all ask here
 const armyKnown = a => !!G.player && (a.f === G.player || knowsOf(G.player, a.f)), armyMen = a => a.units.reduce((t, u) => t + u.men, 0);
+// the haze: a land is seen now (provSeen, the map's own question), or remembered from before with the realm it had then, or never seen. Of a stranger's army only what is seen now is told
+const landKnown = p => p < 0 || provSeen(p) || !!(G.memo && p in G.memo.o), landOwner = p => !provSeen(p) && G.memo && p in G.memo.o ? G.memo.o[p] : G.prov[p].o;
+const armySeen = a => a.f === G.player || placeSeen(a.x, a.y);
 const menSaid = a => armyKnown(a) ? bigNum(armyMen(a)) : 'about ' + bigNum(Math.max(50, Math.round(armyMen(a) / 50) * 50));
 // one word for a chance, in every window: the steps are those of the forecast of a battle, and its wide middle is parted at one half
 const ODDW = { overwhelming: 'Almost sure', favourable: 'Good odds', even: 'Fair odds', poor: 'Poor odds', hopeless: 'Slim odds' }, oddsWord = x => { const s = Math.round(x * 100) / 100, k = oddsSay(s); return k === 'even' && s < .5 ? 'Doubtful odds' : ODDW[k]; };

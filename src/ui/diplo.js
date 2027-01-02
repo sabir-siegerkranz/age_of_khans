@@ -17,7 +17,7 @@ A.diplo = (sel, prov, tab) => {
 A.dtabs = k => A.diplo(DV.who, null, k);
 A.dpick = (k, v) => { if (v == null) DV.pick = DV.pick === k ? '' : k; else { DV[k] = k === 'prov' ? +v : v; DV.pick = ''; } A.diplo(DV.who);
   const l = document.querySelector('.k-choice'), b = l && l.closest('.scroll'); if (b) { const q = b.getBoundingClientRect(), r = l.getBoundingClientRect(), t = l.previousElementSibling.getBoundingClientRect(); if (r.bottom > q.bottom) b.scrollTop += t.top - q.top; } }; // a list that does not fit below is brought up, with its word as the first line of the page // the list opens under its word and closes when he has chosen
-A.dmap = f => { const p = F(f).cap >= 0 ? F(f).cap : provsOf(f)[0], a = armiesOf(f)[0]; closeModal(); if (p != null) A.selProv(p); else if (a) centerAt(a.x, a.y); after(); };
+A.dmap = f => { const p = F(f).cap >= 0 ? F(f).cap : provsOf(f)[0], a = armiesOf(f).find(armySeen); closeModal(); if (p != null) A.selProv(p); else if (a) centerAt(a.x, a.y); after(); };
 // the might of a realm is more than its armies: the same parts as fStr() in sim.js. Of a realm nobody has counted only the sum is told
 const mightSaid = (...l) => { const s = l.reduce((t, f) => t + fStr(f), 0); return l.every(f => f === G.player || knowsOf(G.player, f)) ? bigNum(s) : 'about ' + bigNum(Math.max(10, Math.round(s / 10) * 10)); }; // the might of one realm or of several together: of strangers only in tens
 const mightParts = f => [['Its armies in the field', armiesOf(f).reduce((t, a) => t + aStr(a), 0)], [`${nProv(f)} province${nProv(f) === 1 ? '' : 's'}`, nProv(f) * 2.5], ['Gold in the treasury', clamp(F(f).gold, 0, 600) / 60]];

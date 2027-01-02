@@ -32,7 +32,7 @@ function initInput() {
     if (a && anims[a.id]) { tipHide(); return; } // it would stay behind when the army has gone
     if (!a && p < 0) { tipHide(); return; }
     const say = h => tipSay(cv, () => { tip.innerHTML = h; if (tip.style.display !== 'block') { placeTip.was = 0; tip.style.display = 'block'; } placeTip(e.clientX, e.clientY, 1); });
-    if (!a && !provSeen(p)) { say('<span class="dim">These lands are unknown to us.</span>'); return; }
+    if (!a && !provSeen(p)) { const o = landKnown(p) && landOwner(p); say(o ? `<b>${W.P[p].name}</b><br>${o === 'ind' ? 'A free district' : fl(o)}<br>${TER_NAME[W.P[p].ter]}, ${RES[W.P[p].res][0]}<br><span class="dim">As we last saw it. No eyes of ours are there now.</span>${ar && ar.f === me ? marchWord(ar, p, hc) : ''}` : '<span class="dim">These lands are unknown to us.</span>'); return; }
     if (a) { const know = armyKnown(a), g = know && a.gen && G.chars[a.gen]; // of a stranger's army no more is told than its cloth tells
       say(`<b>The army of ${esc(theRealm(a.f))}</b><br>${menSaid(a)} men${know ? ` in ${a.units.length} unit${a.units.length > 1 ? 's' : ''}` : ''}${g ? '<br>' + esc(g.n) + ', command ' + cst(g, 'cmd') : ''}${a.f === me ? '<br>Movement left: ' + r0(a.mp) + (ar && ar.f === me && ar.id !== a.id ? '<br><span class="good">Right-click: the selected army marches here and joins (up to ' + ARMY_MAX + ' units)</span>' : '') : atWar(a.f, me) ? '<br><span class="bad">Enemy</span>' + (ar && ar.f === me && a.p != null ? marchWord(ar, a.p, -1) : '') : ''}`); return; }
     if (hv >= 0) { const v = W.vill[hv], st = G.vill[hv]; say(`<b>${esc(v.name)}</b><br>${fl(G.prov[v.p].o)}<br>${v.real ? VILL_NAME[v.res][0].toUpperCase() + VILL_NAME[v.res].slice(1) : RES[v.res][0]}, level ${st.l}${st.d ? ', <span class="bad">burnt</span>' : ', +' + villOut(hv).toFixed(1) + ' gold'}${ar && ar.f === me ? marchWord(ar, v.p, -1) : ''}`); return; }
@@ -55,7 +55,7 @@ function initInput() {
     if (ha && ha.f === me) { V.army = V.army === ha.id ? null : ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (ha) { V.army = ha.id; V.sel = null; V.vill = null; refresh(); return; }
     if (V.army) { if (own && G.flags.first && !G.flags.marchSaid) { G.flags.marchSaid = 1; toast('The army is let go. A right click would send it here.'); } V.army = null; V.reachKey = null; refresh(); return; } // with an army in hand a plain click on the land only lets it go; the next click opens the land
-    if (p < 0 && hv < 0 || p >= 0 && !provSeen(p)) { openPlace(wp); return; }
+    if (p < 0 && hv < 0 || p >= 0 && !provSeen(p)) { openPlace(hc >= 0 ? [W.P[hc].x, W.P[hc].y] : wp); return; }
     landClick(p, hv);
   });
   cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -112,5 +112,5 @@ function marchWord(ar, p, hc) {
   if (ar.mp < 6) return say('Right-click: march here when the season turns', 'good'); if (!V.path) return '';
   const n = V.path.seasons; return say(`Right-click: ${V.path.hostile ? 'attack' : 'march here'}, ${n} season${n > 1 ? 's' : ''}`, 'good');
 }
-A.selProv = p => { closeModal(); if (!provSeen(p)) { V.vill = V.sel = V.army = null; center(p); refresh(); toast('These lands are unknown to us.'); return; } V.vill = null; V.sel = p; V.army = null; center(p); refresh(); };
+A.selProv = p => { closeModal(); if (!provSeen(p)) { V.vill = V.sel = V.army = V.place = null; center(p); if (landKnown(p)) openPlace([W.P[p].x, W.P[p].y]); else { refresh(); toast('These lands are unknown to us.'); } return; } V.vill = null; V.sel = p; V.army = null; center(p); refresh(); };
 A.desel = () => { osOff(); V.army = null; V.sel = null; V.vill = null; V.place = null; V.path = null; V.reachKey = null; refresh(); };
