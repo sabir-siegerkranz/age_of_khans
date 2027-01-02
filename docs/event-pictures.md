@@ -23,6 +23,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `mugham` tar, kamança, qaval
 - `meherrem` mosque portal, black banners, alam
 - `telebe` madrasa students, an open book
+- `ganja` dawn on the wall of Gəncə in January: Cavad xan with a raised sabre and a shield, a spearman at a storm ladder, a musketeer
 - `gemi` sugar loaf, iron, cloth, a treaty, roubles
 - `maas` a patent with a gold seal, sable, roubles
 - `duz` blocks of rock salt, pick
@@ -76,7 +77,7 @@ Not painted yet; until then the carpet:
 | ev | shusha97 | Murder at Şuşa | carpet |
 | ev | geoannex | The Manifesto: Georgia Annexed | carpet |
 | ev | tsitsianov | Prince Tsitsianov | carpet |
-| ev | ganja | The Storming of Gəncə | carpet |
+| ev | ganja | The Storming of Gəncə | ganja |
 | ev | rpw1 | The First Russo-Persian War | carpet |
 | ev | kurekchay | The Treaty of Kürəkçay | waits for dogovor |
 | ev | baku1806 | Death at the Gates of Bakı / The Russians on the Caspian Shore | carpet |
