@@ -18,12 +18,29 @@ def target(V,name,w):
         t=l.split()
         if len(t)==4 and t[0][0]!='#': V[int(t[0])]+=w*np.array([float(x) for x in t[1:]])
 B=lambda P: np.stack([P[...,0],-P[...,2],P[...,1]],-1)
+_CH=[]
+def otkryt(V,g):
+    """поёт: челюсть опущена на g градусов вокруг своего сустава, нижняя губа, язык и подбородок идут за ней"""
+    import json
+    if not _CH:
+        s=json.load(open(D+'rigs/default.mhskel'));p={k:v['parent'] for k,v in s['bones'].items()};w=json.load(open(D+'rigs/default_weights.mhw'))['weights'];j=[]
+        for k in p:
+            q=k
+            while q and q!='jaw':q=p[q]
+            if q:j.append(k)
+        a=np.zeros(len(V))
+        for k in j:
+            for i,t in w.get(k,()):a[int(i)]+=t
+        _CH.append((np.clip(a,0,1),s['joints'][s['bones']['jaw']['head']]))
+    w,j=_CH[0];c=V[j].mean(0);a=math.radians(g)*w;y,z=V[:,1]-c[1],V[:,2]-c[2];V[:,1],V[:,2]=c[1]+y*np.cos(a)-z*np.sin(a),c[2]+y*np.sin(a)+z*np.cos(a)
 def person(params):
     V,UV,F,FU,G=load(D+'3dobjs/base.obj')
     for k,w in params.items():
+        if k=='ROT':continue
         if k.startswith('LR:'):
             d,n=k[3:].split('/'); target(V,f'{d}/l-{n}',w); target(V,f'{d}/r-{n}',w)
         else: target(V,k,w)
+    if params.get('ROT'):otkryt(V,params['ROT'])
     return V,UV,F,FU,G
 def eyes(V):
     ev,euv,ef,efu,_=load(D+'eyes/high-poly/high-poly.obj'); out=[];sc=[1,1,1];on=False
