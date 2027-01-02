@@ -1,7 +1,7 @@
 ---
 name: designer
 description: Дизайнер игры Khanates: люди, залы, портреты, картины событий, фигуры для карты. Запускает продакт на одну карточку.
-model: opus
+model: fable
 effort: medium
 maxTurns: 120
 color: purple
