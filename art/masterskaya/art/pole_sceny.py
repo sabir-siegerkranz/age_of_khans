@@ -663,9 +663,10 @@ def pohod2():
     myagko(cx, cy - .18, zc + .20, 34, .08, (1, .46, .16)); myagko(-.10, -1.0, 1.25, 22, .4, (1, .62, .34))
     nebo(((0, (255, 184, 110)), (.07, (252, 166, 116)), (.14, (214, 142, 150)), (.20, (146, 130, 178)), (.32, (78, 108, 178)), (1, (48, 84, 150))), (255, 206, 168), .74, (.54, .74), .55); solnce((.86, .42, -.27), 7.4, (1, .60, .31), .012); return dict(exp=.42, f=7, ten=.80, verh=.04)
 _LD = []
+TELO = {}   # тело, кости и ткань каждого построенного человека: по ним ставят вещь в руки и кладут узор
 def chelovek(n, x, y, z, yaw, vverh=0., vbok=0., **pr):   # vverh, vbok — поворот головы в градусах; человек двора (лицо, волосы, посчитанная ткань из lyudi/dvor/cache) в картине события; pr — что сменить в одежде
-    if not _LD: w = sys.argv[:]; sys.argv = ['x']; sys.path.insert(0, H0 + '../lyudi/dvor/'); import lyudi_sirvan; sys.argv = w; _LD.append(lyudi_sirvan)
-    S = _LD[0]; f = S.spec; g = lambda k: {**f(k), **pr}; S.LB.spec = S.court.spec = S.spec = g; m0 = set(D.materials); r, b, M, o = S.build(n); S.LB.spec = S.court.spec = S.spec = f; k = .1 * f(n).get('scale', 1); r.scale = (k, k, k); r.rotation_euler = (0, 0, yaw); r.location = (x, y, z - r['floor'] * k)
+    if not _LD: w = sys.argv[:]; sys.argv = ['x']; sys.path.insert(0, H0 + '../lyudi/dvor/'); import lyudi_mugam; sys.argv = w; _LD.append(lyudi_mugam)
+    S = _LD[0]; f = S.spec; g = lambda k: {**f(k), **pr}; S.LB.spec = S.court.spec = S.spec = g; m0 = set(D.materials); r, b, M, o = S.build(n); TELO[n] = (b, M, o); S.LB.spec = S.court.spec = S.spec = f; k = .1 * f(n).get('scale', 1); r.scale = (k, k, k); r.rotation_euler = (0, 0, yaw); r.location = (x, y, z - r['floor'] * k)
     hd = next(c for c in r.children if c.name.startswith(n + '_head')); p_ = Vector([float(c) for c in b.H('head')]); R_ = Matrix.Translation(p_) @ Matrix.Rotation(math.radians(vbok), 4, 'Z') @ Matrix.Rotation(math.radians(-vverh), 4, 'X') @ Matrix.Translation(-p_)
     for c in hd.children:   # голова поворачивается, шея сгибается, грудь и плечи на месте
         if c.name.startswith('body'):
