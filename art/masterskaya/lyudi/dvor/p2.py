@@ -16,7 +16,7 @@ def build2(C):
     md=p[(abs(p[:,0])<.03)&(p[:,2]>6.5)&(p[:,2]<ez+.3)&(p[:,1]<-.6)]; nt_=md[md[:,1].argmin()]; nz=nt_[2]
     # mouth seam: deepest concavity under the nose on the midline
     zz=np.linspace(nz-.12,nz-.62,120); prof=np.array([md[np.abs(md[:,2]-z)<.012][:,1].min() if (np.abs(md[:,2]-z)<.012).any() else np.nan for z in zz]); ok=~np.isnan(prof); zz,prof=zz[ok],prof[ok]; from_=np.polyval(np.polyfit(zz,prof,2),zz); i=np.argmax((prof-from_)*((zz<nz-.2)&(zz>nz-.45))); mz=zz[i]
-    lowz=md[md[:,1]<md[:,1].min()+.42][:,2].min(); chin=nz-.70; print('eye',round(ez,2),'nose',nt_.round(2),'mouth',round(mz,2),'chin',round(chin,2))
+    lowz=md[md[:,1]<md[:,1].min()+.42][:,2].min(); g_=C.get('rot',0.); chin=nz-.70-g_; print('eye',round(ez,2),'nose',nt_.round(2),'mouth',round(mz,2),'chin',round(chin,2))
     # ---- wrinkles as true relief
     age=C.get('age',.5); X=abs(p[:,0]); Z=p[:,2]; fr=(p[:,1]<-.7); d=np.zeros(n)
     def line(pts,w,dep):
@@ -37,12 +37,12 @@ def build2(C):
             t=np.zeros_like(a); np.add.at(t,E_[:,0],a[E_[:,1]]); np.add.at(t,E_[:,1],a[E_[:,0]]); a=a*.4+.6*t/np.maximum(dg_,1)
         return a
     d=blur(np.where(fr,d,0)[:,None],7)[:,0]*1.25
-    ps=blur(p,18); keep=np.clip(np.exp(-((X-ex)/.24)**2-((Z-ez)/.12)**2)*1.2+np.exp(-(X/.3)**4-((Z-mz)/.1)**2)+np.exp(-(X/.2)**4-((Z-nz)/.13)**2)*.8+(X>.68)*1.,0,1)[:,None]; p=p+(ps-p)*(1-keep)*.6; p2=p+nr*d[:,None]; me.vertices.foreach_set('co',p2.reshape(-1)); me.update()
+    ps=blur(p,18); keep=np.clip(np.exp(-((X-ex)/.24)**2-((Z-ez)/.12)**2)*1.2+np.exp(-(X/.3)**4-((Z-mz)/(.1+g_*.6))**2)+np.exp(-(X/.2)**4-((Z-nz)/.13)**2)*.8+(X>.68)*1.,0,1)[:,None]; p=p+(ps-p)*(1-keep)*.6; p2=p+nr*d[:,None]; me.vertices.foreach_set('co',p2.reshape(-1)); me.update()
     # ---- skin tone
     base,red,dark=[np.array(lin(C[k])) for k in('skin','skinred','skindark')]; g=lambda c,r: np.exp(-(((p-np.array(c))/r)**2).sum(1)); gg=lambda x,z,rx,rz: np.exp(-((X-x)/rx)**2-((Z-z)/rz)**2)*fr
     rd=.5*gg(.4,nz+.05,.27,.22)+.5*gg(0,nz,.12,.12)+.25*gg(.75,nz+.2,.12,.3); dk=.5*gg(ex,ez-.01,.21,.085)+.3*gg(ex+.02,ez-.17,.16,.05)+.35*sm(nz-.08,nz-.3,Z)*fr*C.get('stubble',1)+.3*gg(0,ez+.03,.06,.1)+np.clip(-d*13,0,.25)
     bw=C['brow']; bx=np.clip((X-.1)/.5,0,1); bz=ez+bw[0]+bw[1]*np.sin(np.clip(bx*1.15,0,1)*2.3)-bw[2]*(1-bx); dk+=.33*np.exp(-((Z-bz)/.035)**2)*(X>.09)*(X<.62)*fr
-    lip=np.clip(1.15*np.exp(-(X/.25)**4-((Z-(mz-.005))/.075)**4),0,1)*fr
+    lip=np.clip(1.15*np.exp(-(X/.25)**4-((Z-(mz-.005))/(.075+g_*.5))**4),0,1)*fr
     zone=np.clip(sm(ez+.05,ez+.4,Z),0,1)[:,None]*np.array([.03,.03,-.02])+np.clip(sm(nz-.1,nz-.45,Z),0,1)[:,None]*np.array([-.05,-.01,.02]); c=np.clip(base*(1+lump[:,None]*.05)+zone*base.mean()*2.2*fr[:,None],0,1); c=c+(red-c)*np.clip(rd,0,1)[:,None]; c=c+(dark-c)*np.clip(dk,0,1)[:,None]; c=c+(np.array(lin(C['lip']))-c)*(lip*.8)[:,None]
     col=me.color_attributes.new('tone','FLOAT_COLOR','POINT'); col.data.foreach_set('color',np.concatenate([np.clip(c,0,1),np.ones((n,1))],1).reshape(-1).astype(np.float32))
     sk=bpy.data.materials.new('skin'); sk.use_nodes=True; nt=sk.node_tree; b=nt.nodes['Principled BSDF']; N=nt.nodes.new; Lk=nt.links.new
@@ -64,12 +64,12 @@ def build2(C):
     H=C['hair']; hm=hairmat('beard',lin(H['c']),.45,H.get('var',.45),H.get('grey',0)); fp=[q.vertices[:] for q in me.polygons]; mxw=.27; dens=H.get('dens',1.)
     if H.get('beard',1):
         def beard(q,_):
-            x=abs(q[:,0]); z=q[:,2]; y=q[:,1]; ln=np.interp(x,[0,mxw,.42,.6,.74],[mz-.12,mz-.0,mz+.13,ez-.38,ez+.0]); w=sm(ln+.12,ln-.24,z)**1.3*(y<-.33)*sm(chin-.32,chin-.1,z+(-.9-y)*-.12); return w*(1-np.exp(-((x/.25)**4+((z-mz)/.08)**4)))*(x<.8)*(z<ez+.12)
-        N0=int(C.get('nbeard',36000)*dens); pt,no=sample(p2,fp,beard,N0); x=pt[:,0]; ch=np.exp(-((x/.36)**2))*sm(mz+.1,chin,pt[:,2]); ed=np.interp(abs(x),[0,mxw,.42,.6,.74],[mz-.12,mz,mz+.13,ez-.38,ez])-pt[:,2]; Ln=(H['side']+(H['len']-H['side'])*ch)*rng.uniform(.4,1.1,len(x))*np.clip(.35+ed/.3,.35,1); dr=no*.35+np.array([0,-.08,-1.]); dr[:,0]+=-x*.3*ch
+            x=abs(q[:,0]); z=q[:,2]; y=q[:,1]; ln=np.interp(x,[0,mxw,.42,.6,.74],[mz-.12-g_*.5,mz-.0-g_*.2,mz+.13,ez-.38,ez+.0]); w=sm(ln+.12,ln-.24,z)**1.3*(y<-.33)*sm(chin-.32,chin-.1,z+(-.9-y)*-.12); return w*(1-np.exp(-((x/.25)**4+((z-mz)/(.08+g_*.5))**4)))*(x<.8)*(z<ez+.12)
+        N0=int(C.get('nbeard',36000)*dens); pt,no=sample(p2,fp,beard,N0); x=pt[:,0]; ch=np.exp(-((x/.36)**2))*sm(mz+.1,chin,pt[:,2]); ed=np.interp(abs(x),[0,mxw,.42,.6,.74],[mz-.12-g_*.5,mz-g_*.2,mz+.13,ez-.38,ez])-pt[:,2]; Ln=(H['side']+(H['len']-H['side'])*ch)*rng.uniform(.4,1.1,len(x))*np.clip(.35+ed/.3,.35,1); dr=no*.35+np.array([0,-.08,-1.]); dr[:,0]+=-x*.3*ch
         cl=np.stack([np.round(x*14),np.round(pt[:,2]*9)],1); h=np.sin(cl@np.array([12.9,78.2]))*43758.5; h-=np.floor(h); dr[:,0]+=(h-.5)*.45; hairs('beard',pt-no*.004,dr,Ln,10,.003,hm,curl=H.get('curl',.02)*np.ones(len(x)),grav=.12,jit=.12,freq=1.4,tip=.12)
     if H.get('mo',0):
         def st(q,_):
-            x=abs(q[:,0]); z=q[:,2]; return sm(nz-.1,nz-.16,z)*(z>mz+.055-.1*sm(.2,.36,x))*(x<.3)*(x>.01)*(q[:,1]<-1.)
+            x=abs(q[:,0]); z=q[:,2]; return sm(nz-.1,nz-.16,z)*(z>mz+.055+g_*.5-.1*sm(.2,.36,x))*(x<.3)*(x>.01)*(q[:,1]<-1.)
         pt,no=sample(p2,fp,st,int(2600*min(1,dens+.2))); s=np.sign(pt[:,0]); up=H.get('moup',0); dr=no*.32+np.stack([s*(.8+abs(pt[:,0])),0*s-.05,-.5+up*.45-abs(pt[:,0])*.9+0*s],1); hairs('st',pt-no*.004,dr,H['mo']*rng.uniform(.3,1.1,len(s))*(.55+np.minimum(1,abs(pt[:,0])/.16)*.45),10,.0019,hm,curl=.006*np.ones(len(s)),grav=.2-up*.3,jit=.12,freq=1,tip=.1)
     R=[];Dv=[];Ln=[]
     for _ in range(C.get('nbrow',760)):

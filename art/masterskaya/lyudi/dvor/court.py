@@ -41,7 +41,7 @@ def spec(n):
 def build(n,fast=0):
     f=CACHE+n+'.npz';C=spec(n);b=Body(C['P']);W=b.W;bv=sorted({v for i in b.bf for v in b.F[i]});fz=b.V[bv][:,2].min();leg=C.get('leg','heels');kw=dict(hands=C['hands'],lean=C.get('lean',5),nod=C.get('nod',1),turn=C.get('turn',0),bow=C.get('bow',0));P2['rng']=PS.rng=np.random.default_rng(abs(hash(n))%999 if 0 else sum(map(ord,n)))
     if os.path.exists(f):o=np.load(f,allow_pickle=True)['o'].item();M=pose(b,leg,**kw)[0]
-    else:o,M=simulate(b,leg,kw,lambda a:.17+.17*a,6.4 if leg=='heels' else 6.7 if leg=='cross' else 7.7,fz,flare=C.get('flare',1.12),seedp=len(n));np.savez_compressed(f,o=np.array(o,dtype=object))
+    else:o,M=simulate(b,leg,kw,lambda a:.17+.17*a,C.get('podol') or (6.4 if leg=='heels' else 6.7 if leg=='cross' else 7.7),fz,flare=C.get('flare',1.12),seedp=len(n));np.savez_compressed(f,o=np.array(o,dtype=object))
     before=set(D.objects);zw=o['zw'];root=D.objects.new(n,None);bpy.context.scene.collection.objects.link(root)
     # ---- the head: built at rest with its hair, then carried by the bone of the head
     P2['build2'](C);new=[x for x in D.objects if x not in before and x is not root];Mh=M[IX['neck03']]@np.eye(4);Mh=M[IX['head']];H=D.objects.new(n+'_head',None);bpy.context.scene.collection.objects.link(H);H.matrix_world=Matrix(Mh.tolist());H.parent=root
@@ -59,7 +59,7 @@ def build(n,fast=0):
     for L in 'LR':
         e,w=b.H('lowerarm01.'+L),b.H('wrist.'+L);t=((b.V-e)@(w-e))/((w-e)@(w-e));lw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('lowerarm','wrist','finger','metac'))]].sum(1);fs=[b.F[i] for i in b.bf if all(lw[v]>.6 and t[v]>.55 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};add(smooth_mod(mobj('hand',PB[u],[[m[v] for v in f] for f in fs]),2),hs)
         fw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe','lowerleg'))]].sum(1);fs=[b.F[i] for i in b.bf if all(fw[v]>.6 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};vn=vnorm(PB,[b.F[i] for i in b.bf]);FB=PB[u]+vn[u]*.06
-        if leg=='stand':FB=boot(PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u])
+        if leg=='stand' or C.get('sapog'):FB=boot(PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u])
         x=smooth_mod(mobj('boot',FB,[[m[v] for v in f] for f in fs]),1);lm=PS.mat('leather'+n,lin(C.get('boot','3a2417')),.5);add(x,lm);x.hide_render=leg=='cross'   # the skirts cover them
     # ---- the coat above the belt
     A=o['topA'];R=A[:,:3];x=R[:,0];front=R[:,1]<-.25;gz=C.get('gaz',0);zv=zw+(1.15 if gz else 2.05);k=.30 if gz else .42;w0=.0
@@ -80,7 +80,7 @@ def build(n,fast=0):
     sm_=fabric('sash'+n,C['sash'],C['sash'],40,.6,.6);rg=np.random.default_rng(len(n))
     for j in range(7):
         out=[.17,.13,.07,.03,0,0,0][j];z=zw-.40+j*.13;tl=rg.uniform(-.05,.05);ph=rg.uniform(0,6.28);cu=D.curves.new('sash','CURVE');cu.dimensions='3D';cu.bevel_depth=.095;cu.bevel_resolution=4;sp=cu.splines.new('NURBS');sp.points.add(71);sp.use_cyclic_u=True
-        for i,a in enumerate(ang):p=np.array([(rr[i]+.03+out+.02*math.sin(3*a+ph))*math.sin(a),cy-(rr[i]+.03+out+.02*math.sin(3*a+ph))*math.cos(a),z+tl*math.sin(a+ph)+.018*math.sin(4*a+ph)]);sp.points[i].co=(*(Mb[:3,:3]@p+Mb[:3,3]),1);sp.points[i].radius=1+.18*math.sin(5*a+ph*2)
+        for i,a in enumerate(ang):p=np.array([(rr[i]+C.get('kushak',.03)+out+.02*math.sin(3*a+ph))*math.sin(a),cy-(rr[i]+C.get('kushak',.03)+out+.02*math.sin(3*a+ph))*math.cos(a),z+tl*math.sin(a+ph)+.018*math.sin(4*a+ph)]);sp.points[i].co=(*(Mb[:3,:3]@p+Mb[:3,3]),1);sp.points[i].radius=1+.18*math.sin(5*a+ph*2)
         so=D.objects.new('sash',cu);bpy.context.scene.collection.objects.link(so);add(so,sm_)
     # ---- cartridge tubes on the chest of a man of the sword
     if gz and C['hands']!='beard':   # a raised arm hides them
