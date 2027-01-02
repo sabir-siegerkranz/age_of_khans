@@ -9,7 +9,7 @@
 "ruler": "kar",
 "name": "Panah Ali Khan Javanshir",
 "hat": "black",
-"beard": "dark"
+"beard": "grey"
 },
 {
 "id": "r_gan",
@@ -20,8 +20,8 @@
 "expr": "firm",
 "ruler": "gan",
 "name": "Shahverdi Khan Ziyadoghlu",
-"hat": "black",
-"beard": "dark"
+"hat": "brown",
+"beard": "moustache"
 },
 {
 "id": "r_shk",
@@ -29,7 +29,7 @@
 "face": 2,
 "age": 45,
 "role": "ruler",
-"expr": "firm",
+"expr": "fierce",
 "ruler": "shk",
 "name": "Haji Chalabi Khan",
 "hat": "turban",
@@ -41,23 +41,23 @@
 "face": 1,
 "age": 43,
 "role": "ruler",
-"expr": "sly",
+"expr": "firm",
 "ruler": "shr",
 "name": "Haji Muhammad Ali Khan",
-"hat": "turban",
+"hat": "kulah",
 "beard": "dark"
 },
 {
 "id": "r_qub",
 "people": "az",
-"face": 4,
-"age": 52,
+"face": 5,
+"age": 39,
 "role": "ruler",
 "expr": "proud",
 "ruler": "qub",
 "name": "Huseyn Ali Khan",
-"hat": "black",
-"beard": "dark"
+"hat": "low",
+"beard": "moustache"
 },
 {
 "id": "r_bak",
