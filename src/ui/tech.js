@@ -22,7 +22,7 @@ function techNow() { // under the title: what the scribes are doing, or what the
 const TV_ORDER = { tribal: 5, courts: 5, taxcode: 5 }, TV_REACH = { divan: 2, naibs: 5, reform: 6 };
 function techGain(t) { const me = G.player, fs = F(me); if (fs.tech[t]) return 0; const a = income(me).net; fs.tech[t] = 1; let b = a; try { b = income(me).net; } finally { delete fs.tech[t]; } return b - a; }
 function techWhy(t) { // [weight in gold a season, the reason in words]
-  const me = G.player, ps = provsOf(me), out = [], g = techGain(t), low = ps.filter(p => G.prov[p].order < 50).length, over = adminLoad(me) - adminCap(me), foes = enemiesOf(me).filter(e => e !== 'ind'), units = armiesOf(me).reduce((n, a) => n + a.units.length, 0), rl = FACTIONS[me][2];
+  const me = G.player, fs = F(me), ps = provsOf(me), out = [], g = techGain(t), low = ps.filter(p => G.prov[p].order < 50).length, over = adminLoad(me) - adminCap(me), foes = enemiesOf(me).filter(e => e !== 'ind'), units = armiesOf(me).reduce((n, a) => n + a.units.length, 0), rl = FACTIONS[me][2];
   if (g >= .5) out.push([g, `+${g.toFixed(1)} gold a season as we stand today`]);
   if (TV_ORDER[t]) out.push([low ? 2 + low * 2 : 1, low ? `order is below 50 in ${low} province${low > 1 ? 's' : ''}: this gives +${TV_ORDER[t]} everywhere` : `+${TV_ORDER[t]} order everywhere, so taxes may rise a little`]);
   if (TV_REACH[t]) out.push([over > 0 ? 4 + over * 3 : over > -2 ? 5 : .5, over > 0 ? `the divan carries ${over.toFixed(0)} province${over >= 2 ? 's' : ''} too many: this takes ${TV_REACH[t]}` : over > -2 ? `the divan is at its limit: room for ${TV_REACH[t]} more provinces` : `room for ${TV_REACH[t]} more provinces`]);

@@ -65,7 +65,7 @@ function whyBrief(F0, p, s) { // s: 0 for us, 1 against us; two lines at most, b
 function leadLine(F0) { // who leads us and what he gives in this battle, before it is fought
   const L = F0.lead; if (!L) return '<span class="k-cause bad" data-tip="No general leads this army.">No general leads us</span>';
   const first = L.gifts[0] || 'command ' + plusPct(L.cmd * LEAD.cmd), times = x => x < .05 ? 'hardly ever' : x > .95 ? 'almost every time' : `about ${clamp(Math.round(x * 10), 1, 9)} times of 10`;
-  const tip = `<b>${esc(L.name)}</b><br>Command ${L.cmd}: ${plusPct(L.cmd * LEAD.cmd)}.${L.gifts.length ? '<br>' + esc(L.gifts.join(', ')) + '.' : '<br>No gift of his tells in this battle.'}${L.without != null ? `<br>With him we win ${times(F0.share)}, with no general ${times(L.without)}.` : ''}`;
+  const tip = `<b>${esc(L.name)}</b><br>Command ${L.cmd}: ${plusPct(L.cmd * LEAD.cmd)}.${L.gifts.length ? '<br>' + esc(L.gifts.join(', ')) + '.' : '<br>No gift of his tells in this battle.'}${L.without != null && times(F0.share) !== times(L.without) ? `<br>With him we win ${times(F0.share)}, with no general ${times(L.without)}.` : ''}`;
   return `<span class="k-ink" data-tip="${esc(tip)}">${esc(L.name)}: ${esc(first)}</span>`;
 }
 function foreSlip(a, tgt, tb, o) { // o: { storm }
