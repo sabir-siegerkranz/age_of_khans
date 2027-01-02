@@ -11,6 +11,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `hekim` mortar, herbs, phials
 - `ulduz` astrolabe, horoscope, hourglass
 - `aras` the Qajar host fords the Aras: Agha Mohammad Khan on horseback in gold brocade, a standard-bearer, zamburak camels, snow mountains beyond the river
+- `baku1806` the gates of Baku, 1806: a Russian general in a dark green coat and a plumed bicorne reaches for the keys on a silver dish held by the khan's old man; behind him a man in a cloak raises a pistol; double walls with battlements, the Maiden Tower and the sea beyond
 - `ashiq` two saz, qaval, a cup
 - `multan` indigo, spices, rupees
 - `kehriz` pick, rope, lamp, clay rings
@@ -81,7 +82,7 @@ Not painted yet; until then the carpet:
 | ev | ganja | The Storming of Gəncə | ganja |
 | ev | rpw1 | The First Russo-Persian War | carpet |
 | ev | kurekchay | The Treaty of Kürəkçay | waits for dogovor |
-| ev | baku1806 | Death at the Gates of Bakı / The Russians on the Caspian Shore | carpet |
+| ev | baku1806 | Death at the Gates of Bakı / The Russians on the Caspian Shore | baku1806 |
 | ev | rtw3 | Russia and the Porte at War Again | carpet |
 | ev | west1810 | The End of Imereti / Under the Russian Eagle | carpet |
 | ev | aslanduz | Aslandüz | carpet |
