@@ -74,7 +74,7 @@ def prositel_veshi(C,n,M,ang,rr,cy,zw,add,cm,sm_):
 def build(n,fast=0):
     f=CACHE+n+'.npz';C=spec(n);b=Body(C['P']);W=b.W;bv=sorted({v for i in b.bf for v in b.F[i]});fz=b.V[bv][:,2].min();leg=C.get('leg','heels');kw=dict(hands=C['hands'],lean=C.get('lean',5),nod=C.get('nod',1),turn=C.get('turn',0),bow=C.get('bow',0));P2['rng']=PS.rng=np.random.default_rng(abs(hash(n))%999 if 0 else sum(map(ord,n)))
     if os.path.exists(f):o=np.load(f,allow_pickle=True)['o'].item();M=pose(b,leg,**kw)[0]
-    else:o,M=simulate(b,leg,kw,lambda a:.17+.17*a,6.4 if leg=='heels' else 6.7 if leg=='cross' else 7.7,fz,flare=C.get('flare',1.12),seedp=len(n));np.savez_compressed(f,o=np.array(o,dtype=object))
+    else:o,M=simulate(b,leg,kw,lambda a:.17+.17*a,C.get('podol') or (6.4 if leg=='heels' else 6.7 if leg=='cross' else 7.7),fz,flare=C.get('flare',1.12),seedp=len(n));np.savez_compressed(f,o=np.array(o,dtype=object))
     before=set(D.objects);zw=o['zw'];ch=C.get('chisto');poy=None
     if ch:import chisto;o,*poy=chisto.uzhat(o,M[IX['spine05']],zw,None)
     root=D.objects.new(n,None);bpy.context.scene.collection.objects.link(root)
@@ -95,7 +95,7 @@ def build(n,fast=0):
         e,w=b.H('lowerarm01.'+L),b.H('wrist.'+L);t=((b.V-e)@(w-e))/((w-e)@(w-e));lw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('lowerarm','wrist','finger','metac'))]].sum(1);fs=[b.F[i] for i in b.bf if all(lw[v]>.6 and t[v]>.55 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};add(smooth_mod(mobj('hand',PB[u],[[m[v] for v in f] for f in fs]),2),hs)
         fw=W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe','lowerleg'))]].sum(1);fs=[b.F[i] for i in b.bf if all(fw[v]>.6 for v in b.F[i])];u=sorted({v for f in fs for v in f});m={v:i for i,v in enumerate(u)};vn=vnorm(PB,[b.F[i] for i in b.bf]);FB=PB[u]+vn[u]*.06
         if C.get('bos'):FB=PB[u]   # босой: своя ступня, без сапога
-        elif leg=='stand':FB=boot(PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u])
+        elif leg=='stand' or C.get('sapog'):FB=boot(PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u])
         x=chisto.sapog(n+L,PB[u],[[m[v] for v in f] for f in fs],W[:,[i for k,i in IX.items() if k.endswith('.'+L) and k.startswith(('foot','toe'))]].sum(1)[u],b.pt(M,'foot.'+L),b.pt(M,'foot.'+L,b.t[IX['foot.'+L]]),fz,np.percentile(o['skirt'][o['skU'][:,1]>.99][:,2],30)) if ch and leg=='stand' and not C.get('bos') else smooth_mod(mobj('boot',FB,[[m[v] for v in f] for f in fs]),1);lm=hs if C.get('bos') else PS.mat('leather'+n,lin(C.get('boot','3a2417')),.5);add(x,lm);x.hide_render=leg=='cross'   # the skirts cover them
     pros=n=='petitioner' and leg=='stand'
     if pros:o=prositel_tkan(C,o,zw)
