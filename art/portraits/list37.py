@@ -1,7 +1,7 @@
-"""list37.py <куда.jpg> [bylo]: пятёрка в ряд из ws/out; bylo — сверху прежние карточки, снизу новые и плитки 120×150."""
+"""list37.py <куда.jpg> [bylo] [2]: пятёрка в ряд из ws/out; bylo — сверху прежние карточки, снизу новые и плитки 120×150."""
 import sys, io, subprocess
 from PIL import Image
-I = 'r_kar r_qub r_shk r_shr r_gan'.split(); O = lambda n: Image.open(f'../ws/out/{n}.jpg').convert('RGB')
+I = ('r_geo r_qaj r_eri r_tal r_urm' if '2' in sys.argv else 'r_kar r_qub r_shk r_shr r_gan').split(); O = lambda n: Image.open(f'../ws/out/{n}.jpg').convert('RGB')
 if 'bylo' in sys.argv:
     W = Image.new('RGB', (1500, 920), '#1a1410')
     for i, n in enumerate(I):
