@@ -232,9 +232,9 @@ function drawOverlay() {
   // armies: a cloth over the banner with the number of men
   V.hitA = []; V.plA = []; const k = AR.k || 1, list = [], far = V.dist > 900 ? 2 : V.dist > 520 ? 1 : 0;
   for (const id in AR.pos) {
-    const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
+    const a = G.armies[id]; if (!a) continue; const [x, gy, y, own] = AR.pos[id], ki = own || k, q = proj(x, gy + 7 * ki, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
     if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the cloths of far armies */
-    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const g = AR.g[id]; if (g) CLV.set(5.5, 3.5, 0).applyMatrix4(g.userData.pivot.matrixWorld); const b = g ? proj(CLV.x, CLV.y, CLV.z) : proj(x, gy + 22 * k, y); if (b && b[1] > 46 * u && b[1] < h && b[0] > 0 && b[0] < w) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner and goes where the banner goes; under the strip at the top there is none, and where the banner has left the screen its cloth leaves with it
+    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * ki * pxPerUnit(x, gy, y)), id]); const g = AR.g[id]; if (g) CLV.set(5.5, 3.5, 0).applyMatrix4(g.userData.pivot.matrixWorld); const b = g ? proj(CLV.x, CLV.y, CLV.z) : proj(x, gy + 22 * k, y); if (b && b[1] > 46 * u && b[1] < h && b[0] > 0 && b[0] < w) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner and goes where the banner goes; under the strip at the top there is none, and where the banner has left the screen its cloth leaves with it
   }
   drawCloths(list, far, u);
   // the names of villages come last and give way: to the armies with their banners, to the walls and flags of towns, to other names and to the interface
