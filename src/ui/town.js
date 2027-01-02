@@ -11,23 +11,34 @@ const battleAt = p => { const me = G.player, s = G.prov[p]; if (!s.siege || s.o 
 const fallsIn = (p, n = siegeLeft(p)) => fallsBare(n) + (battleAt(p) ? ' unless we win' : ''); // one wording wherever a siege is told of: the map, the slips, the letters, the book
 const garMen = p => garrison(p).reduce((t, u) => t + u.men, 0);
 A.town = k => { TW.open = TW.open === k ? '' : k; $('tip').style.display = 'none'; if (TW.open && V.alist) { V.alist = false; renderTop(); } renderPanel(); }; // never more than two slips at once: the list of armies gives way
+// our own garrison by the same parts as garrison() in sim.js: so many units, each of so many men
+function garTip(p) {
+  const s = G.prov[p], us = garrison(p), men = us[0].men, fort = s.b.fort || 0, guns = us.filter(u => UNITS[u.t].c === 'art').length;
+  const parts = [['The watch of the town', men], ['Raised from its people', Math.floor(s.pop / 7) * men], ['Men for the walls', fort * men], ['Gunners on the walls', guns * men]].filter(x => x[1]);
+  return sumTip('Garrison', { parts, total: garMen(p) }, 'Men', 0, men < 100 ? `A unit holds ${men} men of 100 here: low order and war damage leave gaps.` : '').replace(/\+(?=\d)/g, '');
+}
+// how many units can still be raised this season, and what the ceiling is made of
+function recTip(p) {
+  const s = G.prov[p], more = recMax(p) - 1 - (s.b.barracks || 0), parts = [['Any town', 1], [BUILD.barracks.n[(s.b.barracks || 1) - 1], s.b.barracks || 0], ['Custom of our people, in the capital', more], ['Raised already this season', -(recMax(p) - Math.max(0, recMax(p) - s.rec))]].filter(x => x[1]);
+  return sumTip('Units to raise', { parts, total: Math.max(0, recMax(p) - s.rec) }, 'Can be raised now', 0);
+}
 function provHtml(p) {
   const me = G.player, s = G.prov[p], P = W.P[p], own = s.o === me, ind = s.o === 'ind', cap = !ind && F(s.o).cap === p, g = own && govOf(p), b0 = own && inBey(p); if (TW.p !== p) { TW.p = p; TW.open = V.vill != null ? 'vill' : ''; }
-  const row = (l, v, k, c) => `<div class="k-row"><span>${k ? `<button class="k-why ${TW.open === k ? 'on' : ''}" onclick="A.town('${k}')" ${['pop', 'order', 'income', 'supply'].includes(k) ? `data-tipf="${k}:${p}"` : ''}>${l}</button>` : l}</span><b class="${c || ''}">${v}</b></div>`, act = (l, t, k) => `<div class="k-row"><span>${l}</span><button class="act ${TW.open === k ? 'on' : ''}" onclick="A.town('${k}')">${t}</button></div>`;
+  const row = (l, v, k, c, tip) => `<div class="k-row"${tip ? ` data-tip="${tip}"` : ''}><span>${k ? `<button class="k-why ${TW.open === k ? 'on' : ''}" onclick="A.town('${k}')" ${['pop', 'order', 'income', 'supply'].includes(k) ? `data-tipf="${k}:${p}"` : ''}>${l}</button>` : l}</span><b class="${c || ''}">${v}</b></div>`, act = (l, t, k) => `<div class="k-row"><span>${l}</span><button class="act ${TW.open === k ? 'on' : ''}" onclick="A.town('${k}')">${t}</button></div>`;
   const as = Object.values(G.armies).filter(a => a.p === p), burnt = P.vill.filter(i => G.vill[i].d).length, gi = !ind && growthInfo(p), way = d => d > .8 ? ', rising' : d < -.8 ? ', falling' : '';
   let h = `<div class="k-slip k-town"><div class="k-tname"><span class="t">${esc(P.name)}</span>${own ? `<button class="dim ${TW.open === 'gov' ? 'on' : ''}" onclick="A.town('gov')">${g ? esc(g.n) : b0 ? 'no beylerbey' : '<span class="bad">no governor</span>'}</button>` : `<small class="dim">${ind ? 'a free district' : esc(fname(s.o))}</small>`}</div>`;
   const dt = own && dangers().find(t => t.p === p); if (dt) { const d = dangerWords(dt); h += `<div class="${dt.saved ? '' : 'bad'} k-dang" data-tip="${d.tip}">${d.what}. ${d.aid}</div>`; }
   if (s.siege) h += `<div class="bad">Besieged by ${esc(theRealm(s.siege.f))}: it ${fallsIn(p)}</div>`; if (own && s.conq) h += `<div class="bad">Newly conquered, ${s.conq} more season${s.conq > 1 ? 's' : ''} of unrest</div>`;
   h += row('People', bigNum(s.pop * 1000), 'pop'); if (gi) h += row('Order' + way((orderTarget(p) - s.order) / 2), r0(s.order), 'order', riseIn(p) ? 'bad' : '');
-  if (own) { h += row('Gold', sgn(incOf(p)), 'income', incOf(p) < 0 ? 'bad' : 'good') + row('Garrison', bigNum(garMen(p))); }
-  else h += row('Garrison', 'about ' + bigNum(Math.round(garMen(p) / 50) * 50)) + (ind ? '' : row('To us', sgn(rel(me, s.o)), '', rel(me, s.o) < 0 ? 'bad' : 'good'));
+  if (own) { h += row('Gold', sgn(incOf(p)), 'income', incOf(p) < 0 ? 'bad' : 'good') + row('Garrison', bigNum(garMen(p)), '', '', garTip(p)); }
+  else h += row('Garrison', 'about ' + bigNum(Math.round(garMen(p) / 50) * 50)) + (ind ? '' : row('To us', sgn(rel(me, s.o)), '', rel(me, s.o) < 0 ? 'bad' : 'good', relTip(s.o)));
   const wall = s.b.fort ? BUILD.fort.n[s.b.fort - 1] : 'No walls'; if (!own) h += row(wall, ''); if (!s.siege) h += row(`<span data-tip="${esc(wall + '. How long the town can stand a siege before hunger opens the gates.')}">Walls hold</span>`, `${siegeLeft(p)} season${siegeLeft(p) > 1 ? 's' : ''}`); h += '<hr>';
   if (own) {
     const qq = queued(p); if (s.q) h += row(bName(s.q.b, (s.b[s.q.b] || 0) + 1, P.rel), `${s.q.t} season${s.q.t > 1 ? 's' : ''}`); else if (qq.length) h += row(bName(qq[0], (s.b[qq[0]] || 0) + 1, P.rel), 'waits for gold', '', 'bad');
     const fr = freeSlots(p); h += act(fr ? `Room to build: ${fr}` : 'No free place', fr ? 'Build' : 'Raise', 'build') + act(`Villages${burnt ? `, <span class="bad">${burnt} burnt</span>` : ''}`, 'Improve', 'vill') + row(unitsIn(p, me) > supplyOf(p, me) ? 'Men fed' : 'Bread for', unitsIn(p, me) > supplyOf(p, me) ? `${bigNum(supplyOf(p, me) * 100)} of ${bigNum(unitsIn(p, me) * 100)}` : `${bigNum(supplyOf(p, me) * 100)} men`, 'supply', unitsIn(p, me) > supplyOf(p, me) ? 'bad' : '');
   } else h += `<div>${Object.keys(s.b).filter(b => b !== 'fort').map(b => bName(b, s.b[b], P.rel)).join(', ') || 'No buildings'}</div>${SIGHT_NAME[P.key] ? `<div class="dim">${SIGHT_NAME[P.key]}</div>` : ''}<div class="k-row"><button class="k-why" onclick="A.town('vill')">Villages</button><b>${P.vill.length}</b></div>${ind ? '<div class="dim">It treats with no one, and any army may march on it.</div>' : `<button class="act" style="margin-top:.8rem" onclick="A.diplo('${s.o}')">Diplomacy</button>`}`;
   if (as.length) h += '<hr>' + as.map(a => `<button class="k-row k-pick" onclick="A.selArmy('${a.id}')"><span>${a.f === me ? a.gen && G.chars[a.gen] ? esc(G.chars[a.gen].n) : 'Our army' : esc(fname(a.f))}</span><b>${menSaid(a)}</b></button>`).join('');
-  if (own) h += `<div class="k-row" style="margin-top:.8rem"><button class="act" onclick="A.town('men')" data-tip="${s.rec} of ${recMax(p)} units can be raised here now">Recruit</button><button class="act" onclick="RV.sel=${p};RV.bey=null;A.realm('prov','')">In the book</button></div>`;
+  if (own) h += `<div class="k-row" style="margin-top:.8rem"><button class="act" onclick="A.town('men')" data-tip="${recTip(p)}">Recruit</button><button class="act" onclick="RV.sel=${p};RV.bey=null;A.realm('prov','')">In the book</button></div>`;
   return h + '</div>' + townSlip(p);
 }
 // what is said about a building. Pastures: which horsemen they open depends on the people, and with some only after an art is mastered

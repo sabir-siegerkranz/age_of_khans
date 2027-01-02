@@ -73,6 +73,14 @@ const sumRow = (l, v) => `<tr class="tot"><td>${l}</td><td class="n">${v}</td></
 // a figure still on its way: first what it is heading for and why, then where it stands today
 function whyWay(w, now) { const way = w.parts.find(x => x[2] === 'way'), n = r0(w.total), to = r0(w.target), gap = n - to; return `<table class="why">${whyRows(roundParts(w.parts.filter(x => x !== way), w.target, 0))}${gap ? sumRow('Heading for', to) + whyRows([[way[0], gap, 'way']]) : ''}${sumRow(now, n)}</table>`; }
 function sumTip(title, w, label, d, note) { return esc(`<b>${title}</b><table class="why">${whyRows(roundParts(w.parts, w.total, d), d)}${sumRow(label, signed(w.total, d))}</table>${note ? `<span class="dim">${note}</span>` : ''}`); }
+// a long list of causes keeps its greatest and puts the rest in one line, so that it still adds up
+const topParts = (parts, other, n = 9) => { const l = parts.filter(x => Math.abs(x[1]) > 1e-9).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); return l.length <= n + 1 ? l : l.slice(0, n).concat([[other, l.slice(n).reduce((t, x) => t + x[1], 0)]]); };
+const townTip = (title, ps, f, label) => { const parts = ps.map(p => [W.P[p].name, f(p)]); return sumTip(title, { parts: topParts(parts, 'The other towns'), total: parts.reduce((t, x) => t + x[1], 0) }, label, 0); };
+// what a realm has left of a season, by the same sums as income()
+function netTip(f) {
+  const i = income(f), parts = [['Taxes', i.tax], ['Produce of the villages', i.res], ['Trade', i.trade], ['Court revenues', i.base], ['Own coin, custom or hard times', i.gross - (i.tax + i.res + i.trade - i.lost + i.base)], ['Stolen on the way', -i.lost], ['Left to the beylerbeys', -i.kept], ['Tribute from vassals', i.tribIn], ['Tribute to their overlord', -i.tribOut], ['Debts paid back to them', i.debtIn], ['Payment of their debt', -i.debtOut], ['Upkeep of the army', -i.up], ['Stipends', -i.sal], ['Payments to the estates', -i.est], ['Protégés', -i.art]];
+  return sumTip(`${esc(fname(f))}: every season`, { parts: parts.filter(x => Math.abs(x[1]) >= .5), total: i.net }, 'Gold a season', 0);
+}
 function relTip(o) { const w = relWhy(o), rows = roundParts(w.parts, w.total, 0), top = rows.slice(0, 9), rest = rows.slice(9).reduce((a, x) => a + x[1], 0); if (rest) top.push(['Lesser deeds', rest]); return esc(`<b>${esc(fname(o))} toward us</b><table class="why">${whyRows(top)}${sumRow('Relations', signed(w.total))}</table><span class="dim">Gifts, treaties and marriages warm them; war, broken words and spies caught turn them away.</span>`); }
 function orderTip(p) {
   const w = orderWhy(p), lost = G.prov[p].order < 50 ? (incomeParts(p).parts.find(x => /^Low order/.test(x[0])) || [0, 0])[1] : 0;
