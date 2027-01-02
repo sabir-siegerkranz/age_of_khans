@@ -3,3 +3,4 @@ Khanates.dev.html.tmp
 .DS_Store
 __pycache__/
 *.pyc
+.cache/
