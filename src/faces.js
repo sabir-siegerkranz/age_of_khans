@@ -22,7 +22,7 @@ function knownFace(c, f) { // a man history knows has his own face, once he has 
 }
 const BROTHERS = { p_ir_04: 'p_az_04', p_az_04: 'p_ir_04' }; // two white beards too alike to sit in one court
 const GANJA = new Set(['p_az_03', 'p_az_06', 'p_az_09', 'p_az_10', 'p_az_11', 'p_az_12', 'p_az_14', 'p_az_19', 'p_az_20', 'p_az_21', 'p_az_22', 'p_az_24', 'p_az_26', 'p_ir_01', 'p_ir_03', 'p_ir_04', 'p_ir_07', 'p_ir_08', 'p_ir_10', 'p_ir_13', 'p_ir_14', 'p_ir_15']); // Karabakh and Ganja are seen side by side: each has its own faces, these are Ganja's
-const PEN = ['p_az_17', 'p_az_04']; // a reed pen in the cap: only for a man who lives by writing
+const PEN = ['p_az_17', 'p_az_04', 'p_az_27', 'p_ir_14']; // a reed pen in the cap: only for a man who lives by writing
 const ofYear = m => !m.years || G.year >= m.years[0] && G.year <= m.years[1]; // a portrait in the dress of certain years is shown only in them
 let dealing = false, AGE = [0, 300, 900, 6000], TRADE = 1300, HAT4 = 1400; // what it costs to give a face 11 to 15, 16 to 20 or more years off; a face of another trade; a fourth hat of one kind
 
