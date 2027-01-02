@@ -340,6 +340,33 @@ function pier(mb, x, z0, L, w) {
   mb.box(x, .525, z0 + L - .8, w + 1.5, .09, 1.6, shade(K_.woodL, .92)); for (const s of [-1, 1]) for (const dz of [.1, 1.5]) mb.cyl(x + s * (w / 2 + .68), -1.5, z0 + L - dz, .14, 2.6, 7, shade(K_.wood, .9), .12);
   for (const [u, v] of [[.28, 1.0], [.3, .86], [-.28, .34], [.26, .5]]) { const px = x + u * w, pz = z0 + v * (L - .2); if (v > .6) { mb.cyl(px, .55, pz, .24, .52, 8, K_.woodL, .2, K_.wood); mb.cyl(px, .72, pz, .26, .06, 8, K_.dark, .26); } else { mb.box(px, .55, pz, .62, .36, .5, [.74, .65, .45]); mb.box(px + .04, .91, pz, .5, .3, .42, [.55, .24, .18]); } }
 }
+// a port on a great river, for a town of the coast that has no shore of the sea near it: a stone quay with a warehouse on the town's bank, a landing stage on piles running along the stream, and merchantmen lying alongside it
+function portMemo(p) { const M = CT.memo || (CT.memo = {}), key = cityKey(p); return M[p] && M[p].key === key ? M[p] : (M[p] = { key }); }
+function riverPort(mb, p, o) {
+  const P = W.P[p], far = (o.R + 30) * OS + 8, cand = [];
+  (OCC.beds || []).forEach((bed, ri) => { for (let i = 8; i < bed.length - 8; i++) { const q = bed[i]; if (q[2] < -.3 || Math.abs(q[0] - P.x) > far || Math.abs(q[1] - P.y) > far) continue;
+    let dx = bed[i + 8][0] - bed[i - 8][0], dz = bed[i + 8][1] - bed[i - 8][1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let nx = -dz, nz = dx; if ((P.x - q[0]) * nx + (P.y - q[1]) * nz < 0) { nx = -nx; nz = -nz; } // n: from the stream towards the town
+    const wy = Math.max(.02, q[2] + .3), reach = s => { let e = 0; while (e < 6 && hAt(q[0] + nx * s * e, q[1] + nz * s * e) < wy - .05) e += .2; return e; }, e = reach(1), wide = e + reach(-1), d = Math.hypot(q[0] + nx * e - P.x, q[1] + nz * e - P.y);
+    if (wide < 3.4 || e >= 6 || d < (o.rim + 5.5) * OS || (OCC.bridges || []).some(B => Math.hypot(B[0] - q[0], B[1] - q[1]) < 12)) continue;
+    if ([-6, -3, 3, 6].some(k => Math.abs((bed[i + k][0] - q[0]) * nx + (bed[i + k][1] - q[1]) * nz) > .9)) continue; // a straight reach
+    const bx = q[0] + nx * (e + 2.2), bz = q[1] + nz * (e + 2.2); if (occHit(bx, bz, 2.4, OK_.bld | OK_.yard) || roadD(bx, bz) < 2) continue;
+    cand.push([d - 5 * nz, q[0] + nx * e, q[1] + nz * e, -nx, -nz, wy, wide, d]); } });
+  const memo = portMemo(p); if (memo.river === undefined) memo.river = cand.sort((a, b) => a[0] - b[0])[0] || null; if (!memo.river) return;
+  const [, ex, ez, gx, gz, wy, wide, d] = memo.river, qx = (ex - P.x) / OS, qz = (ez - P.y) / OS, ang = -Math.atan2(gz, gx) + 1.571, cs = Math.cos(ang), sn = Math.sin(ang), loc = (u, v) => [qx + u * cs + v * sn, qz - u * sn + v * cs], y = (wy - o.hc) / OS + .35;
+  const afloat = (u, v, half) => [-1, 0, 1].every(k => { const [x, z] = loc(u + k * half, v); return hAt(o.wx(x), o.wz(z)) < wy - .1; });
+  // the quay: dressed stone, goods and the sheer-legs, the warehouse behind
+  mb.at(qx, y, qz, ang); mb.box(0, -2.2, -1.5, 14, 2.7, 2.6, K_.stone, shade(K_.stone, 1.07)); for (let k = 0; k < 16; k++) mb.box(-7 + (k + .5) * .875, .5, -.34, .82, .15 + (k % 3) * .012, .3, shade(K_.stone, .84 + (k % 2) * .1));
+  for (let k = 0; k < 7; k++) { const u = 2.6 + (k % 3) * .56, v = -2.2 + ((k / 3) | 0) * .58; mb.cyl(u, .5, v, .25, .6 + ((k * 3) % 7) * .014, 8, K_.woodL, .21, K_.wood); }
+  for (let k = 0; k < 6; k++) { const u = -5.4 + (k % 3) * .86, v = -1.2 - ((k / 3) | 0) * .72; mb.box(u, .5, v, .72, .46 + (k % 6) * .016, .58, [[.76, .67, .46], [.56, .24, .18], [.2, .33, .4]][k % 3]); }
+  { const top = [-.6, 4.4, .5]; for (const s of [-1, 1]) mb.bar([-.6 + s * 1.0, .5, -1.1], top, .18, K_.wood); mb.bar([-.6, .5, -2.6], top, .12, K_.wood); mb.bar(top, [-.6, 2.4, .6], .03, [.24, .19, .13]); mb.box(-.6, 1.8, .6, .7, .6, .6, [.76, .67, .46]); }
+  mb.box(-1.4, -1.6, -4.3, 4.8, 4.2, 2.2, K_.mud2, shade(K_.mud2, .85)); mb.gable(-1.4, 2.6, -4.3, 5.1, 2.5, .85, K_.tile, K_.mud2); for (let i = -1; i <= 1; i++) archIn(mb, -1.4 + i * 1.4, .5, -3.2, [0, 1], .8, 1.5, K_.mud2, i === 0);
+  // the landing stage along the bank
+  { const [x, z] = loc(-10, .5); mb.at(x, y - .02, z, ang + 1.5708); pier(mb, 0, 0, 20, 1.9); }
+  // merchantmen alongside, bows up and down the stream; where the water is too narrow for one, a barge-boat lies there instead
+  let n = 0; for (const [u, rig, face] of [[-5.6, 0, -1], [5.9, 1, 1]] /* stern to stern, so that no bowsprit fouls the neighbour */) { const S = Math.min(1.05, (wide / OS - 1.6) / 3.2); let v = 1.7 + 1.4 * S, ok = S > .72 && afloat(u, v + 1.3 * S, 4.2 * S); if (ok) { const w = loc(u, v); mb.at(w[0], y - .05, w[1], ang + face * 1.5708, S); shipHull(mb, { rig, c: n ? [.14, .36, .4] : [.5, .16, .13], sail: 0, tan: n }); n++; } else if (afloat(u, 2.6, 2.4)) { const w = loc(u, 2.6); mb.at(0, 0, 0); boat(mb, w[0], y, w[1], ang + face * 1.5708, { c: [.5, .16, .13], tan: 1 }); } }
+  mb.at(0, 0, 0); { const [x, z] = loc(0, -3.2); occAdd(o.wx(x), o.wz(z), 3.4 * OS, OK_.yard, o.tag); }
+  (CT.harb || (CT.harb = {}))[p] = [o.wx(qx), o.wz(qz), +(d / OS).toFixed(1), +wide.toFixed(1), n, 'river'];
+}
 // ---------- a whole town ----------
 // the wall as a chain of circles (local units), the gateway on the south side left free
 function wallRing(st, R, fort) {
@@ -419,7 +446,7 @@ function cityGeometry(p) {
   // the flag flies from a side tower of the fortress itself, on a short staff above the tower's head; an open town has it on a stone foot at its far left edge
   { let x, z, y; if (fort && !hill && st !== 'yurt') { CT.wallSeed = p + 1; const cs = wallPts(st, R + 1.6, fort).filter((c, i) => st !== 'rus' || i % 2 === 0).sort((a, b) => a[0] + a[1] * .35 - b[0] - b[1] * .35), q = cs.find(c => free(c[0], c[1], .8)) || cs[0] /* no roof of a great house hangs over the tower */, h = st === 'rus' ? 1.5 : 1.3 + fort * .75; [x, z] = q; y = st === 'rus' ? h + .5 : h + 1.64 + (st === 'geo' || st === 'ott' ? 1.6 : 0); } // the heads of the towers as walls() builds them
     else { if (hill) [x, z] = hill.world(-hill.rows[hill.N - 1].w * .2, hill.rows[hill.N - 1].front - hill.D * .6);
-      else { const spots = [1.5, 1.68, 1.86].map(k => [-R * .78 * k, -R * .66 * k]); [x, z] = spots.find(q => free(q[0], q[1], 1.6) && dryAt(q[0], q[1], 1.6) && !occHit(wx(q[0]), wz(q[1]), 1, OK_.field | OK_.bld | OK_.yard)) || slot(3.9, .9, .8); }
+      else { const spots = [1.5, 1.68, 1.86].map(k => [-R * .78 * k, -R * .66 * k]); [x, z] = spots.find(q => free(q[0], q[1], 1.6) && dryAt(q[0], q[1], 1.6)) || slot(3.9, .9, .8); }
       y = yAt(x, z); if (hill) top = Math.max(top, y + 5); take(x, z, fort ? .8 : 1.6); mb.cyl(x, y - 2.5, z, .66, 2.72, 8, K_.stoneD, .56, K_.stone); mb.cyl(x, y + .22, z, .4, .24, 8, K_.stone, .32); }
     (CT.pole || (CT.pole = {}))[p] = [x * OS, y * OS, z * OS]; }
   // houses
@@ -455,7 +482,8 @@ function cityGeometry(p) {
   // harbour
   if (P.coast) {
     // the quay stands on the nearest shore with sea off it and no house on it; of shores about as near, the one on the side of the eye
-    const big0 = s.pop >= 9 || (b.port || 0) > 0 || cap; let best = null, bs = 1e9; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832, c = Math.cos(a), s = Math.sin(a); for (let d = R + 3; d < R + 75; d += .7) { if (hAt(wx(c * d), wz(s * d)) > .1) continue; const deep = [6, 10, 14, 18].some(e => hAt(wx(c * (d + e)), wz(s * (d + e))) < -.5), sc = d - 9 * s; if (deep && sc < bs && !occHit(wx(c * d), wz(s * d), big0 ? 5 : 3, OK_.bld | OK_.yard)) { bs = sc; best = [a, d]; } break; } }
+    const big0 = s.pop >= 9 || (b.port || 0) > 0 || cap; const memo = portMemo(p); let best = memo.sea, bs = 1e9; if (best === undefined) for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832, c = Math.cos(a), s = Math.sin(a); for (let d = R + 3; d < R + 75; d += .7) { if (hAt(wx(c * d), wz(s * d)) > .1) continue; const deep = [6, 10, 14, 18].some(e => hAt(wx(c * (d + e)), wz(s * (d + e))) < -.5), sc = d - 9 * s; if (deep && sc < bs && !occHit(wx(c * d), wz(s * d), big0 ? 5 : 3, OK_.bld | OK_.yard)) { bs = sc; best = [a, d]; } break; } }
+    best = memo.sea = best || null;
     if (best) { const [a, d0] = best, y = -hc / OS, cap = s.o !== 'ind' && F(s.o).cap === p, port = b.port || 0, nb = Math.min(3, port + (P.res === 'fish' ? 2 : 1)), big = cap || port > 0 || tier >= 3, ns = !big ? 0 : port >= 2 || (cap && port) ? 3 : 2, // a village has its jetty and its fishing boats, no merchant quay
          CB = [[.5, .16, .13], [.14, .36, .4], [.72, .52, .2], [.2, .26, .42]];
       // its back to the land, its face to the deep water, whichever way the shore runs
@@ -480,6 +508,7 @@ function cityGeometry(p) {
       let put = 0; for (let t = 0; t < 40 && put < nb; t++) { const u = (put % 2 ? -1 : 1) * (QL * .5 + 1 + r() * 7), v = 3 + r() * 9; if (!sea(u, v, 2.4) || !apart(u, v, 4.6)) continue; lying.push([u, v]); const w = loc(u, v); boat(mb, w[0], y, w[1], r() * 6.28, { c: CB[(p + put) % 4], sail: put % 2 === 0, tan: put % 2 }); afloat(w); put++; }
       (CT.harb || (CT.harb = {}))[p] = [wx(qx), wz(qz), +d0.toFixed(1), +an.toFixed(2), ns, PL];
     }
+    else if (big0) riverPort(mb, p, { R, rim: (R + 1.6) * (st === 'rus' ? 1.22 : 1.05), hc, wx, wz, tag });
   }
   // the land's trade made visible, outside the walls and on the ground as it lies there, be it lower than the town
   const low = (x, z) => (hAt(wx(x), wz(z)) - hc) / OS - .2;
@@ -492,7 +521,7 @@ function cityKey(p) { const s = G.prov[p], b = s.b; return (s.pop >= 14 ? 4 : s.
 function initCities(scene) {
   CT.scene = scene; CT.flagGeo = new THREE.PlaneGeometry(5.6, 3.7, 6, 1); CT.flagGeo.translate(2.8, 0, 0);
   const pos = CT.flagGeo.attributes.position; for (let i = 0; i < pos.count; i++) pos.setZ(i, Math.sin(pos.getX(i) * 1.1) * .32); CT.flagGeo.computeVertexNormals();
-  CT.poleGeo = new THREE.CylinderGeometry(.09, .15, 1, 7); CT.poleGeo.translate(0, .5, 0); CT.poleMat = new THREE.MeshLambertMaterial({ color: 0x7a5530 }); CT.flagMat = {}; CT.poles = new THREE.InstancedMesh(CT.poleGeo, CT.poleMat, W.P.length); CT.poles.frustumCulled = false; CT.poles.matrixAutoUpdate = false; scene.add(CT.poles); CT.fins = new THREE.InstancedMesh(new THREE.LatheGeometry([[0, -.12], [.13, -.1], [.1, 0], [.24, .16], [.28, .34], [.2, .52], [.07, .7], [.045, 1.0], [0, 1.25]].map(q => new THREE.Vector2(q[0], q[1])), 7), new THREE.MeshLambertMaterial({ color: 0xd9a93a, emissive: 0x3a2806 }), W.P.length); CT.fins.frustumCulled = false; CT.fins.matrixAutoUpdate = false; scene.add(CT.fins); CT.far = {}; CT.farDirty = {};
+  CT.poleGeo = new THREE.CylinderGeometry(.09, .15, 1, 7); CT.poleGeo.translate(0, .5, 0); CT.poleMat = new THREE.MeshLambertMaterial({ color: 0x7a5530 }); CT.flagMat = {}; CT.memo = {}; CT.poles = new THREE.InstancedMesh(CT.poleGeo, CT.poleMat, W.P.length); CT.poles.frustumCulled = false; CT.poles.matrixAutoUpdate = false; scene.add(CT.poles); CT.fins = new THREE.InstancedMesh(new THREE.LatheGeometry([[0, -.12], [.13, -.1], [.1, 0], [.24, .16], [.28, .34], [.2, .52], [.07, .7], [.045, 1.0], [0, 1.25]].map(q => new THREE.Vector2(q[0], q[1])), 7), new THREE.MeshLambertMaterial({ color: 0xd9a93a, emissive: 0x3a2806 }), W.P.length); CT.fins.frustumCulled = false; CT.fins.matrixAutoUpdate = false; scene.add(CT.fins); CT.far = {}; CT.farDirty = {};
   const sc = mkCanvas(64, 128), x = sc.getContext('2d'); for (let i = 0; i < 9; i++) { const y = 118 - i * 13, rad = 7 + i * 2.6, g = x.createRadialGradient(32 + Math.sin(i * 1.3) * 5, y, 1, 32 + Math.sin(i * 1.3) * 5, y, rad); g.addColorStop(0, `rgba(30,26,24,${.7 - i * .055})`); g.addColorStop(1, 'rgba(30,26,24,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 128); }
   const fg = x.createRadialGradient(32, 122, 1, 32, 122, 9); fg.addColorStop(0, 'rgba(255,170,60,.95)'); fg.addColorStop(1, 'rgba(255,90,20,0)'); x.fillStyle = fg; x.fillRect(0, 100, 64, 28);
   const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; CT.smokeMat = paleMat(new THREE.SpriteMaterial({ map: st, transparent: true, depthWrite: false, fog: true }));
