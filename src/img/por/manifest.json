@@ -2411,5 +2411,47 @@
 1802,
 1899
 ]
+},
+{
+"id": "k_az_1",
+"people": "az",
+"face": 21,
+"age": 5,
+"role": "child",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "d_az_1",
+"people": "az",
+"face": 22,
+"age": 5,
+"role": "child",
+"expr": "sly",
+"ruler": null,
+"name": null,
+"sex": "f"
+},
+{
+"id": "b_az_1",
+"people": "az",
+"face": 23,
+"age": 11,
+"role": "child",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "d_az_2",
+"people": "az",
+"face": 24,
+"age": 11,
+"role": "child",
+"expr": "proud",
+"ruler": null,
+"name": null,
+"sex": "f"
 }
 ]
