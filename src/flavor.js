@@ -602,7 +602,7 @@ function flavorOk(e, soon) { // soon: a scene may come again after that many sea
 }
 const homeScene = e => !!e.f && (e.f.length === 1 || !!e.home) && e.f.includes(G.player); // written for this one court, or for the courts of one hall (home), and for no other
 function flavorTick() { // at most one such scene every few seasons; a realm's own stories come first
-  if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= EMB.quiet && !G.pend.length && !G.reports.length && !enemiesOf(G.player).some(e => e !== 'ind'); if (wait < 3 || (!still && rnd() > .34)) return; // in peace the court is never silent for long
+  if (GREAT[G.player]) return; if (!G.fl) G.fl = {}; const wait = G.turn - (G.flT || 0), still = wait >= (F(G.player).over || nProv(G.player) <= 2 ? EMB.lean : EMB.quiet) && !G.pend.length && !G.reports.length; if (wait < 2 || (!still && rnd() > .34)) return; // in peace the court is never silent for long
  
   let ok = FLAVOR.filter(e => flavorOk(e) && !flavorPoor(e)); if (!ok.length && still) { const t = e => G.fl[e.id] || 0; ok = FLAVOR.filter(e => e.img !== 'poet' && flavorOk(e, EMB.again) && !flavorPoor(e)).sort((a, b) => t(a) - t(b)).slice(0, 1); } /* a court with few scenes of its own, as the kings' and the lamas', hears the one it heard longest ago */ if (!ok.length) return; const own = ok.filter(e => e.f || e.own), home = ok.filter(homeScene), e = home.length && !FLAVOR.some(x => homeScene(x) && G.turn - (G.fl[x.id] ?? -99) < EMB.home) ? pick(home) : own.length && rnd() < .5 ? pick(own) : pick(ok);
   G.fl[e.id] = G.turn; G.flT = G.turn; const x = typeof e.x === 'function' ? e.x() : e.x; G.pend.push({ k: 'fl', id: e.id, t: e.t, x, n: e._n || null }); log(e.t, G.player, 'hist');
