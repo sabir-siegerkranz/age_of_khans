@@ -10,7 +10,7 @@ function deedLines(f, c) {
     else if (k === 'sub') for (const x of v) yes('Bring ' + fname(x) + ' to obedience', 'sub', [x]);
     else if (k === 'n') num('Provinces', nProv(f), v);
     else if (k === 'b') yes(bName(v[1], v[2], W.P[fs.cap] ? W.P[fs.cap].rel : 'sh') + (v[0] === '*' ? ' in any town' : ' at ' + W.P[pid(v[0])].name), k, v);
-    else if (k === 'tech') yes('Learn ' + TECH[v].n, k, v);
+    else if (k === 'tech') yes('Learn ' + TK(G.player, v).n, k, v);
     else if (k === 'techs') num('Branches of knowledge', Object.keys(fs.tech).length, v);
     else if (k === 'gold') num('Gold in the treasury', fs.gold, v);
     else if (k === 'income') num('Income a season', income(f).net, v);

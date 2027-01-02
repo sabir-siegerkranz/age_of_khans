@@ -54,7 +54,7 @@ function canQueue(p, b) { // null if the building may be added behind the work i
   if (qq.length >= 5) return 'The queue is full'; if (s.siege) return 'Under siege';
   return null;
 }
-function enqueue(p, b) { const s = G.prov[p]; if (!s.q && !queued(p).length) return startBuild(p, b); if (canQueue(p, b)) return false; if (!s.qq || s.qf !== s.o) { s.qq = []; s.qf = s.o; } s.qq.push(b); return true; }
+function enqueue(p, b, k) { const s = G.prov[p]; if (THIRD[b] && (s.b[b] || 0) + (s.q && s.q.b === b ? 1 : 0) + queued(p).filter(x => x === b).length === 2) choose3(p, b, k); if (!s.q && !queued(p).length) return startBuild(p, b); if (canQueue(p, b)) return false; if (!s.qq || s.qf !== s.o) { s.qq = []; s.qf = s.o; } s.qq.push(b); return true; }
 function dequeue(p, i) { const q = queued(p); if (i >= 0 && i < q.length) q.splice(i, 1); }
 function queueNext(p) { // the next work begins when the last is done; its price is paid only now
   const s = G.prov[p]; if (s.qq && s.qf !== s.o) s.qq = null;

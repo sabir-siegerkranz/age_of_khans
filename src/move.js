@@ -150,6 +150,9 @@ function fieldBattle(a, b) {
   for (const c of As.concat(Ds)) if (G.armies[c.id] && !c.units.length) destroyArmy(c);
   return rep;
 }
+// what the player remembers: a land once seen stays known, with the realm that held it at the last look. G.memo = { f, o: { p: realm } }; a save without it begins from what is seen now.
+// A town of ours that has been lost is known to be lost, whether we see it or not
+function memoSeen(me) { const see = seenBy(me), M = G.memo && G.memo.f === me ? G.memo : (G.memo = { f: me, o: {} }); for (let p = 0; p < see.length; p++) if (see[p] || M.o[p] === me) M.o[p] = G.prov[p].o; return see; }
 // ---------- what the enemy may take before the next season ----------
 function seenBy(me) { // the lands a realm sees: its own and those of its friends, their neighbours whole, and the country round its armies. The fog on the map keeps to the same rule
   const n = W.P.length, s = new Uint8Array(n), own = { [me]: 1 }; for (const f in G.fac) if (f !== me && f !== 'ind' && alive(f) && friendly(f, me)) own[f] = 1;

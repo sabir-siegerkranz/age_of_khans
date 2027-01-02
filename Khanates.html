@@ -1159,10 +1159,7 @@ const IDLE_MEN = 200; // an army smaller than this could not have saved a town, 
 // Envoys in time of peace. gap: seasons between two of them, chance: that one comes in a season when somebody has a reason, quiet: seasons of silence after which a small scene comes
 // home: a court that has heard no scene written for it alone in so many seasons hears one of them first
 // Every answer has its price: [gold to us, relations with him who asks, relations with the one it touches]; the no costs relations with him who asks
-const EMB = { gap: 2, chance: .75, quiet: 3, again: 32, home: 8, pass: { yes: [60, 8, -15], no: -6, rel: -10, t: 8 }, marry: { yes: [-100, 20, -8], no: -8, rel: 10 }, ally: { yes: [0, 10, -12], no: -8, rel: 35 }, loan: { yes: [-300, 12, -8], no: -4, back: [50, 6] } }; // loan: what comes back a season and for how many seasons: as much as was given, no more
-// Small dealings between neighbours, each with a price on both sides. rep: seasons before the same kind is asked again. grain: gold for the sale, relations, order while the bread is dear (for `t` seasons); gift: relations for giving it away.
-// men: gold for the volunteers, relations, theirs with the foe, share of the capital's people who go. builders: gold, relations, knowledge lost. fled: give: [relations, prestige]; keep: [gold, relations, prestige]
-Object.assign(EMB, { rep: 24, grain: { yes: [60, 8, 0], order: -5, t: 4, gift: 20, no: -6 }, men: { yes: [90, 10, -12], pop: .04, no: -6 }, builders: { yes: [70, 10, 0], know: 25, no: -4 }, fled: { give: [14, -6], keep: [-60, -14, 8] } });
+const EMB = { gap: 3, chance: .6, quiet: 3, again: 32, home: 8, pass: { yes: [60, 8, -15], no: -6, rel: -10, t: 8 }, marry: { yes: [-100, 20, -8], no: -8, rel: 10 }, ally: { yes: [0, 10, -12], no: -8, rel: 35 }, loan: { yes: [-300, 12, -8], no: -4, back: [50, 6] } }; // loan: what comes back a season and for how many seasons: as much as was given, no more
 const LOAN = { purse: 120, ours: 500, rel: -10, gap: 32 }; // a realm at war asks us for gold when its own chest is under `purse`, ours holds `ours` (the loan of 300 leaves us 200), it likes us better than `rel`; one request in `gap` seasons, so a long game sees one or two. The price of the answers is in EMB.loan
 
 // ===================== WHAT EACH REALM IS GOOD AND BAD AT =====================
@@ -2551,7 +2548,6 @@ function endTurn() {
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind') continue;
     const inc = income(f); fs.gold += inc.net - inc.debtIn + inc.debtOut; /* debts are paid once, in intrigueTick */ for (const b of beysOf(f)) { const R = inc.rows[b.id]; if (R) { b.fund += R.kept; b.sentY += R.sent; b.stolenY = (b.stolenY || 0) + R.lost; } }
-    hiredLeave(f);
     if (fs.gold < -150) { const as = armiesOf(f).filter(a => a.units.length); if (as.length) { const a = pick(as), u = a.units.splice(ri(0, a.units.length - 1), 1)[0]; if (f === G.player) plog(`Unpaid soldiers desert: ${u.men} of our men near ${W.P[a.p].name} have gone home. We owe ${Math.round(-fs.gold)} gold, and more will go until the debt is under 150.`, 'bad'); } fs.gold = Math.max(fs.gold, -400); }
     const kr = knowRate(f);
     if (fs.res && !fs.tech[fs.res]) { fs.tp[fs.res] = (fs.tp[fs.res] || 0) + kr * techSpeed(f, fs.res); checkTech(f, fs.res); } else { fs.res = null; fs.know = Math.min(80, fs.know + kr); }
@@ -3071,31 +3067,6 @@ function musterOne(a, t, towns) { // the nearest town first, the cheaper of two 
   let b = armiesAt(x.p).find(q => q.f === f && q.join === a.id); if (!b) { b = mkArmy(f, x.p, []); b.join = a.id; b.dest = { army: a.id }; } b.units.push(u); b.mp = armyMP(b); return true;
 }
 function musterMany(a, t, n) { const tw = musterTowns(a); let k = 0; while (k < n && musterOne(a, t, tw)) k++; return k; }
-// hillmen hired on the spot, in a land that is not ours: they stand in the ranks at once, cost more, and go home the first season the treasury cannot pay them
-const HIRE_ABROAD = { t: 'lezgi', price: 1.5, max: 2 }; // price against a man raised at home; so many units a season for the whole realm
-const hireCost = f => Math.round(unitCost(f, HIRE_ABROAD.t) * HIRE_ABROAD.price);
-const hiredLeft = f => HIRE_ABROAD.max - (F(f).hireT === G.turn ? F(f).hireN : 0);
-const hiredPay = f => armiesOf(f).reduce((s, a) => s + a.units.reduce((n, u) => n + (u.hired ? UNITS[u.t].up : 0), 0), 0);
-const hireAbroad = a => ROSTER[FACTIONS[a.f][3]].includes(HIRE_ABROAD.t) && G.prov[a.p].o !== a.f; // is there anything to speak of here
-function hireWhy(a) {
-  if (!hireAbroad(a)) return 'Only in a land that is not ours';
-  if (!hasTech(a.f, 'merc') && !nearDagestan(a.p)) return 'No hillmen within reach: Highland Contracts, or a border with Dagestan';
-  if (besiegedInside(a)) return 'No one can come through the ring of the siege';
-  if (a.units.length >= armyMax(a.f) || musterRoom(a) <= 0) return 'The army is full';
-  if (hiredLeft(a.f) <= 0) return 'No more will come this season';
-  if (F(a.f).gold < hireCost(a.f)) return 'Not enough gold';
-  return null;
-}
-function hire(a) {
-  if (hireWhy(a)) return false; const fs = F(a.f), n = HIRE_ABROAD.max - hiredLeft(a.f); fs.gold -= hireCost(a.f); fs.hireT = G.turn; fs.hireN = n + 1;
-  a.units.push({ t: HIRE_ABROAD.t, men: 100, xp: 0, hired: 1 }); return true;
-}
-function hiredLeave(f) { // at the reckoning of the season, after the income
-  const pay = hiredPay(f); if (!pay || F(f).gold >= pay) return 0; let n = 0;
-  for (const a of armiesOf(f)) { const left = a.units.filter(u => !u.hired); if (left.length === a.units.length) continue; n += a.units.length - left.length; if (left.length) a.units = left; else destroyArmy(a); }
-  if (f === G.player) plog(`${n} unit${n > 1 ? 's' : ''} of hired hillmen ha${n > 1 ? 've' : 's'} gone home unpaid: the treasury held less than their ${pay} gold of pay for a season.`, 'bad');
-  return n;
-}
 // ready-made hosts: shares of foot, horse and guns
 const HOSTS = { raid: ['Raiders', { cav: 1 }, 'All on horseback: half again as fast on the march.'], siege: ['Siege train', { inf: .55, art: .3, cav: .15 }, 'Guns to break the walls, foot to climb them.'], guard: ['Defenders', { inf: .75, art: .15, cav: .1 }, 'Musketeers and a few guns to hold a town or a pass.'] };
 function hostPlan(a, k) { // what is missing for a host of this kind, up to what the land can feed: { units: [[type, n]], cost }
@@ -3912,40 +3883,22 @@ function embassyWho() {
     if (GREAT[f]) continue; const worst = neighborsOf(f).filter(e => e !== me && alive(e) && rel(f, e) < 0 && !friendly(e, me)).sort((a, b) => rel(f, a) - rel(f, b))[0] || null;
     if (!ELDERS[f] && calm(f, 'marry') && r > EMB.marry.rel && F(me).gold >= -EMB.marry.yes[0] && !(F(me).marr[f] > G.turn - 80) && !(F(f).marr[me] > G.turn - 80)) out.push(['marry', f, worst]);
     const foe = foes.slice().sort((a, b) => fStr(b) - fStr(a))[0], fear = [foe, worst].find(e => e && fStr(e) >= fStr(f)) || null; /* nobody seeks help against a weaker man */ if (calm(f, 'ally') && r > EMB.ally.rel && fear && !F(f).over && !F(me).over) out.push(['ally', f, fear]);
-    const deal = (what, e) => { if (calm(f, what) && !(G.turn - ((G.dealT || {})[what] ?? -999) < EMB.rep)) out.push([what, f, e]); }; // an elder sells no fugitive and has one just as a khan does
-    if (F(f).gold >= EMB.grain.yes[0]) deal('grain', null); if (foe && F(f).gold >= EMB.men.yes[0]) deal('men', foe); if (F(f).gold >= EMB.builders.yes[0]) deal('builders', null); deal('fled', null);
   }
   return out;
 }
-const DEALS = { grain: 1, men: 1, builders: 1, fled: 1 };
 function embassy() { // no more than one in EMB.gap seasons, and only while we are at peace and nobody else asks
   const me = G.player; if (GREAT[me] || G.turn - (G.embT || 0) < EMB.gap || enemiesOf(me).some(e => e !== 'ind') || G.pend.some(p => ASKS[p.k])) return;
-  const l = embassyWho(); if (!l.length || rnd() > EMB.chance) return; const [what, f, e] = pick(l); G.embT = G.turn; if (DEALS[what]) (G.dealT || (G.dealT = {}))[what] = G.turn; asked(f, what); G.pend.push({ k: 'envoy', what, from: f, foe: e });
+  const l = embassyWho(); if (!l.length || rnd() > EMB.chance) return; const [what, f, e] = pick(l); G.embT = G.turn; asked(f, what); G.pend.push({ k: 'envoy', what, from: f, foe: e });
 }
 // The window of an envoy for the screen: { title, text, opts: [[answer, its price, what it does, why not]] }, or null if he has nothing left to ask
 function envoyAsk(p) {
-  const me = G.player, f = p.from, e = p.foe, C = EMB[p.what]; if (!C || !alive(f) || atWar(me, f) || p.what === 'marry' && ELDERS[f]) return null; const n = realmIn(f, 1), do_ = (one, all) => n + ' ' + (many(f) ? all : one), on = e && alive(e) && !friendly(me, e) ? e : null, sg = v => (v > 0 ? '+' : '−') + Math.abs(v), [g, r, x] = C.yes || C.keep;
+  const me = G.player, f = p.from, e = p.foe, C = EMB[p.what]; if (!C || !alive(f) || atWar(me, f) || p.what === 'marry' && ELDERS[f]) return null; const n = realmIn(f, 1), do_ = (one, all) => n + ' ' + (many(f) ? all : one), on = e && alive(e) && !friendly(me, e) ? e : null, sg = v => (v > 0 ? '+' : '−') + Math.abs(v), [g, r, x] = C.yes;
   const price = more => [g ? sg(g) + ' gold' : '', `${sg(r)} relations`, on ? `${sg(x)} relations with ${realmIn(on)}` : '', more].filter(Boolean).join('. '), no = why => [`${sg(C.no)} relations`, () => addRel(me, f, C.no, why)];
   const yes = (why, hurt, go) => () => { F(me).gold += g; if (g > 0) F(f).gold -= g; if (G.nay) delete G.nay[f + ' ' + p.what]; go(); addRel(me, f, r, why); if (on) addRel(me, on, x, hurt); };
-  if (DEALS[p.what]) return dealAsk(p, C, n, do_, on, sg);
   if (p.what === 'pass') { if (!on || !atWar(f, on) || hasPass(f, me)) return null; return { title: do_('asks for the road', 'ask for the road'), text: [`The elçi lays a sealed letter and a gift before you. ${ELDERS[f] ? 'The elders who sent him are' : 'His master is'} at war with ${realmIn(on)} and ${ELDERS[f] ? 'ask' : 'asks'} leave to march through our land.`], opts: [['Let them pass', price('Their armies may cross our land for two years, and ours theirs'), yes('We gave them the road', 'We let their enemy pass', () => { (G.pass || (G.pass = {}))[K(me, f)] = G.turn + C.t; })], ['The road stays shut', ...no('We refused them the road')]] }; }
   if (p.what === 'marry') return { title: do_('seeks a marriage', 'seek a marriage'), text: ['The elçi brings gifts and a letter under his master\'s seal: let a son of one house marry a daughter of the other.' + (on ? ` ${realmIn(on, 1)} will not like it.` : '')], opts: [['Let there be a wedding', price(''), yes('Marriage of our houses', 'We married into the house of their rival', () => { F(me).marr[f] = F(f).marr[me] = G.turn; }), F(me).gold < -g ? 'We have not that much gold' : ''], ['Our house will wait', ...no('We refused them a marriage')]] };
   if (p.what === 'loan') { const [v, k] = C.back; return { title: do_('asks for a loan', 'ask for a loan'), text: [`War${on ? ' with ' + realmIn(on) : ''} has emptied their chests. They ask for ${-g} gold and promise ${v} a season for ${k} seasons. If their realm falls, our gold is lost with it.`], opts: [['Lend it', price(`They give back ${v * k} gold`), yes('Gold we lent them', 'We paid for the war of their enemy', () => { F(f).gold -= g; lend(me, f, v, k); }), F(me).gold < -g ? 'We have not that much gold' : ''], ['We have none to spare', ...no('We refused them a loan')]] }; }
   if (!on || friendly(me, f)) return null; return { title: do_('seeks an alliance', 'seek an alliance'), text: [`They fear ${realmIn(on)} and do not wish to stand alone. The elçi has brought a Quran to swear upon.`.replace('a Quran', FACTIONS[f][2] === 'ch' ? 'a Gospel' : FACTIONS[f][2] === 'bu' ? 'a holy book' : 'a Quran')], opts: [['Swear the alliance', price('Their wars may call us'), yes('Our alliance', 'We swore an alliance with their rival', () => { G.ally[K(me, f)] = 1; })], ['We stand alone', ...no('We refused them an alliance')]] };
-}
-// The dealings of neighbours (DEALS): the same shape as envoyAsk, the first answer takes what is asked and the last one refuses it
-function dealAsk(p, C, n, do_, on, sg) {
-  const me = G.player, f = p.from, rn = v => `${sg(v)} relations`, say = (...l) => l.filter(Boolean).join('. ');
-  const take = (gold, r, why, go) => () => { F(me).gold += gold; if (gold > 0) F(f).gold -= gold; addRel(me, f, r, why); if (go) go(); }, poor = g => F(me).gold < -g ? 'We have not that much gold' : '';
-  const refuse = why => ['Send the elçi home with nothing', rn(C.no), () => addRel(me, f, C.no, why)];
-  if (p.what === 'grain') { const [g, r] = C.yes, ord = () => addMod(me, 'order', C.order, C.t, 'Bread is dear: our grain went to a neighbour'), dear = `${sg(C.order)} order everywhere for a year`;
-    return { title: do_('asks for bread', 'ask for bread'), text: ['Their harvest has failed, and the elçi asks for grain from our barns. Whatever leaves them, bread will be dearer in our own bazaars.'], opts: [['Sell them the grain', say(`${sg(g)} gold`, rn(r), dear), take(g, r, 'We sold them bread in a hungry year', ord)], ['Send it as a gift', say(rn(C.gift), dear), take(0, C.gift, 'Our gift of bread in a hungry year', ord)], refuse('We would sell them no bread')] }; }
-  if (p.what === 'men') { if (!on || !atWar(f, on)) return null; const [g, r, x] = C.yes, k = C.pop;
-    return { title: do_('asks for fighting men', 'ask for fighting men'), text: [`They are at war with ${realmIn(on)} and would pay our young men to march under their banner. Not all of them will come home.`], opts: [['Let them go', say(`${sg(g)} gold`, rn(r), `${sg(x)} relations with ${realmIn(on)}`, `The capital loses ${Math.round(k * 100)}% of its people`), take(g, r, 'Our men fought for them', () => { addRel(me, on, x, 'Our men fought against them'); const c = G.prov[F(me).cap]; if (c) c.pop = Math.max(1, c.pop * (1 - k)); })], refuse('We gave them no men')] }; }
-  if (p.what === 'builders') { const [g, r] = C.yes;
-    return { title: do_('asks for our master builders', 'ask for our master builders'), text: ['Their walls are cracked and they have nobody to raise them. The elçi asks us to lend our masters for a year. What our masters would have learned at home will wait.'], opts: [['Lend the masters', say(`${sg(g)} gold`, rn(r), `${sg(-C.know)} Knowledge`), take(g, r, 'Our masters built for them', () => { const fs = F(me); if (fs.res) fs.tp[fs.res] = Math.max(0, (fs.tp[fs.res] || 0) - C.know); else fs.know = Math.max(0, fs.know - C.know); })], refuse('We would not lend them our masters')] }; }
-  const [r1, p1] = C.give, [g, r2, p2] = C.keep;
-  return { title: do_('demands a fugitive', 'demand a fugitive'), text: ['A man of rank has fled from them with his family and asks for our roof. The elçi has come after him and asks that he be handed over.'], opts: [['Hand him over', say(rn(r1), `${sg(p1)} prestige`), take(0, r1, 'We gave up their fugitive', () => { F(me).pres = Math.max(0, F(me).pres + p1); })], ['Give him a house and our protection', say(`${sg(g)} gold`, rn(r2), `${sg(p2)} prestige`), take(g, r2, 'We shelter their fugitive', () => { F(me).pres += p2; }), poor(g)]] };
 }
 // A realm at war whose chests are near empty asks us for gold: a neighbour or one we trade with, if it does not hate us and we have gold to spare. One such request in LOAN.gap seasons
 function askLoan() {
@@ -9447,8 +9400,6 @@ A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };
 // ---------- redrawing ----------
 function refresh() { if (!G || !started) return; renderTop(); renderHud(); renderPanel(); reqDraw(); letterSoon(); }
 function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toDataURL()); }
-// the flags that have no picture of their own are drawn and packed while nothing else goes on, one at a time: else the first look at the realms packed them all at once
-function idleWarm() { if (!started || !G.player || typeof requestIdleCallback !== 'function') return; /* not every browser has idle moments: there they are drawn when first asked for, as before */ const f = Object.keys(G.fac).find(f => f !== 'ind' && !FLAGPNG[f] && !TX['fu_' + f] && alive(f)), old = !TX['rm_' + G.player]; if (f || old) requestIdleCallback(() => { if (!started || !G.player) return; if (f) flagURL(f); else realmOld(); idleWarm(); }); }
 // a realm inside a sentence: "the Gəncə Khanate", "the Kingdom of Imereti", but "Ardalan"; up: at the head of a sentence
 const theRealm = (f, up) => { const n = fname(f); return (/ of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom|Kingdom|Emirate|Principality|Grand Principality|Beylik|Shamkhalate|Confederation|Princely House|Province|Governorate|Viceroyalty|Sanjak|Eyalet|Seraskerate)$/.test(n) ? up ? 'The ' : 'the ' : '') + n; };
 // ---------- tips ----------
@@ -10359,7 +10310,7 @@ function showOver(fin) {
   const rank = sc > 900 ? top : sc > 600 ? second : sc > 400 ? 'Great ' + own : sc > 250 ? 'Renowned ' + own : sc > 120 ? 'A Survivor' : 'A Footnote';
   const head = G.over === 'lost' ? ['Your house has fallen', 'The last of your lands is gone. Your name will be a line in another man\'s chronicle.'] : G.over === 'pension' ? ['A Pension and a Quiet House', 'You lived out your days comfortably, watched by polite officers. Your country became a province.'] : G.over === 'exodus' ? ['The Great Return', 'Seven months and three thousand versts. Of the hundred and seventy thousand who left the Volga, barely a third reached the Ili. But they reached it.'] : ['1830 — The Age of the Khanates Ends', 'Eighty-two years after the death of Nadir Shah, the map has been redrawn. This is what you made of it.'];
   const R = reigns(), W_ = cultOf(me).works, st = fs.st, cell = (v, t) => kLed(t, v), end = () => { started = false; showMenu('main'); };
-  const maps = `<div class="k-maps">${[[1, '1748'], [0, G.year + (G.over === 'pension' ? ', a Russian province' : G.over === 'exodus' ? ', the camps are empty' : '')]].map(x => `<figure><img src="${x[0] ? realmOld() : realmMap(0)}" alt=""><figcaption>${x[1]}</figcaption></figure>`).join('')}</div>`;
+  const maps = `<div class="k-maps">${[[1, '1748'], [0, G.year + (G.over === 'pension' ? ', a Russian province' : G.over === 'exodus' ? ', the camps are empty' : '')]].map(x => `<figure><img src="${realmMap(x[0])}" alt=""><figcaption>${x[1]}</figcaption></figure>`).join('')}</div>`;
   const acts = G.over ? [['Main menu', end]] : [['Keep playing', null], ['Main menu', end]];
   modal(`<div class="k fresh">${HALL}<div class="k-book k-over"><div class="l"><h2>${head[0]}</h2><div class="scroll"><p>${head[1]}</p><h3 class="t">${rank}</h3><p class="dim">${esc(fname(me))}, ${bigNum(sc)} points</p>${cell(nProv(me), G.over === 'pension' ? 'Provinces given up' : G.over === 'exodus' ? 'Provinces left behind' : 'Provinces')}${cell(vassalsOf(me).length, 'Vassals')}${cell(st.wins, 'Battles won')}${cell(st.taken || 0, 'Towns taken')}${cell(Object.keys(fs.tech).length, 'Arts mastered')}${cell(q, 'Deeds of the Chronicle')}${G.over === 'lost' ? lastTowns() : ''}</div></div>
   <div class="r"><div class="scroll">${maps}<h3 class="t">The house</h3><div class="k-house">${R.slice(-8).map((x, i, a) => { const c = G.chars[x.c]; return `<div>${c ? kMin(portrait(c)) : ''}<b>${esc(x.n)}</b><small>${x.y || 'before'}–${a[i + 1] ? a[i + 1].y : G.over === 'lost' ? G.year : ''}</small></div>`; }).join('')}</div>
@@ -10367,16 +10318,7 @@ function showOver(fin) {
   <div class="k-ends sh">${acts.map((x, i) => `<button class="btn" onclick="A.mb(${i})">${x[0]}</button>`).join('')}</div></div>`, acts, { force: 1, cls: 'kfull', kind: 'over' }); $('tip').className = 'kt';
 }
 // our lands picked out on a small map: as they were in 1748, or as they are
-// the map of 1748 never changes: it is drawn once, in an idle moment after the game has opened, and lies ready for the last page
-const realmOld = () => TX['rm_' + G.player] || (TX['rm_' + G.player] = realmMap(1));
-// the land under each point of it, two points wider on every side for the edge of a realm; the land does not change, so it is read once
-const mapIds = () => { const w = MV.cw + 4, h = MV.ch + 4; if (!mapIds.v || mapIds.v.length !== w * h || mapIds.g !== W.grid) { const v = mapIds.v = new Uint16Array(w * h), g = mapIds.g = W.grid; for (let y = 0, k = 0; y < h; y++) { const r = clamp((y - 2) * CS + 3, 0, MAP.H - 1) * MAP.W; for (let x = 0; x < w; x++) v[k++] = g[r + clamp((x - 2) * CS + 3, 0, MAP.W - 1)]; } } return mapIds.v; };
-function realmMap(then) {
-  const w = MV.cw, h = MV.ch, c = mkCanvas(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data, v = mapIds(), me = G.player, c0 = hex(FACTIONS[me][1]), gone = !then && G.over === 'pension' ? [62, 96, 78] : !then && G.over === 'exodus' ? [206, 188, 146] : null, pale = Math.abs(c0[0] - 228) + Math.abs(c0[1] - 214) + Math.abs(c0[2] - 178) < 130, col = gone || (pale ? [160, 52, 38] : c0);
-  const mine = new Uint8Array(65536), R = w + 4, near = [1, -1, R, -R, R + 1, -R - 1, 2, -2, 2 * R, -2 * R]; for (let p = 0; p < W.P.length; p++) if ((then ? W.P[p].o0 : G.prov[p].o) === me) mine[p] = 1;
-  for (let y = 0, k = 0; y < h; y++) for (let i = 0, n = (y + 2) * R + 2; i < w; i++, k += 4, n++) { const id = v[n], sea = id === SEA || id === BSEA || id === LAKE, own = mine[id]; let rim = false; if (!sea && !own) for (let a = 0; a < 10; a++) if (mine[v[n + near[a]]]) { rim = true; break; } const q = rim ? [58, 30, 20] : sea ? [142, 168, 178] : own ? col : id === WASTE ? [216, 201, 160] : [228, 214, 178]; d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; }
-  x.putImageData(im, 0, 0); return c.toDataURL();
-}
+function realmMap(then) { const w = MV.cw, h = MV.ch, c = mkCanvas(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data, g = W.grid, me = G.player, c0 = hex(FACTIONS[me][1]), gone = !then && G.over === 'pension' ? [62, 96, 78] : !then && G.over === 'exodus' ? [206, 188, 146] : null, pale = Math.abs(c0[0] - 228) + Math.abs(c0[1] - 214) + Math.abs(c0[2] - 178) < 130, col = gone || (pale ? [160, 52, 38] : c0); for (let y = 0, k = 0; y < h; y++) for (let i = 0; i < w; i++, k += 4) { const id = g[Math.min(MAP.H - 1, y * CS + 3) * MAP.W + Math.min(MAP.W - 1, i * CS + 3)], sea = id === SEA || id === BSEA || id === LAKE, mine = v => v < 0xFFF0 && (then ? W.P[v].o0 : G.prov[v].o) === me, own = mine(id), at = (a, b) => g[clamp((y + b) * CS + 3, 0, MAP.H - 1) * MAP.W + clamp((i + a) * CS + 3, 0, MAP.W - 1)], rim = !sea && !own && (mine(at(1, 0)) || mine(at(-1, 0)) || mine(at(0, 1)) || mine(at(0, -1)) || mine(at(1, 1)) || mine(at(-1, -1)) || mine(at(2, 0)) || mine(at(-2, 0)) || mine(at(0, 2)) || mine(at(0, -2))), q = rim ? [58, 30, 20] : sea ? [142, 168, 178] : own ? col : id === WASTE ? [216, 201, 160] : [228, 214, 178]; d[k] = q[0]; d[k + 1] = q[1]; d[k + 2] = q[2]; d[k + 3] = 255; } x.putImageData(im, 0, 0); return c.toDataURL(); }
 
 'use strict';
 // ---------- the hall of the court, shared by the divan and by the pages where people speak ----------
@@ -10788,7 +10730,7 @@ const seasonsTxt = (a, b) => b === 0 ? 'here at once' : a === b ? (a === 1 ? 'in
 const armOf = t => { const T = UNITS[t]; return ['noker', 'gren', 'jan'].includes(t) ? 'shield' : T.c === 'art' ? 'cannon' : T.c === 'cav' ? 'horse' : T.f >= T.m ? 'musket' : 'sabre'; };
 const ARMS = { musket: 'Musketeers', sabre: 'Swordsmen', horse: 'Horse', shield: 'The guard', cannon: 'Guns' }, STANCE = ['Balanced', 'Aggressive', 'Defensive'];
 const unitNums = T => `melee ${T.m}, fire ${T.f}, charge ${T.ch}, defence ${T.d}, morale ${T.mo}${T.sg ? ', siege ' + T.sg : ''}<br>upkeep ${T.up}`;
-const unitTip = u => esc(`<b>${UNITS[u.t].n}</b>${u.hired ? '<br>Hired abroad: goes home if unpaid' : ''}<br>${u.men} men of 100${u.xp ? `, experience ${u.xp}: +${u.xp * 5}% strength` : ', raw recruits'}<br>${unitNums(UNITS[u.t])}`);
+const unitTip = u => esc(`<b>${UNITS[u.t].n}</b><br>${u.men} men of 100${u.xp ? `, experience ${u.xp}: +${u.xp * 5}% strength` : ', raw recruits'}<br>${unitNums(UNITS[u.t])}`);
 const armyTraits = c => c.tr.map(t => `<span class="k-why" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + traitSaid(t, c.f))}">${TRAITS[t].n}</span>`).join(', ');
 const checked = () => Object.keys(AW.pick).filter(i => AW.pick[i]).map(Number);
 A.aw = k => { AW.open = AW.open === k ? '' : k; tipHide(); renderHud(); const s = document.querySelector('#armyw .k-aslip'); if (s) s.classList.add('k-rise'); };
@@ -10827,15 +10769,10 @@ function armySlipHtml(a, groups) {
 }
 function callHtml(a) {
   const me = G.player, gold = F(me).gold, off = musterOffers(a), sr = supplyRoom(a), tw = musterTowns(a); if (besiegedInside(a)) return '<div class="bad">No one can come through the ring of the siege.</div>';
-  if (!off.length) return hireHtml(a) + `<div>No town of our own people within ${MUSTER_SEASONS} seasons' march has men to give${tw.length ? ' this season' : ''}.</div>`;
-  return hireHtml(a) + `${Object.keys(HOSTS).map(k => { const p = hostPlan(a, k); return `<button class="k-row k-pick" ${p.units.length ? '' : 'disabled'} onclick="A.host('${a.id}','${k}')" data-tip="${esc(`<b>${HOSTS[k][0]}</b><br>${HOSTS[k][2]}<br>${p.units.length ? 'Will call: ' + p.units.map(x => x[1] + ' ' + UNITS[x[0]].n).join(', ') : p.full ? 'The army is already of this kind.' : 'No one can be called now.'}${p.miss.length ? '<br><span class="bad">' + p.miss.join('<br>') + '</span>' : ''}`)}"><b>${HOSTS[k][0]}</b><span class="${!p.full && !p.units.length ? 'bad' : ''}">${p.full ? 'complete' : p.units.length ? `${p.n} of ${p.want}, ${p.cost} gold` : p.poor ? 'no gold' : 'no one to call'}</span></button>`; }).join('')}<hr>
+  if (!off.length) return `<div>No town of our own people within ${MUSTER_SEASONS} seasons' march has men to give${tw.length ? ' this season' : ''}.</div>`;
+  return `${Object.keys(HOSTS).map(k => { const p = hostPlan(a, k); return `<button class="k-row k-pick" ${p.units.length ? '' : 'disabled'} onclick="A.host('${a.id}','${k}')" data-tip="${esc(`<b>${HOSTS[k][0]}</b><br>${HOSTS[k][2]}<br>${p.units.length ? 'Will call: ' + p.units.map(x => x[1] + ' ' + UNITS[x[0]].n).join(', ') : p.full ? 'The army is already of this kind.' : 'No one can be called now.'}${p.miss.length ? '<br><span class="bad">' + p.miss.join('<br>') + '</span>' : ''}`)}"><b>${HOSTS[k][0]}</b><span class="${!p.full && !p.units.length ? 'bad' : ''}">${p.full ? 'complete' : p.units.length ? `${p.n} of ${p.want}, ${p.cost} gold` : p.poor ? 'no gold' : 'no one to call'}</span></button>`; }).join('')}<hr>
   ${off.map(o => { const T = UNITS[o.t], no = gold < o.cost || !o.n, b = (n, t, off2, tip) => `<button class="act" ${off2 ? 'disabled' : ''} onclick="A.call('${a.id}','${o.t}',${n})"${tip ? ` data-tip="${tip}"` : ''}>${t}</button>`; return `<div class="k-row k-call"><span data-tip="${esc(`<b>${T.n}</b><br>${unitNums(T)}<br>From: ${o.from.slice(0, 6).map(x => W.P[x[0]].name + ' (' + x[1] + ')').join(', ')}${o.from.length > 6 ? ' and others' : ''}`)}"><b>${T.n}</b><small>${o.n} ready, ${o.cost} gold, ${seasonsTxt(o.t0, o.t1)}</small></span><span class="k-word">${b(1, '+1', no)}${b(5, '+5', no || o.n < 2)}${b(sr, 'fill', no || !sr, `As many as this land can still feed: ${sr}`)}</span></div>`; }).join('')}<div class="dim tell">${tw.length} town${tw.length === 1 ? '' : 's'} within reach. The land here can feed ${sr} more.</div>`;
 }
-function hireHtml(a) {
-  if (!hireAbroad(a)) return ''; const f = a.f, T = UNITS[HIRE_ABROAD.t], why = hireWhy(a), c = hireCost(f), left = hiredLeft(f);
-  return `<div class="k-row k-call"><span data-tip="${esc(`<b>${T.n}, hired here</b><br>${unitNums(T)}<br>They join the army at once, with no road to walk. The price is ${HIRE_ABROAD.price} times that of a man raised at home; no more than ${HIRE_ABROAD.max} units a season.<br><span class="bad">They go home, every hired unit, the first season the treasury holds less than their pay (${T.up} gold a unit).</span>`)}"><b>Hire here</b><small>${c} gold, at once; leave if unpaid</small></span><span class="k-word"><button class="act" ${why ? `disabled data-tip="${esc(why)}"` : ''} onclick="A.hireHere('${a.id}')">+1</button></span></div>${why ? `<div class="dim tell">${why}.</div>` : ''}<hr>`;
-}
-A.hireHere = id => { if (hire(G.armies[id])) toast('The hillmen take your silver and join the ranks.'); mapDirty = true; refresh(); };
 A.call = (id, t, n) => { const a = G.armies[id], k = musterMany(a, t, n); toast(k ? `${k} unit${k > 1 ? 's' : ''} of ${UNITS[t].n} called up.` : 'No one could be raised.'); mapDirty = true; refresh(); };
 A.host = (id, k) => { const n = hostOrder(G.armies[id], k); toast(n ? `${n} unit${n > 1 ? 's' : ''} called up.` : 'No one could be raised.'); mapDirty = true; refresh(); };
 A.refill = id => { if (refill(G.armies[id])) toast('The ranks are full again.'); refresh(); };
@@ -11489,7 +11426,6 @@ function enter(fresh) {
   V.dist = 105; V.yaw = 0; gfxSeason(G.season); const me = G.player; center(F(me).cap >= 0 ? F(me).cap : provsOf(me)[0] ?? Math.max(0, homeOf(me))); refresh();
   if (fresh) { G.flags.first = 1; const C = CAMPAIGNS.find(c => c.f === me); tale({ pic: 'throne', hall: 1, place: `${esc(fname(me))}, spring 1748`, title: C ? esc(C.title) : esc(fname(me)), text: [C ? esc(C.txt) : esc(azText(STORY[me] || '')), `Choose what to study under ${bookWord('scroll', 'Knowledge', 'tech')}. Click a town to build in it. The deeds your house may be remembered for stand in the ${bookWord('book', 'Chronicle', 'chron')}.`], opts: [['Let us begin', '', null], ['Tell me first how a realm is ruled', '', () => A.help()]] }, { force: 0 }); }
   else pump();
-  idleWarm();
 }
 let flagsT = 0;
 function flagsLoaded(f) { delete TX['fu_' + f]; clearTimeout(flagsT); flagsT = setTimeout(() => { if (started) refresh(); else if (MN.scr) showMenu(); }, 60); }

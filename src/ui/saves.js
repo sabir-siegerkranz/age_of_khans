@@ -1,6 +1,6 @@
 'use strict';
 // ===================== SAVES, THE MENU OF THE GAME AND THE HELP =====================
-function save(slot) { try { G.at = Date.now(); localStorage.setItem('kh_save_' + slot, JSON.stringify(G)); return true; } catch (e) { return false; } }
+function save(slot) { try { G.at = Date.now(); if (G.player && alive(G.player)) memoSeen(G.player); localStorage.setItem('kh_save_' + slot, JSON.stringify(G)); return true; } catch (e) { return false; } }
 function load(slot) { try { const s = localStorage.getItem('kh_save_' + slot); if (!s) return false; const g = JSON.parse(s); if (!saveOk(g)) return false; G = g; return true; } catch (e) { return false; } }
 function saveOk(g) { if (!g || !g.prov || !g.fac || (g.v !== 2 && g.v !== 3) || g.prov.length !== W.P.length) return false; if (!g.vill || g.vill.length !== W.vill.length) g.vill = W.vill.map(() => ({ l: 1, d: 0 })); g.v = 3; migrate(g); return true; }
 function saveInfo(slot) { try { const s = localStorage.getItem('kh_save_' + slot); if (!s) return null; const m = s.match(/"turn":(\d+)/), p = s.match(/"player":"(\w+)"/), at = s.match(/"at":(\d{12,})/), d = at && new Date(+at[1]), two = n => String(n).padStart(2, '0'); return p ? `${fname(p[1])}, ${SEASONS[m[1] % 4]} ${1748 + (m[1] >> 2)}${d ? `, saved ${d.toDateString() === new Date().toDateString() ? 'today' : `${two(d.getDate())}.${two(d.getMonth() + 1)}.${d.getFullYear()}`} at ${two(d.getHours())}:${two(d.getMinutes())}` : ''}` : null; } catch (e) { return null; } }
