@@ -98,7 +98,7 @@ Not painted yet; until then the carpet:
 |---|---|---|---|
 | fl | dervish | A Dervish at the Gate | dervish |
 | fl | sufileave | The Call of the Road | dervish |
-| fl | muharram | The Mourning of Məhərrəm | carpet |
+| fl | muharram | The Mourning of Məhərrəm | meherrem |
 | fl | mawlid | The Mövlud | carpet |
 | fl | hajj | The Caravan to Mecca | carpet |
 | fl | qazi | The Qazi and the Merchants | ipek |
