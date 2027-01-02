@@ -102,9 +102,9 @@ const vassalOf = (v, o) => G.fac[v] && G.fac[v].over === o;
 const friendly = (a, b) => a === b || allied(a, b) || vassalOf(a, b) || vassalOf(b, a);
 function vassalsOf(o) { const r = []; for (const id in G.fac) if (G.fac[id].alive && G.fac[id].over === o) r.push(id); return r; }
 function partners(f) { let n = 0; for (const k in G.trade) { const [a, b] = k.split('|'); if ((a === f && alive(b)) || (b === f && alive(a))) n++; } return Math.min(n, 10); }
-function log(msg, f, cls) { G.log.push({ t: G.turn, m: msg, c: cls || '' }); if (G.log.length > 400) G.log.splice(0, 100); }
-function plog(msg, cls) { log(msg, G.player, cls); G.notes.push({ m: msg, c: cls || '' }); }
-function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'); if (major) G.pend.push({ k: 'news', t: title, x: text, id: id || null }); else G.notes.push({ m: '<b>' + title + '.</b> ' + text, c: 'hist' }); }
+function log(msg, f, cls) { G.log.push({ t: G.turn, m: azText(msg), c: cls || '' }); if (G.log.length > 400) G.log.splice(0, 100); } // written as a loaded game would write it (migrate)
+function plog(msg, cls) { log(msg, G.player, cls); G.notes.push({ m: azText(msg), c: cls || '' }); }
+function news(title, text, major, id) { log(title + ' — ' + text, null, 'hist'); if (major) G.pend.push({ k: 'news', t: title, x: text, id: id || null }); else G.notes.push({ m: azText('<b>' + title + '.</b> ' + text), c: 'hist' }); }
 
 // --- characters ---
 const minor = c => c.role === 'ruler' && c.f === G.player && age(c) < 16; // the divan rules in a child's name, and rules worse
@@ -118,7 +118,7 @@ const NAMES_OF = {
 const namesOf = f => { const N = NAMES[FACTIONS[f][3]], o = NAMES_OF[f]; return o ? [o[0] || N[0], o[1]] : N; };
 function rndName(f) { // no two men of a realm bear one name, or the dead would seem to serve on
   const N = namesOf(f), a = pick(N[0]), b = pick(N[1]), i0 = N[0].indexOf(a), had = new Set(); for (const i in G.chars) if (G.chars[i].f === f) had.add(G.chars[i].n);
-  for (let i = 0; i < N[0].length; i++) { const n = N[0][(i0 + i) % N[0].length] + ' ' + b; if (!had.has(n)) return n; } return a + ' ' + b;
+  for (let i = 0; i < N[0].length; i++) { const n = azText(N[0][(i0 + i) % N[0].length] + ' ' + b); if (!had.has(n)) return n; } return azText(a + ' ' + b); // in the spelling a loaded game would give it (migrate)
 }
 function mkChar(f, o) {
   o = o || {}; const id = 'c' + (G.nid++);
@@ -141,7 +141,7 @@ function killChar(c, why) {
 const heirFit = (f, c) => !!c && c.alive && c.f === f && c.role !== 'ruler' && !c.left && !(c.mis && c.mis.type === 'jail'); // not the dead, nor he who gave up the throne, nor a captive
 function nextHeir(f, not) { const h = charsOf(f).filter(c => c.fam && c.id !== not && heirFit(f, c)).sort((a, b) => a.born - b.born)[0]; return h ? h.id : null; }
 function enthrone(f, h, old) { // from now on he is known by his own name, and stands in the list of our rulers
-  if (/, son of /.test(h.n)) { const was = h.n, l = (NAMES[FACTIONS[f][3]] || [0, []])[1], k = l.find(x => /^(xan|Khan)$/.test(x)); h.n = h.n.split(',')[0] + (k ? ' ' + k : ''); if (old && old.n === h.n || f === G.player && reigns().some(r => r.n === h.n)) h.n = was; }
+  if (/, son of /.test(h.n)) { const was = h.n, l = (NAMES[FACTIONS[f][3]] || [0, []])[1], k = l.find(x => /^(xan|Khan)$/.test(x)); h.n = azText(h.n.split(',')[0] + (k ? ' ' + k : '')); if (old && old.n === h.n || f === G.player && reigns().some(r => r.n === h.n)) h.n = was; }
   if (f === G.player) reigns().push({ c: h.id, n: h.n, y: G.year });
 }
 function succession(f, old) {
@@ -151,7 +151,7 @@ function succession(f, old) {
   let crisis = false;
   if (!h) { h = mkChar(f, { fam: 1 }); crisis = true; }
   else if (!h.fam) { crisis = true; h.fam = true; }
-  const own = { qaj: /Q[a-z]+$/, znd: /Z.nd$/ }[f]; if (crisis && own && !own.test(h.n)) { const s = NAMES.ir[1].find(n => own.test(n)), a = h.n.split(' ')[0]; h.n = (/^Qacar/.test(a) ? pick(NAMES.ir[0]) : a) + ' ' + s; } // a stranger may take the throne, but it stays the throne of that house. The "Qacar Sərdar" of the scripted wars is a post, not a name: he gets one
+  const own = { qaj: /Q[a-z]+$/, znd: /Z.nd$/ }[f]; if (crisis && own && !own.test(h.n)) { const s = NAMES.ir[1].find(n => own.test(n)), a = h.n.split(' ')[0]; h.n = (/^Qacar/.test(a) ? pick(NAMES.ir[0]) : a) + ' ' + s; h.n = azText(h.n); } // a stranger may take the throne, but it stays the throne of that house. The "Qacar Sərdar" of the scripted wars is a post, not a name: he gets one
   fs.ruler = h.id; fs.heir = null; h.role = 'ruler'; h.loy = 100; h.mis = null; h.guard = 0; if (h.bey) { const b = beyById(h.bey); if (b) b.gov = null; h.bey = null; } if (h.gov != null) { G.prov[h.gov].gov = null; h.gov = null; }
   fs.heir = nextHeir(f, h.id);
   if (crisis) for (const p of provsOf(f)) G.prov[p].order = Math.max(0, G.prov[p].order - 20);

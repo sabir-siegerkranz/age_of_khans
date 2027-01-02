@@ -395,7 +395,7 @@ function autoMove() { // the player's armies carry on with the orders left from 
   relieve(me); recruitsMarch(); relieve(me);
 }
 const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + comma(G.chars[a.gen].n) : 'Our army';
-function noteAt(m, c, army, p) { log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
+function noteAt(m, c, army, p) { m = azText(m); log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
 // what an event has done to our peace: the text of the event tells the story, this tells the player where he stands
 function warNews(was, wars) {
   const me = G.player; if (!me || !alive(me)) return ''; const now = enemiesOf(me).filter(e => e !== 'ind' && !was.includes(e)); if (!now.length) return '';
