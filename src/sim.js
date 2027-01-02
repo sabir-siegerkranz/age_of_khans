@@ -241,7 +241,7 @@ function mergeArmies(p, f) {
   for (let i = 1; i < as.length; i++) { const b = as[i]; if (main.units.length + b.units.length > armyMax(f)) { if (f === G.player && main.units.length < armyMax(f)) { main.units.push(...b.units.splice(0, armyMax(f) - main.units.length)); } continue; } main.units.push(...b.units); const g = b.gen && G.chars[b.gen]; if (g) { const mg = main.gen && G.chars[main.gen]; if (!mg || cst(g, 'cmd') > cst(mg, 'cmd')) setGeneral(g, main); else g.army = null; } main.mp = Math.min(main.mp, b.mp); rejoin(b.id, main.id); delete G.armies[b.id]; }
 }
 function uStr(u) { const T = UNITS[u.t]; return u.men / 100 * (T.m + T.f * .9 + T.ch * .3 + T.d * .8) * (1 + .05 * (u.xp || 0)); }
-function aStr(a) { let s = 0; for (const u of a.units) s += uStr(u); const g = a.gen && G.chars[a.gen]; return s * (1 + (g ? cst(g, 'cmd') : 2) * .05); }
+function aStr(a) { let s = 0; for (const u of a.units) s += uStr(u); const g = a.gen && G.chars[a.gen]; return s * (1 + (g ? cst(g, 'cmd') : 2) * LEAD.cmd); }
 function fStr(f) { let s = 0; for (const a of armiesOf(f)) s += aStr(a); return s + nProv(f) * 2.5 + clamp(F(f).gold, 0, 600) / 60; }
 function garrison(p) {
   const s = G.prov[p], P = W.P[p], fort = s.b.fort || 0, cul = FACTIONS[s.o === 'ind' ? P.o0 : s.o][3], us = [];
@@ -273,6 +273,21 @@ function mkSide(f, armies, extra) {
 const ROLE = { pikes: .3, overrun: 2.5, shot: 2.5,
   open: { s: 1, p: 1, d: 1, h: .4, f: .25, m: .15 }, // where horse can get at guns; never at walls
   range: { s: 1, p: 1, d: 1, h: .8, f: .5, m: .5 } }; // where guns find the foot in the open
+// Who leads (RUL-71): a point of Command counts for less than it did and a gift for more, each only in its own kind of battle, so that no one general is the best everywhere. All the numbers are here; cmd .05, storm .2 and no gifts give the old ones back
+const LEAD = { cmd: .03, storm: .3, gift: {
+  cavm: [{ cav: .35 }, '+35% cavalry strength'], gunner: [{ art: .4, fire: .1 }, '+40% artillery, +10% musket fire'], mtnfox: [{ mtn: .3 }, '+30% in hills and mountains'],
+  siegem: [{ siege: 2 }, 'Sieges 2 seasons shorter, +30% in assaults'], defend: [{ def: .28 }, '+28% when defending'], raider: [{ atk: .25, loot: 1 }, '+25% when attacking, double loot'] } };
+for (const t in LEAD.gift) { TRAITS[t].e = LEAD.gift[t][0]; TRAITS[t].d = LEAD.gift[t][1]; }
+const plusPct = x => '+' + Math.round(x * 100) + '%', plusMinus = x => (x < 0 ? '−' : '+') + Math.abs(x);
+function giftsSaid(g, units, ter, o, att) { // what the gifts of a general add, in words. With no ter there is no battle yet: every gift is named, with where it works; with one, only those that work in this battle
+  const r = [], v = k => ctr(g, k), n = c => units.filter(u => UNITS[u.t].c === c).length, arm = (k, c, name) => { if (!v(k)) return; const m = n(c); if (m) r.push(`${name} ${plusPct(v(k))}` + (ter ? '' : ` (${m} of ${units.length} units)`)); else if (!ter) r.push(`no ${name} for his gift`); };
+  arm('cav', 'cav', 'horse'); arm('art', 'art', 'guns'); if (v('fire') && n('inf')) r.push('muskets ' + plusPct(v('fire')));
+  if (v('mtn') && (!ter || ter === 'm' || ter === 'h')) r.push((ter ? 'on this high ground ' : 'in hills and mountains ') + plusPct(v('mtn')));
+  if (v('atk') && (!ter || att)) r.push('attacking ' + plusPct(v('atk'))); if (v('def') && (!ter || !att)) r.push('defending ' + plusPct(v('def')));
+  if (v('siege') && (!ter || (att && o.assault))) r.push('storming ' + plusPct(LEAD.storm));
+  if (v('night')) r.push('first clash ' + plusPct(v('night'))); if (v('mor')) r.push(`morale ${plusMinus(v('mor'))}`); if (v('dread')) r.push(`enemy morale ${plusMinus(-v('dread'))}`);
+  return r;
+}
 // The rules of one battle, apart from what comes of it: the battle itself, the forecast before it and the account after it all count by them. `no` names the causes laid aside, to see how much each one weighed. On paper a unit may stand for u.k units exactly like it
 function fightRules(A, D, p, o, no) {
   no = no || {}; const s = G.prov[p], ter = W.P[p].ter, winter = G.season === 3, tal = (g, k) => no.talent ? 0 : ctr(g, k), led = S => S.gen ? cst(S.gen, 'cmd') : 2, cmdOf = S => no.command ? (led(A) + led(D)) / 2 : led(S), st = S => no.stance ? 0 : S.st;
@@ -281,8 +296,8 @@ function fightRules(A, D, p, o, no) {
   let even = null; if (no.arms) { even = { c: '', m: 0, f: 0, ch: 0, d: 0, mo: 0 }; let n = 0; for (const S of [A, D]) for (const u of S.units) { const T = UNITS[u.t]; n += menIn(u); for (const k of ['m', 'f', 'ch', 'd', 'mo']) even[k] += T[k] * menIn(u); } for (const k of ['m', 'f', 'ch', 'd', 'mo']) even[k] /= n || 1; }
   const of = u => even || UNITS[u.t];
   const sideMul = (S, att) => {
-    const g = S.gen; let m = 1 + cmdOf(S) * .05;
-    if (g) { if (att) m += tal(g, 'atk'); else m += tal(g, 'def'); if (ter === 'm' || ter === 'h') m += tal(g, 'mtn'); if (o.assault && att && tal(g, 'siege')) m += .2; }
+    const g = S.gen; let m = 1 + cmdOf(S) * LEAD.cmd;
+    if (g) { if (att) m += tal(g, 'atk'); else m += tal(g, 'def'); if (ter === 'm' || ter === 'h') m += tal(g, 'mtn'); if (o.assault && att && tal(g, 'siege')) m += LEAD.storm; }
     if (att && winter && ter === 'm' && !no.winter) m -= .15;
     if (st(S) === 1) m += .12; if (st(S) === 2) m -= .08;
     if (!no.arts) m += advLvl(S.f, 'a_arms') * .03;
@@ -408,7 +423,9 @@ function forecast(a, tgt) {
   const Z = tgt.storm ? stormSides(tgt.city, f, a) : marchSides(a, tgt, blind), [A, D] = sidesOf(Z, f), { odds: clear, lost } = onPaper(A, D, Z.p, Z.o), odds = blind ? Math.min(clear, BLIND_ODDS) : clear, about = blind || Z.Ds.some(b => !knowsOf(f, b.f)) || !!Z.gar && !knowsOf(f, D.f), near = (n, k) => about && n > 0 ? Math.max(k, Math.round(n / k) * k) : Math.round(n);
   const men = [menOf(A), near(menOf(D), 50)], told = S => ({ f: S.f, gen: S.gen && S.gen.n, cmd: S.gen ? cst(S.gen, 'cmd') : 0 }), W_ = battleTold({ p: Z.p, assault: !!Z.o.assault, win: 'A', wall: fightRules(A, D, Z.p, Z.o).wall, why: battleWhy(A, D, Z.p, Z.o, odds), A: { ...told(A), m0: men[0] }, D: { ...told(D), dark: about, /* an army we know nothing of: its general is not told in numbers */ m0: (about ? 'about ' : '') + men[1] } }, 3);
   const say = l => l.map(c => c[1].replace(/walls broke/, 'walls break').replace(/\b(were|was|broke|held|relied|suited|favoured|had|stood|attacked)\b/g, w => BEFORE[w])), ms = now() - t;
-  return { kind: Z.kind, odds: oddsSay(odds), share: odds, my: Math.round(strOf(Z.As)), his: near(Z.his, 5), men, lose: ms > 30 ? null : Math.round(lost / 20) * 20, for: say(W_.for), against: say(W_.against), causes: { for: W_.for.map(c => c[0]), against: W_.against.map(c => c[0]) }, about, blind, ms };
+  // what our general gives in this battle, and how it would go with no general at all (RUL-71)
+  const g = A.gen, lead = g ? { name: g.n, cmd: cst(g, 'cmd'), gifts: giftsSaid(g, A.units, W.P[Z.p].ter, Z.o, true), without: blind ? null : battleOdds(Object.assign({}, A, { gen: null }), D, Z.p, Z.o) } : null;
+  return { lead, kind: Z.kind, odds: oddsSay(odds), share: odds, my: Math.round(strOf(Z.As)), his: near(Z.his, 5), men, lose: ms > 30 ? null : Math.round(lost / 20) * 20, for: say(W_.for), against: say(W_.against), causes: { for: W_.for.map(c => c[0]), against: W_.against.map(c => c[0]) }, about, blind, ms };
 }
 const oddsSay = x => x >= FORE_WORD[0] ? 'overwhelming' : x >= FORE_WORD[1] ? 'favourable' : x > FORE_WORD[2] ? 'even' : x > FORE_WORD[3] ? 'poor' : 'hopeless';
 function captureKnowhow(wf, lf) {
