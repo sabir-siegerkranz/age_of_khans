@@ -1,0 +1,22 @@
+жду очередь: khanates-vypusk: tools/check.sh;khanates-vypusk: tools/check.sh;
+world ms 1582 provinces 307 size 1552 1794
+{"s":328,"q":107,"c":243,"idle":0,"ps":328,"died":0,"a10":43,"why":"","p10":1,"al":24,"top":"qaj","topn":39,"year":1830,"f":"tal","seed":5}
+{"s":172,"q":53,"c":140,"idle":0,"ps":171,"died":1791,"a10":43,"why":"","p10":1,"al":20,"top":"qaj","topn":51,"year":1830,"f":"kar","seed":18}
+{"s":68,"q":28,"c":49,"idle":0,"ps":67,"died":1765,"a10":43,"why":"","p10":1,"al":24,"top":"qaj","topn":43,"year":1830,"f":"shk","seed":31}
+{"s":328,"q":75,"c":278,"idle":1,"ps":328,"died":0,"a10":43,"why":"","p10":1,"al":29,"top":"qaj","topn":39,"year":1830,"f":"geo","seed":44}
+{"s":69,"q":17,"c":57,"idle":0,"ps":68,"died":1765,"a10":43,"why":"","p10":1,"al":24,"top":"qaj","topn":40,"year":1830,"f":"gan","seed":57}
+{"s":111,"q":34,"c":87,"idle":0,"ps":110,"died":1775,"a10":43,"why":"","p10":1,"al":25,"top":"qaj","topn":62,"year":1830,"f":"qub","seed":70}
+{"s":59,"q":20,"c":46,"idle":0,"ps":58,"died":1762,"a10":43,"why":"","p10":1,"al":24,"top":"qaj","topn":39,"year":1830,"f":"bak","seed":83}
+{"s":239,"q":57,"c":202,"idle":0,"ps":238,"died":1807,"a10":43,"why":"","p10":1,"al":27,"top":"qaj","topn":37,"year":1830,"f":"eri","seed":96}
+{"s":45,"q":11,"c":40,"idle":0,"ps":44,"died":1759,"a10":43,"why":"","p10":1,"al":24,"top":"qaj","topn":57,"year":1830,"f":"nax","seed":109}
+{"s":93,"q":29,"c":82,"idle":0,"ps":92,"died":1771,"a10":43,"why":"","p10":1,"al":23,"top":"qaj","topn":60,"year":1830,"f":"shr","seed":122}
+{"s":94,"q":32,"c":75,"idle":0,"ps":93,"died":1771,"a10":43,"why":"","p10":1,"al":23,"top":"qaj","topn":41,"year":1830,"f":"tal","seed":135}
+{"s":179,"q":61,"c":131,"idle":0,"ps":178,"died":1792,"a10":43,"why":"","p10":1,"al":23,"top":"qaj","topn":38,"year":1830,"f":"kar","seed":148}
+{"s":40,"q":20,"c":29,"idle":0,"ps":39,"died":1758,"a10":42,"why":"","p10":0,"al":23,"top":"qaj","topn":59,"year":1830,"f":"shk","seed":161}
+{"s":194,"q":58,"c":156,"idle":0,"ps":193,"died":1796,"a10":43,"why":"","p10":1,"al":27,"top":"qaj","topn":48,"year":1830,"f":"geo","seed":174}
+{"s":146,"q":53,"c":114,"idle":0,"ps":145,"died":1784,"a10":43,"why":"","p10":1,"al":26,"top":"qaj","topn":40,"year":1830,"f":"gan","seed":187}
+{"s":232,"q":78,"c":169,"idle":0,"ps":231,"died":1806,"a10":43,"why":"","p10":1,"al":27,"top":"shr","topn":42,"year":1830,"f":"qub","seed":200}
+{"s":199,"q":58,"c":160,"idle":0,"ps":198,"died":1797,"a10":43,"why":"","p10":1,"al":22,"top":"qaj","topn":44,"year":1830,"f":"bak","seed":213}
+{"s":216,"q":72,"c":166,"idle":0,"ps":215,"died":1802,"a10":43,"why":"","p10":1,"al":25,"top":"qaj","topn":54,"year":1830,"f":"eri","seed":226}
+{"s":65,"q":19,"c":56,"idle":0,"ps":64,"died":1764,"a10":43,"why":"","p10":1,"al":17,"top":"qaj","topn":60,"year":1830,"f":"nax","seed":239}
+{"s":82,"q":23,"c":76,"idle":0,"ps":81,"died":1768,"a10":43,"why":"","p10":1,"al":29,"top":"qaj","topn":47,"year":1830,"f":"shr","seed":252}

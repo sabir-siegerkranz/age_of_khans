@@ -1,0 +1,4 @@
+old        n=40 alive1758=40 alive1830=7 seasons=6472 realms10=40.0 realms1830=23.0 quiet%=47.2 ch/10s=5.98 idle%=0.0 top=[('qaj', 36), ('sar', 1), ('gan', 1)] topn=42.4 err=[]
+oldS       n=33 alive1758=33 alive1830=5 seasons=5198 realms10=40.0 realms1830=23.1 quiet%=46.2 ch/10s=6.12 idle%=0.0 top=[('qaj', 30), ('sar', 1), ('der', 1)] topn=43.4 err=[]
+new        n=40 alive1758=39 alive1830=7 seasons=6283 realms10=43.0 realms1830=24.4 quiet%=31.8 ch/10s=7.78 idle%=0.0 top=[('qaj', 38), ('shr', 1), ('shk', 1)] topn=47.0 err=[]
+noEarly    n=20 alive1758=19 alive1830=3 seasons=3031 realms10=40.4 realms1830=23.9 quiet%=30.5 ch/10s=7.91 idle%=0.0 top=[('qaj', 19), ('shr', 1)] topn=41.6 err=[]
