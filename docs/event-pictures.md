@@ -156,6 +156,27 @@ Not painted yet; until then the carpet:
 | fl | shr_hill | The Court in Summer | hall |
 | fl | shr_rites | Beside Whom the Khan Stands | hall |
 | fl | shr_wall | Goats among the Cannon | hall |
+| fl | kar_wells | Everything but Water | hall |
+| fl | kar_door | Masters with a Door | hall |
+| fl | kar_robe | One Robe Too Few | hall |
+| fl | kar_supper | Supper at the Khan's | hall |
+| fl | gan_name | A Name for the Coin | hall |
+| fl | gan_abbasi | An Abbasi Is an Abbasi | hall |
+| fl | gan_dye | Red on the Scales | hall |
+| fl | gan_ditch | The Master of the Ditch | hall |
+| fl | shk_water | The Noise of the Water | hall |
+| fl | shk_naibs | Five Accounts and a Basket | hall |
+| fl | shk_goats | Silver under the Goats | hall |
+| fl | shk_pane | The Window of Many Colours | hall |
+| fl | shk_gun | A Gun in Rhyme | hall |
+| fl | aul_pillar | The Pillar | hall |
+| fl | aul_sack | A Large Sack | hall |
+| fl | aul_tolls | One Flock, Two Tolls | hall |
+| fl | aul_powder | Eleven Weddings | hall |
+| fl | wat_guest | A Guest Who Stays | hall |
+| fl | wat_gate | One Gate | hall |
+| fl | wat_sabre | One Sabre Too Many | hall |
+| fl | wat_bow | The Bow and the Gun | hall |
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |

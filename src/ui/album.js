@@ -23,7 +23,38 @@ function manSays(c) { // one sentence out of his own state; the same man says th
   if (c.fam) return two('Blood opens the door. After that a man walks by himself.', `I ask for work, my ${L}, not for bread.`);
   const b = ['cmd', 'adm', 'cun'].sort((x, y) => cst(c, y) - cst(c, x))[0]; return { cmd: two('A sword in its sheath rusts. So does a captain.', 'Give me forty horsemen and one bad road.'), adm: two('Show me the book, and I will show you the thief.', 'I can make a poor province honest. A rich one takes longer.'), cun: two(`People talk to me, my ${L}. I cannot tell you why.`, 'There is always a second door. I look for it first.') }[b];
 }
-function traitWords(c) { return c.tr.map(t => `<p><b>${TRAITS[t].n}.</b> ${esc(TRAITS[t].d)}.</p>`.replace('..', '.')).join(''); }
+const reigning = c => c.role === 'ruler' || c.id === F(G.player).heir; // what a trait does on the throne is told only of him who sits there or will
+function traitSays(c, t) {
+  let d = traitSaid(t, c.f); if (c.role === 'ruler') d = d.replace(/If he rules, (.)/, (m, x) => x.toUpperCase()).replace(/ if he rules$/, ''); else if (!reigning(c)) d = d.replace(/\.\s*If he rules.*$/, '').replace(/,[^,.;]* if he rules$/, '');
+  if (c.fam) d = d.replace(/,? ?[+-]\d+ loyalty\b/, '').replace(/^\./, ''); /* the loyalty of his own house never moves */ return d.replace(/-(?=\d)/g, '−').trim();
+}
+// The page of a man is read at a glance: his trait, his work and the one thing he is best for, his loyalty and its chief cause, his blood or his past. Everything else stands in the tip
+function traitWords(c) { // the trait that serves him where he stands, then the next two, each with what it gives; the rest stand in the tip
+  const fit = t => c.army ? (TRAITS[t].g ? 1 : 0) : c.gov != null || c.bey ? (/where he governs/.test(TRAITS[t].d) ? 1 : 0) : 0, l = c.tr.slice().sort((a, b) => fit(b) - fit(a)); if (!l.length) return ''; const d = traitSays(c, l[0]);
+  return `<p data-tipf="char:${c.id}"><b>${TRAITS[l[0]].n}.</b>${d ? ` ${esc(d)}.` : ''}${l.slice(1, 3).map(t => { const x = traitSays(c, t).replace(/^[^\d]*?\. (?=[+−])/, ''); return ` <b>${TRAITS[t].n}${x ? ':' : '.'}</b>${x ? ` ${esc(x[0].toLowerCase() + x.slice(1))}.` : ''}`; }).join('')}</p>`.replace(/\.\./g, '.');
+}
+function workWords(c, best) { // what he does, and of all he is good for the strongest, with one number
+  const me = G.player, a = c.army && G.armies[c.army], ad = cst(c, 'adm'), cu = cst(c, 'cun'), cm = cst(c, 'cmd'), y = 16 - age(c), one = x => Math.abs(x.gold) >= .05 ? sgn(x.gold, 1) + ' gold a season' : Math.abs(x.order) >= .5 ? sgn(x.order) + ' order' : '', does = a ? `Leads ${bigNum(a.units.reduce((t, u) => t + u.men, 0))} men ${a.city != null ? 'at' : 'near'} ${esc(W.P[a.p].name)}.` : esc(duty(c)[1]) + '.'; let use = '';
+  if (c.role === 'ruler') use = a && cm > ad && cm > cu ? `His Command adds ${cm * 5}% to their strength.` : cu > ad ? `His Cunning adds ${cu * 2} to the loyalty of all who serve him.` : `His Stewardship adds ${(ad * 1.5).toFixed(1).replace('.0', '')}% to taxes everywhere.`;
+  else if (y > 0) use = `In ${y === 1 ? 'a year' : numWord(y).toLowerCase() + ' years'}, at sixteen, he may take a post.`;
+  else if (a) use = `His Command adds ${cm * 5}% to their strength.`;
+  else if (c.gov != null) { const s = G.prov[c.gov]; s.gov = null; const w = one(govGain(c, c.gov)); s.gov = c.id; use = w && `His hand brings it ${w}.`; } // against the same place without a governor
+  else if (c.guard) use = `Foreign agents here have ${(cu * 2.5).toFixed(1).replace('.0', '')}% less chance.`;
+  else if (!c.mis && !c.bey) {
+    const nb = neighborsOf(me).filter(o => !vassalOf(o, me)).sort((x, y) => rel(me, x) - rel(me, y))[0], w = best && one(best[1]);
+    use = w && ad >= cm && ad >= cu ? `Would bring ${esc(W.P[best[0]].name)} ${w}.` : nb && cu > cm ? `Sent to ${esc(theRealm(nb))}, he would steal its secrets ${r0(missionChance(c, 'steal', nb) * 100)} times in a hundred.` : `Would add ${cm * 5}% to the strength of an army.`;
+  }
+  return `<p data-tipf="char:${c.id}">${does}${use ? ' ' + use : ''}</p>`;
+}
+function loyWords(c) { // where his loyalty goes and the chief cause that draws it there; the figures are in the tip
+  const L = lordOf(); if (c.role === 'ruler') return ''; if (c.fam) { const r = ruler(c.f); return `<p>${r && c.n.endsWith(', son of ' + fatherName(r.n)) ? `The ${L}’s own son` : `Of the ${L}’s own house`}: his loyalty is not in question.</p>`; }
+  const w = loyWhy(c), n = r0(w.total), to = r0(w.target), d = Math.abs(w.target - w.total) < 2 ? 0 : w.target > w.total ? 1 : -1, r = ruler(c.f), say = { 'No post': 'he has no post', 'He has a post': 'he has a post', 'His own nature': d < 0 ? 'it is not in his nature' : 'it is his nature', 'A dull court': 'our court is dull', 'A brilliant court': 'our court is brilliant', 'The ruler is despised': `the ${L} is despised`, "The ruler's prestige": `the ${L} is renowned` };
+  const why = w.parts.filter(x => x[2] !== 'way' && x[0] !== 'Service' && !/^It cannot/.test(x[0]) && Math.abs(x[1]) >= 1 && (!d || x[1] * d > 0)).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0], word = why && (say[why[0]] || (r && why[0] === r.n + "'s Cunning" ? `the ${L} is cunning` : esc(why[0][0].toLowerCase() + why[0].slice(1))));
+  return `<p data-tipf="char:${c.id}"><b>Loyalty ${n}</b>, ${d ? `${d > 0 ? 'rising' : 'falling'} toward ${to}` : 'and steady'}${word ? ': ' + word : ''}.${c.loy < 40 ? ` <span class="bad">${c.army ? 'Below 20 he may desert with his army.' : c.bey ? 'Below 20 he may break away with his lands.' : 'A disloyal man is easily bought.'}</span>` : ''}</p>`;
+}
+function pastWords(c) { // the rolls of the realm remember only who was beylerbey
+  const was = (G.bey || []).filter(b => b.f === c.f && b.gov !== c.id).map(b => [b, b.hist.filter(h => h.n === c.n).pop()]).filter(x => x[1]).sort((x, y) => y[1].t - x[1].t)[0]; return was ? `<p>Was named beylerbey of ${esc(was[0].n)} in ${1748 + (was[1].t >> 2)}.</p>` : '';
+}
 const bestPost = c => provsOf(G.player).filter(p => !govOf(p) && !inBey(p)).map(p => [p, govGain(c, p)]).sort((a, b) => b[1].gold - a[1].gold)[0];
 function menScreen() {
   const me = G.player, fs = F(me), all = charsOf(me), r = ruler(me), h = heirOf(), cap = courtCap(me), hired = all.filter(c => !c.fam && c.role !== 'ruler').length, left = Math.max(0, cap - hired), key = { cmd: c => cst(c, 'cmd'), adm: c => cst(c, 'adm'), cun: c => cst(c, 'cun'), loy: c => c.fam ? 101 : c.loy, age: c => age(c) }[CV.sort];
@@ -37,12 +68,11 @@ function menScreen() {
 }
 A.who = id => { CV.who = id; CV.give = false; A.court('men'); };
 function manPage(c) {
-  const me = G.player, fs = F(me), r = c.role === 'ruler', kid = age(c) < 16, heir = c.id === fs.heir, a = c.army && G.armies[c.army], men = a ? a.units.reduce((t, u) => t + u.men, 0) : 0, free = !r && freeChars(me).includes(c), idle = free && !a && c.gov == null && !c.guard, best = idle ? bestPost(c) : null, tip = ` data-tipf="char:${c.id}"`, act = (t, f, dis, k) => `<button class="${k == null ? 'act' : k}" ${dis ? 'disabled' : ''} onclick="${f}">${t}</button>`;
+  const me = G.player, fs = F(me), r = c.role === 'ruler', kid = age(c) < 16, heir = c.id === fs.heir, a = c.army && G.armies[c.army], free = !r && freeChars(me).includes(c), idle = free && !a && c.gov == null && !c.guard, best = idle ? bestPost(c) : null, tip = ` data-tipf="char:${c.id}"`, act = (t, f, dis, k) => `<button class="${k == null ? 'act' : k}" ${dis ? 'disabled' : ''} onclick="${f}">${t}</button>`;
   const post = (r ? titleIn(me) + ' of ' + esc(landName(me)) : postOf(c)) + `, ${age(c)}${c.fam && !r && !heir && !kid ? ', of the ruling house' : ''}${c.lvl > 1 ? ', renown ' + c.lvl : ''}`;
-  const does = a ? `Leads ${bigNum(men)} men ${a.city != null ? 'at' : 'near'} ${esc(W.P[a.p].name)}.` : esc(duty(c)[1]) + '.', gain = best ? ` Would bring ${esc(W.P[best[0]].name)} ${gainWords(best[1]).replace(',', ' and')}.` : '';
   const acts = [best && act(`Give him ${esc(W.P[best[0]].name)}`, `A.post('${c.id}',${best[0]})`), free && act(best || !idle ? 'Another post' : 'Give him a post', 'CV.give=true;A.court()'), !r && !kid && !c.fam && act('Reward him, 50', `A.gift('${c.id}')`, fs.gold < 50), c.fam && !heir && !kid && heirFit(me, c) && act('Name him heir', `A.heir('${c.id}')`), !r && (c.army || c.gov != null || c.guard) && act('Recall', `A.recall('${c.id}')`, 0, ''), !r && !kid && !c.fam && act('Dismiss', `A.dismiss('${c.id}')`, 0, '')].filter(Boolean);
   return `<div class="k-man"><div style="display:flex;gap:2.4rem">${kMin(portrait(c), 'width:20rem;flex:none')}<div style="flex:1;min-width:0"><h2 style="font-size:3.9rem;margin-bottom:.4rem">${esc(c.n)}</h2><div class="dim" style="margin-bottom:1rem;line-height:1.2" data-tip="Born in ${c.born}.">${post}</div>${kLed('Command', cst(c, 'cmd'), '', tip)}${kLed('Stewardship', cst(c, 'adm'), '', tip)}${kLed('Cunning', cst(c, 'cun'), '', tip)}${c.fam || r ? '' : kLed('Loyalty', r0(c.loy), c.loy < 40 ? 'bad' : c.loy >= 60 ? 'good' : '', tip)}</div></div>
-  <div class="scroll k-told">${traitWords(c)}<p>${does}${gain}</p></div><div class="k-acts">${acts.join('')}</div></div>`;
+  <div class="scroll k-told">${traitWords(c)}${workWords(c, best)}${loyWords(c)}${pastWords(c)}</div><div class="k-acts">${acts.join('')}</div></div>`;
 }
 const gainWords = v => [Math.abs(v.gold) >= .05 && sgn(v.gold, 1) + ' gold', Math.abs(v.order) >= .5 && sgn(v.order) + ' order'].filter(Boolean).join(', ') || 'no better than now'; // what a man would add to a province
 function givePage(c) { // every post he could take, with what he would bring to it
@@ -63,17 +93,25 @@ function estScreen() {
 }
 // ---------- those who live by his bread ----------
 const noZero = t => !/^[+−]0(\.0)?(?![.\d])/.test(t); // what does nothing is not shown
-const effShort = x => effTxt(x).filter(noZero).map(t => t.replace(' a year', '').replace(' at court', '')).map(t => `<em class="${t[0] === '−' ? 'bad' : 'good'}">${t}</em>`).join(', ');
+const effShort = x => effTxt(x).filter(noZero).map(t => t.replace(' a year', '').replace(' at court', '').replace(/^([+−][\d.]+) favour of (?:the )?(.*?)(?: and .*| \(.*)?$/, '$2 $1')).map(t => `<em class="${/−\d/.test(t) ? 'bad' : 'good'}">${t}</em>`).join(', ');
 function whoComes(f) { // which building of the capital draws whom, in the words of this people
   const by = {}; for (const k in rolesOf(f)) { const R = rolesOf(f)[k], b = R[4]; if (b) (by[b] = by[b] || []).push(R[1]); }
   return Object.keys(by).slice(0, 3).map(b => `${bName(b, 1, FACTIONS[f][2])}: ${by[b].slice(0, 2).join(', ')}.`).join(' ');
 }
+// while no one lives by his bread: who would come as the court stands, and whom a new building would bring. The mastery is a middling one
+const comeRow = ([R, x]) => `<div class="k-led" data-tip="${esc(`<b>${R[0]}</b>, ${R[1]}<br>${R[2]}<br>The figures are for mastery ${x.skill}.`)}"><span>${esc(R[1][0].toUpperCase() + R[1].slice(1))}</span><i></i><b class="k-eff">${effShort(x)}</b></div>`;
+function comers(me) {
+  const cap = F(me).cap, B = cap >= 0 ? G.prov[cap].b : {}, all = Object.entries(rolesOf(me)).map(([k, R]) => [R, { ck: cultKey(me), role: k, skill: 4 }]), by = {}; for (const x of all) if (x[0][4] && !B[x[0][4]]) (by[x[0][4]] = by[x[0][4]] || []).push(x);
+  return { now: all.filter(x => !x[0][4] || B[x[0][4]]), then: cap >= 0 ? Object.entries(by).map(([b, l]) => [bName(b, 1, W.P[cap].rel), buildCost(me, b, 1, cap), l]) : [] };
+}
 function patScreen() {
-  const me = G.player, c = cultOf(me), n = cultSlots(me), tg = cultTarget(me), why = majWhy(), g = F(me).gold, abroad = neighborsOf(me).filter(o => !GREAT[o]).concat(allies(me)).filter((o, i, a) => a.indexOf(o) === i).flatMap(o => cultOf(o).pro.map(x => [o, x])).filter(x => x[1].ck === cultKey(me)).sort((a, b) => b[1].skill - a[1].skill).slice(0, 5), loy = cultLoy(me), cult = ` data-tip="${esc(tipTable('Culture ' + r0(c.v), cultParts(me), r0(tg), 'It moves slowly, year by year.'))}"`;
+  const me = G.player, c = cultOf(me), n = cultSlots(me), tg = cultTarget(me), why = majWhy(), g = F(me).gold, abroad = neighborsOf(me).filter(o => !GREAT[o]).concat(allies(me)).filter((o, i, a) => a.indexOf(o) === i).flatMap(o => cultOf(o).pro.map(x => [o, x])).filter(x => x[1].ck === cultKey(me)).sort((a, b) => b[1].skill - a[1].skill).slice(0, 5), loy = cultLoy(me), come = c.pro.length ? null : comers(me), cult = ` data-tip="${esc(tipTable('Culture ' + r0(c.v), cultParts(me), r0(tg), 'It moves slowly, year by year.'))}"`;
   const pro = x => { const R = roleOf(x), j = joyWord(x), tip = esc(`<b>${R[0]}</b>, ${R[1]}<br>${R[2]}<br>${TEMPER[x.tm][0]}: ${TEMPER[x.tm][1]}`); return `<div class="k-pro"><span class="k-min" data-tip="${tip}"><img src="${pPort(x)}" alt=""></span><div><span class="t">${esc(x.n)}</span><small data-tip="${tip}">${R[1]}, mastery ${x.skill}, <em class="${j[1]}">${j[0]}</em></small><b>${effShort(x)}</b><span class="k-loy" data-tip="${esc(`Working on ${R[5]}: ${r0(Math.min(100, x.prog / 60 * 100))}%`)}"><i style="width:${Math.min(100, x.prog / 60 * 100)}%"></i></span></div><div class="do"><button class="act" ${g < 40 ? 'disabled' : ''} onclick="A.proGift('${x.id}')">Gift 40</button><button onclick="A.proGo('${x.id}')">Send away</button></div></div>`; };
-  return `<div class="l"><h2>Protégés <small class="dim" style="font:500 2.1rem var(--text)">${c.pro.length > n ? `${c.pro.length}, with places for ${n}` : `${c.pro.length} of ${n} places`}</small></h2><div class="scroll" style="height:57rem;margin-right:-1.2rem;padding-right:1.2rem">${c.pro.map(pro).join('')}${c.pro.length < n ? `<div class="k-pro vac"><span class="k-min"></span><div><span class="t">An empty cushion</span><small>${arrivalAny(me) ? `Someone may come: ${r0((1 - Math.pow(1 - arrivalChance(me), 4)) * 100)}% within a year. ` : ''}${whoComes(me)}</small></div></div>` : ''}</div></div>
+  return `<div class="l"><h2>Protégés <small class="dim" style="font:500 2.1rem var(--text)">${c.pro.length > n ? `${c.pro.length}, with places for ${n}` : `${c.pro.length} of ${n} places`}</small></h2><div class="scroll" style="height:57rem;margin-right:-1.2rem;padding-right:1.2rem">${c.pro.map(pro).join('')}${c.pro.length < n ? `<div class="k-pro vac"><span class="k-min"></span><div><span class="t">An empty cushion</span><small>${arrivalAny(me) ? `Someone may come: ${r0((1 - Math.pow(1 - arrivalChance(me), 4)) * 100)}% within a year. ` : ''}${come ? `He will live by our bread, ${proCost({ skill: 2 })} to ${proCost({ skill: 9 })} gold a season by his mastery.` : whoComes(me)}</small></div></div>` : ''}${come && come.now.length ? `<h3 class="t">Who would come now</h3>${come.now.map(x => comeRow(x)).join('')}` : ''}</div></div>
   <div class="r"><h2>Culture of the realm</h2><div class="scroll" style="height:57rem;margin-right:-1.2rem;padding-right:1.2rem">${kLed(`Culture, ${Math.abs(tg - c.v) < 1.5 ? 'steady' : (tg > c.v ? 'rising to ' : 'falling to ') + r0(tg)}`, r0(c.v), 'good', cult)}${[['Prestige a year', cultPres(me)], ['Loyalty at court', loy], ['Knowledge a season', cultKnow(me)]].filter(x => Math.abs(x[1]) >= .05).map(x => kLed(x[0], sgn(x[1], 1).replace('.0', ''), x[1] < 0 ? 'bad' : 'good')).join('')}<button class="act" style="font-size:2.9rem;margin:1.6rem 0 ${why ? '0' : '2.4rem'}" ${why ? 'disabled' : ''} onclick="A.majlis()">Call ${majName(me)[1]}…</button>${why ? `<p class="dim tell" style="font-size:2rem;margin:.4rem 0 1.4rem">${why}.</p>` : ''}
   ${abroad.length ? `<h3 class="t">Known at other courts</h3>${abroad.map(([o, x]) => `<div class="k-led"><span>${esc(x.n)}, ${esc(landName(o))}, ${roleOf(x)[1]} ${x.skill}</span><i></i><button class="act" ${g < poachCost(x) || c.pro.length >= n ? 'disabled' : ''} onclick="A.poach('${o}','${x.id}')" data-tip="His patron will not like it.${c.pro.length >= n ? ' Every cushion of ours is taken.' : ''}">Tempt, ${poachCost(x)}: ${r0(poachChance(o) * 100)}%</button></div>`).join('')}` : ''}
+  ${come && come.then.length ? `<h3 class="t">Whom a new building would bring</h3>${come.then.map(([b, g, l]) => `<div class="k-come"><div class="k-row"><b>${b}</b><span>${g} gold</span></div>${l.map(x => comeRow(x)).join('')}</div>`).join('')}` : ''}
+  ${come && come.then.length < 2 ? `<h3 class="t">What moves our culture</h3>${cultParts(me).filter(x => Math.abs(x[1]) >= .5).map(x => kLed(esc(x[0]), sgn(x[1]), x[1] < 0 ? 'bad' : 'good')).join('')}` : ''}
   ${c.works.length ? `<h3 class="t">Works that remain</h3>${c.works.slice().reverse().map(w => kLed(`${esc(w.n[0].toUpperCase() + w.n.slice(1))}, ${esc(w.by)}, ${w.y}`, w.t, 'good')).join('')}` : ''}</div></div>`;
 }
 A.court = tab => {

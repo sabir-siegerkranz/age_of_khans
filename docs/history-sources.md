@@ -45,6 +45,23 @@ Short names of the links: W = en.wikipedia.org/wiki, KU = eng.kavkaz-uzel.eu/art
 | shr_hill (scene) | the court between Ağsu and old Şamaxı | The khan sat in New Shamakhi (Ağsu), his rivals in the old town; the summer journey is invented | Gmelin, the same |
 | shr_rites (scene) | townsmen and Xançobanı of two rites | Most townsmen Shia, the Xançobanı Sunni; the question is invented | ru.wikipedia, Ширванское ханство; W/Mostafa_Khan_of_Shirvan |
 | shr_wall (scene) | to 1792, a broken wall with cannon, headmen of the quarters | Gmelin in 1770 saw the wall broken in places, a rampart with cannon and kətxudas; the goats are invented | Gmelin, the same |
+| kar_wells (scene) | two or three small springs, trial wells | Attested before Shusha was founded; in the game it stands from 1748. The looking down is invented | Mirza Jamal; Mirza Adigozal-bey |
+| kar_door (scene) | craftsmen from Tabriz and Ardabil with families | They came to Bayat in 1748; the door is invented | Mirza Jamal |
+| kar_robe, kar_supper (scenes) | robes at Novruz; the khan's kitchen | Both attested, mostly for Ibrahim Khalil, carried back to Panah. The missing robe and the extra guests are invented, no numbers are given | Mirza Jamal |
+| gan_name (scene) | before 1760, a dead Shah on the coin | The mint struck Nadir's name after his death; the question and the answers are invented | Akopyan 2016 |
+| gan_abbasi (scene) | old and new abbasis | The weight is known to fall from 1768; a quarrel over unlike abbasis is carried back to earlier years. The case is invented | Akopyan 2016 |
+| gan_dye (scene) | a toll by the load: camel 14, horse 7, donkey 3.5 | Of the survey of 1727, carried over to the khanate. The donkeys are invented | Bekadze 2017 |
+| gan_ditch (scene) | a quarter to the land, a fifteenth to the ditch | Of the survey of 1727, carried over; not found for the khan's years. The dry summer is invented | Bekadze 2017 |
+| shk_water (scene) | the fountain in the lower hall of the palace covers the words | Said of the khan by the keepers of the palace, not by a witness. The palace is of 1789 to 1797: before that the hall is a deliberate anachronism | sheki.heritage.org.az/heritage/1 |
+| shk_naibs (scene) | six naibs of six mahals | The six districts and their naibs are attested; the basket is invented | ru.wikipedia, Шекинское ханство |
+| shk_goats (scene) | the treasury buried at Gələrsən-Görərsən | Haji Chalabi buried his treasury there; the coin is invented | Kerim-aga Fateh, chronicle of 1829, vostlit.info |
+| shk_pane (scene) | the window of coloured glass | The glass is attested in 1834; the broken pane is invented. The same anachronism | A. Kornilovich in ru.wikipedia, Дворец шекинских ханов |
+| shk_gun (scene) | 1759 to 1780, Vaqif and the khan Müştaq | The two exchanged verses about a flintlock; the khan ruled in these years. What was asked is not told here, the answers are invented | az.wikipedia, Məhəmmədhüseyn xan Müştaq; Kerim-aga Fateh |
+| aul_pillar, aul_sack (scenes) | the carved pillar; grain in the oak partition | Both attested in houses of Avaria and Kumukh; the events are invented | Nikolskaya 1947; Movchan 1969 |
+| aul_tolls, aul_powder (scenes) | no names, no years | Invented; that every man had a gun is attested by Gerber | Gadzhieva 1981 |
+| wat_guest, wat_sabre (scenes) | the guest house, the weapons on the pegs, walls of clay | Attested for the Circassians; that nobody asks how long, and the whitening in spring, are everyday life without a source | Bell 1837-1839; Pallas 1793 |
+| wat_gate (scene) | a village in a ring, the cattle inside, one gate | Attested for the Circassians; carried over to Chechnya without a source of its own, and not given to Abkhazia. The theft is invented | Pallas 1793 |
+| wat_bow (scene) | to 1800, bow against gun | The bow is attested there in 1793; the quarrel and the year are ours | Pallas 1793 |
 | lahic (scene) | the masters ask for copper (was "Daşkəsən ore") | The craft ok. No source says where the copper came from, and Daşkəsən is known for iron | unesco.az, Copper craftsmanship of Lahij; W/Lahıc,_Ismailli |
 | fit (scene) | from 1790, the rock of Fit as a refuge | The fortress with the khan's house on Fit dağı ok; people of Shamakhi lived there under Mustafa Khan | dspace.asoiu.edu.az (conference of July 2023, p. 163 to 184); isamveri.org (Abdullayev, 2017) |
 
