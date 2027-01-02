@@ -9,7 +9,7 @@
 "ruler": "kar",
 "name": "Panah Ali Khan Javanshir",
 "hat": "black",
-"beard": "dark"
+"beard": "grey"
 },
 {
 "id": "r_gan",
@@ -20,8 +20,8 @@
 "expr": "firm",
 "ruler": "gan",
 "name": "Shahverdi Khan Ziyadoghlu",
-"hat": "black",
-"beard": "dark"
+"hat": "brown",
+"beard": "moustache"
 },
 {
 "id": "r_shk",
@@ -29,7 +29,7 @@
 "face": 2,
 "age": 45,
 "role": "ruler",
-"expr": "firm",
+"expr": "fierce",
 "ruler": "shk",
 "name": "Haji Chalabi Khan",
 "hat": "turban",
@@ -41,23 +41,23 @@
 "face": 1,
 "age": 43,
 "role": "ruler",
-"expr": "sly",
+"expr": "firm",
 "ruler": "shr",
 "name": "Haji Muhammad Ali Khan",
-"hat": "turban",
+"hat": "kulah",
 "beard": "dark"
 },
 {
 "id": "r_qub",
 "people": "az",
-"face": 4,
-"age": 52,
+"face": 5,
+"age": 39,
 "role": "ruler",
 "expr": "proud",
 "ruler": "qub",
 "name": "Huseyn Ali Khan",
-"hat": "black",
-"beard": "dark"
+"hat": "low",
+"beard": "moustache"
 },
 {
 "id": "r_bak",
@@ -104,7 +104,7 @@
 "expr": "sly",
 "ruler": "tal",
 "name": "Jamaladdin \"Qara\" Khan",
-"hat": "turban",
+"hat": "kulah",
 "beard": "dark"
 },
 {
@@ -125,11 +125,11 @@
 "face": 4,
 "age": 48,
 "role": "ruler",
-"expr": "proud",
+"expr": "tired",
 "ruler": "eri",
 "name": "Mir Mehdi Khan Qasimli",
-"hat": "kulah",
-"beard": "dark"
+"hat": "turban",
+"beard": "grey"
 },
 {
 "id": "r_ili",
@@ -169,11 +169,11 @@
 "face": 6,
 "age": 38,
 "role": "ruler",
-"expr": "firm",
+"expr": "fierce",
 "ruler": "urm",
 "name": "Fath-Ali Khan Afshar",
 "hat": "furhat",
-"beard": "dark"
+"beard": "brown"
 },
 {
 "id": "r_khy",
@@ -267,7 +267,7 @@
 "id": "r_geo",
 "people": "ge",
 "face": 2,
-"age": 58,
+"age": 53,
 "role": "ruler",
 "expr": "firm",
 "ruler": "geo",
@@ -417,9 +417,9 @@
 "id": "r_qaj",
 "people": "ir",
 "face": 4,
-"age": 38,
+"age": 26,
 "role": "ruler",
-"expr": "proud",
+"expr": "firm",
 "ruler": "qaj",
 "name": "Muhammad Hasan Khan Qajar"
 },
@@ -444,6 +444,10 @@
 "name": "Governor of Astrakhan",
 "also": [
 "Viceroy of the Caucasus"
+],
+"years": [
+1748,
+1801
 ]
 },
 {
@@ -2266,7 +2270,7 @@
 "id": "m_asiq_1",
 "people": "az",
 "face": 5,
-"age": 46,
+"age": 42,
 "role": "asiq",
 "expr": "merry",
 "ruler": null,
@@ -2276,12 +2280,178 @@
 {
 "id": "m_xettat_1",
 "people": "az",
-"face": 6,
-"age": 42,
+"face": 4,
+"age": 34,
 "role": "xettat",
 "expr": "tired",
 "ruler": null,
 "name": null,
 "hat": "turban"
+},
+{
+"id": "p_az_27",
+"people": "az",
+"face": 6,
+"age": 24,
+"role": "scribe",
+"expr": "merry",
+"ruler": null,
+"name": null,
+"hat": "kulah",
+"beard": "bare"
+},
+{
+"id": "p_az_28",
+"people": "az",
+"face": 3,
+"age": 28,
+"role": "general",
+"expr": "firm",
+"ruler": null,
+"name": null,
+"hat": "low",
+"beard": "moustache"
+},
+{
+"id": "p_ir_14",
+"people": "ir",
+"face": 3,
+"age": 26,
+"role": "scribe",
+"expr": "sly",
+"ruler": null,
+"name": null,
+"hat": "turban",
+"beard": "dark"
+},
+{
+"id": "p_ir_15",
+"people": "ir",
+"face": 1,
+"age": 22,
+"role": "heir",
+"expr": "proud",
+"ruler": null,
+"name": null,
+"hat": "furhat",
+"beard": "moustache"
+},
+{
+"id": "m_dervis_1",
+"people": "az",
+"face": 1,
+"age": 48,
+"role": "dervis",
+"expr": "pious",
+"ruler": null,
+"name": null,
+"hat": "kulah"
+},
+{
+"id": "m_xanende_1",
+"people": "az",
+"face": 2,
+"age": 31,
+"role": "xanende",
+"expr": "proud",
+"ruler": null,
+"name": null,
+"hat": "black"
+},
+{
+"id": "m_axund_1",
+"people": "az",
+"face": 5,
+"age": 57,
+"role": "axund",
+"expr": "firm",
+"ruler": null,
+"name": null,
+"hat": "turban"
+},
+{
+"id": "m_alim_1",
+"people": "az",
+"face": 6,
+"age": 69,
+"role": "alim",
+"expr": "sly",
+"ruler": null,
+"name": null,
+"hat": "kavuk"
+},
+{
+"id": "r_rus_2",
+"people": "ru",
+"face": 5,
+"age": 56,
+"role": "ruler",
+"expr": "sly",
+"ruler": "rus",
+"name": "Commander-in-Chief in Georgia",
+"also": [
+"Governor of Astrakhan",
+"Governor of Həştərxan"
+],
+"years": [
+1802,
+1899
+]
+},
+{
+"id": "g_rus_1",
+"people": "ru",
+"face": 6,
+"age": 43,
+"role": "general",
+"expr": "merry",
+"ruler": null,
+"name": null,
+"years": [
+1802,
+1899
+]
+},
+{
+"id": "k_az_1",
+"people": "az",
+"face": 21,
+"age": 5,
+"role": "child",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "d_az_1",
+"people": "az",
+"face": 22,
+"age": 5,
+"role": "child",
+"expr": "sly",
+"ruler": null,
+"name": null,
+"sex": "f"
+},
+{
+"id": "b_az_1",
+"people": "az",
+"face": 23,
+"age": 11,
+"role": "child",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "d_az_2",
+"people": "az",
+"face": 24,
+"age": 11,
+"role": "child",
+"expr": "proud",
+"ruler": null,
+"name": null,
+"sex": "f"
 }
 ]
