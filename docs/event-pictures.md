@@ -24,6 +24,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `meherrem` mosque portal, black banners, alam
 - `telebe` madrasa students, an open book
 - `ganja` dawn on the wall of Gəncə in January: Cavad xan with a raised sabre and a shield, a spearman at a storm ladder, a musketeer
+- `shusha97` a palace chamber in Şuşa at night: the carved door flung open, two running shadows on the passage wall, a cap with the royal cıqa and a bare sabre on the carpet, an overturned candlestick, a şəbəkə window and the full moon over the town
 - `gemi` sugar loaf, iron, cloth, a treaty, roubles
 - `maas` a patent with a gold seal, sable, roubles
 - `duz` blocks of rock salt, pick
@@ -74,7 +75,7 @@ Not painted yet; until then the carpet:
 | ev | agha | The Shah Crosses the Araz | carpet |
 | ev | zubov | Zubov's Persian Expedition | carpet |
 | ev | paul | The Army Goes Home | carpet |
-| ev | shusha97 | Murder at Şuşa | carpet |
+| ev | shusha97 | Murder at Şuşa | shusha97 |
 | ev | geoannex | The Manifesto: Georgia Annexed | carpet |
 | ev | tsitsianov | Prince Tsitsianov | carpet |
 | ev | ganja | The Storming of Gəncə | ganja |
