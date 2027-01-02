@@ -5,6 +5,7 @@ SH = dict(qizil=((146, 92, 50), (92, 52, 30), (82, 46, 26)), sari=((164, 118, 74
 def _lin(c): c = np.clip(np.asarray(c, float), 0, 255) / 255; return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 def _lenty(name, P, N_, C, w, m, o):   # пряди лентами: P (n, k, 3) точки, N_ (n, 3) нормаль кожи, C (n, 3) цвет, w (n,) ширина; нормали волоса — от кожи, иначе рябит
     n, k = P.shape[:2]; d = P[:, -1] - P[:, 0]; s = np.cross(d, N_); s /= np.linalg.norm(s, axis=1)[:, None] + 1e-9; t = np.linspace(0, 1, k); W = (w[:, None] * (1 - .8 * t ** 1.6))[..., None] * s[:, None] / 2; V = np.stack([P - W, P + W], 2).reshape(-1, 3); i = np.arange(n)[:, None] * 2 * k + np.arange(k - 1)[None] * 2; F = np.stack([i, i + 1, i + 3, i + 2], -1).reshape(-1, 4)
+    if name == 'runo': g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 0]]); b = np.sum(g * np.repeat(N_, k - 1, 0), 1) < 0; F[b] = F[b][:, ::-1]   # лицом наружу: изнанка завитка чернела
     me = D.meshes.new(name); me.from_pydata(V.tolist(), [], F.tolist()); me.polygons.foreach_set('use_smooth', [True] * len(F)); R_ = np.repeat(C[:, None] * (.72 + .5 * t[None, :, None]), 2, 1).reshape(-1, 3); me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.c_[R_, np.ones(len(V))].ravel().astype(np.float32)); me.normals_split_custom_set_from_vertices(np.repeat(N_, 2 * k, 0).tolist()); me.materials.append(m); h = D.objects.new(name, me); sc.collection.objects.link(h); h.parent = o; return h
 def _volos(name, r, sheen):
     m = D.materials.get(name)
