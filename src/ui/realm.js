@@ -54,7 +54,7 @@ A.bulk = k => {
   mapDirty = true; rr();
 };
 // ---------- one province: beside the map; in the book it is told by bookLand ----------
-A.enq = (p, b) => { if (enqueue(p, b)) rr(); }; A.deq = (p, i) => { dequeue(p, i); rr(); };
+A.enq = (p, b, k) => { if (enqueue(p, b, k)) rr(); }; A.deq = (p, i) => { dequeue(p, i); rr(); };
 A.bestGov = p => { const c = bestGovernor(p); if (!c) { toast('No free man at court would do better.'); return; } setGovernor(c, p); toast(`${c.n} goes to govern ${W.P[p].name}.`); rr(); };
 A.setGov = (p, c) => { if (c === '-') { const g = G.chars[G.prov[p].gov]; if (g) freeChar(g); } else if (c) setGovernor(G.chars[c], p); rr(); };
 A.vimp = i => { improveVillage(i); mapDirty = true; rr(); }; A.vrep = i => { repairVillage(i); mapDirty = true; rr(); };
