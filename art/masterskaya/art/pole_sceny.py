@@ -568,7 +568,7 @@ def znamya(x, y, z0, z1, w, h, m, seed=0):   # знамя на ветру: шё�
         for k in range(3): f = k / 3; a = [p[c] * (1 - f) + r_[c] * f for c in range(3)]; rod(a, (a[0] + .035 + q.gauss(0, .006), a[1] + q.gauss(0, .006), a[2] - .045), .0032, gold_, .002)
     [ring(x, y, z1 - .07 - h * f, .024, .006, gold_) for f in (0, .25, .5, .75, .98)]
     for i in range(150): t = q.uniform(0, 6.28); l = q.uniform(.24, .36); r = q.uniform(.012, .05); curve([(x + .02 * math.cos(t), y + .02 * math.sin(t), z1 - .005), (x + .05 + r * math.cos(t), y + r * math.sin(t), z1 - .05), (x + .10 + 1.8 * r * math.cos(t), y + 1.5 * r * math.sin(t), z1 - l)], .0024, red_, res=1)
-def sbruya(o, x, y, z, a, s, chul, kozh_, serebro, krn):   # конь под седлом: узорная попона по спине, кожаное седло, нагрудник и узда в серебре
+def sbruya(o, x, y, z, a, s, chul, kozh_, serebro, krn, strem=1, grud=1.6, zr=1., uzd=1):   # конь под седлом: узорная попона по спине, кожаное седло, нагрудник и узда в серебре
     from mathutils.bvhtree import BVHTree; from scipy.spatial import ConvexHull
     me = o.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3) * s; B = BVHTree.FromPolygons(V.tolist(), [tuple(p.vertices) for p in me.polygons]); do = set(D.objects); gold_ = mat('tesma', (206, 158, 70), .4, .7, .2, 90, .2)
     def verh(y_): q = B.ray_cast(Vector((0, y_, 9)), Vector((0, 0, -1)))[0]; return q.z if q else 0
@@ -592,14 +592,15 @@ def sbruya(o, x, y, z, a, s, chul, kozh_, serebro, krn):   # конь под с�
     c0 = y0 + .36 * s / .1; h = .30 * s / .1; S_ = list_(np.linspace(c0 - h * .72, c0 + h * .72, 50), lambda u: .20 + .24 * math.sqrt(max(0, 1 - (2 * u - 1) ** 2)), .048, kozh_, lambda u: .030 + .11 * max(0, (.24 - u) / .24) ** 1.4 + .075 * max(0, (u - .76) / .24) ** 1.4, th=.018)
     for c in S_: curve(c[::2], .0075, serebro)
     zl = S_[2][len(S_[2]) // 2][2] - .005; sph(0, c0 - h * .74, zl + .035, .033, serebro, 1.15); pd = B.ray_cast(Vector((1.2, c0, verh(c0) - .42)), Vector((-1, 0, 0)))[0]
-    for k in (-1, 1):   # путлище и стремя, подпруга поверх попоны
+    for k in (-1, 1) if strem else ():   # путлище и стремя, подпруга поверх попоны
         xs = (pd.x if pd else .3) + .085; zs = verh(c0) - .36; vmeste_ = polosa([(k * xs, c0 - .02, zs), (k * (xs + .012), c0 - .02, zs - .36)], (0, 1, 0), .030, .006, kozh_); ring(k * (xs + .012), c0 - .02, zs - .435, .068, .0085, serebro, (math.pi / 2, 0, math.pi / 2)); box(k * (xs + .012) - .045, c0 - .085, zs - .508, k * (xs + .012) + .045, c0 + .045, zs - .494, serebro, .004)
     N_ = 40; W3 = []   # нагрудник
     for i in range(N_ + 1):
-        t = -1.35 + 2.7 * i / N_; h_ = verh(y0) - .30 - .16 * math.cos(t * 1.1); d_ = Vector((math.sin(t), -math.cos(t) * 1.0, 0)); q = B.ray_cast(Vector((0, y0 + .10, h_)) + d_ * 1.6, -d_, 1.6)[0]
+        t = -1.35 + 2.7 * i / N_; h_ = verh(y0) - .30 - .16 * math.cos(t * 1.1); d_ = Vector((math.sin(t), -math.cos(t) * 1.0, 0)); q = B.ray_cast(Vector((0, y0 + .10, h_)) + d_ * grud, -d_, grud)[0]
         if q: W3.append(q + d_.normalized() * .022)
     polosa([tuple(p) for p in W3], (0, 0, 1), .044, .008, kozh_)
     for i, p in enumerate(W3[2:-2:3]): n_ = Vector((p.x, p.y - y0 - .10, 0)).normalized(); sph(*(p + n_ * .008), .020, serebro, 1); rod(p + n_ * .012 - Vector((0, 0, .02)), p + n_ * .012 - Vector((0, 0, .075)), .0045, serebro); sph(*(p + n_ * .014 - Vector((0, 0, .088))), .0155, serebro, 1)
+    if not uzd: vmeste(do, (x, y, z), (0, 0, a)); return V, B, Vector((0, c0 - h * .66, zl - .04))   # узду и глаза ставит сцена
     H_ = V; mr = H_[(H_[:, 1]).argmin()]; ve = H_[H_[:, 2].argmax()] - np.array((0, 0, .11)); ax = mr - ve; l_ = np.linalg.norm(ax); ax /= l_; bo = np.array((1., 0, 0)); vv = np.cross(bo, ax); pt_ = {}   # узда
     for f in (.13, .52, .76):
         d = (H_ - ve) @ ax; g = np.abs(d - f * l_) < .028; Q = np.c_[(H_[g] - ve) @ bo, (H_[g] - ve) @ vv]; Q = Q[np.hypot(*Q.T) < .22]; Q = Q[np.hypot(*(Q - np.median(Q, 0)).T) < .16]
@@ -609,7 +610,7 @@ def sbruya(o, x, y, z, a, s, chul, kozh_, serebro, krn):   # конь под с�
     for k in (-1, 1):   # глаз: тёмный, влажный, в веках
         p = (Vector(pt_[F_[0]][(k + 1) // 2]) + Vector(pt_[F_[1]][(k + 1) // 2])) / 2 - Vector(vv) * .060; p.x = 0; q_ = B.ray_cast(p + Vector((k * .6, 0, 0)), Vector((-k, 0, 0)))[0]
         print('ГЛАЗ', k, q_, 'голова', l_)
-        if q_: q_ = q_ + Vector((k * .020, 0, 0)); e = sph(q_.x - k * .004, q_.y, q_.z, .030, gl, 1); sph(q_.x + k * .0235, q_.y - .006, q_.z + .012, .0052, mat('blik', (255, 244, 226), .3, 0, 0, 3, 0, ((255, 244, 226), 1.2)), 1); u = Vector(ax); w_ = Vector(vv); [curve([q_ + Vector((k * (.010 + .012 * math.sin(math.pi * t)), 0, 0)) + u * (-.036 + .072 * t) + w_ * d_ * .024 * math.sin(math.pi * t) for t in [j / 10 for j in range(11)]], .0062, ve_k) for d_ in (-1, 1)]
+        if q_: q_ = q_ + Vector((k * .020, 0, 0)); e = sph(q_.x - k * (.004 + .006 * (1 - zr) / .3), q_.y, q_.z, .030 * zr, gl, 1); sph(q_.x + k * (.0235 if zr == 1 else .030 * zr - .0105), q_.y - .006, q_.z + .012, .0052, mat('blik', (255, 244, 226), .3, 0, 0, 3, 0, ((255, 244, 226), 1.2)), 1); u = Vector(ax); w_ = Vector(vv); [curve([q_ + Vector((k * (.010 + .012 * math.sin(math.pi * t)), 0, 0)) + u * (-.036 + .072 * t) + w_ * d_ * .024 * math.sin(math.pi * t) for t in [j / 10 for j in range(11)]], .0062, ve_k) for d_ in (-1, 1)]
     for i in (0, 1):
         for f, g in zip(F_, F_[1:]): rod(pt_[f][i], pt_[g][i], .0095, krn)
         for f in F_: sph(*pt_[f][i], .021, serebro, .8)
