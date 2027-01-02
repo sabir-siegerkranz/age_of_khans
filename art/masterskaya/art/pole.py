@@ -51,6 +51,7 @@ def dymka(y0, y1, z1, d, c=(1, .84, .64), an=.5):   # дымка в низине
     m = D.materials.new('dymka'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (*c, 1); v.inputs['Density'].default_value = d; v.inputs['Anisotropy'].default_value = an; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-60, y0, -2, 60, y1, z1, m)
 _L = []; exec(open(H0 + 'sherst.py').read())
 MAST = dict(qizil=(.27, .085, .020), sari=(.36, .165, .050), kumral=(.17, .058, .024), tund=(.065, .030, .019), boz=(.34, .325, .30))   # золотисто-рыжая, светлая, тёмно-рыжая, тёмно-гнедая, серая
+MEH = 1.   # длина шерсти коней сцены
 def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.):   # конь карабахской породы из модели карты, в позе: stoit, paset (голова к траве), idet
     if not _L: sys.path.insert(0, H0 + '../lyudi/'); cw = os.getcwd(); import lib; os.chdir(cw); _L.append(lib)
     L = _L[0]; M = np.array((L.R_walk if pose == 'idet' else L.hidle)[int(t * 24) % 24]); M = np.array([np.asarray(q) for q in M]); J = [(4, 0, -2.6, 13.6), (5, 0, -4.6, 15.6), (6, 0, -6.6, 17.2), (7, 0, -9.9, 18.2)]; A = {'paset': (44, 36, 24, -66)}.get(pose, (nod, nod * .6, 0, -nod)); G = np.eye(4)
@@ -67,7 +68,7 @@ def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.)
         from scipy.spatial import cKDTree; V = V.reshape(-1, 3); w = I['W'][:, 3:11].sum(1); g = (pt == I['names'].index('hair')) & (w > .5); B = V[pt == I['names'].index('hbody')]; q = B[cKDTree(B).query(V[g])[1]]; V[g] = q + (V[g] - q) * .35 - [0, 0, .12]; me.vertices.foreach_set('co', V.ravel()); me.update()
     V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3)
     if mast in ('qizil', 'sari'): hb = I['names'].index('hbody'); V = sgladit(V, I['I'][pt[I['I'][:, 0]] == hb], (pt == hb) * sm_(5.5, 8.5, I['P'][:, 2]) * np.clip(1 - I['W'][:, 7:11].sum(1), 0, 1), .55); me.vertices.foreach_set('co', V.ravel()); me.update()   # рыжий и жеребёнок: без бугров
-    sherst(o, V, I, mast, int(abs(x) * 100) % 997, 70000 if s > .08 else 40000, 1. if s > .08 else 1.5, 1 if math.cos(a) * (CAM[0] - x) + math.sin(a) * (CAM[1] - y) > 0 else -1)   # грива на сторону зрителя
+    sherst(o, V, I, mast, int(abs(x) * 100) % 997, 70000 if s > .08 else 40000, (1. if s > .08 else 1.5) * MEH, 1 if math.cos(a) * (CAM[0] - x) + math.sin(a) * (CAM[1] - y) > 0 else -1)   # грива на сторону зрителя
     b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s * sz); return o
 exec(open(H0 + 'pole_sceny.py').read())
 E_ = globals()[NAME]() or {}
