@@ -25,6 +25,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `meherrem` mosque portal, black banners, alam
 - `telebe` madrasa students, an open book
 - `ganja` dawn on the wall of Gəncə in January: Cavad xan with a raised sabre and a shield, a spearman at a storm ladder, a musketeer
+- `manifest` the square before Sioni cathedral in Tiflis, 1801: a Russian official in a green uniform and a bicorne reads a scroll; three tavads listen, an old one in brocade, a young one in a black chokha with a hand on his dagger, a broad one with clenched fists; between them a table under a carpet with the royal crown on a cushion and a folded crimson banner
 - `shusha97` a palace chamber in Şuşa at night: the carved door flung open, two running shadows on the passage wall, a cap with the royal cıqa and a bare sabre on the carpet, an overturned candlestick, a şəbəkə window and the full moon over the town
 - `gemi` sugar loaf, iron, cloth, a treaty, roubles
 - `maas` a patent with a gold seal, sable, roubles
@@ -77,14 +78,14 @@ Not painted yet; until then the carpet:
 | ev | zubov | Zubov's Persian Expedition | carpet |
 | ev | paul | The Army Goes Home | carpet |
 | ev | shusha97 | Murder at Şuşa | shusha97 |
-| ev | geoannex | The Manifesto: Georgia Annexed | carpet |
+| ev | geoannex | The Manifesto: Georgia Annexed | manifest |
 | ev | tsitsianov | Prince Tsitsianov | carpet |
 | ev | ganja | The Storming of Gəncə | ganja |
 | ev | rpw1 | The First Russo-Persian War | carpet |
 | ev | kurekchay | The Treaty of Kürəkçay | waits for dogovor |
 | ev | baku1806 | Death at the Gates of Bakı / The Russians on the Caspian Shore | carpet |
 | ev | rtw3 | Russia and the Porte at War Again | carpet |
-| ev | west1810 | The End of Imereti / Under the Russian Eagle | carpet |
+| ev | west1810 | The End of Imereti / Under the Russian Eagle | manifest |
 | ev | aslanduz | Aslandüz | carpet |
 | ev | gulistan | The Treaty of Gülüstan | waits for dogovor |
 | ev | yermolov | Yermolov and the Caucasian War | carpet |
