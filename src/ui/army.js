@@ -51,9 +51,9 @@ function callHtml(a) {
 }
 function hireHtml(a) {
   if (!hireAbroad(a)) return ''; const f = a.f, T = UNITS[HIRE_ABROAD.t], why = hireWhy(a), c = hireCost(f), left = hiredLeft(f);
-  return `<div class="k-row k-call"><span data-tip="${esc(`<b>${T.n}, hired here</b><br>${unitNums(T)}<br>They join the army at once, with no road to walk. The price is ${HIRE_ABROAD.price} times that of a man raised at home; no more than ${HIRE_ABROAD.max} units a season.<br><span class="bad">They go home, every hired unit, the first season the treasury holds less than their pay (${T.up} gold a unit).</span>`)}"><b>Hire here</b><small>${c} gold, at once; leave if unpaid</small></span><span class="k-word"><button class="act" ${why ? `disabled data-tip="${esc(why)}"` : ''} onclick="A.hire('${a.id}')">+1</button></span></div>${why ? `<div class="dim tell">${why}.</div>` : ''}<hr>`;
+  return `<div class="k-row k-call"><span data-tip="${esc(`<b>${T.n}, hired here</b><br>${unitNums(T)}<br>They join the army at once, with no road to walk. The price is ${HIRE_ABROAD.price} times that of a man raised at home; no more than ${HIRE_ABROAD.max} units a season.<br><span class="bad">They go home, every hired unit, the first season the treasury holds less than their pay (${T.up} gold a unit).</span>`)}"><b>Hire here</b><small>${c} gold, at once; leave if unpaid</small></span><span class="k-word"><button class="act" ${why ? `disabled data-tip="${esc(why)}"` : ''} onclick="A.hireHere('${a.id}')">+1</button></span></div>${why ? `<div class="dim tell">${why}.</div>` : ''}<hr>`;
 }
-A.hire = id => { if (hire(G.armies[id])) toast('The hillmen take your silver and join the ranks.'); mapDirty = true; refresh(); };
+A.hireHere = id => { if (hire(G.armies[id])) toast('The hillmen take your silver and join the ranks.'); mapDirty = true; refresh(); };
 A.call = (id, t, n) => { const a = G.armies[id], k = musterMany(a, t, n); toast(k ? `${k} unit${k > 1 ? 's' : ''} of ${UNITS[t].n} called up.` : 'No one could be raised.'); mapDirty = true; refresh(); };
 A.host = (id, k) => { const n = hostOrder(G.armies[id], k); toast(n ? `${n} unit${n > 1 ? 's' : ''} called up.` : 'No one could be raised.'); mapDirty = true; refresh(); };
 A.refill = id => { if (refill(G.armies[id])) toast('The ranks are full again.'); refresh(); };
