@@ -72,9 +72,10 @@ def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.)
     b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s * sz); return o
 exec(open(H0 + 'pole_sceny.py').read())
 exec(open(H0 + 'pole_sceny3.py').read())
-if NAME.startswith(('mugham', 'ov', 'dervish')): exec(open(H0 + 'mugam.py').read())
+if NAME.startswith(('mugham', 'ov', 'dervish', 'ashiq')): exec(open(H0 + 'mugam.py').read())
 if NAME.startswith('ov'): exec(open(H0 + 'ohota.py').read())
-if NAME.startswith('dervish'): exec(open(H0 + 'dervish.py').read())
+if NAME.startswith(('dervish', 'ashiq')): exec(open(H0 + 'dervish.py').read())
+if NAME.startswith('ashiq'): exec(open(H0 + 'ashiq.py').read())
 E_ = globals()[NAME]() or {}
 c = D.cameras.new('c'); c.lens = LN; o = D.objects.new('c', c); sc.collection.objects.link(o); o.location = CAM; o.rotation_euler = (Vector(TGT) - Vector(CAM)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; c.dof.use_dof = True; c.dof.focus_distance = FOC; c.dof.aperture_fstop = E_.get('f', 6)
 if os.environ.get('OPORA'): exec(compile(open(H0 + 'opora.py').read(), 'opora', 'exec')); sys.exit()   # OPORA=1: проверить опоры числом, без рендера

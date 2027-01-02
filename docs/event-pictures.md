@@ -21,6 +21,8 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `boya` madder roots, red dye
 - `dervish` kəşkül, beads, staff, patched robe
 - `mugham` tar, kamança, qaval
+- `meherrem` mosque portal, black banners, alam
+- `telebe` madrasa students, an open book
 - `gemi` sugar loaf, iron, cloth, a treaty, roubles
 - `maas` a patent with a gold seal, sable, roubles
 - `duz` blocks of rock salt, pick
@@ -98,7 +100,7 @@ Not painted yet; until then the carpet:
 |---|---|---|---|
 | fl | dervish | A Dervish at the Gate | dervish |
 | fl | sufileave | The Call of the Road | dervish |
-| fl | muharram | The Mourning of Məhərrəm | carpet |
+| fl | muharram | The Mourning of Məhərrəm | meherrem |
 | fl | mawlid | The Mövlud | carpet |
 | fl | hajj | The Caravan to Mecca | carpet |
 | fl | qazi | The Qazi and the Merchants | ipek |
@@ -117,7 +119,7 @@ Not painted yet; until then the carpet:
 | fl | kahriz | The Kəhriz-diggers | kehriz |
 | fl | coin | Clipped Coins | monety |
 | fl | armenians | The Petition of the Armenian Merchants | armenians |
-| fl | students | The Tələbə Riot | carpet |
+| fl | students | The Tələbə Riot | telebe |
 | fl | vaqif | Molla Pənah Vaqif | xettat |
 | fl | qarabagat | The Horses of Qarabağ | qarabagat |
 | fl | sheki_pal | The Masters of Şəbəkə | sebeke |
