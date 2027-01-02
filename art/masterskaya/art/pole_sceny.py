@@ -537,3 +537,228 @@ def stolica():
     fx, fy = .42, 1.42; tes = kamen_mat('skalm', (172, 142, 112), (100, 82, 70), 3.5, .014); [skala(fx + .16 * math.cos(a), fy + .14 * math.sin(a), .05, .12, .11, .10, 30 + i, tes, 5) for i, a in enumerate((.2, 1.5, 2.7, 3.9, 5.2))]; mashal(fx, fy, 1.22)
     myagko(fx - .05, fy - .24, 1.60, 170, .07, (1, .54, .22)); myagko(-.25, 4.3, 2.0, 30, .25, (1, .52, .22)); myagko(.30, -.75, 1.25, 40, .35, (1, .57, .27)); myagko(-1.9, 1.2, 1.7, 34, .3, (1, .58, .28))
     nebo(((0, (70, 104, 142)), (.08, (52, 82, 128)), (.16, (30, 50, 98)), (.3, (18, 30, 70)), (1, (16, 26, 58))), (96, 122, 158), .75, (.54, .80), .5); solnce((.55, .60, -.62), 1.1, (.46, .62, 1), .02); return dict(exp=.60, f=6.5, ten=.72, verh=.06)
+def sneg_na(m, lo=.50, hi=.74, c=(226, 232, 242), sc_=7.):   # снег лёг на верхние грани вещи: чем положе место, тем белее, край рваный
+    t = m.node_tree; N, L = t.nodes.new, t.links.new; b = t.nodes['Principled BSDF']; i = b.inputs['Base Color']; g = N('ShaderNodeNewGeometry'); s = N('ShaderNodeSeparateXYZ'); L(g.outputs['Normal'], s.inputs[0]); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = sc_; n.inputs['Detail'].default_value = 9; L(g.outputs['Position'], n.inputs['Vector'])
+    a = N('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; a.inputs[1].default_value = .9; a.inputs[2].default_value = -.45; L(n.outputs[0], a.inputs[0]); q = N('ShaderNodeMath'); L(a.outputs[0], q.inputs[0]); L(s.outputs[2], q.inputs[1]); r = N('ShaderNodeMapRange'); r.inputs['From Min'].default_value, r.inputs['From Max'].default_value = lo, hi; L(q.outputs[0], r.inputs['Value'])
+    x = N('ShaderNodeMix'); x.data_type = 'RGBA'; L(r.outputs[0], x.inputs[0]); x.inputs[7].default_value = lin(c); k = i.links[0].from_socket if i.links else None
+    if k: L(k, x.inputs[6])
+    else: x.inputs[6].default_value = i.default_value
+    L(x.outputs[2], i); nb = b.inputs['Normal']
+    if nb.links and nb.links[0].from_node.type == 'BUMP': bu = nb.links[0].from_node.inputs['Strength']; w = N('ShaderNodeMapRange'); w.inputs['To Min'].default_value = bu.default_value; w.inputs['To Max'].default_value = .12 * bu.default_value; L(r.outputs[0], w.inputs['Value']); L(w.outputs[0], bu)   # под снегом трещин не видно
+    return m
+def gora_sneg(y, h, seed, kam, haze, hz, w, lo=.30, hi=.52, **k):   # хребет под снегом: круча голая, положе — снег, даль в дымке
+    gora(y, h, seed, kam, haze, hz, w, **k); m = D.objects[-1].data.materials[0] if D.objects[-1].name.startswith('gora') else [o for o in D.objects if o.name.startswith('gora')][-1].data.materials[0]; t = m.node_tree; N, L = t.nodes.new, t.links.new; d = [n for n in t.nodes if n.type == 'BSDF_DIFFUSE'][0]
+    g = N('ShaderNodeNewGeometry'); s = N('ShaderNodeSeparateXYZ'); L(g.outputs['Normal'], s.inputs[0]); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 14. / h; n.inputs['Detail'].default_value = 12; n.inputs['Roughness'].default_value = .65; L(g.outputs['Position'], n.inputs['Vector']); a = N('ShaderNodeMath'); a.operation = 'MULTIPLY_ADD'; a.inputs[1].default_value = .9; a.inputs[2].default_value = -.45; L(n.outputs[0], a.inputs[0]); q = N('ShaderNodeMath'); L(a.outputs[0], q.inputs[0]); L(s.outputs[2], q.inputs[1]); r = N('ShaderNodeMapRange'); r.inputs['From Min'].default_value, r.inputs['From Max'].default_value = lo, hi; L(q.outputs[0], r.inputs['Value']); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; L(r.outputs[0], x.inputs[0]); x.inputs[6].default_value = lin(kam); x.inputs[7].default_value = lin((236, 238, 246)); L(x.outputs[2], d.inputs[0])
+    p = N('ShaderNodeBump'); p.inputs['Strength'].default_value = .8; p.inputs['Distance'].default_value = h * .02; L(n.outputs[0], p.inputs['Height']); L(p.outputs[0], d.inputs['Normal'])
+def nagara(x, y, z, r, rx, ry, kozh_, med, obod):   # походная литавра: медный котёл, кожа в шнурах, бубенцы по краю
+    do = set(D.objects); lathe([(0, 0), (.30, .015), (.62, .12), (.86, .36), (.97, .66), (1., .92), (1.03, .95), (1.03, 1.), (.99, 1.)], 0, 0, 0, med, r, 72); lathe([(0, 1.005), (.6, 1.005), (.98, 1.002), (1.045, .985), (1.05, .90), (1.03, .86)], 0, 0, 0, kozh_, r, 72); ring(0, 0, r * .88, r * 1.05, r * .030, obod); ring(0, 0, r * .30, r * .83, r * .022, obod); n = 18
+    ring(0, 0, r * 1.006, r * .70, r * .016, red_); ring(0, 0, r * 1.006, r * .60, r * .010, red_); [ring(r * .65 * math.cos(t), r * .65 * math.sin(t), r * 1.006, r * .022, r * .010, red_) for t in [6.2832 * k / 20 for k in range(20)]]
+    for i in range(n):
+        f = lambda t, R_, h: (r * R_ * math.cos(t), r * R_ * math.sin(t), r * h); a, c, e = [6.2832 * (i + k) / n for k in (0, .5, 1)]; curve([f(a, 1.055, .88), f((a + c) / 2, 1.02, .60), f(c, .86, .30)], r * .018, rope); curve([f(c, .86, .30), f((c + e) / 2, 1.02, .60), f(e, 1.055, .88)], r * .018, rope); sph(*f(a, 1.085, .88), r * .035, silver, 1)
+    vmeste(do, (x, y, z), (rx, ry, .3))
+def znamya(x, y, z0, z1, w, h, m, seed=0):   # знамя на ветру: шёлк волнами, конец с двумя языками, золотая бахрома, на древке кованое копьё и бунчук
+    dr = derevo('drevko', (134, 58, 34), (64, 24, 16)); gold_ = mat('zol_kist', (214, 158, 62), .42, .6, .3, 90, .2); rod((x, y, z0), (x, y, z1), .019, dr, .016); brz = D.materials.get('bronza') or mat('bronza', (196, 132, 54), .28, 1, .5, 30, .35)
+    lathe([(0, -.01), (.022, 0), (.034, .03), (.020, .055), (.016, .07), (.040, .13), (.030, .20), (.010, .29), (0, .31)], x, y, z1, brz, 1, 40); nu, nv = 150, 60; V = []; U = []; q = random.Random(seed)
+    def P(u, v): a = u * w; e = .045 + .10 * u; f = e * math.sin(9.5 * u + 1.9 * v + seed) + .35 * e * math.sin(21 * u - 3.1 * v + 1); return (x + .018 + a * .965, y - .02 + f, z1 - .05 - v * h - .20 * u ** 1.6 * w * .45 - .030 * math.sin(7 * u + 2 * v) * u)
+    for i in range(nu + 1):
+        for j in range(nv + 1): v = j / nv; yz = 1 - .34 * (1 - abs(2 * abs(v - .5) * 2 - 1)) * 0 - .36 * max(0, 1 - abs(v - .5) / .5); u = i / nu * yz; V.append(P(u, v)); U.append((u, 1 - v))
+    N_ = nv + 1; o = ob('znam', V, [(i * N_ + j, i * N_ + j + 1, i * N_ + N_ + j + 1, i * N_ + N_ + j) for i in range(nu) for j in range(nv)], m, U, True); g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = .004
+    K = [V[i * N_ + nv] for i in range(0, nu + 1, 3)] + [V[nu * N_ + j] for j in range(nv, -1, -2)]; curve(K, .0075, gold_); curve([V[i * N_] for i in range(0, nu + 1, 3)], .0075, gold_)
+    for p, r_ in zip(K, K[1:]):
+        for k in range(3): f = k / 3; a = [p[c] * (1 - f) + r_[c] * f for c in range(3)]; rod(a, (a[0] + .035 + q.gauss(0, .006), a[1] + q.gauss(0, .006), a[2] - .045), .0032, gold_, .002)
+    [ring(x, y, z1 - .07 - h * f, .024, .006, gold_) for f in (0, .25, .5, .75, .98)]
+    for i in range(150): t = q.uniform(0, 6.28); l = q.uniform(.24, .36); r = q.uniform(.012, .05); curve([(x + .02 * math.cos(t), y + .02 * math.sin(t), z1 - .005), (x + .05 + r * math.cos(t), y + r * math.sin(t), z1 - .05), (x + .10 + 1.8 * r * math.cos(t), y + 1.5 * r * math.sin(t), z1 - l)], .0024, red_, res=1)
+def sbruya(o, x, y, z, a, s, chul, kozh_, serebro, krn):   # конь под седлом: узорная попона по спине, кожаное седло, нагрудник и узда в серебре
+    from mathutils.bvhtree import BVHTree; from scipy.spatial import ConvexHull
+    me = o.data; V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3) * s; B = BVHTree.FromPolygons(V.tolist(), [tuple(p.vertices) for p in me.polygons]); do = set(D.objects); gold_ = mat('tesma', (206, 158, 70), .4, .7, .2, 90, .2)
+    def verh(y_): q = B.ray_cast(Vector((0, y_, 9)), Vector((0, 0, -1)))[0]; return q.z if q else 0
+    def prof(y_, L_, off, lift=0., n=46):   # поперечный обвод: по спине и боку, дальше ткань висит отвесно
+        zt = verh(y_) + off; zz = np.linspace(zt - .002, zt - 1.1, 110); w = 0; R_ = [(0., zt + lift)]
+        for h_ in zz:
+            q = B.ray_cast(Vector((1.2, y_, h_ - off * .4)), Vector((-1, 0, 0)))[0]; w = max(w, min(q.x, .42) + off if q else 0); R_.append((w, h_ + lift * max(0, 1 - w / .16)))
+        R_ = np.array(R_); l = np.r_[0, np.cumsum(np.hypot(*np.diff(R_, axis=0).T))]; t = np.linspace(0, L_, n); return np.interp(t, l, R_[:, 0]), np.interp(t, l, R_[:, 1])
+    def list_(ys, L_, off, m, lift=lambda u: 0, uv=(1., 1.), th=.010, vol=0.):
+        V_ = []; U = []; n = 46
+        PR_ = [prof(float(c), L_(i / (len(ys) - 1)), off, lift(i / (len(ys) - 1)), n) for i, c in enumerate(ys)]; XX = gf(np.array([p[0] for p in PR_]), (2.5, 1)); ZZ = gf(np.array([p[1] for p in PR_]), (2.5, .6)); XX[:, 0] = 0
+        for i, c in enumerate(ys):
+            for j in range(-n + 1, n): k = abs(j); vis = (k / (n - 1)) ** 2 * vol * math.sin(i * .55 + (1 if j > 0 else 2)); V_.append(((XX[i, k] + vis) * (1 if j > 0 else -1), float(c), ZZ[i, k])); U.append((i / (len(ys) - 1) * uv[0], (j + n - 1) / (2 * n - 2) * uv[1]))
+        M_ = 2 * n - 1; q = ob('pokr', V_, [(i * M_ + j, i * M_ + j + 1, i * M_ + M_ + j + 1, i * M_ + M_ + j) for i in range(len(ys) - 1) for j in range(M_ - 1)], m, U, True); g = q.modifiers.new('s', 'SOLIDIFY'); g.thickness = th; g.offset = 0; E = [V_[i * M_] for i in range(len(ys))]; F = [V_[i * M_ + M_ - 1] for i in range(len(ys))]; return [E, F, V_[:M_], V_[-M_:]]
+    ym = V[np.abs(V[:, 0]) < .05]; y0, y1 = -.46 * s / .1, .62 * s / .1; y0, y1 = y0 + KX, y1 + KX   # от холки до крупа
+    K = list_(np.linspace(y0, y1, 70), lambda u: .80 - .03 * math.cos(u * 6.28), .030, chul, uv=(1, 1), vol=.012)
+    for c in K: curve(c[::2], .0085, gold_)
+    for c in K[:2]:
+        for p, r_ in zip(c, c[1:]):
+            for f in (0, .5): a_ = [p[i] * (1 - f) + r_[i] * f for i in range(3)]; rod(a_, (a_[0], a_[1] + R(-.006, .006), a_[2] - .060), .0045, velv if R(0, 1) < .6 else gold_)
+    c0 = y0 + .36 * s / .1; h = .30 * s / .1; S_ = list_(np.linspace(c0 - h * .72, c0 + h * .72, 50), lambda u: .20 + .24 * math.sqrt(max(0, 1 - (2 * u - 1) ** 2)), .048, kozh_, lambda u: .030 + .11 * max(0, (.24 - u) / .24) ** 1.4 + .075 * max(0, (u - .76) / .24) ** 1.4, th=.018)
+    for c in S_: curve(c[::2], .0075, serebro)
+    zl = S_[2][len(S_[2]) // 2][2] - .005; sph(0, c0 - h * .74, zl + .035, .033, serebro, 1.15); pd = B.ray_cast(Vector((1.2, c0, verh(c0) - .42)), Vector((-1, 0, 0)))[0]
+    for k in (-1, 1):   # путлище и стремя, подпруга поверх попоны
+        xs = (pd.x if pd else .3) + .085; zs = verh(c0) - .36; vmeste_ = polosa([(k * xs, c0 - .02, zs), (k * (xs + .012), c0 - .02, zs - .36)], (0, 1, 0), .030, .006, kozh_); ring(k * (xs + .012), c0 - .02, zs - .435, .068, .0085, serebro, (math.pi / 2, 0, math.pi / 2)); box(k * (xs + .012) - .045, c0 - .085, zs - .508, k * (xs + .012) + .045, c0 + .045, zs - .494, serebro, .004)
+    N_ = 40; W3 = []   # нагрудник
+    for i in range(N_ + 1):
+        t = -1.35 + 2.7 * i / N_; h_ = verh(y0) - .30 - .16 * math.cos(t * 1.1); d_ = Vector((math.sin(t), -math.cos(t) * 1.0, 0)); q = B.ray_cast(Vector((0, y0 + .10, h_)) + d_ * 1.6, -d_, 1.6)[0]
+        if q: W3.append(q + d_.normalized() * .022)
+    polosa([tuple(p) for p in W3], (0, 0, 1), .044, .008, kozh_)
+    for i, p in enumerate(W3[2:-2:3]): n_ = Vector((p.x, p.y - y0 - .10, 0)).normalized(); sph(*(p + n_ * .008), .020, serebro, 1); rod(p + n_ * .012 - Vector((0, 0, .02)), p + n_ * .012 - Vector((0, 0, .075)), .0045, serebro); sph(*(p + n_ * .014 - Vector((0, 0, .088))), .0155, serebro, 1)
+    H_ = V; mr = H_[(H_[:, 1]).argmin()]; ve = H_[H_[:, 2].argmax()] - np.array((0, 0, .11)); ax = mr - ve; l_ = np.linalg.norm(ax); ax /= l_; bo = np.array((1., 0, 0)); vv = np.cross(bo, ax); pt_ = {}   # узда
+    for f in (.13, .52, .76):
+        d = (H_ - ve) @ ax; g = np.abs(d - f * l_) < .028; Q = np.c_[(H_[g] - ve) @ bo, (H_[g] - ve) @ vv]; Q = Q[np.hypot(*Q.T) < .22]; Q = Q[np.hypot(*(Q - np.median(Q, 0)).T) < .16]
+        if len(Q) < 8: print('УЗДА: мало точек', f); continue
+        c_ = Q.mean(0); h_ = Q[ConvexHull(Q).vertices]; h_ = c_ + (h_ - c_) * 1.07; W4 = [tuple(ve + ax * f * l_ + bo * a_ + vv * b) for a_, b in h_]; curve(W4, .0105, krn, True).data.splines[0].type = 'POLY'; pt_[f] = [W4[h_[:, 0].argmin()], W4[h_[:, 0].argmax()], W4[h_[:, 1].argmin()], W4[h_[:, 1].argmax()]]
+    F_ = sorted(pt_); gl = mat('glaz', (22, 12, 8), .06, 0, 0, 3, 0); ve_k = mat('veko', (44, 24, 16), .6)
+    for k in (-1, 1):   # глаз: тёмный, влажный, в веках
+        p = (Vector(pt_[F_[0]][(k + 1) // 2]) + Vector(pt_[F_[1]][(k + 1) // 2])) / 2 - Vector(vv) * .060; p.x = 0; q_ = B.ray_cast(p + Vector((k * .6, 0, 0)), Vector((-k, 0, 0)))[0]
+        print('ГЛАЗ', k, q_, 'голова', l_)
+        if q_: q_ = q_ + Vector((k * .020, 0, 0)); e = sph(q_.x - k * .004, q_.y, q_.z, .030, gl, 1); sph(q_.x + k * .0235, q_.y - .006, q_.z + .012, .0052, mat('blik', (255, 244, 226), .3, 0, 0, 3, 0, ((255, 244, 226), 1.2)), 1); u = Vector(ax); w_ = Vector(vv); [curve([q_ + Vector((k * (.010 + .012 * math.sin(math.pi * t)), 0, 0)) + u * (-.036 + .072 * t) + w_ * d_ * .024 * math.sin(math.pi * t) for t in [j / 10 for j in range(11)]], .0062, ve_k) for d_ in (-1, 1)]
+    for i in (0, 1):
+        for f, g in zip(F_, F_[1:]): rod(pt_[f][i], pt_[g][i], .0095, krn)
+        for f in F_: sph(*pt_[f][i], .021, serebro, .8)
+        e = pt_[F_[-1]][i]; k = 1 if i else -1; ring(e[0] + k * .01, e[1], e[2] - .02, .032, .006, serebro, (0, math.pi / 2, 0)); curve([(e[0] + k * .01, e[1], e[2] - .04), (e[0] + k * .05, e[1] + .22, e[2] - .18), (k * .20, y0 - .10, verh(y0) - .10), (k * .08, c0 - h * .66, zl - .04)], .0105, krn)
+    vmeste(do, (x, y, z), (0, 0, a))
+KX = 0.; red_ = mat('bunchuk', (158, 24, 28), .7, 0, .3, 90, .3)
+def vsadnik(x, y, z, a, t=.3, peshij=0, s=.1, **k):   # дальний воин отряда из моделей карты
+    L = _L[0]; L.HATS.extend(n for n in L.MAN['names'] if (n[:2] == 'v_' or n in ('lapc', 'lape')) and n not in L.HATS); O = L.walker(t, **k)[0] if peshij else L.rider(t, 1, **k); E = D.objects.new('vs', None); sc.collection.objects.link(E)
+    for o in O:
+        if o.parent is None: o.parent = E
+    E.location, E.rotation_euler, E.scale = (x, y, z), (0, 0, a), (s, s, s)
+def pohod2():
+    """поход через горы: вечернее солнце на снежном перевале. Конь под узорной попоной и седлом в серебре, знамя на ветру, у огня медный котёл, вьюки и литавры; отряд уже тянется вверх к седловине"""
+    global MEH, CAM, TGT, LN, FOC; MEH = .50; CAM, TGT, LN, FOC = (.62, -3.15, 1.30), (.60, 1.0, .99), 31, 4.4; q = random.Random(8); xc = lambda y: 1.05 + 1.7 * np.sin(np.clip(y - 4, 0, 40) * .145) * sm_(3, 10, y)
+    SL = [(float(xc(v)) + (.20 if i % 2 else -.20) + q.gauss(0, .07), v) for i, v in enumerate(np.arange(-2.6, 9, .19))] + [(q.uniform(-1.5, 1.6), q.uniform(-.9, 2.2)) for _ in range(46)]
+    def hf(x, y):
+        e = np.abs(x - xc(y)); h = .05 * shum(x, y, 1.2, 1) * sm_(.5, 1.8, e) + .012 * shum(x, y, 4, 2) + np.clip(y - 2.2, 0, None) * .095 + .45 * sm_(1.5, 5.5, e) * sm_(2.2, 7, y) * 1.7 - 2.4 * sm_(27, 38, y) - .05 * sm_(.75, .45, e)
+        if np.size(x) > 9:
+            for a, b in SL: d = ((x - a) / .060) ** 2 + ((y - b) / .078) ** 2; h = h - .040 * np.exp(-d ** 2) + .010 * np.exp(-(np.sqrt(d) - 1.55) ** 2 * 5)
+        return h
+    def cf(x, y, z): e = np.abs(x - xc(y)) * (1 + .2 * shum(x, y, 1.5, 7)); k = (sm_(.80, .35, e) * (.28 + .22 * shum(x, y, 3.1, 4)))[..., None].clip(0, 1); k2 = (np.exp(-((x - .42) ** 2 + ((y - .62) * 1.2) ** 2) / .16) * .85)[..., None]; c = np.array((232, 236, 244)) * (1 - k) + np.array((150, 128, 112)) * k; return c * (1 - k2) + np.array((96, 76, 62)) * k2
+    o = teren(hf, cf, far=75, n=620, bump=.22, rough=.62); h_ = lambda x, y: float(hf(np.array(x), np.array(y))); t = o.data.materials[0].node_tree
+    for n in t.nodes:
+        if n.type == 'MAP_RANGE': n.inputs['To Min'].default_value, n.inputs['To Max'].default_value = .94, 1.05
+    K = [sneg_na(kamen_mat('skal%d' % i, *c), .26, .44, sc_=2.2) for i, c in enumerate((((158, 112, 84), (84, 58, 54)), ((134, 104, 92), (70, 56, 58)), ((172, 120, 82), (92, 62, 52))))]; K4 = sneg_na(kamen_mat('skalm', (168, 128, 98), (92, 70, 60), 3.5, .014), .52, .72, sc_=6.)
+    for i, (x, y, a, b, c) in enumerate(((-4.6, 7.4, 1.9, 1.9, 2.3), (-6.4, 13.5, 2.4, 2.4, 3.0), (5.9, 7.2, 1.7, 1.7, 1.9), (7.8, 13, 2.2, 2.2, 2.6), (-5.4, 21., 2.4, 2.6, 2.6), (10.2, 21, 2.6, 2.6, 2.9), (-2.3, 3.9, .62, .55, .55), (2.9, 3.4, .55, .5, .45), (2.4, 1.3, .30, .26, .22), (3.6, 5.4, .6, .6, .6))): skala(x, y, h_(x, y) + c * .22, a, b, c, 31 + i, K[i % 3] if i < 6 else K4, 7 if i < 6 else 6, .05 if i < 6 else .03)
+    kamni(160, hf, lambda x, y: not (-1.9 < x < 1.9 and -1.2 < y < 3.6), ((126, 108, 98), (104, 90, 86), (146, 122, 104)), (.02, .07), 16, .10)
+    for m in D.materials:
+        if m.name.startswith('kamen') and m.name[5:6].isdigit(): sneg_na(m, .45, .65)
+    kust([(a, b, h_(a, b), k) for a, b, k in ((-2.6, 2.9, .62), (2.1, 2.7, .50), (2.8, 2.2, .62), (3.3, 4.4, .7), (-3.1, 5.2, .8), (1.9, .5, .34))], cols=((176, 92, 38), (150, 62, 30), (196, 128, 56)))   # осенний лист в снегу
+    gora_sneg(64, 9.5, 12, (104, 76, 74), (186, 172, 200), .06, 150, .50, .66); gora_sneg(130, 27, 9, (112, 82, 84), (212, 168, 184), .14, 300, .46, .60, rough=.9, sg=2); gora_sneg(260, 62, 21, (124, 92, 102), (232, 172, 170), .24, 620, .46, .60, rough=.86, sg=3)
+    # конь
+    mx, my, ma, ms = -.62, 2.55, 1.12, .094; z0 = h_(mx, my); k_ = kon(mx, my, z0 - .03, ma, .3, 'stoit', 'kumral', ms, -4, -14); bpy.context.view_layer.update(); lea = kozha('kozhr', (164, 60, 34), (92, 26, 17)); krn = mat('nedouz', (172, 30, 30), .55, 0, .4, 90, .3)
+    sbruya(k_, mx, my, z0 - .03, ma, ms, imat('chul', 'baku/gel1.png', .95, .5, 1.05), lea, silver, krn)
+    znamya(-1.62, 2.75, h_(-1.62, 2.75) - .1, 2.72, 1.55, .92, imat('znam', 'baku/znamya.png', .42, .15, 1.15), 1)
+    # отряд уходит к седловине
+    for i, (y, dx, p, kw) in enumerate(((8.4, .55, 0, dict(face=1, coatc='#8a2420', acc='#d8b45a', hatc='#1c1512', gun=1)), (10.0, -.30, 0, dict(face=2, coatc='#1f4f74', acc='#c99a3a', hatc='#2a1f18', gun=1, hs=dict(grey=(.62, .60, .57)))), (12.4, .75, 0, dict(face=3, coatc='#2f5a3c', acc='#d8b45a', hatc='#1c1512', gun=1, hs=dict(mul=.6))), (14.8, -.35, 0, dict(face=4, coatc='#7a3a1c', acc='#c99a3a', hatc='#4a3826', burka=1)), (17.2, .6, 0, dict(face=5, coatc='#5a2460', acc='#d8b45a', hatc='#1c1512', gun=1)), (19.6, -.5, 0, dict(face=0, coatc='#8a2420', acc='#c99a3a', hatc='#241c16', gun=1, hs=dict(grey=(.7, .68, .64)))), (21.8, .5, 0, dict(face=1, coatc='#27466e', acc='#d8b45a', gun=1)), (23.6, -.5, 0, dict(face=2, coatc='#7a3a1c', acc='#d8b45a')), (25.2, .5, 0, dict(face=3, coatc='#2f5a3c', acc='#d8b45a')), (26.6, -.2, 0, dict(face=4, coatc='#8a2420', acc='#d8b45a')))):
+        x = float(xc(y)) + dx; g = float(xc(y + .5) - xc(y - .5)); vsadnik(x, y, h_(x, y) - .04, math.pi - math.atan(g), (i * .37) % 1, p, **kw)
+    for y, dx in ((14.8, -.35), (21.8, .5)): x = float(xc(y)) + dx + .25; z = h_(x, y); rod((x, y, z + 1.2), (x, y, z + 3.3), .022, wood); ob('fl', [(x, y, z + 3.25), (x, y, z + 2.55), (x + 1.0, y + .15, z + 2.75), (x + 1.05, y - .1, z + 3.05)], [(0, 1, 2, 3)], red_)
+    # вьюки, литавры, котёл
+    g1, g2 = [sneg_na(imat(n, 'baku/' + f, .95, .5, 1.05), .93, 1.12, sc_=9.) for n, f in (('hurj', 'gel1.png'), ('hurj2', 'gel2.png'))]; z = h_(-1.05, .7); pillow(-1.18, .62, z + .20, .74, .46, .42, g2, (.04, .03, .16)); pillow(-.60, .86, h_(-.6, .86) + .17, .56, .42, .36, g1, (0, -.06, -.30)); vyuk(-1.16, .66, z + .40, .62, .34, .24, .22, holst_mat('meshok', (196, 156, 104), 110, 130), .05, 3)
+    med = mat('med', (206, 104, 56), .24, 1, .35, 46, .22); kz = mat('bychya', (226, 190, 138), .55, 0, .3, 16, .22, None, .1); nagara(-.66, .10, h_(-.66, .10) + .01, .185, .42, .12, kz, med, silver); nagara(-.24, .26, h_(-.24, .26) + .01, .145, .46, -.16, kz, med, silver); [(rod(a, b, .009, wood, .012), sph(*b, .020, lea, 1)) for a, b in (((-.52, -.10, .30), (-.74, .16, .225)),)]
+    shx, shy = -1.05, .12; do = set(D.objects); st = mat('bulat', (150, 150, 156), .26, 1, .4, 60, .3); gd = mat('nasech', (222, 168, 74), .28, 1, .3, 40, .2)   # булатный щит с золотой насечкой у вьюка
+    lathe([(0, .085), (.09, .078), (.18, .052), (.245, .012), (.262, 0), (.262, -.008), (.24, .0)], 0, 0, 0, st, 1, 96); [ring(0, 0, h, r, .0055, gd) for r, h in ((.258, .004), (.215, .034), (.105, .077))]; [sph(.155 * math.cos(a), .155 * math.sin(a), .066, .022, gd, .7) for a in [.785 * i + .4 for i in range(4)]]; [sph(.232 * math.cos(a), .232 * math.sin(a), .024, .0065, gd, 1) for a in [6.2832 * i / 36 for i in range(36)]]
+    for i in range(16): a = 6.2832 * i / 16; f = lambda r, d: (r * math.cos(a + d), r * math.sin(a + d), .085 - .9 * r ** 2 * 1.20 + .003); curve([f(.112, 0), f(.150, .13), f(.185, 0), f(.208, .10)], .0034, gd)
+    vmeste(do, (shx, shy, h_(shx, shy) + .245), (1.22, .10, .22))
+    cx, cy = .42, .62; zc = h_(cx, cy); tr = [(cx + .36 * math.cos(a), cy + .34 * math.sin(a)) for a in (3.5, 5.7, 1.45)]; [brevno((a, b, h_(a, b) - .04), (cx + (cx - a) * .09, cy + (cy - b) * .09, zc + 1.02), .019, .015, 4 + i, .45) for i, (a, b) in enumerate(tr)]; kanat([(cx - .03, cy - .045, zc + .90), (cx + .03, cy - .045, zc + .92), (cx + .03, cy + .045, zc + .90), (cx - .03, cy + .045, zc + .92), (cx - .03, cy - .045, zc + .90)], .010, rope)
+    [ring(cx, cy, zc + .88 - .032 * i, .019, .0048, iron, (math.pi / 2, 0, 1.57 * (i % 2)), .7) for i in range(9)]; lathe([(0, 0), (.09, .006), (.165, .05), (.205, .12), (.205, .18), (.175, .225), (.170, .245), (.198, .262), (.200, .270), (.165, .262), (.158, .23), (.190, .18), (.19, .12), (0, .10)], cx, cy, zc + .235, med, 1, 96); ring(cx, cy, zc + .235 + .115, .2065, .005, silver); ring(cx, cy, zc + .235 + .155, .2075, .005, silver); curve([(cx - .19, cy, zc + .49), (cx - .15, cy, zc + .57), (cx, cy, zc + .615), (cx + .15, cy, zc + .57), (cx + .19, cy, zc + .49)], .0095, iron)
+    lathe([(0, 0), (.165, 0)], cx, cy, zc + .235 + .225, mat('plov', (226, 176, 84), .7, 0, 1., 60, .3), 1, 48); [skala(cx + .27 * math.cos(a), cy + .22 * math.sin(a), zc + .02, .062, .055, .048, 60 + i, K4, 4) for i, a in enumerate([k * .785 for k in range(8)])]; ochag(cx, cy, zc - .004, .17, 7, 46, 80., .28, .034); plamya_ob(cx - .07, cy - .02, zc + .03, .07, .05, .24, 80., 9.1, .40)
+    lathe(JUG, .80, .28, h_(.80, .28) - .006, med, .56, 72)
+    myagko(cx, cy - .18, zc + .20, 34, .08, (1, .46, .16)); myagko(-.10, -1.0, 1.25, 22, .4, (1, .62, .34))
+    nebo(((0, (255, 184, 110)), (.07, (252, 166, 116)), (.14, (214, 142, 150)), (.20, (146, 130, 178)), (.32, (78, 108, 178)), (1, (48, 84, 150))), (255, 206, 168), .74, (.54, .74), .55); solnce((.86, .42, -.27), 7.4, (1, .60, .31), .012); return dict(exp=.42, f=7, ten=.80, verh=.04)
+_LD = []
+def chelovek(n, x, y, z, yaw, vverh=0., vbok=0., **pr):   # vverh, vbok — поворот головы в градусах; человек двора (лицо, волосы, посчитанная ткань из lyudi/dvor/cache) в картине события; pr — что сменить в одежде
+    if not _LD: w = sys.argv[:]; sys.argv = ['x']; sys.path.insert(0, H0 + '../lyudi/dvor/'); import lyudi_sirvan; sys.argv = w; _LD.append(lyudi_sirvan)
+    S = _LD[0]; f = S.spec; g = lambda k: {**f(k), **pr}; S.LB.spec = S.court.spec = S.spec = g; m0 = set(D.materials); r, b, M, o = S.build(n); S.LB.spec = S.court.spec = S.spec = f; k = .1 * f(n).get('scale', 1); r.scale = (k, k, k); r.rotation_euler = (0, 0, yaw); r.location = (x, y, z - r['floor'] * k)
+    hd = next(c for c in r.children if c.name.startswith(n + '_head')); p_ = Vector([float(c) for c in b.H('head')]); R_ = Matrix.Translation(p_) @ Matrix.Rotation(math.radians(vbok), 4, 'Z') @ Matrix.Rotation(math.radians(-vverh), 4, 'X') @ Matrix.Translation(-p_)
+    for c in hd.children:   # голова поворачивается, шея сгибается, грудь и плечи на месте
+        if c.name.startswith('body'):
+            for v in c.data.vertices: v.co = v.co.lerp(R_ @ v.co, float(sm_(p_.z - .75, p_.z + .25, v.co.z)))
+        else: c.matrix_basis = R_ @ c.matrix_basis
+    for m in set(D.materials) - m0:   # человек здесь в десять раз меньше своей модели: и кожа, и нить тоже
+        if m.use_nodes:
+            for q in m.node_tree.nodes:
+                if q.type == 'BUMP': q.inputs['Distance'].default_value *= .1
+                if q.type == 'BSDF_PRINCIPLED': q.inputs['Subsurface Scale'].default_value *= .1
+    return r
+def reka(y0, y1, z, c=(16, 44, 58), sh=1.):   # вода в сумерках: зеркало неба в мелкой ряби
+    m = D.materials.new('reka'); m.use_nodes = True; t = m.node_tree; N, L = t.nodes.new, t.links.new; t.nodes.remove(t.nodes['Principled BSDF']); g = N('ShaderNodeNewGeometry'); H_ = None
+    for s, e in (((.9, 3.6, 1), .020), ((3.2, 11., 1), .006)):
+        p = N('ShaderNodeMapping'); p.inputs['Scale'].default_value = s; L(g.outputs['Position'], p.inputs[0]); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1; n.inputs['Detail'].default_value = 3; L(p.outputs[0], n.inputs['Vector']); b = N('ShaderNodeBump'); b.inputs['Strength'].default_value = .55 * sh; b.inputs['Distance'].default_value = e; L(n.outputs[0], b.inputs['Height'])
+        if H_: L(H_.outputs[0], b.inputs['Normal'])
+        H_ = b
+    a = N('ShaderNodeBsdfGlossy'); a.inputs['Roughness'].default_value = .035; a.inputs[0].default_value = (.95, .93, .95, 1); d = N('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value = lin(c); x = N('ShaderNodeMixShader'); x.inputs[0].default_value = .84; L(H_.outputs[0], a.inputs['Normal']); L(d.outputs[0], x.inputs[1]); L(a.outputs[0], x.inputs[2]); L(x.outputs[0], t.nodes['Material Output'].inputs[0]); return quad([(-60, y0, z), (70, y0, z), (70, y1, z), (-60, y1, z)], m)
+def tkan_(F, nu, nv, m, uv=(1., 1.), th=.006):   # полотнище по точкам F(u, v)
+    V = [F(i / nu, j / nv) for i in range(nu + 1) for j in range(nv + 1)]; N_ = nv + 1; o = ob('polotno', V, [(i * N_ + j, i * N_ + j + 1, i * N_ + N_ + j + 1, i * N_ + N_ + j) for i in range(nu) for j in range(nv)], m, [(i / nu * uv[0], 1 - j / nv * uv[1]) for i in range(nu + 1) for j in range(nv + 1)], True); g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = th; return o
+def sedlo(x, y, z, a, chul, kozh_, serebro, gold_, h=.30):   # седло снято с коня: лежит на козлах поверх узорного чепрака с кистями, стремена свисают
+    do = set(D.objects); q = random.Random(4); dr = derevo('kozly', (140, 82, 42), (70, 36, 18))
+    for s in (-1, 1):
+        for e in (-1, 1): rod((s * .05, e * .24, h + .05), (s * .22, e * .30, -.02), .016, dr, .018)
+    rod((0, -.34, h + .05), (0, .34, h + .05), .030, dr, .027)
+    def prof(t, r, L_):   # дуга над перекладиной, дальше бок почти отвесно; t — длина от гребня
+        k = r * 1.35; return (r * math.sin(t / r), h + .08 + r * math.cos(t / r) - r + .0) if t < k else (r * math.sin(1.35) + (t - k) * .26, h + .08 + r * math.cos(1.35) - r - (t - k) * .966)
+    def list_(y0, y1, L_, r, m, up=lambda u: 0, th=.010, n=40, k=46):
+        V = []; U = []
+        for i in range(n + 1):
+            for j in range(-k, k + 1): u = i / n; t = abs(j) / k * L_(u); p, c = prof(t, r, 0); w = .010 * (abs(j) / k) ** 2 * math.sin(i * .5 + (j > 0) * 2); V.append(((p + w) * (1 if j > 0 else -1), y0 + (y1 - y0) * u, c + up(u) * max(0, 1 - t / .17))); U.append((u, (j + k) / (2 * k)))
+        M_ = 2 * k + 1; o = ob('sedlo', V, [(i * M_ + j, i * M_ + j + 1, i * M_ + M_ + j + 1, i * M_ + M_ + j) for i in range(n) for j in range(2 * k)], m, U, True); g = o.modifiers.new('s', 'SOLIDIFY'); g.thickness = th; g.offset = 0; return [[V[i * M_] for i in range(n + 1)], [V[i * M_ + M_ - 1] for i in range(n + 1)], V[:M_], V[-M_:]]
+    K = list_(-.40, .40, lambda u: .44, .15, chul); [curve(c[::2], .0065, gold_) for c in K]
+    for c in K[:2]:
+        for p, r_ in zip(c, c[1:]):
+            for f in (0, .5): b = [p[i] * (1 - f) + r_[i] * f for i in range(3)]; rod(b, (b[0] + q.uniform(-.004, .004), b[1] + q.uniform(-.006, .006), b[2] - .045), .0038, velv if q.random() < .6 else gold_)
+    S = list_(-.235, .235, lambda u: .15 + .17 * math.sqrt(max(0, 1 - (2 * u - 1) ** 2)), .170, kozh_, lambda u: .025 + .11 * max(0, (.24 - u) / .24) ** 1.4 + .075 * max(0, (u - .76) / .24) ** 1.4, .018); [curve(c[::2], .0065, serebro) for c in S]; c_ = S[2][len(S[2]) // 2]; sph(c_[0], c_[1] - .004, c_[2] + .022, .027, serebro, 1.1)
+    for s in (-1, 1): p = prof(.30, .18, 0); polosa([(s * (p[0] + .01), -.02, p[1]), (s * (p[0] + .05), -.02, p[1] - .13)], (0, 1, 0), .026, .005, kozh_); ring(s * (p[0] + .055), -.02, p[1] - .185, .052, .0070, serebro, (math.pi / 2, 0, math.pi / 2)); box(s * (p[0] + .055) - .034, -.07, p[1] - .243, s * (p[0] + .055) + .034, .03, p[1] - .232, serebro, .003)
+    vmeste(do, (x, y, z), (0, 0, a))
+def palatka(x, y, z, r, h, m, seed=0):   # дальний шатёр лагеря: стенка и островерхий купол, вход светится
+    n = 48; P = [(1., 0), (1.02, .30), (1.06, .42), (.78, .56), (.50, .72), (.24, .88), (.03, 1.)]; V = []; U = []
+    for i, (q, b) in enumerate(P):
+        for k in range(n + 1): a = 6.2832 * k / n + seed; V.append((x + q * r * math.cos(a) * (1 + .02 * math.cos(a * 12)), y + q * r * math.sin(a) * (1 + .02 * math.cos(a * 12)), z + b * h)); U.append((k / n * 3, b))
+    ob('palatka', V, [(i * (n + 1) + k, i * (n + 1) + k + 1, (i + 1) * (n + 1) + k + 1, (i + 1) * (n + 1) + k) for i in range(len(P) - 1) for k in range(n)], m, U, True); sph(x, y, z + h * 1.02, r * .06, bra); ob('vhod', [(x - r * .24, y - r * 1.05, z + .02), (x + r * .24, y - r * 1.05, z + .02), (x + r * .10, y - r * 1.07, z + h * .36), (x - r * .10, y - r * 1.07, z + h * .36)], [(0, 1, 2, 3)], svet_mat('vhod', (255, 128, 44), .8))
+def pohod3():
+    """поход: лагерь у реки на закате. Узорный шатёр открыт, у огня двое, котёл над костром, седло на чепраке; кони пьют, река держит закатное небо, на том берегу шатры и костры войска"""
+    global MEH, CAM, TGT, LN, FOC; MEH = .6; CAM, TGT, LN, FOC = (.62, -3.4, 1.45), (.60, 1.0, .92), 32, 4.6; q = random.Random(21); ZV = -.30
+    ber = lambda x: 5.3 + .10 * x + .25 * np.sin(x * .55 + 1) + 2.6 * sm_(-.9, -1.7, x); dal = lambda x: 25 + 1.2 * np.sin(x * .3)
+    def hf(x, y): return .03 * shum(x, y, 1.1, 1) * sm_(1.2, 3.5, np.abs(x + .6) + np.abs(y - 1.3) * .8) + .008 * shum(x, y, 5, 2) - .75 * sm_(ber(x) - 1.5, ber(x) + 1.6, y) + 1.15 * sm_(dal(x) - 1.2, dal(x) + 2.5, y) + .012 * np.clip(y - 29, 0, None) * sm_(0, 1, y - 29)
+    def cf(x, y, z): g = np.clip(.5 + .5 * shum(x, y, .9, 3), 0, 1)[..., None]; c = np.array((84, 104, 42)) * g + np.array((138, 128, 56)) * (1 - g); k = (np.exp(-(((x + .2) / 1.7) ** 2 + ((y - 1.1) / 1.1) ** 2) ** 2) * .55)[..., None]; m = sm_(-.10, -.26, z)[..., None]; c = c * (1 - k) + np.array((150, 108, 66)) * k; return c * (1 - m) + np.array((112, 84, 58)) * m
+    teren(hf, cf, far=80, bump=.8); h_ = lambda x, y: float(hf(np.array(x), np.array(y))); reka(3.6, 34, ZV)
+    chist = lambda x, y: z_ok(x, y) and not (x < -.70 and 1.9 < y < 4.8) and not (-1.95 < x < .85 and .1 < y < 2.35); z_ok = lambda x, y: h_(x, y) > ZV + .04
+    kusty(3600, hf, lambda x, y: chist(x, y) and y < 30, ((96, 122, 48), (142, 134, 62), (72, 98, 44)), (.45, 1.15), 9); kusty(2200, hf, lambda x, y: ZV - .10 < h_(x, y) < ZV + .10 and y < 9 and not (x < 1.9), ((104, 126, 54), (150, 132, 66)), (1.9, 3.4), 9, 8)   # камыш у воды
+    kamni(260, hf, lambda x, y: chist(x, y) or (not z_ok(x, y) and y < 8.5), ((138, 120, 102), (112, 98, 90), (160, 138, 110)), (.02, .07), 10, .08)
+    # шатёр: крыша провисает, подзор фестонами, стенка-канат в арках, занавес подобран к столбу
+    kr = imat('shater', 'baku/shater.png', .85, .25, 1.05); qn = imat('qanat', 'baku/qanat.png', .85, .25, 1.05); dr = derevo('stolb', (168, 62, 34), (84, 28, 18)); gold_ = mat('zol_kist', (222, 166, 66), .42, .6, .3, 90, .2); brz = mat('bronza', (206, 142, 58), .26, 1, .5, 30, .35); bir = mat('shelk_b', (18, 108, 114), .55, 0, .3, 70, .25)
+    XL, XR, Y0, Y1, ZE, ZK = -4.9, -.80, 2.35, 4.5, 2.04, 3.35; prov = lambda u: -.07 * abs(math.sin(math.pi * u * 2)) ** 1.2
+    tkan_(lambda u, v: (XL + (XR + .10 - XL) * u, Y0 - .10 + (Y1 - 1.0 - Y0 + .1) * v, ZE + (ZK - ZE) * v ** .86 + prov(u) * (1 - v) ** 1.5 + .012 * math.sin(u * 60) * (1 - v)), 160, 40, kr, (4.1 / 1.7, .8))
+    tkan_(lambda u, v: (XL + (XR - XL) * u, Y1 + .02 * math.sin(u * 40), 2.5 * (1 - v)), 160, 8, qn, (4.1 / 2.5, 1.)); tkan_(lambda u, v: (XR + .025 * math.sin(u * 22), Y0 + .05 + (Y1 - Y0 - .05) * u, (ZE + .06) * (1 - v)), 80, 8, qn, (2.1 / 2.5, 1.))
+    ob('frnt', [(XR + .05, Y0 - .08, ZE), (XR + .05, Y1, ZE), (XR + .05, Y1 - 1.0, ZK)], [(0, 1, 2)], kr, [(0, 0), (1, 0), (.55, .8)])
+    def podzor(P, D_, n):   # P(u) — линия края, фестоны с бахромой
+        for s, m, L_, e in ((0, bir, .20, 0), (1, velv, .11, -.008)):
+            F = lambda u, v: (lambda p: (p[0] + D_[0] * e, p[1] + D_[1] * abs(e) - .0, p[2] - v * L_ * (.55 + .45 * abs(math.sin(math.pi * u * n)) ** .6)))(P(u)); tkan_(F, n * 16, 6, m, (1, 1), .004); E = [F(i / (n * 16), 1) for i in range(n * 16 + 1)]; c = curve(E, .0065, gold_); c.data.splines[0].type = 'POLY'
+            if s == 0:
+                for a, b in zip(E, E[1:]): rod(a, (a[0], a[1], a[2] - .045), .0042, gold_, .003)
+                [(rod(F(i / n, 1), (F(i / n, 1)[0], F(i / n, 1)[1], F(i / n, 1)[2] - .05), .005, gold_), sph(F(i / n, 1)[0], F(i / n, 1)[1], F(i / n, 1)[2] - .055, .017, red_, 1.2)) for i in range(n + 1)]
+    podzor(lambda u: (XL + (XR + .10 - XL) * u, Y0 - .115, ZE + .01 + prov(u)), (0, -1), 20); podzor(lambda u: (XR + .115, Y0 - .10 + (Y1 - Y0 + .1) * u, ZE + .01), (1, 0), 10)
+    for x in (XR + .03, -2.85):
+        rod((x, Y0 - .04, -.05), (x, Y0 - .04, ZE + .02), .030, dr, .026); [ring(x, Y0 - .04, z, .034, .008, brz) for z in (.5, 1.0, 1.5, 1.72)]; lathe([(0, 0), (.030, .01), (.050, .05), (.034, .10), (.012, .14), (.020, .17), (0, .24)], x, Y0 - .04, ZE + .04, brz, 1, 32)
+    def zanaves(u, v): z = 1.92 * (1 - v) + .02; w = .07 + .30 * abs(z - .95) ** 1.1 * (1 if z > .95 else .62); return (XR - .03 - w * u, Y0 + .02 + .045 * math.sin(u * 26 + 2 * v) * (.35 + min(1, w * 3)), z)
+    tkan_(zanaves, 90, 50, mat('zanav', (150, 22, 34), .6, 0, .3, 70, .25), (1, 1), .004); ring(XR - .065, Y0 + .02, .95, .058, .014, gold_, (0, 0, 0))
+    gz = imat('kovsh', 'carpet2.png', .95, .4, 1.); quad([(XL, Y0 - .02, .022), (XR - .05, Y0 - .02, .022), (XR - .05, Y1, .022), (XL, Y1, .022)], gz, ((0, 0), (0, 1), (1, 1), (1, 0))); pillow(-2.05, 4.05, .17, 1.5, .55, .30, velb); cyl(-1.45, 4.22, .44, .14, .55, och); cyl(-2.45, 4.22, .44, .14, .55, velv)
+    fx, fy, fz = -1.75, 3.1, 1.62; lathe([(0, 0), (.05, .01), (.075, .05), (.08, .07), (.080, .21), (.06, .26), (.02, .31), (0, .33)], fx, fy, fz, svet_mat('fonar', (255, 190, 104), 3.2), 1, 32).visible_shadow = False; [ring(fx, fy, fz + b, r, .007, brz) for r, b in ((.078, .05), (.082, .135), (.082, .21), (.03, .30))]; [rod((fx + .083 * math.cos(a), fy + .083 * math.sin(a), fz + .05), (fx + .083 * math.cos(a), fy + .083 * math.sin(a), fz + .21), .005, brz) for a in [.785 * i for i in range(8)]]; rod((fx, fy, fz + .32), (fx, fy, 2.7), .004, brz); myagko(fx, fy - .02, fz + .1, 34, .08, (1, .62, .30))
+    # у огня
+    kover(-.93, 1.34, .012, 1.90, 1.42, imat('kv3', 'baku/gel1.png', .95, .5, 1.1), .05, seed=4)
+    chelovek('general', -1.16, 1.55, .035, .42, 13, 6, trim='d8b45a', robe='a03026', look=(0, -20, 8.)); chelovek('bek', -.28, 1.86, .035, -.36, 13, -6, look=(0, -20, 8.), coat='2f6a48', robe='c4622a', hat=dict(k='papaq', h=1.15, c='4a3222', fl=.05, n=20000, z=.33))
+    cx, cy = .34, .98; zc = h_(cx, cy); med = mat('med', (212, 108, 56), .22, 1, .35, 46, .22); K4 = kamen_mat('skalm', (172, 142, 112), (100, 82, 70), 3.5, .014); tr = [(cx + .36 * math.cos(a), cy + .34 * math.sin(a)) for a in (3.5, 5.7, 1.45)]; [brevno((a, b, h_(a, b) - .04), (cx + (cx - a) * .09, cy + (cy - b) * .09, zc + 1.02), .019, .015, 4 + i, .45) for i, (a, b) in enumerate(tr)]; kanat([(cx - .03, cy - .045, zc + .90), (cx + .03, cy - .045, zc + .92), (cx + .03, cy + .045, zc + .90), (cx - .03, cy + .045, zc + .92), (cx - .03, cy - .045, zc + .90)], .010, rope)
+    [ring(cx, cy, zc + .88 - .032 * i, .019, .0048, iron, (math.pi / 2, 0, 1.57 * (i % 2)), .7) for i in range(9)]; lathe([(0, 0), (.09, .006), (.165, .05), (.205, .12), (.205, .18), (.175, .225), (.170, .245), (.198, .262), (.200, .270), (.165, .262), (.158, .23), (.190, .18), (.19, .12), (0, .10)], cx, cy, zc + .235, med, 1, 96); [ring(cx, cy, zc + .235 + b, .2065, .005, silver) for b in (.115, .155)]; curve([(cx - .19, cy, zc + .49), (cx - .15, cy, zc + .57), (cx, cy, zc + .615), (cx + .15, cy, zc + .57), (cx + .19, cy, zc + .49)], .0095, iron); lathe([(0, 0), (.165, 0)], cx, cy, zc + .235 + .225, mat('plov', (230, 180, 84), .7, 0, 1., 60, .3), 1, 48)
+    [skala(cx + .28 * math.cos(a), cy + .23 * math.sin(a), zc + .02, .062, .055, .048, 60 + i, K4, 4) for i, a in enumerate([k * .785 for k in range(8)])]; ochag(cx, cy, zc - .004, .17, 7, 46, 90., .30, .034); plamya_ob(cx - .07, cy - .02, zc + .03, .07, .05, .26, 90., 9.1, .40); plamya_ob(cx + .09, cy + .03, zc + .03, .07, .05, .24, 90., 4.3, .38)
+    tray(-.44, .92, .035, .25, med); lathe(JUG, -.50, 1.0, .055, silver, .42, 72); [lathe(BOWL, a, b, .055, m, .36, 48) for a, b, m in ((-.33, .88, cer), (-.46, .80, cer))]; lathe([(0, 0), (.085, .004), (.095, .014), (.06, .026), (0, .028)], -.58, .88, .055, mat('chorek', (214, 158, 88), .8, 0, .6, 24, .3), 1, 48)
+    sedlo(-1.24, .62, h_(-1.24, .62), 1.42, imat('chul', 'baku/gel2.png', .95, .5, 1.1), kozha('kozhs', (172, 62, 34), (96, 28, 17)), silver, gold_, .20); lathe(JUG, .80, .62, h_(.80, .62) - .006, med, .62, 72); lathe([(0, 0), (.09, .006), (.155, .05), (.185, .12), (.18, .18), (.15, .215), (.17, .235), (.14, .23), (.13, .2), (.16, .12), (0, .05)], .93, 1.25, h_(.93, 1.25), med, .8, 72)
+    ruzhyo(Vector((XR + .17, Y0 - .32, .09)), Vector((-.07, .20, 1)), Vector((-.3, -1, 0)), 1.12); ruzhyo(Vector((XR + .30, Y0 - .28, .09)), Vector((-.15, .18, 1)), Vector((.3, -1, 0)), 1.12)
+    # кони у воды
+    lea = kozha('kozhr', (164, 60, 34), (92, 26, 17)); krn = mat('nedouz', (172, 30, 30), .55, 0, .4, 90, .3); S_ = [(.50, 5.9, -1.75, 'stoit', 'boz'), (2.35, 7.0, 2.1, 'paset', 'qizil'), (4.3, 6.6, -2.3, 'paset', 'tund'), (1.3, 9.2, 1.9, 'paset', 'sari')]
+    for x, y, a, p, m in S_:
+        z = max(h_(x, y), ZV - .16); k_ = kon(x, y, z, a, .3 + x * .1, p, m, .094, -4, -20 if p == 'stoit' else 0)
+        if p == 'stoit': bpy.context.view_layer.update(); sbruya(k_, x, y, z, a, .094, imat('chulk', 'baku/gel1.png', .95, .5, 1.1), lea, silver, krn)
+    L = _L[0]; L.HATS.extend(n for n in L.MAN['names'] if (n[:2] == 'v_' or n in ('lapc', 'lape')) and n not in L.HATS); O, _ = L.stander(.2, 2, 'halter', coatc='#8a2420', acc='#d8b45a', hatc='#1c1512'); e = D.objects.new('kx', None); sc.collection.objects.link(e); [setattr(o, 'parent', e) for o in O if o.parent is None]; e.location = (-.84, 5.55, h_(-.84, 5.55)); e.rotation_euler = (0, 0, 1.15); e.scale = (.1, .1, .1)
+    # тот берег
+    pk = [imat('pal%d' % i, 'baku/' + f, .9, .2, v) for i, (f, v) in enumerate((('shater.png', 1.1), ('znamya.png', 1.1), ('qanat.png', 1.1)))]
+    for i, (x, y, r, h) in enumerate(((-4.6, 31, 1.7, 3.0), (-1.7, 29.5, 1.5, 2.8), (1.3, 31.5, 1.9, 3.4), (4.9, 30, 1.5, 2.7), (8.4, 32, 1.8, 3.1), (-7.6, 33, 1.7, 3.0), (-.3, 36, 1.7, 3.1), (3.2, 37, 1.8, 3.2), (12, 31, 1.6, 2.8))): palatka(x, y, h_(x, y) - .05, r, h, pk[i % 3], i)
+    for i, x in enumerate((-3.1, -.1, 3.1, 6.6, 10.2)): y = 28.3 + .5 * (i % 2); z = h_(x, y); [plamya_ob(x + a, y, z, .22, .18, e, 60., i * 3.1 + a, 1.1) for a, e in ((0, .9), (.2, .6))]; myagko(x, y - .3, z + .6, 130, .2, (1, .50, .18))
+    for i in range(9): x = -4 + 1.35 * i + q.uniform(-.3, .3); y = 27.9 + q.uniform(0, 1.5); vsadnik(x, y, h_(x, y), q.uniform(0, 6.28), .1 * i, 1, face=i % 5, coatc=('#8a2420', '#27466e', '#2f5a3c', '#7a3a1c')[i % 4], acc='#d8b45a')
+    gora(70, 4.2, 12, (60, 58, 62), (150, 92, 104), .45, 150, sg=3); gora(140, 11, 9, (74, 62, 88), (206, 116, 112), .62, 300, rough=.9, sg=3); gora(270, 29, 21, (96, 76, 110), (244, 158, 122), .75, 620, rough=.86, sg=4)
+    myagko(cx - .02, cy - .10, zc + .30, 46, .09, (1, .50, .19)); myagko(-.2, -1.3, 1.6, 58, .5, (1, .66, .38)); myagko(-1.9, .2, 1.9, 18, .5, (1, .70, .46))
+    nebo(((0, (255, 196, 96)), (.035, (255, 158, 74)), (.075, (246, 112, 84)), (.12, (196, 84, 118)), (.18, (112, 74, 142)), (.28, (54, 62, 128)), (1, (34, 48, 104))), (255, 142, 104), .95, (.48, .70), .75); solnce((-.66, -.70, -.235), 6.5, (1, .54, .27), .02); return dict(exp=.62, f=8, ten=.76, verh=.04)

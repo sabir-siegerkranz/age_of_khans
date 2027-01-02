@@ -51,6 +51,7 @@ def dymka(y0, y1, z1, d, c=(1, .84, .64), an=.5):   # дымка в низине
     m = D.materials.new('dymka'); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumeScatter'); v.inputs['Color'].default_value = (*c, 1); v.inputs['Density'].default_value = d; v.inputs['Anisotropy'].default_value = an; t.links.new(v.outputs[0], t.nodes.new('ShaderNodeOutputMaterial').inputs['Volume']); box(-60, y0, -2, 60, y1, z1, m)
 _L = []; exec(open(H0 + 'sherst.py').read())
 MAST = dict(qizil=(.27, .085, .020), sari=(.36, .165, .050), kumral=(.17, .058, .024), tund=(.065, .030, .019), boz=(.34, .325, .30))   # золотисто-рыжая, светлая, тёмно-рыжая, тёмно-гнедая, серая
+MEH = 1.   # длина шерсти коней сцены
 def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.):   # конь карабахской породы из модели карты, в позе: stoit, paset (голова к траве), idet
     if not _L: sys.path.insert(0, H0 + '../lyudi/'); cw = os.getcwd(); import lib; os.chdir(cw); _L.append(lib)
     L = _L[0]; M = np.array((L.R_walk if pose == 'idet' else L.hidle)[int(t * 24) % 24]); M = np.array([np.asarray(q) for q in M]); J = [(4, 0, -2.6, 13.6), (5, 0, -4.6, 15.6), (6, 0, -6.6, 17.2), (7, 0, -9.9, 18.2)]; A = {'paset': (44, 36, 24, -66)}.get(pose, (nod, nod * .6, 0, -nod)); G = np.eye(4)
@@ -67,7 +68,7 @@ def kon(x, y, z, a, t=0., pose='stoit', mast='qizil', s=.1, nod=0, pov=0, sz=1.)
         from scipy.spatial import cKDTree; V = V.reshape(-1, 3); w = I['W'][:, 3:11].sum(1); g = (pt == I['names'].index('hair')) & (w > .5); B = V[pt == I['names'].index('hbody')]; q = B[cKDTree(B).query(V[g])[1]]; V[g] = q + (V[g] - q) * .35 - [0, 0, .12]; me.vertices.foreach_set('co', V.ravel()); me.update()
     V = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3)
     if mast in ('qizil', 'sari'): hb = I['names'].index('hbody'); V = sgladit(V, I['I'][pt[I['I'][:, 0]] == hb], (pt == hb) * sm_(5.5, 8.5, I['P'][:, 2]) * np.clip(1 - I['W'][:, 7:11].sum(1), 0, 1), .55); me.vertices.foreach_set('co', V.ravel()); me.update()   # рыжий и жеребёнок: без бугров
-    sherst(o, V, I, mast, int(abs(x) * 100) % 997, 70000 if s > .08 else 40000, 1. if s > .08 else 1.5, 1 if math.cos(a) * (CAM[0] - x) + math.sin(a) * (CAM[1] - y) > 0 else -1)   # грива на сторону зрителя
+    sherst(o, V, I, mast, int(abs(x) * 100) % 997, 70000 if s > .08 else 40000, (1. if s > .08 else 1.5) * MEH, 1 if math.cos(a) * (CAM[0] - x) + math.sin(a) * (CAM[1] - y) > 0 else -1)   # грива на сторону зрителя
     b = bmesh.new(); b.from_mesh(me); b.verts.ensure_lookup_table(); pt = I['part']; bmesh.ops.delete(b, geom=[v for v in b.verts if pt[v.index] in bad], context='VERTS'); b.to_mesh(me); b.free(); o.location = (x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s * sz); return o
 exec(open(H0 + 'pole_sceny.py').read())
 exec(open(H0 + 'pole_sceny3.py').read())
@@ -75,6 +76,7 @@ E_ = globals()[NAME]() or {}
 c = D.cameras.new('c'); c.lens = LN; o = D.objects.new('c', c); sc.collection.objects.link(o); o.location = CAM; o.rotation_euler = (Vector(TGT) - Vector(CAM)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; c.dof.use_dof = True; c.dof.focus_distance = FOC; c.dof.aperture_fstop = E_.get('f', 6)
 if os.environ.get('OPORA'): exec(compile(open(H0 + 'opora.py').read(), 'opora', 'exec')); sys.exit()   # OPORA=1: проверить опоры числом, без рендера
 if os.environ.get('SUHO'): print('СОБРАНО', NAME, len(D.objects), 'вещей'); sys.exit()   # SUHO=1: только собрать сцену, без рендера
+if int(W) >= 1600 and os.path.isdir(H0 + '../../../../khanates-team/tools'): sys.path.insert(0, H0 + '../../../../khanates-team/tools'); import metal; sc.render.engine = 'CYCLES'; metal.vklyuchi()   # чистовые и крупные куски считает видеокарта; METAL=0 — процессор
 if os.environ.get('KRUPNO'):   # KRUPNO=x0,x1,y0,y1 в долях кадра сверху слева: кусок чистовой картины в её настоящем размере -> kr_имя.png
     k = [float(v) for v in os.environ['KRUPNO'].split(',')]; r = sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = k[0], k[1], 1 - k[3], 1 - k[2]; _q = _s[_s.index("sc.render.engine = 'CYCLES'"):_s.index('sc.cycles.seed = PR')]; exec(_q); sc.cycles.seed = PR[0] * 977; sc.view_settings.exposure = E_.get('exp', 0.); r.filepath = H0 + f'kr_{NAME}.png'; bpy.ops.render.render(write_still=True); print('КУСОК', NAME); sys.exit()
 _t = _s[_s.index("sc.render.engine = 'CYCLES'"):].replace('.80 * st(.46, .80, xx)', '%s * st(.34, 1.02, xx)' % E_.get('ten', .80)).replace('.35 * st(.16, 0, yy)', '%s * st(.16, 0, yy)' % E_.get('verh', .12)).replace('float(sys.argv[5]) if len(sys.argv) > 5 else .2', "float(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] != '-' else E_.get('exp', 0.)"); exec(compile(_t, 'rend', 'exec'))
