@@ -325,9 +325,9 @@ function fieldMaterial() {
   { float crop = floor(vFx.z + .5), tone = vFc.r, edge0 = min(vFc.g - abs(vFx.x), vFc.b - abs(vFx.y)); vec2 rb = max(abs(vFx.xy) - vFc.gb + .34, 0.); float way = step(3.5, crop), rag = 1. - .72 * way, deep = min(edge0, .34 - length(rb)), edge = deep + ((fN(vFx.xy * 1.1 + vFc.gb * 9.) - .66) * .4 + (fN(vFx.xy * 2.9 + 4.) - .5) * .16 + (fN(vFx.xy * 7.) - .5) * .08) * rag * (1. - smoothstep(.14, .4, deep)); // ragged at the edge only: the middle of a small plot is never eaten away
     float rw = (vFx.y + (fN(vFx.xy * .8 + vFc.gb * 5.) - .5) * .16) * (crop < 1.5 ? 27. : 19.), fade = clamp(1.3 - fwidth(rw) * .55, 0., 1.), row = mix(.5, smoothstep(-.35, .35, sin(rw)), fade), nz = fN(vFx.xy * 2.3 + crop * 7.) * .6 + fN(vFx.xy * 9. + 3.) * .4;
     vec3 soil = vec3(.2, .135, .08) * (.8 + .5 * nz) * (crop > 1.5 && crop < 2.5 ? 1.45 : 1.), c; // turned earth dries paler than the soil between the rows
-    vec3 grain = uSeas < .5 ? vec3(.17, .29, .09) : uSeas < 1.5 ? vec3(.56, .42, .16) : vec3(.47, .39, .22);
-    vec3 green = uSeas < 1.5 ? vec3(.13, .25, .08) : vec3(.27, .28, .1);
-    float cover = crop < .5 ? (uSeas < .5 ? .72 : uSeas < 1.5 ? .97 : .55) : crop < 1.5 ? (uSeas < 1.5 ? .8 : .5) : crop < 2.5 ? .06 : .9;
+    vec3 grain = uSeas < .5 ? vec3(.17, .4, .055) : uSeas < 1.5 ? vec3(.74, .48, .09) : vec3(.6, .42, .19);
+    vec3 green = uSeas < .5 ? vec3(.15, .36, .06) : uSeas < 1.5 ? vec3(.11, .23, .06) : vec3(.34, .2, .05);
+    float cover = crop < .5 ? (uSeas < .5 ? .85 : uSeas < 1.5 ? .97 : .38) : crop < 1.5 ? (uSeas < 1.5 ? .8 : .5) : crop < 2.5 ? .06 : .9;
     vec3 plant = crop < .5 ? grain : crop < 1.5 ? green : crop < 2.5 ? green : (uSeas < 1.5 ? vec3(.3, .4, .12) : vec3(.5, .42, .2));
     c = mix(soil * (.75 + .35 * row), plant * (.82 + .3 * nz) * (.86 + .2 * row), clamp(cover * (crop > 2.5 ? 1. : (.45 + .75 * row)), 0., 1.));
     c *= .84 + .32 * fN(vFx.xy * .9 + vFc.gb * 13.); c = mix(c, soil * (.9 + .3 * row), .55 * smoothstep(.6, .78, fN(vFx.xy * 1.3 + vFc.gb * 21.)) * step(crop, 2.5)); // it never comes up evenly
