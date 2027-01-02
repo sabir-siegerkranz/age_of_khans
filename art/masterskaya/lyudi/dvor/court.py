@@ -125,7 +125,7 @@ def build(n,fast=0):
     sm_=fabric('sash'+n,C['sash'],C['sash'],40,.6,.6);rg=np.random.default_rng(len(n))
     for j in range(7):
         out=[.17,.13,.07,.03,0,0,0][j];z=zw-.40+j*.13;tl=rg.uniform(-.05,.05);ph=rg.uniform(0,6.28);cu=D.curves.new('sash','CURVE');cu.dimensions='3D';cu.bevel_depth=.095;cu.bevel_resolution=4;sp=cu.splines.new('NURBS');sp.points.add(71);sp.use_cyclic_u=True
-        for i,a in enumerate(ang):p=np.array([(rr[i]+.03+out+.02*math.sin(3*a+ph))*math.sin(a),cy-(rr[i]+.03+out+.02*math.sin(3*a+ph))*math.cos(a),z+tl*math.sin(a+ph)+.018*math.sin(4*a+ph)]);sp.points[i].co=(*(Mb[:3,:3]@p+Mb[:3,3]),1);sp.points[i].radius=1+.18*math.sin(5*a+ph*2)
+        for i,a in enumerate(ang):p=np.array([(rr[i]+C.get('kushak',.03)+out+.02*math.sin(3*a+ph))*math.sin(a),cy-(rr[i]+C.get('kushak',.03)+out+.02*math.sin(3*a+ph))*math.cos(a),z+tl*math.sin(a+ph)+.018*math.sin(4*a+ph)]);sp.points[i].co=(*(Mb[:3,:3]@p+Mb[:3,3]),1);sp.points[i].radius=1+.18*math.sin(5*a+ph*2)
         so=D.objects.new('sash',cu);bpy.context.scene.collection.objects.link(so);add(so,sm_)
     if pros:prositel_veshi(C,n,M,ang,rr,cy,zw,add,cm,sm_)
     if C.get('galun'):   # поперечный галун и крупные пуговицы по борту

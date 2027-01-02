@@ -63,6 +63,7 @@ class Body:
             for j,a in((1,66),(2,78),(3,50)):rot[f'finger{f}-{j}.{L}']=Rax(ac,a*ck)@(Rax(n,spread*(k-1.5)*(1 if L=='L' else -1)) if j==1 else np.eye(3))
         td=unit(s.t[IX['finger1-3.'+L]]-s.H('finger1-1.'+L));ta=unit(np.cross(td,n*.7+d*.2-(s.H('finger2-1.'+L)-s.H('finger5-1.'+L))*.6))
         for j in(1,2,3):rot[f'finger1-{j}.{L}']=Rax(ta,thumb[j-1])
+POZY={}   # позы со стороны: имя -> f(at, rest, cp); музыканты в lyudi_mugam.py
 LEGS={'heels':dict(t=(.17,-.94,-.29),s=(-.05,1,-.02),f=(-.05,.75,-.66),z=-7.42),'stand':dict(t=(.05,-.03,-1),s=(.03,.05,-1),f=(.25,-1,-.12),z=.02),'cross':dict(t=(.80,-.60,-.02),s=(-.97,-.20,-.09),f=(-.75,-.6,.1),z=-8.02)}
 def pose(b,legs='heels',hands='knees',t=1.,lean=5,nod=6,turn=0,tilt=0,seat=0.,bow=0):
     """t: 0 standing, 1 seated"""
@@ -93,4 +94,5 @@ def pose(b,legs='heels',hands='knees',t=1.,lean=5,nod=6,turn=0,tilt=0,seat=0.,bo
     if hands=='guard':at('L',1,cp(1.9,-.75,.35),(-.1,-.35,-1),(-.9,.1,0),.3,pole=(.9,.8,0));at('R',-1,cp(-1.95,-1.7,2.6),(.35,-.6,.5),(.9,.2,-.2),.62,pole=(.9,.8,-.3))
     if hands=='lap':
         for L,s in(('L',1),('R',-1)):at(L,s,cp(s*.55,-2.35,2.0+(.12 if s<0 else 0)),(-s*.92,-.35,-.1),(0,.35,-.9),.3)
+    if hands in POZY:POZY[hands](at,rest,cp)
     return b.fk(rot,root),rot,root
