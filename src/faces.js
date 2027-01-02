@@ -18,23 +18,23 @@ function pickMaster(c) {
   const m = left[faceHash(String(c.id) + c.n) % left.length]; all[kind] = used.concat(m.id); c.face = { m: m.id, k: m.people + m.face, r: m.role }; return m;
 }
 function knownFace(c, f) { // a man history knows has his own face, once he has grown into it
-  const yrs = c._age != null ? c._age : G.year - c.born, k = PORM.filter(m => m.name && (!m.ruler || m.ruler === f) && (m.name === c.n || m.name === AZ_OLD[c.n] || (m.also || []).includes(c.n))).sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0]; return k && yrs >= 16 && k.age - yrs < 15 ? k : null;
+  const yrs = c._age != null ? c._age : G.year - c.born, k = PORM.filter(m => m.name && ofYear(m) && (!m.ruler || m.ruler === f) && (m.name === c.n || m.name === AZ_OLD[c.n] || (m.also || []).includes(c.n))).sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0]; return k && yrs >= 16 && k.age - yrs < 15 ? k : null;
 }
 const BROTHERS = { p_ir_04: 'p_az_04', p_az_04: 'p_ir_04' }; // two white beards too alike to sit in one court
 const GANJA = new Set(['p_az_03', 'p_az_06', 'p_az_09', 'p_az_10', 'p_az_11', 'p_az_12', 'p_az_14', 'p_az_19', 'p_az_20', 'p_az_21', 'p_az_22', 'p_az_24', 'p_az_26', 'p_ir_01', 'p_ir_03', 'p_ir_04', 'p_ir_07', 'p_ir_08', 'p_ir_10', 'p_ir_13', 'p_ir_14', 'p_ir_15']); // Karabakh and Ganja are seen side by side: each has its own faces, these are Ganja's
 const PEN = ['p_az_17', 'p_az_04', 'p_az_27', 'p_ir_14']; // a reed pen in the cap: only for a man who lives by writing
-const ofYear = m => !m.years || G.year >= m.years[0] && G.year <= m.years[1]; // a portrait in the dress of certain years is shown only in them
+const ofYear = (m, y = G && G.year || 1748) => !m.years || y >= m.years[0] && y <= m.years[1]; // a portrait in the dress of certain years is shown only in them
 let dealing = false, AGE = [0, 300, 900, 6000], TRADE = 1300, HAT4 = 1400; // what it costs to give a face 11 to 15, 16 to 20 or more years off; a face of another trade; a fourth hat of one kind
 
 function pickFace(c) { // the entry of the manifest that suits him; later in life the same face, older
-  const M = PORM.filter(ofYear), f = c.f, cul = FACTIONS[f][3], yrs = c._age != null ? c._age : age(c), near = l => l.slice().sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0];
+  const M = PORM.filter(m => ofYear(m)), f = c.f, cul = FACTIONS[f][3], yrs = c._age != null ? c._age : age(c), near = l => l.slice().sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0];
   { const k = knownFace(c, f); if (k) return k; }
   if (c.role === 'ruler' || String(c.id).startsWith('menu_') || c.fam) { const l = M.filter(m => m.id === 'r_' + f && c.n === RULERS[f][0]); if (l.length) return near(l); }
   if (c.craft) { const m = pickMaster(c); if (m) return m; }
   if (c.face && yrs >= 16 && !charsOf(f).some(o => o.id !== c.id && o.face && M.some(m => m.years && m.people + m.face === o.face.k && m.role === o.face.r))) { const d = M.find(m => m.years && !m.ruler && m.people === cul && m.role === c.face.r); if (d) { if (c.alive !== undefined) c.face = { k: d.people + d.face, r: d.role }; return d; } } // the fashion has changed: no wig after 1801
   if (c.face && yrs >= 16) { const l = M.filter(m => !m.ruler && m.people + m.face === c.face.k && m.role === c.face.r); if (l.length) return near(l); }
   const ex = (c.tr || []).map(t => EXPR[t]).find(Boolean), role = c.fam && yrs < 30 ? 'heir' : innateRole(c), h = faceHash(String(c.id) + c.n); let best = null, bv = -1e9;
-  const near2 = { az: 'ir', ku: 'ir', nc: 'dg' }[cul], taken = {}; if (yrs < 16) { const step = y => y < 6 ? 0 : y < 13 ? 1 : 2, all = M.filter(m => m.role === 'child' && (m.people === cul || m.people === near2)), now = all.filter(m => step(m.age < 12 ? m.age : 13) === step(yrs)), l = now.length ? now : all; return l.length ? l[h % l.length] : null; } // a boy has a boy's face: an infant's to six, a child's to thirteen, then a youth's
+  const near2 = { az: 'ir', ku: 'ir', nc: 'dg' }[cul], taken = {}; if (yrs < 16) { const step = y => y < 6 ? 0 : y < 13 ? 1 : 2, all = M.filter(m => m.role === 'child' && (m.sex === 'f') === !!c.girl && (m.people === cul || m.people === near2)), now = all.filter(m => step(m.age < 12 ? m.age : 13) === step(yrs)), l = now.length ? now : all; return l.length ? l[h % l.length] : null; } // a boy has a boy's face: an infant's to six, a child's to thirteen, then a youth's
   // the whole court is dealt at once, in an order that never changes: the khan, the heir, then the scribes, for whom there are the fewest faces, then the rest by their command. So a face does not depend on who is shown first
   if (c.alive !== undefined && !dealing) { const all = charsOf(f), place = new Map(all.map((o, i) => [o, o.role === 'ruler' ? -2 : G.fac[f].heir === o.id ? -1 : i])); if (place.has(c)) { dealing = true; try { for (const o of [...all].sort((a, b) => Math.min(place.get(a), 0) - Math.min(place.get(b), 0) || (innateRole(b) === 'scribe') - (innateRole(a) === 'scribe') || (b.cmd || 0) - (a.cmd || 0) || place.get(a) - place.get(b))) if (!o.face) pickFace(o); } finally { dealing = false; } const l = c.face ? M.filter(m => !m.ruler && m.people + m.face === c.face.k && m.role === c.face.r) : []; if (l.length) return near(l); } }
   const hats = {}, looks = {}, ids = {}, tall = m => ({ brown: 'black', shag: 'furhat' })[m.hat] || m.hat, look = m => tall(m) + m.beard, men = charsOf(f).concat(G.cult && G.cult[f] ? G.cult[f].pro : []);

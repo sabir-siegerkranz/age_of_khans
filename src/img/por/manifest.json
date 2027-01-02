@@ -444,6 +444,10 @@
 "name": "Governor of Astrakhan",
 "also": [
 "Viceroy of the Caucasus"
+],
+"years": [
+1748,
+1801
 ]
 },
 {
@@ -2375,5 +2379,79 @@
 "ruler": null,
 "name": null,
 "hat": "kavuk"
+},
+{
+"id": "r_rus_2",
+"people": "ru",
+"face": 5,
+"age": 56,
+"role": "ruler",
+"expr": "sly",
+"ruler": "rus",
+"name": "Commander-in-Chief in Georgia",
+"also": [
+"Governor of Astrakhan",
+"Governor of Həştərxan"
+],
+"years": [
+1802,
+1899
+]
+},
+{
+"id": "g_rus_1",
+"people": "ru",
+"face": 6,
+"age": 43,
+"role": "general",
+"expr": "merry",
+"ruler": null,
+"name": null,
+"years": [
+1802,
+1899
+]
+},
+{
+"id": "k_az_1",
+"people": "az",
+"face": 21,
+"age": 5,
+"role": "child",
+"expr": "merry",
+"ruler": null,
+"name": null
+},
+{
+"id": "d_az_1",
+"people": "az",
+"face": 22,
+"age": 5,
+"role": "child",
+"expr": "sly",
+"ruler": null,
+"name": null,
+"sex": "f"
+},
+{
+"id": "b_az_1",
+"people": "az",
+"face": 23,
+"age": 11,
+"role": "child",
+"expr": "firm",
+"ruler": null,
+"name": null
+},
+{
+"id": "d_az_2",
+"people": "az",
+"face": 24,
+"age": 11,
+"role": "child",
+"expr": "proud",
+"ruler": null,
+"name": null,
+"sex": "f"
 }
 ]
