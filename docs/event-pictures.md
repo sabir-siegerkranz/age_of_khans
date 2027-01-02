@@ -21,6 +21,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `boya` madder roots, red dye
 - `dervish` kəşkül, beads, staff, patched robe
 - `mugham` tar, kamança, qaval
+- `meherrem` mosque portal, black banners, alam
 - `gemi` sugar loaf, iron, cloth, a treaty, roubles
 - `maas` a patent with a gold seal, sable, roubles
 - `duz` blocks of rock salt, pick
