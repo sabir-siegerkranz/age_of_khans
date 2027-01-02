@@ -183,6 +183,13 @@ function drawOverlay() {
     // it stands in its own land or close beside it, where neither another name, nor an army with its banner, nor the interface is in the way; if there is no such place it waits until he comes nearer
     const over = (b, c) => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1], put = d => [b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]], free = d => { const r = put(d); return !laid.some(c => over(r, c)) && !men.some(c => over(r, c)) && !covered(r, w, h, nu) && (!d[0] && !d[1] || home(r)); }, home = r => { const g = pickPlane((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0), p = g ? provAt(g[0], g[1]) : -1; return p < 0 || G.prov[p].o === L.f || G.prov[p].o === 'ind'; }, c = men.find(c => over(b, c)) || laid.find(c => over(b, c));
     const at = [[0, 0]].concat(c ? [[0, c[3] - b[1] + 2], [c[2] - b[0] + 4, 0], [c[0] - b[2] - 4, 0], [0, c[1] - b[3] - 2], [c[2] - b[0] + 4, px], [c[0] - b[2] - 4, px]] : []).map(d => Math.abs(d[0]) <= w2 + 70 * nu && Math.abs(d[1]) <= px + 60 * nu ? d : null), last = at[spot[L.f]]; let n = last && free(last) ? spot[L.f] : at.findIndex(d => d && free(d)); // where it stood a moment ago it stays, or it would hop about while the map moves
+    if (n < 0 && L.f === G.player) { // our own name is not lost when the armies of a long game crowd the middle of the realm: it moves farther off, but only onto our own land
+      const ours = d => { const r = put(d), g = pickPlane((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0), p = g ? provAt(g[0], g[1]) : -1; return p >= 0 && G.prov[p].o === L.f; }, far = [];
+      for (let i = -4; i <= 4; i++) for (let j = -6; j <= 6; j++) far.push([i * w2 * .75, j * px]);
+      far.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+      const old = spot.own, d = old && free(old) && ours(old) ? old : far.find(d => free(d) && ours(d));
+      if (d) { spot.own = d; n = at.push(d) - 1; }
+    }
     if (n < 0) continue; spot[L.f] = n; q[0] += at[n][0]; q[1] += at[n][1]; laid.push(put(at[n])); named[L.f] = nm;
     const step = Math.ceil(Math.log(px / 14) / Math.log(1.15) - 1e-6), big = 14 * Math.pow(1.15, Math.max(0, step)), N = nameImg(nm, big, TITLE_F, '#f4e3c0'), k1 = px / (Math.round(big * 2) / 2); // painted in a few sizes only and drawn a little smaller, or every turn of the wheel would paint all of them again
     if (N) cx.drawImage(N.c, q[0] - N.w * k1 / 2, q[1] - N.h * k1 / 2, N.w * k1, N.h * k1); else { cx.font = `400 ${px}px ${TITLE_F}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = px * .15; cx.strokeStyle = 'rgba(11,6,3,.45)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = '#f4e3c0'; cx.fillText(nm, q[0], q[1]); reqDraw(); }
