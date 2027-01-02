@@ -222,7 +222,7 @@ body:has(.k-book .k-page) #toast{left:60rem;top:9.4rem;bottom:auto} /* over an o
 .k-event .opt:disabled{opacity:1}.k-event .opt:disabled .t,.k-event .opt:disabled small>:not(:last-child){opacity:.45}
 .k-rise,.k-letter{animation:krise .12s ease-out}@keyframes krise{from{opacity:0;translate:0 .6rem}}.k-up{animation:none}
 .k-fsiege{line-height:1.22}.k-fsiege .k-ink{margin-top:.5rem}.k-slip .k-ink{color:var(--ink);font-weight:600}
-.k-ann .l .scroll,.k-ann .r .scroll{height:auto;margin-top:0}.k-ann>.k-weigh{display:none}.k-ann .k-weigh{border-top:.3rem solid #5b2a12;padding-top:.8rem}.k-ann .k-weigh .k-led{font-size:2.1rem;line-height:1.35}.k-ann h2.k-row{align-items:baseline}.k-ann h2 .k-small{font:500 2.1rem var(--text)}.k-ann h3 .act{font:600 2.1rem var(--text)}.k-ann .k-talk{margin-top:1.2rem;font-size:2.1rem}
+.k-ann .l .scroll,.k-ann .r .scroll{height:auto;margin-top:0}.k-ann>.k-weigh{display:none}.k-ann .k-weigh{border-top:.3rem solid #5b2a12;padding-top:.8rem}.k-ann .k-weigh .k-led{font-size:2.1rem;line-height:1.35}.k-ann h2.k-row{align-items:baseline}.k-ann h2 .k-small{font:500 2.1rem var(--text)}.k-ann h3 .act{font:600 2.1rem var(--text)}.k-ann .k-talk{margin-top:1.2rem;font-size:2.1rem;padding-bottom:.25rem}
 .k-realm img{width:5rem;height:3.4rem;padding:.2rem;background:#3a2413;border:.15rem solid #9a6a2a;box-shadow:0 .15rem .4rem #3a1f0a66;filter:sepia(.28) saturate(.95)}
 .k-years .dim,.k-call .k-odds{color:var(--ink)}.k-call .k-odds{font-weight:700}.k-who .t{white-space:nowrap}
 .k-event p+.k-sides{margin-top:2.2rem}.k-event p+.k-trows{margin-top:2.2rem}.k-trows b{flex:none;max-width:32rem;text-align:right}.k-trows b span{white-space:nowrap}
