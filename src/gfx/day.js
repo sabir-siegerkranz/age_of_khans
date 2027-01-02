@@ -21,7 +21,7 @@ const DAY_KEYS = [
   [.962, .3, -.95, [1, .6, .45], .05, .76, [.66, .66, .92], [.98, .95, 1.05], [.75, .62, .62], .6],
   [1, .4, -.75, [1, .82, .6], .82, .95, [.86, .9, 1], [1.05, .99, .93], [.8, .72, .66], .1]];
 // over snow the warmth of the day is halved: the light of noon is mixed in, or the snow turns pinkish and grey
-const DAY_SNOW = { 1: .6, 3: [1, .96, .88], 7: [1, 1, 1], 8: [1, 1, 1] };
+const DAY_SNOW = { 1: .4, 3: [1, .93, .82], 7: [1, 1, 1], 8: [1, 1, 1] };
 function paleMat(m) { (DAY.pale || (DAY.pale = [])).push(m); return m; }
 const DAY_AZ = Math.atan2(.44, -.62);
 function dayUpdate(now) {
