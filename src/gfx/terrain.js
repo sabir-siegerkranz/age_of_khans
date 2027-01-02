@@ -247,13 +247,13 @@ void main(){
 const POL_R = 16; // how deep the coloured wash runs inside a frontier (map units)
 // frontier lines and faint realm tint. `colors` = Uint8Array(NP*3)
 function paintPolitics(colors) {
-  const g = W.grid, n = g.length, d = TR.polData, Wd = MAP.W, ow = G.prov, NP = W.P.length;
-  for (let i = 0, j = 0; i < n; i++, j += 4) { const id = g[i]; if (id >= 0xFFF0) { d[j + 3] = 0; continue; } const k = id * 3; d[j] = colors[k]; d[j + 1] = colors[k + 1]; d[j + 2] = colors[k + 2]; d[j + 3] = 48; }
+  const g = W.grid, n = g.length, d = TR.polData, Wd = MAP.W, NP = W.P.length, ow = G.prov.map((s, p) => landKnown(p) ? landOwner(p) : null); // each land as it was last seen; no frontiers in the unknown
+  for (let i = 0, j = 0; i < n; i++, j += 4) { const id = g[i]; if (id >= 0xFFF0 || ow[id] === null) { d[j + 3] = 0; continue; } const k = id * 3; d[j] = colors[k]; d[j + 1] = colors[k + 1]; d[j + 2] = colors[k + 2]; d[j + 3] = 48; }
   // how far each point lies from the frontier, inward, up to POL_R steps: kept in the alpha channel (255 on the frontier itself, 52 at the end of the wash)
   const beside = (i, s) => s === 0 ? (i % Wd === Wd - 1 ? -1 : i + 1) : s === 1 ? (i % Wd ? i - 1 : -1) : s === 2 ? i + Wd : i - Wd; // the last point of a row has no neighbour in the next: the west edge once bordered on the east one, and a false frontier showed there
   const Q = TR.polQ || (TR.polQ = new Int32Array(n)), D = TR.polD || (TR.polD = new Uint8Array(n)); let qh = 0, qt = 0; D.fill(255);
-  for (let p = 0; p < NP; p++) { const bl = W.border[p], o = ow[p].o; for (let q = 0; q < bl.length; q++) { const i = bl[q]; for (let s = 0; s < 4; s++) { const nb = beside(i, s); if (nb < 0 || nb >= n) continue; const id = g[nb]; if (id !== p && id < 0xFFF0 && ow[id].o !== o) { if (D[i]) { D[i] = 0; Q[qt++] = i; } break; } } } }
-  while (qh < qt) { const i = Q[qh++], dd = D[i]; d[i * 4 + 3] = Math.round(255 - dd * 203 / POL_R); if (dd >= POL_R) continue; const o = ow[g[i]].o, ns = dd & 1 ? 8 : 4; for (let s = 0; s < ns; s++) { let nb = beside(i, s < 4 ? s : (s - 4) >> 1); if (s > 3 && nb >= 0 && nb < n) nb = beside(nb, 2 + (s & 1)); if (nb < 0 || nb >= n || D[nb] !== 255) continue; /* every other step goes cornerwise too, so that the hem is as wide aslant as it is straight */ const id = g[nb]; if (id >= 0xFFF0 || ow[id].o !== o) continue; D[nb] = dd + 1; Q[qt++] = nb; } }
+  for (let p = 0; p < NP; p++) { const bl = W.border[p], o = ow[p]; if (o === null) continue; for (let q = 0; q < bl.length; q++) { const i = bl[q]; for (let s = 0; s < 4; s++) { const nb = beside(i, s); if (nb < 0 || nb >= n) continue; const id = g[nb]; if (id !== p && id < 0xFFF0 && ow[id] !== null && ow[id] !== o) { if (D[i]) { D[i] = 0; Q[qt++] = i; } break; } } } }
+  while (qh < qt) { const i = Q[qh++], dd = D[i]; d[i * 4 + 3] = Math.round(255 - dd * 203 / POL_R); if (dd >= POL_R) continue; const o = ow[g[i]], ns = dd & 1 ? 8 : 4; for (let s = 0; s < ns; s++) { let nb = beside(i, s < 4 ? s : (s - 4) >> 1); if (s > 3 && nb >= 0 && nb < n) nb = beside(nb, 2 + (s & 1)); if (nb < 0 || nb >= n || D[nb] !== 255) continue; /* every other step goes cornerwise too, so that the hem is as wide aslant as it is straight */ const id = g[nb]; if (id >= 0xFFF0 || ow[id] !== o) continue; D[nb] = dd + 1; Q[qt++] = nb; } }
   TR.pol.needsUpdate = true;
 }
 // movement range (R), selected district outline (G) and the ground held by the enemy armies in sight (B), per pathfinding cell

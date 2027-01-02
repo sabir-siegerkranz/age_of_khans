@@ -202,7 +202,7 @@ function buildRibbons(scene, rr) {
 function refreshVillages() {
   if (!G || !G.vill) return; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(), touched = {};
   for (let vi = 0; vi < W.vill.length; vi++) {
-    const st = G.vill[vi], key = st.l + '|' + (st.d ? 1 : 0); if (PR.vkey[vi] === key) continue; PR.vkey[vi] = key; const show = 3 + st.l * 2;
+    const vof = PR.vof || (PR.vof = []); if (FOG.g === G && vof[vi] === G && !provSeen(W.vill[vi].p)) continue; vof[vi] = G; /* a village out of sight stays as we saw it */ const st = G.vill[vi], key = st.l + '|' + (st.d ? 1 : 0); if (PR.vkey[vi] === key) continue; PR.vkey[vi] = key; const show = 3 + st.l * 2;
     PR.vh[vi].forEach((h, i) => { const im = PR.inst[h[0]], sc = i < show ? h[6] : 0; Pv.set(h[2], h[3], h[4]); Q.setFromAxisAngle(up, h[5]); S.set(sc, st.d ? sc * .55 : sc, sc); M.compose(Pv, Q, S); im.userData.sh.setMatrixAt(h[1], M); if (st.d) col.setRGB(.16, .13, .12); else col.setRGB(1, 1, 1); col.toArray(im.userData.aC, h[1] * 3); touched[h[0]] = 1; });
   }
   for (const k in touched) PR.inst[k].userData.sh.instanceMatrix.needsUpdate = true; PR.cullKey = null; PR.vrev = (PR.vrev || 0) + 1;

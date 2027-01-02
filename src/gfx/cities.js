@@ -1,6 +1,6 @@
 'use strict';
 // ===================== SETTLEMENTS =====================
-const CT = { mesh: {}, key: {}, flag: {}, camp: {}, R: [], H: [], smoke: [], gate: [] };
+const CT = { mesh: {}, key: {}, of: {}, flag: {}, camp: {}, R: [], H: [], smoke: [], gate: [] };
 const K_ = {
   mud: [.8, .68, .48], mud2: [.72, .6, .43], mud3: [.86, .76, .58], white: [.92, .89, .82], stone: [.63, .61, .57], stoneD: [.5, .48, .45], tuff: [.64, .43, .35], tile: [.6, .33, .24], tileD: [.5, .28, .21],
   wood: [.42, .3, .2], woodL: [.58, .44, .3], thatch: [.66, .56, .32], teal: [.16, .56, .62], blue: [.2, .38, .7], gold: [.88, .7, .24], felt: [.84, .8, .72], feltD: [.66, .62, .55], green: [.24, .46, .3], slate: [.36, .38, .43],
@@ -554,26 +554,28 @@ function siegeGeo(p) {
   { const q0 = spot(base + .1, R0 + 3.2, .5); if (q0) { const a0 = q0[2]; for (let k = 0; k < 5; k++) { const d = R0 + 4.2 - k * .8, a = a0 + (k % 2 ? .05 : -.05), a2 = a0 + (k % 2 ? -.05 : .05), A = [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d], B = [P.x + Math.cos(a2) * (d - .8), P.y + Math.sin(a2) * (d - .8)], L = Math.hypot(B[0] - A[0], B[1] - A[1]) / OS / .86, mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; mb.at(mx - P.x, hAt(mx, my) - hc, my - P.y, -Math.atan2(B[1] - A[1], B[0] - A[0]), OS * .86); mb.box(0, 0, .38, L, .42 + k * .004, .5, K_.earth, shade(K_.earth, 1.1)); mb.box(0, 0, -.1, L, .05 + k * .004, .44, [.22, .17, .12]); } } }
   mb.at(0, 0, 0); const g = mb.geo(); g.userData.fires = fires; return g;
 }
-// rebuild whatever changed (called after ownership / building changes)
+// rebuild whatever changed (called after ownership / building changes). A town out of sight stays as it was last seen: neither its buildings nor its flag follow what goes on there now
 function refreshCities() {
   if (!GFX.on || !G) return;
   for (let p = 0; p < W.P.length; p++) {
-    const P = W.P[p], s = G.prov[p], k = cityKey(p), hc = hAt(P.x, P.y);
+    const P = W.P[p], s = G.prov[p], frozen = FOG.g === G && CT.of[p] === G && !provSeen(p), k = frozen ? CT.key[p] : cityKey(p), hc = hAt(P.x, P.y);
     if (CT.key[p] !== k) { CT.key[p] = k; const old = CT.mesh[p]; if (old) { CT.scene.remove(old); for (const g of old.userData.g) if (g) g.dispose(); } const cg = cityGeometry(p), near = !!(old && old.userData.g[0]) || cg.attributes.position.count > 100000, m = new THREE.Mesh(cg, GFX.pmat); m.userData.g = [near ? cg : null, geoFar(cg, .3), geoFar(cg, .07)]; m.userData.keep = cg.attributes.position.count > 100000; if (near) geoWeld(cg); geoWeld(m.userData.g[2]); if (!near) m.geometry = m.userData.g[2]; /* the whole town is kept only while the camera is by it, see townsLOD; the copy without its small parts serves from further off and throws the shadow */ m.visible = !GFX.far; CT.farDirty[cityRegion(p)] = 1; m.position.set(P.x, hc, P.y); m.scale.setScalar(OS); m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); { const sh = new THREE.Mesh(m.userData.g[2], GFX.cast); sh.castShadow = true; sh.matrixAutoUpdate = false; m.add(sh); } CT.scene.add(m); CT.mesh[p] = m; } // the shadow is thrown by a copy without the small parts
     let fg = CT.flag[p];
     if (!fg) { fg = CT.flag[p] = new THREE.Group(); const fl = new THREE.Mesh(CT.flagGeo, flagMatOf(s.o)); fg.add(fl); fg.userData = { fl, o: null }; CT.scene.add(fg); }
-    const cap = s.o !== 'ind' && F(s.o).cap === p, po = CT.pole[p] || [0, 0, 0], st = styleOf(P), walled = (s.b.fort || 0) > 0 && st !== 'yurt' && st !== 'aul', ph = st === 'aul' ? CT.H[p] + 1.4 : po[1] + (walled ? (cap ? 1.35 : 1.1) : (cap ? 4.2 : 3.4)), sc = cap ? .52 : .4;
-    const pt = ph + 3.9 * sc * .5; fg.position.set(P.x + po[0], hc, P.y + po[2]); CT.poles.setMatrixAt(p, _cm.makeScale(.7, pt - po[1], .7).setPosition(P.x + po[0], hc + po[1], P.y + po[2])); CT.fins.setMatrixAt(p, _cm.makeScale(.62, .62, .62).setPosition(P.x + po[0], hc + pt, P.y + po[2])); if (FOG.pm) delete FOG.pm[p]; fogPole(p); CT.fins.instanceMatrix.needsUpdate = true; CT.poles.instanceMatrix.needsUpdate = true; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc);
-    if (fg.userData.o !== s.o) { fg.userData.o = s.o; fg.userData.fl.material = flagMatOf(s.o); }
+    if (!frozen) {
+      const cap = s.o !== 'ind' && F(s.o).cap === p, po = CT.pole[p] || [0, 0, 0], st = styleOf(P), walled = (s.b.fort || 0) > 0 && st !== 'yurt' && st !== 'aul', ph = st === 'aul' ? CT.H[p] + 1.4 : po[1] + (walled ? (cap ? 1.35 : 1.1) : (cap ? 4.2 : 3.4)), sc = cap ? .52 : .4;
+      const pt = ph + 3.9 * sc * .5; fg.position.set(P.x + po[0], hc, P.y + po[2]); CT.poles.setMatrixAt(p, _cm.makeScale(.7, pt - po[1], .7).setPosition(P.x + po[0], hc + po[1], P.y + po[2])); CT.fins.setMatrixAt(p, _cm.makeScale(.62, .62, .62).setPosition(P.x + po[0], hc + pt, P.y + po[2])); if (FOG.pm) delete FOG.pm[p]; fg.userData.fl.position.set(0, ph, 0); fg.userData.fl.scale.setScalar(sc); CT.of[p] = G; }
+    fogPole(p); CT.fins.instanceMatrix.needsUpdate = true; CT.poles.instanceMatrix.needsUpdate = true;
+    const o = FOG.g === G ? landOwner(p) : s.o; if (fg.userData.o !== o) { fg.userData.o = o; fg.userData.fl.material = flagMatOf(o); }
     // siege camp
     let camp = CT.camp[p];
-    if (s.siege) { if (!camp) { camp = CT.camp[p] = new THREE.Mesh(siegeGeo(p), GFX.pmat); camp.position.set(P.x, hc, P.y); camp.castShadow = true; camp.receiveShadow = true; CT.scene.add(camp); for (const q of camp.geometry.userData.fires) { const sm = new THREE.Sprite(CT.smokeMat); sm.scale.set(1.6, 5, 1); sm.position.set(q[0], q[1] + 2.6, q[2]); camp.add(sm); } } camp.visible = true; }
+    if (s.siege) { if (!camp) { camp = CT.camp[p] = new THREE.Mesh(siegeGeo(p), GFX.pmat); camp.position.set(P.x, hc, P.y); camp.castShadow = true; camp.receiveShadow = true; CT.scene.add(camp); for (const q of camp.geometry.userData.fires) { const sm = new THREE.Sprite(CT.smokeMat); sm.scale.set(1.6, 5, 1); sm.position.set(q[0], q[1] + 2.6, q[2]); camp.add(sm); } } camp.visible = provSeen(p); }
     else if (camp) camp.visible = false;
   }
   // smoke over wasted villages
   let i = 0;
   refreshVillages();
-  for (let vi = 0; vi < W.vill.length; vi++) { const v = W.vill[vi], dv = G.vill[vi].d; if (!dv) continue; let sp = CT.smoke[i]; if (!sp) { sp = CT.smoke[i] = new THREE.Sprite(CT.smokeMat); CT.scene.add(sp); } const h = 3 + dv * .7; sp.scale.set(h * .5, h, 1); sp.position.set(v.x, hAt(v.x, v.y) + h / 2, v.y); sp.visible = true; i++; }
+  for (let vi = 0; vi < W.vill.length; vi++) { const v = W.vill[vi], dv = G.vill[vi].d; if (!dv) continue; let sp = CT.smoke[i]; if (!sp) { sp = CT.smoke[i] = new THREE.Sprite(CT.smokeMat); CT.scene.add(sp); } const h = 3 + dv * .7; sp.scale.set(h * .5, h, 1); sp.position.set(v.x, hAt(v.x, v.y) + h / 2, v.y); sp.visible = provSeen(v.p); i++; }
   for (; i < CT.smoke.length; i++) CT.smoke[i].visible = false;
 }
 // a town in full: built again from its seed when somebody comes to look. The same seed gives the same town to the last corner
@@ -582,7 +584,7 @@ function townPlain(p) { const m = CT.mesh[p], u = m && m.userData; if (!u || !u.
 // once a frame: the nearest town in view still without its small parts gets them, one at a time and not in every frame; those left far behind lose them
 function townsLOD() {
   if (V.dist > 130) return; const R = 30 + V.dist * 1.5; let best = -1, bd = 1e9;
-  for (let p = 0; p < W.P.length; p++) { const m = CT.mesh[p]; if (!m || !provSeen(p)) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz), has = !!m.userData.g[0]; if (!has && d < R && d < bd) { bd = d; best = p; } else if (has && d > R + 90) townPlain(p); }
+  for (let p = 0; p < W.P.length; p++) { const m = CT.mesh[p]; if (!m || !landKnown(p)) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz), has = !!m.userData.g[0]; if (!has && d < R && d < bd && (provSeen(p) || cityKey(p) === CT.key[p])) /* a remembered town is built in full only while nothing has changed in it */ { bd = d; best = p; } else if (has && d > R + 90) townPlain(p); }
   if (best >= 0) { if ((CT.tick = (CT.tick | 0) + 1) % 3 === 0) townDetail(best); reqDraw(); }
 }
 const _cm = new THREE.Matrix4();
