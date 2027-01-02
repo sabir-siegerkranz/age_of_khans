@@ -10,6 +10,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `novruz` səməni, painted eggs, candles
 - `hekim` mortar, herbs, phials
 - `ulduz` astrolabe, horoscope, hourglass
+- `aras` the Qajar host fords the Aras: Agha Mohammad Khan on horseback in gold brocade, a standard-bearer, zamburak camels, snow mountains beyond the river
 - `ashiq` two saz, qaval, a cup
 - `multan` indigo, spices, rupees
 - `kehriz` pick, rope, lamp, clay rings
@@ -23,6 +24,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `mugham` tar, kamança, qaval
 - `meherrem` mosque portal, black banners, alam
 - `telebe` madrasa students, an open book
+- `ganja` dawn on the wall of Gəncə in January: Cavad xan with a raised sabre and a shield, a spearman at a storm ladder, a musketeer
 - `gemi` sugar loaf, iron, cloth, a treaty, roubles
 - `maas` a patent with a gold seal, sable, roubles
 - `duz` blocks of rock salt, pick
@@ -46,7 +48,7 @@ Not painted yet; until then the carpet:
 |---|---|---|---|
 | ev | azad | Azad Khan the Afghan | carpet |
 | ev | chalabi | The Kings March on Şəki / We March on Şəki / Georgia Marches on Şəki | carpet |
-| ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | carpet |
+| ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | pohod |
 | ev | khresili | The Ottomans Invade Imereti | carpet |
 | ev | fathali | Fətəli xan Əfşar Invades / Urmiya Invades Qarabağ | carpet |
 | ev | karim | Kərim xan, Vəkil of the People / The Zənds, Masters of Iran | carpet |
@@ -70,13 +72,13 @@ Not painted yet; until then the carpet:
 | ev | rtw2 | The Second War of Catherine and the Sultan | carpet |
 | ev | qajaraz | Ağa Məhəmməd in Azərbaycan / The Qacars in Azərbaycan | carpet |
 | ev | zandfall | The Last of the Zənds / Zənd against Qacar / The Master of Iran | carpet |
-| ev | agha | The Shah Crosses the Araz | carpet |
+| ev | agha | The Shah Crosses the Araz | aras |
 | ev | zubov | Zubov's Persian Expedition | carpet |
 | ev | paul | The Army Goes Home | carpet |
 | ev | shusha97 | Murder at Şuşa | carpet |
 | ev | geoannex | The Manifesto: Georgia Annexed | carpet |
 | ev | tsitsianov | Prince Tsitsianov | carpet |
-| ev | ganja | The Storming of Gəncə | carpet |
+| ev | ganja | The Storming of Gəncə | ganja |
 | ev | rpw1 | The First Russo-Persian War | carpet |
 | ev | kurekchay | The Treaty of Kürəkçay | waits for dogovor |
 | ev | baku1806 | Death at the Gates of Bakı / The Russians on the Caspian Shore | carpet |
