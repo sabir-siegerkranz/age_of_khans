@@ -18,7 +18,11 @@ function aiTurn(f) {
   const inc = income(f), en = enemiesOf(f);
   fs.tax = fs.gold < 0 ? 75 : 50;
   if (!fs.res) { const av = availTech(f); if (av.length) { av.sort((a, b) => TECH[a].cost / techSpeed(f, a) - TECH[b].cost / techSpeed(f, b)); fs.res = av[Math.min(av.length - 1, ri(0, 2))]; } }
-  aiChars(f); aiDiplo(f, en); aiBuild(f); if (fs.gold > 900) { aiBuild(f); aiBuild(f); } aiRecruit(f, inc, en.length > 0); aiArmies(f, enemiesOf(f));
+  aiChars(f); aiLargess(f); aiDiplo(f, en); aiBuild(f); if (fs.gold > 900) { aiBuild(f); aiBuild(f); } aiRecruit(f, inc, en.length > 0); aiArmies(f, enemiesOf(f));
+}
+function aiLargess(f) {
+  const fs = F(f), over = Math.round((fs.gold - RICH.keep) * RICH.share); if (over <= 0) return; fs.gold -= over;
+  const l = neighborsOf(f).filter(o => o !== G.player && alive(o) && !atWar(f, o) && rel(f, o) < 40); if (l.length) addRel(f, pick(l), RICH.rel, 'Gifts');
 }
 function aiChars(f) {
   const fs = F(f), cs = charsOf(f).filter(c => age(c) >= 16 && !c.mis);
@@ -50,7 +54,7 @@ function aiDiplo(f, en) {
       if (friendly(f, nb) || hostageOf(nb, f) || guards(f, nb) || GREAT[nb] || (G.truce[K(f, nb)] || 0) > G.turn || !alive(nb)) continue;
       let ts = fStr(nb); const o = F(nb).over; if (o && o !== f) { if (GREAT[o]) continue; ts += fStr(o) * .8; }
       for (const id in G.fac) if (alive(id) && (allied(id, nb) || guards(id, nb))) ts += fStr(id) * .4;
-      const sc = my / ts - 1.35 - rel(f, nb) / 120 + (nb === G.player ? [-.3, 0, .25][G.diff] : 0) + (FACTIONS[nb][2] !== FACTIONS[f][2] ? .1 : 0) + rnd() * .2;
+      const sc = my / ts - 1.35 - rel(f, nb) / 120 + (nb === G.player ? [-.3, 0, .25][G.diff] : 0) + (FACTIONS[nb][2] !== FACTIONS[f][2] ? .1 : 0) + rnd() * .2 - (G.year < EARLY.until && nProv(nb) <= EARLY.provs ? EARLY.less : 0);
       if (sc > bs) { bs = sc; best = nb; bts = ts; }
     }
     if (best) { if (best === G.player && my > bts * 1.8 && !F(G.player).over && rnd() < .6) G.pend.push({ k: 'demand', from: f }); else declareWar(f, best, best === G.player ? { why: { k: 'ai', r: my / bts, rel: rel(f, best), help: bts > fStr(best), faith: FACTIONS[best][2] !== FACTIONS[f][2] } } : null); }
@@ -75,7 +79,7 @@ function aiBuild(f) {
       const v = w * (s.pop / 8 + .5) / Math.sqrt(c / 100) * (.8 + rnd() * .4); if (v > bs) { bs = v; best = [p, b]; }
     }
   }
-  if (best) startBuild(best[0], best[1]);
+  if (best) { const [p, b] = best; if (THIRD[b] && G.prov[p].b[b] === 2) choose3(p, b, fs.gold > THIRD[b].cost + 600 && (fs.gold > RICH.keep || (p + G.turn) % 2 === 0)); startBuild(p, b); }
   if (fs.gold > 320 && rnd() < .35) { const p = pick(ps), vs = W.P[p].vill.filter(i => !G.vill[i].d && G.vill[i].l < 3); if (vs.length) improveVillage(pick(vs)); }
 }
 function aiRecruit(f, inc, atw) {
@@ -225,6 +229,7 @@ function endTurn() {
   for (const f in G.fac) {
     const fs = G.fac[f]; if (!fs.alive || f === 'ind') continue;
     const inc = income(f); fs.gold += inc.net - inc.debtIn + inc.debtOut; /* debts are paid once, in intrigueTick */ for (const b of beysOf(f)) { const R = inc.rows[b.id]; if (R) { b.fund += R.kept; b.sentY += R.sent; b.stolenY = (b.stolenY || 0) + R.lost; } }
+    hiredLeave(f);
     if (fs.gold < -150) { const as = armiesOf(f).filter(a => a.units.length); if (as.length) { const a = pick(as), u = a.units.splice(ri(0, a.units.length - 1), 1)[0]; if (f === G.player) plog(`Unpaid soldiers desert: ${u.men} of our men near ${W.P[a.p].name} have gone home. We owe ${Math.round(-fs.gold)} gold, and more will go until the debt is under 150.`, 'bad'); } fs.gold = Math.max(fs.gold, -400); }
     const kr = knowRate(f);
     if (fs.res && !fs.tech[fs.res]) { fs.tp[fs.res] = (fs.tp[fs.res] || 0) + kr * techSpeed(f, fs.res); checkTech(f, fs.res); } else { fs.res = null; fs.know = Math.min(80, fs.know + kr); }
@@ -260,7 +265,7 @@ function endTurn() {
       let bi = -1, bd = a.city != null ? 1e9 : 400; for (const vi of P.vill) { if (G.vill[vi].d) continue; const v = W.vill[vi], d = (v.x - a.x) * (v.x - a.x) + (v.y - a.y) * (v.y - a.y); if (d < bd) { bd = d; bi = vi; } }
       if (bi >= 0) { const loot = sackVillage(bi, a.f); if (g && ctr(g, 'loot')) F(a.f).gold += loot; } s.rd = G.turn;
     }
-    if (s.o === a.f && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + Math.ceil((a.city != null ? 10 + (s.b.barracks || 0) * 5 : 5) * (ownPeople(a.f, a.p) ? 1 : .5))); // among a foreign people the gaps close slowly
+    if (s.o === a.f && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + Math.ceil((a.city != null ? 10 + lvOf(s, 'barracks') * 5 : 5) * (ownPeople(a.f, a.p) ? 1 : .5))); // among a foreign people the gaps close slowly
     else if (friendly(s.o, a.f) && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + 4);
     { const left = a.units; a.units = left.filter(u => u.men >= 12); if (!a.units.length) { a.units = left; destroyArmy(a); continue; } }
   }
@@ -390,7 +395,7 @@ function autoMove() { // the player's armies carry on with the orders left from 
   relieve(me); recruitsMarch(); relieve(me);
 }
 const armyCalled = a => a.gen && G.chars[a.gen] ? 'The army of ' + comma(G.chars[a.gen].n) : 'Our army';
-function noteAt(m, c, army, p) { log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
+function noteAt(m, c, army, p) { m = azText(m); log(m, G.player, c); G.notes.push({ m, c, a: army, p }); } // a line of the season's news that leads to its place on the map
 // what an event has done to our peace: the text of the event tells the story, this tells the player where he stands
 function warNews(was, wars) {
   const me = G.player; if (!me || !alive(me)) return ''; const now = enemiesOf(me).filter(e => e !== 'ind' && !was.includes(e)); if (!now.length) return '';
@@ -435,7 +440,7 @@ function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G
    const wn = warNews(was, wars); if (wn) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
 
 // ===================== QUESTS =====================
-function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }
+function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL.filter(q => q[0] !== 'g_neworder' || !artElse(f, 'nizam'))); } // a people with no such regiments is not asked to raise them
 const WHOLE = { znd: 1, qaj: 1 }; // the houses that fight for all Iran: their capital alone does not break them
 function sub(me, f) { return alive(f) && F(f).over === me || (WHOLE[f] ? !alive(f) : owns(me, FACTIONS[f][4])); } // a khanate is broken when it is sworn to us or its capital is ours; if another has destroyed it, the capital is still to be taken
 function deedGone(f, c) { // the realm without which a deed can no longer be done, or null
