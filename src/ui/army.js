@@ -5,7 +5,8 @@ const armyOf = c => c.army && G.armies[c.army], quits = c => armyOf(c) ? `the ar
 const seasonsTxt = (a, b) => b === 0 ? 'here at once' : a === b ? (a === 1 ? 'in 1 season' : 'in ' + a + ' seasons') : (a === 0 ? 'now' : a) + ' to ' + b + ' seasons';
 const armOf = t => { const T = UNITS[t]; return ['noker', 'gren', 'jan'].includes(t) ? 'shield' : T.c === 'art' ? 'cannon' : T.c === 'cav' ? 'horse' : T.f >= T.m ? 'musket' : 'sabre'; };
 const ARMS = { musket: 'Musketeers', sabre: 'Swordsmen', horse: 'Horse', shield: 'The guard', cannon: 'Guns' }, STANCE = ['Balanced', 'Aggressive', 'Defensive'];
-const unitNums = T => `melee ${T.m}, fire ${T.f}, charge ${T.ch}, defence ${T.d}, morale ${T.mo}${T.sg ? ', siege ' + T.sg : ''}<br>upkeep ${T.up}`;
+const ARM_ROLE = { inf: 'Foot: stands firm against horse.', cav: 'Horse: rides down guns in open country, and those who flee.', art: 'Guns: tear into close ranks of foot and break walls; horse is their bane.' };
+const unitNums = T => `${ARM_ROLE[T.c]}<br>melee ${T.m}, fire ${T.f}, charge ${T.ch}, defence ${T.d}, morale ${T.mo}${T.sg ? ', siege ' + T.sg : ''}<br>upkeep ${T.up}`;
 const unitTip = u => esc(`<b>${UNITS[u.t].n}</b>${u.hired ? '<br>Hired abroad: goes home if unpaid' : ''}<br>${u.men} men of 100${u.xp ? `, experience ${u.xp}: +${u.xp * 5}% strength` : ', raw recruits'}<br>${unitNums(UNITS[u.t])}`);
 const armyTraits = c => c.tr.map(t => `<span class="k-why" data-tip="${esc('<b>' + TRAITS[t].n + '</b><br>' + traitSaid(t, c.f))}">${TRAITS[t].n}</span>`).join(', ');
 const checked = () => Object.keys(AW.pick).filter(i => AW.pick[i]).map(Number);

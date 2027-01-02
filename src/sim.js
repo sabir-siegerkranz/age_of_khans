@@ -269,6 +269,10 @@ function mkSide(f, armies, extra) {
   if (extra) units.push(...extra);
   return { f, armies, units, gen, men0: units.reduce((s, u) => s + u.men, 0), st: armies[0] ? armies[0].st : 0 };
 }
+// What each arm is for (RUL-70): foot stands against horse, horse rides down guns, guns tear into close ranks of foot. A side deals more by its share of the one arm times the enemy's share of the arm it answers. All the numbers are here; zeros give the old battle back
+const ROLE = { pikes: .3, overrun: 2.5, shot: 2.5,
+  open: { s: 1, p: 1, d: 1, h: .4, f: .25, m: .15 }, // where horse can get at guns; never at walls
+  range: { s: 1, p: 1, d: 1, h: .8, f: .5, m: .5 } }; // where guns find the foot in the open
 // The rules of one battle, apart from what comes of it: the battle itself, the forecast before it and the account after it all count by them. `no` names the causes laid aside, to see how much each one weighed. On paper a unit may stand for u.k units exactly like it
 function fightRules(A, D, p, o, no) {
   no = no || {}; const s = G.prov[p], ter = W.P[p].ter, winter = G.season === 3, tal = (g, k) => no.talent ? 0 : ctr(g, k), led = S => S.gen ? cst(S.gen, 'cmd') : 2, cmdOf = S => no.command ? (led(A) + led(D)) / 2 : led(S), st = S => no.stance ? 0 : S.st;
@@ -286,6 +290,8 @@ function fightRules(A, D, p, o, no) {
   };
   const mA = sideMul(A, true), mD = sideMul(D, false);
   const terCav = { m: .6, h: .85, f: .7, s: 1.2, p: 1.05, d: 1 }[ter], terDef = no.ground ? 1 : { m: 1.25, h: 1.12, f: 1.1, s: 1, p: 1, d: 1 }[ter];
+  const share = S => { const n = { inf: 0, cav: 0, art: 0 }; let all = 0; for (const u of S.units) { const m = Math.max(0, menIn(u)); n[UNITS[u.t].c] += m; all += m; } for (const c in n) n[c] /= all || 1; return n; };
+  const roles = (S, att) => { const m = share(S), e = share(att ? D : A); return 1 + (no.pikes ? 0 : ROLE.pikes * m.inf * e.cav) + (no.overrun || o.assault ? 0 : ROLE.overrun * m.cav * e.art * ROLE.open[ter]) + (no.shot || (o.assault && att) ? 0 : ROLE.shot * m.art * e.inf * ROLE.range[ter]); };
   const dmgOf = (S, att, r, roll) => {
     const g = S.gen; let tot = 0; const ga = no.arts ? 0 : artBonus(S.f, 'hartil', 'art'), fd = no.arts ? 0 : artBonus(S.f, 'nizam', 'inf'), fl = hasTech(S.f, 'flint') && !no.arts ? 1.1 : 1, dr = hasTech(S.f, 'drill') && !no.arts ? 1.15 : 1;
     for (const u of S.units) {
@@ -296,7 +302,7 @@ function fightRules(A, D, p, o, no) {
       else { fire *= fl * dr * (1 + fd) * (1 + (g ? tal(g, 'fire') : 0)); mel *= 1 + fd; }
       tot += fire * (r === 0 ? 1.1 : .75) + mel * (r === 0 ? .6 : 1);
     }
-    return tot * (att ? mA : mD) * roll * (r === 0 && g ? 1 + tal(g, 'night') : 1);
+    return tot * roles(S, att) * (att ? mA : mD) * roll * (r === 0 && g ? 1 + tal(g, 'night') : 1);
   };
   const avgDef = S => { let d = 0, m = 0; for (const u of S.units) { d += of(u).d * menIn(u); m += menIn(u); } return m ? d / m : 1; };
   const mor = (S, E, def) => {
@@ -353,7 +359,7 @@ function battle(A, D, p, o) {
   return rep;
 }
 // ---------- the account after the battle and the forecast before it ----------
-const WAR_CAUSES = ['numbers', 'arms', 'walls', 'ground', 'horse', 'command', 'talent', 'arts', 'seasoned', 'stance', 'winter', 'home'];
+const WAR_CAUSES = ['numbers', 'arms', 'walls', 'ground', 'horse', 'pikes', 'overrun', 'shot', 'command', 'talent', 'arts', 'seasoned', 'stance', 'winter', 'home'];
 function battleWhy(A, D, p, o, odds) { // what weighs in this battle: [['paper', who wins such a battle more often than not, the balance], [cause, weight] ...], the heaviest cause first, + for the attacker. A weight is how far the balance moves when the cause is laid aside
   const a0 = menOf(A), d0 = menOf(D); if (!a0 || !d0) return [];
   const bal = no => { const R = fightRules(A, D, p, o, no), blow = (S, att) => R.dmgOf(S, att, 0, 1) + R.dmgOf(S, att, 1, 1); return Math.log(Math.max(1e-9, R.lossD(blow(A, true))) / d0 / R.tD) - Math.log(Math.max(1e-9, R.lossA(blow(D, false))) / a0 / R.tA); };
@@ -376,6 +382,7 @@ function battleTold(R, most) { // the account in words, for the player's side: {
   const horse = R.assault ? 'horsemen are of little use at a wall' : { m: 1, h: 1, f: 1 }[ter] ? 'horsemen are of little use on such ground' : 'the open ground suited horsemen', suited = /suited/.test(horse);
   const say = { numbers: v => side(v, `we were more, ${thou(mine.m0)} against ${thou(his.m0)}`, `they were more, ${thou(his.m0)} against ${thou(mine.m0)}`), arms: v => side(v, 'our troops were of a better kind', 'their troops were of a better kind'), walls: v => side(v, `our walls broke the force of the assault${R.wall > 1 ? ` (blows on us ${R.wall.toFixed(1)} times weaker)` : ''}`, `the walls broke the force of our assault${R.wall > 1 ? ` (blows on them ${R.wall.toFixed(1)} times weaker)` : ''}`),
     ground: v => side(v, 'we held the high or wooded ground', 'they held the high or wooded ground'), horse: v => `${horse}, and ${side(v, suited, !suited) ? 'we' : 'they'} relied on them more`, command: v => side(v, `our command was better${his.dark ? '' : ` (${gn(mine)} against ${gn(his)})`}`, `their command was better${his.dark ? '' : ` (${gn(his)} against ${gn(mine)})`}`),
+    pikes: v => side(v, 'our foot stood firm against their horse', 'their foot stood firm against our horse'), overrun: v => side(v, 'our horse got in among their guns', 'their horse got in among our guns'), shot: v => side(v, 'our guns tore into their close ranks of foot', 'their guns tore into our close ranks of foot'),
     talent: v => side(v, 'the gifts of the generals favoured us', 'the gifts of the generals favoured them'), arts: v => side(v, 'our men had better muskets and drill', 'their men had better muskets and drill'), seasoned: v => side(v, 'our men had seen more battles', 'their men had seen more battles'), stance: v => side(v, 'our order of battle was the better one', 'their order of battle was the better one'),
     winter: v => side(v, 'they attacked through mountain snow', 'we attacked through mountain snow'), home: v => side(v, 'our men stood on their own land', 'their men stood on their own land') };
   const w = R.win === 'A' ? 1 : -1, L = (R.why || []).filter(c => say[c[0]]), pick = s => L.filter(c => c[1] * w * s > 0).map(c => [c[0], say[c[0]](c[1])]), f = pick(1).slice(0, 3), g = pick(-1).slice(0, most || 2), luck = !!R.why && !!R.why[0] && R.why[0][1] * w < 0, cap = x => x ? x[0].toUpperCase() + x.slice(1) + '.' : '';
@@ -395,7 +402,7 @@ function marchOdds(a, tgt) { const Z = marchSides(a, tgt), [A, D] = sidesOf(Z, a
 const stormOdds = p => { const s = G.prov[p]; if (!s.siege) return 0; const [A, D] = sidesOf(stormSides(p, s.siege.f), s.siege.f); return battleOdds(A, D, p, { assault: true }); }; // if we storm the town we besiege, now
 // What the sheet of a battle to come asks for. tgt: { army: id }, { city: p } or { city: p, storm: true }. Changes nothing in the game, its dice included.
 // { kind, odds: the word, share: how often we win, my, his: strength for the band, men: [ours, theirs], lose: the men all our side loses on the average, to the nearest 20, or null if the count took more than 30 ms, for, against: up to three causes as words, the heaviest first, causes: the same causes by name, in the same order, about: their numbers are rounded because we have no sure news of them, blind: we do not see the place and only its garrison is counted }
-const BEFORE = { were: 'are', was: 'is', broke: 'break', held: 'hold', relied: 'rely', suited: 'suits', favoured: 'favour', had: 'have', stood: 'stand', attacked: 'attack' }; // the words of the account, said before the battle
+const BEFORE = { were: 'are', was: 'is', broke: 'break', held: 'hold', relied: 'rely', suited: 'suits', favoured: 'favour', had: 'have', stood: 'stand', got: 'get', tore: 'tear', attacked: 'attack' }; // the words of the account, said before the battle
 function forecast(a, tgt) {
   const now = () => typeof performance === 'undefined' ? Date.now() : performance.now(), t = now(), f = a.f, place = tgt.army != null ? G.armies[tgt.army].p : tgt.city, blind = tgt.army == null && !tgt.storm && !seenBy(f)[place];
   const Z = tgt.storm ? stormSides(tgt.city, f, a) : marchSides(a, tgt, blind), [A, D] = sidesOf(Z, f), { odds: clear, lost } = onPaper(A, D, Z.p, Z.o), odds = blind ? Math.min(clear, BLIND_ODDS) : clear, about = blind || Z.Ds.some(b => !knowsOf(f, b.f)) || !!Z.gar && !knowsOf(f, D.f), near = (n, k) => about && n > 0 ? Math.max(k, Math.round(n / k) * k) : Math.round(n);
