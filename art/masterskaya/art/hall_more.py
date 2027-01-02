@@ -6,6 +6,7 @@ st = mat('izv', (228, 220, 202), .94, 0, .35, 5, .06); st2 = mat('izv2', (216, 2
 exec(compile(_h[_h.index('def carve('):_h.index('cv = carve(')], 'carve', 'exec')); cv = carve('cv', 'frieze.png', .8); [setattr(q.color_ramp.elements[i], 'color', lin(c)) for q in cv.node_tree.nodes if q.type == 'VALTORGB' for i, c in ((0, (176, 164, 140)), (-1, (232, 224, 206)))]
 exec(compile(_h[_h.index('def ARC('):_h.index('BK = lambda')], 'baku', 'exec'))
 BK = lambda u, d, z: (u, B + d, z); LF = lambda u, d, z: (-R - d, u, z); RT = lambda u, d, z: (R + d, u, z); H1 = HERE; HERE = H0 + 'more/'
+rz = carve('rz', 'rezba.png', .9); [setattr(q.color_ramp.elements[i], 'color', lin(c)) for q in rz.node_tree.nodes if q.type == 'VALTORGB' for i, c in ((0, (150, 122, 80)), (-1, (232, 218, 188)))]
 def rod(a, b, r, m, r2=None): a, b = Vector(a), Vector(b); bpy.ops.mesh.primitive_cone_add(vertices=14, radius1=r, radius2=r if r2 is None else r2, depth=(b - a).length, location=(a + b) / 2, rotation=(b - a).to_track_quat('Z', 'Y').to_euler()); o = bpy.context.object; o.data.materials.append(m); bpy.ops.object.shade_smooth(); return o
 def lenta(P, r, m, cyc=False, n='c'):
     cu = D.curves.new(n, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 2; s = cu.splines.new('POLY'); s.points.add(len(P) - 1); s.use_cyclic_u = cyc
@@ -16,7 +17,7 @@ TH, ZS, ZT = .44, 2.28, 3.34; KX = [-R, -1.95, 0, 1.95, R]
 for a, b in zip(KX, KX[1:]):
     ul, ur = a + .20, b - .20; P = ARC(ul, ur, ZS, ZT)
     for d in (-TH / 2, TH / 2):
-        L = [(a, ZS)] + P + [(b, ZS)]; n = len(L); ob('sp', [BK(u, d, z) for u, z in L] + [BK(u, d, Z) for u, z in L], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], st)
+        L = [(a, ZS)] + P + [(b, ZS)]; n = len(L); ob('sp', [BK(u, d, z) for u, z in L] + [BK(u, d, Z) for u, z in L], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], rz, [(u / .72, z / .72) for u, z in L] + [(u / .72, Z / .72) for u, z in L])
     n = len(P); ob('rv', [BK(u, -TH / 2, z) for u, z in P] + [BK(u, TH / 2, z) for u, z in P], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], st2)
     for w, r in ((.05, .026), (.15, .017)): lenta([BK(u, -TH / 2 - .012, z) for u, z in ARC(ul - w, ur + w, ZS, ZT + w * 1.2)], r, st2)
 def stolb(x):
@@ -24,8 +25,8 @@ def stolb(x):
 for x in KX[1:-1]: stolb(x)
 for s in (-1, 1): box(*((-R, B - .22, 0, -R + .22, B + .22, ZS + .01) if s < 0 else (R - .22, B - .22, 0, R, B + .22, ZS + .01)), st, .01)
 quad([(-R, B - TH / 2 - .012, 3.60), (R, B - TH / 2 - .012, 3.60), (R, B - TH / 2 - .012, 3.84), (-R, B - TH / 2 - .012, 3.84)], cv, ((0, 0), (4.4, 0), (4.4, 1), (0, 1))); [box(-R, B - TH / 2 - .04, z, R, B - TH / 2, z + .05, st2, .01) for z in (3.54, 3.85)]
-for a, b in zip(KX, KX[1:]): box(a + .1, B - .10, 0, b - .1, B + .10, .40, st, .01); box(a + .08, B - .15, .40, b - .08, B + .15, .47, st2, .015)   # низкий каменный борт
-quad([(-R, B + .3, Z), (R, B + .3, Z), (R, -3.2, Z), (-R, -3.2, Z)], pot); box(-R, B - TH / 2 - .13, Z - .13, R, B - TH / 2, Z, st2, .03)
+for a, b in zip(KX, KX[1:]): box(a + .1, B - .10, 0, b - .1, B + .10, .32, st, .01); box(a + .08, B - .15, .32, b - .08, B + .15, .38, st2, .015)   # низкий каменный борт
+quad([(-R, B + .3, Z), (R, B + .3, Z), (R, -3.2, Z), (-R, -3.2, Z)], imat('ptl', 'potolok.png', .8, .15, .95), ((0, 0), (4, 0), (4, 5.13), (0, 5.13))); box(-R, B - TH / 2 - .13, Z - .13, R, B - TH / 2, Z, st2, .03)
 # ---- боковые стены: гладкий камень рядами, слева одна роспись, справа ниша и дверь
 shv = mat('shov', (170, 158, 132), 1)
 for T in (LF, RT):
@@ -41,23 +42,23 @@ HERE = H1; c1, c2, cT = imat('c1', 'carpet1.png'), imat('c2', 'carpet2.png'), im
 quad([(-2.1, .95, .022), (2.1, .95, .022), (2.1, 4.60, .022), (-2.1, 4.60, .022)], c1, ((0, 0), (0, 1), (1, 1), (1, 0))); quad([(-3.75, 1.2, .012), (-2.2, 1.2, .012), (-2.2, 5.4, .012), (-3.75, 5.4, .012)], c2); quad([(2.15, 1.2, .012), (3.7, 1.2, .012), (3.7, 5.4, .012), (2.15, 5.4, .012)], c2)
 # ---- место хана: слева под аркой, тюфяк и подушки, не трон
 KH = (-1.45, 5.45); x, y = KH; box(x - 1.05, y - .80, 0, x + 1.05, y + .85, .15, st2, .02); quad([(x - 1.0, y - .78, .158), (x + 1.0, y - .78, .158), (x + 1.0, y + .82, .158), (x - 1.0, y + .82, .158)], cT, ((0, 0), (0, .55), (1, .55), (1, 0)))
-pillow(x, y + .02, .235, 1.25, 1.05, .17, blu); [cyl(x + s * .80, y + .18, .33, .15, .74, (gold, wht)[s > 0], 'Y') for s in (-1, 1)]; pillow(x, y + .60, .54, .98, .24, .56, wht, (-.16, 0, 0))
+pillow(x, y + .02, .235, 1.25, 1.05, .17, blu); [cyl(x + s * .80, y + .18, .33, .15, .74, (gold, velv)[s > 0], 'Y') for s in (-1, 1)]; pillow(x, y + .60, .54, .98, .24, .56, velv, (-.16, 0, 0))
 # ---- за бортом: плоские крыши, полоса моря, мачты
 def svet(n, f, e):
     a = D.materials.new(n); a.use_nodes = True; t = a.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial'); m = t.nodes.new('ShaderNodeEmission'); i = t.nodes.new('ShaderNodeTexImage'); i.image = D.images.load(HERE + f); m.inputs[1].default_value = e; t.links.new(i.outputs[0], m.inputs[0]); t.links.new(m.outputs[0], o.inputs[0]); return a
-q_ = quad([(-42, 64, -7.67), (38, 64, -7.67), (38, 64, 20.33), (-42, 64, 20.33)], svet('more', 'more.png', 1.5)); q_.visible_shadow = False; q_.visible_diffuse = False   # горизонт на высоте глаза камеры
+q_ = quad([(-42, 64, -7.55), (38, 64, -7.55), (38, 64, 20.45), (-42, 64, 20.45)], svet('more', 'more.png', 1.5)); q_.visible_shadow = False; q_.visible_diffuse = False   # горизонт на высоте глаза камеры
 rg = random.Random(11); dm = [mat('dom%d' % i, c, .96, 0, .4, 2.2, .12) for i, c in enumerate(((214, 198, 164), (202, 184, 148), (222, 208, 178)))]; y = 15.
-while y < 44:
+while y < 33:
     x = -30 + rg.uniform(0, 3)
     while x < 30:
-        w, dp, h = rg.uniform(3.2, 6.5), rg.uniform(3.5, 6), -.25 - (y - 15) * .065 + rg.uniform(-.45, .35); m = dm[rg.randrange(3)]; box(x, y, -9, x + w, y + dp, h, m)
+        w, dp, h = rg.uniform(3.2, 6.5), rg.uniform(3.5, 6), -.78 - (y - 15) * .135 + rg.uniform(-.40, .25); m = dm[rg.randrange(3)]; box(x, y, -9, x + w, y + dp, h, m)
         for u0, v0, u1, v1 in ((0, 0, w, .22), (0, dp - .22, w, dp), (0, .22, .22, dp - .22), (w - .22, .22, w, dp - .22)): box(x + u0, y + v0, h, x + u1, y + v1, h + .32, m)   # бортик плоской крыши
         for k in range(rg.randrange(1, 3)): a = x + rg.uniform(.6, w - 1.1); box(a, y - .02, h - 1.5, a + .45, y, h - .75, tem)
         if rg.random() < .25: bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=14, radius=1, location=(x + w * .5, y + dp * .5, h)); o = bpy.context.object; o.scale = (w * .26, w * .26, w * .20); o.data.materials.append(m); bpy.ops.object.shade_smooth()
         x += w + rg.uniform(.0, .8)
     y += rg.uniform(5.5, 7.5)
 mz = mat('macht', (70, 48, 32), .8); ps = mat('par', (218, 208, 184), .95, 0, .4, 5, .08)
-for X, Y, hh in ((-7.0, 52, 7.4), (-4.9, 52.6, 8.2)):   # мачты с убранными парусами у пристани
+for X, Y, hh in ((-15.6, 40, 4.6), (-13.9, 40.6, 5.2)):   # мачты с убранными парусами у пристани
     rod((X, Y, -6), (X, Y, hh), .12, mz, .05)
     for z, w in ((hh * .28, 2.1), (hh * .62, 1.5), (hh * .86, .95)): rod((X - w, Y - .1, z), (X + w, Y - .1, z), .05, mz); rod((X - w * .9, Y - .15, z - .13), (X + w * .9, Y - .15, z - .13), .13, ps)
     for s in (-1, 1): rod((X, Y, hh * .9), (X + s * 1.9, Y, -5), .018, mz)
@@ -86,7 +87,12 @@ def korabl(X, Y, Z0, s, rot):
     for x in (-.2, .24): O_.append(box(x - .012, -.09, -.06, x + .012, .09, .03, tm, .004))
     e = D.objects.new('korabl', None); sc.collection.objects.link(e); e.scale = (s, s, s); e.location = (X, Y, Z0 + .06 * s); e.rotation_euler = (0, 0, rot)
     for o in O_: o.parent = e
-SX, SY = .40, 3.50; box(SX - .50, SY - .24, .18, SX + .50, SY + .24, .22, woodl, .012); [box(SX + a - .025, SY + b - .025, .02, SX + a + .025, SY + b + .025, .18, woodl, .008) for a in (-.43, .43) for b in (-.18, .18)]; korabl(SX - .03, SY, .222, .74, .12)
+korabl(3.75, 60, -2.25, 9.2, -.42); [setattr(o_, 'visible_shadow', False) for o_ in D.objects['korabl'].children]; D.objects['korabl'].name = 'reyd'
+def voda(y, zt, x0, x1):   # вода перед кораблём: та же картина моря, спроецированная из глаза, режет корпус по ватерлинии
+    C = (.10, -2.55, 1.78); k = (64 - C[1]) / (y - C[1]); n = 60; X = [x0 + (x1 - x0) * i / n for i in range(n + 1)]; P = [(x, y, -4.2) for x in X] + [(x, y, zt + .05 * math.sin(x * 5.1) + .035 * math.sin(x * 11.3)) for x in X]
+    U = [((C[0] + (a - C[0]) * k + 42) / 80, (C[2] + (c - C[2]) * k + 7.55) / 28) for a, b, c in P]; o = ob('voda', P, [(i, i + 1, n + 2 + i, n + 1 + i) for i in range(n)], D.materials['more'], U); o.visible_shadow = False; o.visible_diffuse = False
+voda(56, -.98, -4, 12)
+SX, SY = .28, 3.50; box(SX - .50, SY - .24, .18, SX + .50, SY + .24, .22, woodl, .012); [box(SX + a - .025, SY + b - .025, .02, SX + a + .025, SY + b + .025, .18, woodl, .008) for a in (-.43, .43) for b in (-.18, .18)]; korabl(SX - .03, SY, .222, .74, .12)
 # ---- карта берега на ковре, чернильница и подзорная труба прижимают углы
 MX, MY, MA = -.55, 2.62, .18; mp = lambda u, v, h=0: (MX + u * math.cos(MA) - v * math.sin(MA), MY + u * math.sin(MA) + v * math.cos(MA), .032 + h); n = 20; W2, H2 = .50, .66
 ob('karta', [mp((2 * i / n - 1) * W2, (2 * j / n - 1) * H2, .006 * math.sin(i * .7 + j * .4) + .006 + .09 * max(0, (j / n - .9) / .1) ** 2) for j in range(n + 1) for i in range(n + 1)], [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(n) for i in range(n)], imat('krt', 'karta.png', .9, .05, 1.05), [(i / n, j / n) for j in range(n + 1) for i in range(n + 1)], True)
@@ -97,14 +103,53 @@ lathe([(0, 0), (.20, 0), (.25, .03), (.26, .045), (.23, .03), (0, .02)], -1.83, 
 sol = mat('sol', (236, 234, 228), .35, 0, .6, 18, .05, None, .3); rs = random.Random(3)
 for x, y, r in ((-1.85, 2.94, .115), (-1.73, 2.88, .07), (-1.92, 2.84, .055)):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=r, location=(x, y, .06 + r * .7)); o = bpy.context.object; [setattr(v, 'co', v.co * rs.uniform(.78, 1.15)) for v in o.data.vertices]; o.data.materials.append(sol)
-lathe([(0, 0), (.09, 0), (.14, .08), (.155, .18), (.12, .30), (.05, .37), (.045, .43), (.065, .46), (.05, .46), (.035, .40)], -1.43, 3.12, .02, ter, 1.05); lathe([(0, 0), (.06, 0), (.085, .02), (.09, .045), (.07, .05), (.03, .03), (0, .03)], -1.47, 2.78, .025, ter)
-lathe([(0, 0), (.07, .005), (.095, .05), (.085, .10), (.04, .13), (.055, .17), (.03, .15)], -2.15, 2.72, .025, gold); lathe(JUG, 3.45, 5.95, 0, cop, 1.25); lathe([(0, 0), (.07, 0), (.08, .02), (.12, .06), (.135, .10), (.12, .09), (.05, .03)], 3.16, 6.05, 0, cop)
+lathe([(0, 0), (.09, 0), (.14, .08), (.155, .18), (.12, .30), (.05, .37), (.045, .43), (.065, .46), (.05, .46), (.035, .40)], 1.78, 3.86, .02, ter, .80); lathe([(0, 0), (.06, 0), (.085, .02), (.09, .045), (.07, .05), (.03, .03), (0, .03)], 1.52, 3.62, .025, ter)
+lathe([(0, 0), (.07, .005), (.095, .05), (.085, .10), (.04, .13), (.055, .17), (.03, .15)], -2.15, 2.72, .025, gold); lathe(JUG, -2.40, 6.10, 0, cop, 1.15); lathe([(0, 0), (.07, 0), (.08, .02), (.12, .06), (.135, .10), (.12, .09), (.05, .03)], -2.66, 5.86, 0, cop)
 for k in range(5): lenta([(-3.30 + (.27 - .008 * k) * math.cos(a), 6.10 + (.27 - .008 * k) * math.sin(a), .035 + .062 * k + .006 * math.sin(3 * a + k)) for a in (2 * math.pi * i / 48 for i in range(48))], .031, rope, True)
 lenta([(-3.03, 6.10, .33), (-2.96, 5.97, .20), (-2.90, 5.83, .04), (-2.98, 5.71, .032), (-3.15, 5.66, .032)], .031, rope)
-for s, y in ((-1, 3.6), (1, 2.8), (1, 3.9)): pillow(s * 3.42, y, .12, .80, 1.0, .22, (wht, blu, gold)[int(y)% 3])
+for s, y in ((-1, 3.6), (1, 2.8), (1, 3.9)): pillow(s * 3.42, y, .12, .80, 1.0, .22, (velv, blu, gold)[int(y)% 3])
+# ---- богатство: паласы на борту, фонари в арках, серебро, осётр рыбака
+def visit(m, xc, w, z0=.02, k=(0, 1)):   # палас перекинут через борт, низ чуть волной
+    V, U, F = [], [], []; n, P = 20, [(B + .17, .30, 0), (B + .17, .395, .06), (B - .165, .395, .30), (B - .17, .30, .40), (B - .185, z0 + .08, .85), (B - .19, z0, 1.)]
+    for y, z, v in P:
+        for i in range(n + 1): u = i / n; V.append((xc + (u - .5) * w, y - .012 * math.sin(u * 15) * (v > .5), z + .008 * math.sin(u * 9) * (v > .8))); U.append((v * .55, u))
+    for a in range(len(P) - 1):
+        for i in range(n): F.append((a * (n + 1) + i, a * (n + 1) + i + 1, (a + 1) * (n + 1) + i + 1, (a + 1) * (n + 1) + i))
+    return ob('palas', V, F, m, U, True)
+HERE = H0; pl1, pl2 = imat('pl1', 'tal/kover2.png', .95, .3, 1.05), imat('pl2', 'baku/carpet2.png', .95, .3, 1.05); HERE = H0 + 'more/'
+visit(pl2, -2.95, 1.25); visit(pl1, 1.00, 1.30); visit(pl2, 2.95, 1.25)
+ser = mat('serebro', (206, 202, 190), .22, 1, .35, 40, .12); glo = mat('ogon', (255, 214, 150), .4, 0, 0, 1, 0, ((255, 206, 140), .15))
+def fonar(x, y, z, s=1.):   # медный фонарь на цепи: гранёный, с прорезью
+    rod((x, y, z + .30 * s), (x, y, Z - .02), .006, bra); lathe([(0, .30), (.02, .28), (.03, .24), (.10, .20), (.115, .185), (.11, .17)], x, y, z, bra, s, 8); lathe([(.085, .17), (.095, .02)], x, y, z, glo, s * .93, 8); lathe([(.11, .02), (.115, .0), (.07, -.05), (.02, -.08), (.025, -.10), (0, -.13)], x, y, z, bra, s, 8)
+    for k in range(8): a = k * math.pi / 4; rod((x + .100 * s * math.cos(a), y + .100 * s * math.sin(a), z + .01), (x + .096 * s * math.cos(a), y + .096 * s * math.sin(a), z + .18 * s), .008, bra)
+for x, z in ((-2.92, 2.62), (-.97, 2.62), (.97, 2.62), (2.92, 2.62)): fonar(x, B - .42, z, 1.15)
+def osetr(x, y, z, rot, L=.92):   # осётр на плетёном блюде: острый нос, ряд костяных бляшек, хвост вверх
+    N, M_ = 40, 14; c, s_ = math.cos(rot), math.sin(rot); W = lambda u, v, h: (x + u * c - v * s_, y + u * s_ + v * c, z + h); V = []; r = lambda t: .078 * (min(1, t / .30) ** .75) * (1 - max(0, t - .35) / .65 * .86)
+    ax = lambda t: (L * (t - .5), .05 * math.sin(t * 4.2))
+    for i in range(N + 1):
+        t = i / N; u, v = ax(t); q = max(.004, r(t))
+        for j in range(M_): a = 2 * math.pi * j / M_; V.append(W(u, v + q * math.cos(a), .075 + q * .82 * math.sin(a) + .02 * max(0, t - .8)))
+    sp = mat('ryba', (104, 108, 104), .25, .15, .5, 30, .25); ob('osetr', V, [(i * M_ + j, i * M_ + (j + 1) % M_, (i + 1) * M_ + (j + 1) % M_, (i + 1) * M_ + j) for i in range(N) for j in range(M_)], sp, None, True); bl = mat('blyashki', (206, 200, 178), .4, 0, .3, 40, .1)
+    for i in range(13):
+        t = .22 + i * .055; u, v = ax(t); q = r(t)
+        for a in (math.pi / 2, .35, math.pi - .35): p = W(u, v + q * math.cos(a), .075 + q * .84 * math.sin(a)); rod(p, (p[0], p[1] - .004 * (a != math.pi / 2), p[2] + .016), .012, bl, .002)
+    u, v = ax(1); ob('hvost', [W(u - .04, v, .09), W(u + .13, v + .02, .20), W(u + .05, v + .01, .10), W(u + .07, v, .045)], [(0, 1, 2), (0, 2, 3)], sp); u, v = ax(.80); ob('plav', [W(u - .05, v, .12), W(u + .05, v, .165), W(u + .05, v, .10)], [(0, 1, 2)], sp)
+    for t, d in ((.30, 1), (.30, -1)): u, v = ax(t); ob('pl', [W(u - .02, v + d * .06, .06), W(u + .09, v + d * .14, .035), W(u + .07, v + d * .06, .05)], [(0, 1, 2)], sp)
+    u, v = ax(.10); [rod(W(u, v + d * .030, .105), W(u, v + d * .034, .107), .007, tem) for d in (-1, 1)]
+RX, RY = -1.12, 3.72; HERE = H0; cn = imat('cn', 'aul/cinovka.png', .95, .4, .9); HERE = H0 + 'more/'
+lathe([(0, .012), (.30, .012), (.40, .03), (.43, .06), (.445, .055), (.42, .02), (.30, 0), (0, 0)], RX, RY, .03, cn, 1.12, 56); osetr(RX, RY, .05, .10, 1.0)
+lathe(JUG, -3.42, 4.02, .0, ser, 1.0); lathe([(0, .0), (.26, .0), (.30, .022), (.315, .030), (.305, .034), (.26, .012), (0, .010)], -2.10, 4.16, .03, ser, 1, 64)
+for dx, dy, r_, c in ((-.10, .02, .045, 0), (.02, .07, .047, 1), (.08, -.05, .044, 0), (-.03, -.07, .046, 1), (0, 0, .045, 0)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=r_, location=(-2.10 + dx, 4.16 + dy, .03 + .012 + r_ + (.06 if dx == 0 else 0))); o = bpy.context.object; o.data.materials.append(D.materials.get('granat') or mat('granat', (168, 40, 30), .3, 0, .3, 30, .2)); bpy.ops.object.shade_smooth()
+# ---- правая стена: ковёр, в нише медь и серебро; слева медные блюда
+HERE = H0; kv_ = imat('kvs', 'tal/kover.png', .95, .3, 1.0); HERE = H0 + 'more/'
+ob('kovst', [(R - .02 - .012 * math.sin(i * .9), 4.98 + 1.22 * i / 24, 2.92 - 1.95 * j / 12) for j in range(13) for i in range(25)], [(j * 25 + i, j * 25 + i + 1, (j + 1) * 25 + i + 1, (j + 1) * 25 + i) for j in range(12) for i in range(24)], kv_, [(i / 24, 1 - j / 12) for j in range(13) for i in range(25)], True); rod((R - .04, 4.90, 2.94), (R - .04, 6.28, 2.94), .016, bra)
+lathe(JUG, R + .14, 3.86, .95, cop, 1.05); lathe(JUG, R + .16, 4.28, .95, ser, .80); lathe([(0, 0), (.07, 0), (.08, .02), (.12, .06), (.135, .10), (.12, .09), (.05, .03)], R + .10, 4.06, .95, bra, .8)
+for y, z, r_, m in ((3.62, 1.55, .20, cop), (3.62, 2.12, .16, bra), (3.62, 2.60, .20, cop)): lathe([(0, .0), (r_ * .55, .002), (r_ * .72, .016), (r_ * .96, .026), (r_, .032), (r_ * .97, .036), (r_ * .70, .024), (0, .012)], -R + .02, y, z, m, 1, 56).rotation_euler = (0, math.pi / 2, 0)
 # ---- кто где: хан слева под аркой, двор дугой вокруг корабля, проситель стоит справа лицом к хану и к нам
-PLACES = {'khan': (KH[0], KH[1], .30, .42), 'heir': (-2.72, 4.85, .03, .80), 'bek': (-2.92, 3.62, .03, 1.15), 'ulema': (-.22, 5.62, .03, .10), 'petitioner': (1.26, 5.15, .03, -.52), 'general': (2.50, 4.75, .03, -.85), 'bazaar': (2.74, 3.68, .03, -1.10), 'poet': (2.92, 2.85, .03, -1.45), 'scribe': (1.26, 2.50, .03, -1.85), 'guard1': (-3.52, 5.15, 0, .60), 'guard2': (3.58, 4.70, 0, -.60)}
-PEOPLE = 'lyudi_more'; CAM = ((.10, -2.55, 1.66), (.0, 5, 1.22), 27); FOG = .0008; EXP = -.25; SKY = 1.1; BACK = B - .3
-LIGHTS = [((.3, -2.2, 3.3), (0, 5.2, .9), 120, 3.2, (1, .97, .92)), ((-3.2, 1.2, 3.2), (-1.6, 5.4, .9), 26, 1.2, (1, .95, .86)), ((3.4, .8, 3.2), (1.6, 4.8, .9), 22, 1.4, (1, .95, .88))]
+PLACES = {'khan': (KH[0], KH[1], .30, .42), 'heir': (-2.78, 4.72, .03, .80), 'bek': (-3.06, 3.40, .03, 1.10), 'ulema': (-.16, 5.62, .03, .10), 'petitioner': (1.70, 5.25, .03, -.52), 'general': (2.48, 4.45, .03, -.90), 'bazaar': (2.92, 3.78, .03, -.80), 'poet': (2.98, 2.50, .03, -1.15), 'scribe': (.98, 2.30, .03, -2.15), 'guard1': (-3.55, 5.75, 0, .55), 'strazh': (3.52, 3.98, 0, -.62)}
+pg = mat('pg', (222, 206, 166), .9, 0, .1, 20, .08)
+PEOPLE = 'lyudi_more'; CAM = ((.10, -2.55, 1.78), (.0, 5, 1.24), 27); FOG = .0008; EXP = -.15; SKY = 1.1; BACK = B - .3
+LIGHTS = [((0, -1.9, 1.45), (0, 5, 1.2), 48, 2.4, (1, .95, .87)), ((.3, -2.2, 3.3), (0, 5.2, .9), 120, 3.2, (1, .97, .92)), ((-3.2, 1.2, 3.2), (-1.6, 5.4, .9), 26, 1.2, (1, .95, .86)), ((3.4, .8, 3.2), (1.6, 4.8, .9), 44, 1.3, (1, .93, .84)), ((.9, 1.6, 2.3), (1.9, 4.9, 1.2), 26, .9, (1, .93, .84))]
 su = D.lights.new('s', 'SUN'); su.energy = 6.5; su.angle = .009; su.color = (1, .95, .84); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((.42, -.72, -.86)).to_track_quat('-Z', 'Y').to_euler()   # полдень: тени арок ложатся на пол к зрителю
 wd=D.worlds.new
