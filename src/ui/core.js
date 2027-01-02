@@ -32,8 +32,10 @@ function modal(html, btns, o) {
 function closeModal() { $('modal').style.display = 'none'; $('tip').className = 'kt'; modal.kind = null; }
 A.mb = i => { const f = modalBtns[i][1]; closeModal(); if (f) f(); after(); };
 // ---------- redrawing ----------
-function refresh() { if (!G || !started) return; renderTop(); renderHud(); renderPanel(); reqDraw(); letterSoon(); }
+function refresh() { if (!G || !started) return; if (G.player && alive(G.player)) { const see = memoSeen(G.player), a = V.army && G.armies[V.army]; /* what has gone into the haze is not looked into any more */ if (V.sel != null && !see[V.sel] && !provSeen(V.sel)) V.sel = V.vill = null; if (a && !armySeen(a)) V.army = null; } renderTop(); renderHud(); renderPanel(); reqDraw(); letterSoon(); }
 function flagURL(f) { return TX['fu_' + f] || (TX['fu_' + f] = flagCanvas(f).toDataURL()); }
+// the flags that have no picture of their own are drawn and packed while nothing else goes on, one at a time: else the first look at the realms packed them all at once
+function idleWarm() { if (!started || !G.player || typeof requestIdleCallback !== 'function') return; /* not every browser has idle moments: there they are drawn when first asked for, as before */ const f = Object.keys(G.fac).find(f => f !== 'ind' && !FLAGPNG[f] && !TX['fu_' + f] && alive(f)), old = !TX['rm_' + G.player]; if (f || old) requestIdleCallback(() => { if (!started || !G.player) return; if (f) flagURL(f); else realmOld(); idleWarm(); }); }
 // a realm inside a sentence: "the Gəncə Khanate", "the Kingdom of Imereti", but "Ardalan"; up: at the head of a sentence
 const theRealm = (f, up) => { const n = fname(f); return (/ of | (Khanate|Shahdom|Sultanate|Realm|Utsmiate|Horde|Communities|Lands|Remnant|Empire|Ulus|Bekdom|Kingdom|Emirate|Principality|Grand Principality|Beylik|Shamkhalate|Confederation|Princely House|Province|Governorate|Viceroyalty|Sanjak|Eyalet|Seraskerate)$/.test(n) ? up ? 'The ' : 'the ' : '') + n; };
 // ---------- tips ----------
@@ -71,6 +73,14 @@ const sumRow = (l, v) => `<tr class="tot"><td>${l}</td><td class="n">${v}</td></
 // a figure still on its way: first what it is heading for and why, then where it stands today
 function whyWay(w, now) { const way = w.parts.find(x => x[2] === 'way'), n = r0(w.total), to = r0(w.target), gap = n - to; return `<table class="why">${whyRows(roundParts(w.parts.filter(x => x !== way), w.target, 0))}${gap ? sumRow('Heading for', to) + whyRows([[way[0], gap, 'way']]) : ''}${sumRow(now, n)}</table>`; }
 function sumTip(title, w, label, d, note) { return esc(`<b>${title}</b><table class="why">${whyRows(roundParts(w.parts, w.total, d), d)}${sumRow(label, signed(w.total, d))}</table>${note ? `<span class="dim">${note}</span>` : ''}`); }
+// a long list of causes keeps its greatest and puts the rest in one line, so that it still adds up
+const topParts = (parts, other, n = 9) => { const l = parts.filter(x => Math.abs(x[1]) > 1e-9).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); return l.length <= n + 1 ? l : l.slice(0, n).concat([[other, l.slice(n).reduce((t, x) => t + x[1], 0)]]); };
+const townTip = (title, ps, f, label) => { const parts = ps.map(p => [W.P[p].name, f(p)]); return sumTip(title, { parts: topParts(parts, 'The other towns'), total: parts.reduce((t, x) => t + x[1], 0) }, label, 0); };
+// what a realm has left of a season, by the same sums as income()
+function netTip(f) {
+  const i = income(f), parts = [['Taxes', i.tax], ['Produce of the villages', i.res], ['Trade', i.trade], ['Court revenues', i.base], ['Own coin, custom or hard times', i.gross - (i.tax + i.res + i.trade - i.lost + i.base)], ['Stolen on the way', -i.lost], ['Left to the beylerbeys', -i.kept], ['Tribute from vassals', i.tribIn], ['Tribute to their overlord', -i.tribOut], ['Debts paid back to them', i.debtIn], ['Payment of their debt', -i.debtOut], ['Upkeep of the army', -i.up], ['Stipends', -i.sal], ['Payments to the estates', -i.est], ['Protégés', -i.art]];
+  return sumTip(`${esc(fname(f))}: every season`, { parts: parts.filter(x => Math.abs(x[1]) >= .5), total: i.net }, 'Gold a season', 0);
+}
 function relTip(o) { const w = relWhy(o), rows = roundParts(w.parts, w.total, 0), top = rows.slice(0, 9), rest = rows.slice(9).reduce((a, x) => a + x[1], 0); if (rest) top.push(['Lesser deeds', rest]); return esc(`<b>${esc(fname(o))} toward us</b><table class="why">${whyRows(top)}${sumRow('Relations', signed(w.total))}</table><span class="dim">Gifts, treaties and marriages warm them; war, broken words and spies caught turn them away.</span>`); }
 function orderTip(p) {
   const w = orderWhy(p), lost = G.prov[p].order < 50 ? (incomeParts(p).parts.find(x => /^Low order/.test(x[0])) || [0, 0])[1] : 0;
@@ -87,4 +97,4 @@ function incomeTip(p) {
 }
 function supplyTip(p, f, free) { const s = G.prov[p], P = W.P[p], own = s.o === f, n = unitsIn(p, f), sup = supplyOf(p, f), rows = [['Base', '6'], ['Population ' + s.pop.toFixed(1) + 'k', '+' + (s.pop / 2).toFixed(1)]]; if (s.b.farm) rows.push([BUILD.farm.n[s.b.farm - 1], '+' + s.b.farm * 2]); rows.push([own ? 'Our own land' : 'Foreign land', own ? '×1.6' : '×0.8']); if (G.season === 3 && P.ter === 'm' && !own) rows.push(['Winter in foreign mountains', '×0.5']);
   return esc(`<b>Bread for armies in the district of ${P.name}</b><table>${rows.map(r => `<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td></tr>`).join('')}<tr class="tot"><td>Units the land can feed</td><td style="text-align:right">${sup}</td></tr><tr><td>Our units here (all armies)</td><td style="text-align:right">${n}</td></tr></table>${free ? 'The general is a Quartermaster: his army never starves.' : n > sup ? '<span class="bad">Every unit loses 6% of its men each season.</span> Split the host between districts' + (G.prov[p].o === G.player && levelOpen(p, 'farm') ? ', move to a richer one, or ' + (G.prov[p].b.farm ? 'widen the' : 'build') + ' irrigation.' : ' or move to a richer one.') : 'Beyond this number every unit loses 6% of its men each season.'}`); }
-function bName(b, lvl, rel) { const r = rel === 'ar' ? 'ch' : rel; return b === 'faith' ? (FAITH_NAMES[r] || FAITH_NAMES.sh)[lvl - 1] : b === 'school' ? (SCHOOL_NAMES[r] || SCHOOL_NAMES.sh)[lvl - 1] : BUILD[b].n[lvl - 1]; }
+function bName(b, lvl, rel, p) { const r = rel === 'ar' ? 'ch' : rel; if (lvl === 3 && p != null && G.prov[p].v3 && G.prov[p].v3[b]) return THIRD[b].n; return b === 'faith' ? (FAITH_NAMES[r] || FAITH_NAMES.sh)[lvl - 1] : b === 'school' ? (SCHOOL_NAMES[r] || SCHOOL_NAMES.sh)[lvl - 1] : BUILD[b].n[lvl - 1]; }
