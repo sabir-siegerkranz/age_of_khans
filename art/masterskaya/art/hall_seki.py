@@ -2,7 +2,7 @@
 import os
 _h = open(HERE + 'hall_baku.py').read(); _a = open(HERE + 'hall.py').read(); exec(compile(_a[_a.index('\n') + 1:_a.index("if mode=='hall'")], 'hall', 'exec')); H0 = HERE; HERE = HERE + 'seki/'
 R, B, Z = 4.5, 5.7, 3.8; A, AB = 2.05, 7.9   # A - половина алькова, AB - его задняя стена
-st = mat('stuk', (202, 184, 142), .92, 0, .35, 5, .10); st2 = mat('stuk2', (214, 198, 160), .9, 0, .4, 9, .1); mr = mat('mram', (212, 206, 192), .45, 0, .1, 3, .10); tq = mat('vtq', (34, 92, 104), .9, 0, .4, 60, .25); wine = mat('vwine', (118, 34, 36), .9, 0, .4, 60, .25); gold = mat('vgold', (186, 138, 58), .9, 0, .4, 60, .25); blu = mat('sin', (38, 66, 128), .7, 0, .2, 20, .2); mgold = mat('mgold', (176, 132, 62), .6, .2, .2, 20, .2); zer = mat('zerk', (196, 200, 196), .08, 1, .12, 30, .05)
+st = mat('stuk', (202, 184, 142), .92, 0, .35, 5, .10); st2 = mat('stuk2', (214, 198, 160), .9, 0, .4, 9, .1); mr = mat('mram', (212, 206, 192), .45, 0, .1, 3, .10); tq = mat('vtq', (34, 92, 104), .9, 0, .4, 60, .25); wine = mat('vwine', (118, 34, 36), .9, 0, .4, 60, .25); gold = mat('vgold', (186, 138, 58), .9, 0, .4, 60, .25); blu = mat('sin', (38, 66, 128), .7, 0, .2, 20, .2); mgold = mat('mgold', (176, 132, 62), .6, .2, .2, 20, .2); zer = mat('zerk', (206, 206, 196), .22, 1, .12, 30, .05)
 exec(compile(_h[_h.index('def ARC('):_h.index('BK = lambda')], 'baku', 'exec'))   # арки, ниши
 BK = lambda u, d, z: (u, B + d, z); LF = lambda u, d, z: (-R - d, u, z); RT = lambda u, d, z: (R + d, u, z); AL = lambda u, d, z: (-A - d, u, z); AR_ = lambda u, d, z: (A + d, u, z); AK = lambda u, d, z: (u, AB + d, z)
 P_ = [imat('p%d' % i, f, .92, .15, .95) for i, f in enumerate(('panel.png', 'panel2.png', 'panel3.png'))]; fz = imat('fz', 'frieze.png', .9, .15, .95); dd = imat('dd', 'dado.png', .9, .1, .9)
@@ -48,14 +48,16 @@ def gran(x0, x1, z0, z1, y, c=.062):
 for s in (-1, 1): gran(*sorted((s * .445, s * .695)), .05, 1.2, AB - .356)
 gran(-.71, .71, 1.205, 1.335, AB - .396)
 plosk(lambda u, d, z: (u * (1 - .6 * (z - 1.34) / 1.96), AB - .325 + .18 * (z - 1.34) / 1.96 + d, z), -.42, .42, 1.48, 2.5, P_[2], ((.04, .03), (.96, .03), (.96, .97), (.04, .97)), -.012)
-# ---- возвышение, тюфячок и валики хана
-box(-1.45, 5.55, 0, 1.45, AB - .42, .22, woodl, .02); quad([(-1.35, 5.56, .232), (1.35, 5.56, .232), (1.35, 7.4, .232), (-1.35, 7.4, .232)], c2, ((0, 0), (1, 0), (1, .30), (0, .30))); quad([(-1.35, 5.535, .02), (1.35, 5.535, .02), (1.35, 5.535, .232), (-1.35, 5.535, .232)], c2, ((0, .30), (1, .30), (1, .33), (0, .33)))
-pillow(0, 6.45, .31, 1.35, 1.1, .17, wine); [cyl(s * .84, 6.62, .40, .15, .74, tq, 'Y') for s in (-1, 1)]; pillow(0, 7.02, .62, 1.0, .26, .62, gold, (-.16, 0, 0))
+# ---- возвышение хана: передняя стенка набором, как потолок; тюфячок и валики
+KY, KH = 5.45, .34
+box(-1.28, KY - .62, 0, 1.28, AB - .42, KH - .01, woodl, .02); quad([(-1.22, KY - .61, KH), (1.22, KY - .61, KH), (1.22, 7.3, KH), (-1.22, 7.3, KH)], c2, ((0, 0), (1, 0), (1, .34), (0, .34)))
+nab = imat('nab', 'potolok.png', .32, .25, 1.5); quad([(-1.24, KY - .626, .045), (1.24, KY - .626, .045), (1.24, KY - .626, KH - .03), (-1.24, KY - .626, KH - .03)], nab, ((0, 0), (1.74, 0), (1.74, .2), (0, .2))); [box(-1.29, KY - .645, z, 1.29, KY - .61, z + .035, mgold, .006) for z in (.012, KH - .035)]
+pillow(0, KY, KH + .09, 1.5, 1.1, .17, wine); [cyl(s * .86, KY + .18, KH + .18, .15, .72, tq, 'Y') for s in (-1, 1)]; pillow(0, KY + .60, KH + .42, 1.05, .26, .66, gold, (-.16, 0, 0))
 # ---- бассейн: низкий, фигурный, белый; струйка
-X0, Y0 = 0, 4.35; n = 96; rr = lambda a, r: r * (1 + .10 * abs(math.cos(4 * a)) ** .7); V = []; PR = [(.86, 0), (.86, .13), (.82, .16), (.72, .16), (.69, .13), (.67, .03)]
+X0, Y0 = .06, 4.02; n = 96; rr = lambda a, r: r * (1 + .10 * abs(math.cos(4 * a)) ** .7); V = []; PR = [(.72, 0), (.72, .12), (.69, .15), (.60, .15), (.57, .12), (.55, .03)]
 for r, h in PR: V += [(X0 + rr(2 * math.pi * i / n, r) * math.cos(2 * math.pi * i / n), Y0 + rr(2 * math.pi * i / n, r) * .82 * math.sin(2 * math.pi * i / n), h) for i in range(n)]
 ob('bas', V, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(PR) - 1) for i in range(n)], mr, None, True)
-wa = mat('voda', (30, 74, 82), .04, 0, .25, 9, .1); ob('vod', [(X0, Y0, .115)] + [(X0 + rr(2 * math.pi * i / n, .70) * math.cos(2 * math.pi * i / n), Y0 + rr(2 * math.pi * i / n, .70) * .82 * math.sin(2 * math.pi * i / n), .115) for i in range(n)], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)], wa)
+wa = mat('voda', (30, 74, 82), .04, 0, .25, 9, .1); ob('vod', [(X0, Y0, .115)] + [(X0 + rr(2 * math.pi * i / n, .58) * math.cos(2 * math.pi * i / n), Y0 + rr(2 * math.pi * i / n, .58) * .82 * math.sin(2 * math.pi * i / n), .115) for i in range(n)], [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)], wa)
 lathe([(0, 0), (.10, 0), (.07, .05), (.035, .10), (.05, .16), (.13, .21), (.15, .24), (.10, .225), (0, .21)], X0, Y0, .10, mr, 1.); gw = mat('struya', (214, 226, 228), .12, 0, 0, 1, 0, None); gw.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value = .45
 for k in range(7):
     a = k * 2 * math.pi / 7; cu = D.curves.new('str', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .0055; s_ = cu.splines.new('POLY'); s_.points.add(11)
@@ -64,20 +66,25 @@ for k in range(7):
 # ---- жаровня, мотки шёлка на подносе, подушки у стен
 for s in (-1, 1):
     for y, m, b in ((1.6, wine, gold), (3.3, tq, wine), (4.9, gold, tq)): pillow(s * 3.85, y, .12, .95, 1.5, .22, m); cyl(s * 4.22, y, .42, .17, 1.2, b, 'Y')
-lathe([(0, 0), (.36, 0), (.42, .03), (.43, .045), (.40, .035), (.34, .02), (0, .02)], -.52, 1.95, .03, cop, 1.)
-shl = [mat('shl%d' % i, c, .35, 0, .6, 90, .2, None, .1) for i, c in enumerate(((226, 200, 138), (206, 170, 92), (232, 220, 188)))]
-for i, (x, y, a) in enumerate(((-.62, 1.90, .3), (-.44, 2.02, 1.2), (-.50, 1.80, -.5))): o = cyl(x, y, .095 + .03 * (i == 1), .05, .30, shl[i], 'X'); o.rotation_euler = (0, math.pi / 2, a)
+lathe([(0, 0), (.36, 0), (.42, .03), (.43, .045), (.40, .035), (.34, .02), (0, .02)], -1.02, 3.02, .03, cop, 1.)
+shl = [mat('shl%d' % i, c, .35, 0, .6, 90, .2, None, .1) for i, c in enumerate(((226, 200, 138), (164, 30, 48), (216, 168, 70), (36, 84, 150)))]
+for i, (x, y, a) in enumerate(((-1.16, 3.00, .5), (-.94, 3.13, 1.1), (-.98, 2.90, -.4), (-1.05, 3.04, 2.2))):   # мотки шёлка: пряди петлёй, перекручены восьмёркой
+    for k in range(34):
+        cu = D.curves.new('mot', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .0042; s_ = cu.splines.new('NURBS'); s_.use_cyclic_u = True; s_.points.add(23); q, w = random.uniform(0, 6.28), random.uniform(.2, 1) * .026
+        for m in range(24): t = m / 24 * 2 * math.pi; u, v = .20 * math.cos(t), .050 * math.sin(2 * t); c_, d_ = u, v + w * math.cos(q + 2 * t); s_.points[m].co = (x + c_ * math.cos(a) - d_ * math.sin(a), y + c_ * math.sin(a) + d_ * math.cos(a), .088 + .05 * (i == 3) + .012 * math.cos(t) * (1 if math.sin(t) > 0 else -1) + w * math.sin(q + 2 * t), 1)
+        cu.materials.append(shl[i]); sc.collection.objects.link(D.objects.new('mot', cu))
 # ---- подставка и книга писца: как в Баку
-_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b.replace('.80, 2.22', '.98, 2.05'), 'kniga', 'exec'))
-PLACES = {'khan': (0, 6.30, .385, .05), 'general': (-2.42, 5.02, .03, .62), 'bek': (-2.72, 4.28, .03, .85), 'heir': (1.62, 5.28, .03, -.40), 'ulema': (2.22, 4.98, .03, -.58), 'bazaar': (2.16, 3.95, .03, -.85), 'scribe': (1.22, 2.95, .03, -1.60), 'petitioner': (-1.02, 3.80, .03, math.pi - .12)}
-PEOPLE = 'lyudi_seki'; CAM = ((1.20, -.45, 1.64), (-.10, 5, 1.30), 29); FOG = .007; EXP = .0; SKY = 1.2; BACK = AB - .02
-LIGHTS = [((.8, 1.2, 3.1), (0, 6.4, 1.1), 120, .8, (1, .84, .64), 44), ((2.7, .0, 2.8), (-2.6, 4.0, .7), 15, 1.4, (1, .80, .58)), ((-2.7, .0, 2.8), (2.6, 4.0, .7), 15, 1.4, (1, .80, .58)), ((0, 6.0, 3.2), (0, 7.8, 1.6), 9, .8, (1, .8, .55))]
+_b = _h[_h.index('for r in (.5, -.5): o = box('):_h.index('# ---- кто где сидит')].replace('HERE', 'H1'); H1 = H0 + 'baku/'; exec(compile(_b.replace('.80, 2.22', '.55, 2.55'), 'kniga', 'exec'))
+PLACES = {'khan': (0, KY - .05, KH + .165, .10), 'general': (-2.0, 4.85, .03, .62), 'bek': (-2.12, 3.95, .03, .95), 'poet': (-1.84, 3.16, .03, 1.15), 'heir': (1.62, 5.08, .03, -.45), 'ulema': (1.98, 4.45, .03, -.72), 'bazaar': (2.2, 3.45, .03, -.95), 'scribe': (1.30, 3.22, .03, -1.75), 'petitioner': (-.92, 3.95, .03, math.pi - .22), 'guard1': (-3.0, 5.35, 0, .25), 'guard2': (2.62, 5.35, 0, -.2)}
+PEOPLE = 'lyudi_seki'; CAM = ((1.15, -.55, 1.64), (-.05, 5, 1.20), 32); FOG = .007; EXP = .12; SKY = 1.2; BACK = AB - .02
+LIGHTS = [((-2.3, 3.6, 2.9), (-3.0, 5.4, 1.5), 3, .5, (1, .80, .56), 60), ((2.2, 3.6, 2.9), (2.7, 5.4, 1.5), 5, .5, (1, .80, .56), 60), ((.9, 1.4, 2.9), (0, 5.45, 1.1), 25, .6, (1, .78, .54), 44), ((1.6, .0, 2.7), (-2.3, 4.2, .7), 13, 1.2, (1, .82, .60)), ((-1.2, .2, 2.7), (2.3, 4.2, .7), 19, 1.2, (1, .82, .60)), ((0, 5.4, 2.9), (0, 7.8, 1.6), 16, .8, (1, .8, .55)), ((0, 6.0, 1.9), (0, 6.6, 3.5), 9, .8, (1, .80, .55)), ((.2, 3.0, 2.9), (0, 3.9, 0), 14, 1.2, (1, .82, .60))]
 # ---- шебеке за спиной зрителя: камере не видно, но цветной свет и отражения в зеркалах от него
-G = glass(); [setattr(q.inputs[7], 'default_value', (1, .97, .9, 1)) for q in G.node_tree.nodes if q.type == 'MIX']; [setattr(q.inputs[1], 'default_value', 1.25) for q in G.node_tree.nodes if q.type == 'GAMMA']   # цвет стекла спокойнее: пятна тёплые, не радуга
+G = glass(); [setattr(q.inputs[7], 'default_value', (1, .97, .9, 1)) for q in G.node_tree.nodes if q.type == 'MIX']; [setattr(q.inputs[1], 'default_value', .34) for q in G.node_tree.nodes if q.type == 'GAMMA']   # цвет стекла спокойнее: пятна тёплые, не радуга
 WY = -1.0; hid = []
 for i in range(4): a = -4.1 + i * 2.1; hid += [quad([(a, WY, .45), (a + 1.75, WY, .45), (a + 1.75, WY, 3.55), (a, WY, 3.55)], G, ((0, 0), (1, 0), (1, 1), (0, 1))), box(a + 1.75, WY - .1, 0, a + 2.1, WY + .1, Z, wood)]
 hid += [box(-R - 1, WY - .1, 0, R + 1, WY + .1, .45, wood), box(-R - 1, WY - .1, 3.55, R + 1, WY + .1, Z + .3, wood), box(-R - 1, WY - .1, 0, -4.1, WY + .1, Z, wood), box(4.3, WY - .1, 0, R + 1, WY + .1, Z, wood)]
 for o in hid: o.visible_camera = False
 sk = mat('sky', (255, 236, 200), 1, 0, 0, 1, 0, ((255, 226, 180), 1.6)); q_ = quad([(-R - 1, WY - 1.5, 0), (R + 1, WY - 1.5, 0), (R + 1, WY - 1.5, Z + 1), (-R - 1, WY - 1.5, Z + 1)], sk); q_.visible_camera = False; q_.visible_shadow = False
 su = D.lights.new('s', 'SUN'); su.energy = 21; su.angle = .035; su.color = (1, .84, .60); o = D.objects.new('s', su); sc.collection.objects.link(o); o.rotation_euler = Vector((-.22, 1, -.30)).to_track_quat('-Z', 'Y').to_euler()
+import sys; sys.path.insert(0, H0 + '../../../../khanates-team/tools'); import metal; metal.vklyuchi(sc)
 wd=D.worlds.new
