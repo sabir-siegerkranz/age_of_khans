@@ -20,7 +20,7 @@ def pose(b, legs='heels', *a, **k):
     return _pose(b, legs, *a, **k)
 dvor.pose = pose; court.pose = garment.pose = LB.pose = pose
 _c = open(court.__file__).read(); _c = _c[_c.index('def build(n,fast=0):'):_c.index("if __name__=='__main__':")]
-for a, z in (('else 7.7,fz', "else C.get('podol',7.7),fz"), ("    if pros:prositel_veshi(", "    if C.get('poyas'):poyas(C,n,M,ang,rr,cy,zw,add)\n    if pros:prositel_veshi(")): assert a in _c, a; _c = _c.replace(a, z)
+for a, z in (("    if pros:prositel_veshi(", "    if C.get('poyas'):poyas(C,n,M,ang,rr,cy,zw,add)\n    if pros:prositel_veshi("),): assert a in _c, a; _c = _c.replace(a, z)
 def poyas(C, n, M, ang, rr, cy, zw, add):
     """широкий кинжал наискось на поясе и серебряные бляхи ремня"""
     s = open(court.__file__).read(); s = s[s.index("    koz=PS.mat('nozhny'+n"):s.index('def build(n,fast=0):')]

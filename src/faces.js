@@ -18,26 +18,26 @@ function pickMaster(c) {
   const m = left[faceHash(String(c.id) + c.n) % left.length]; all[kind] = used.concat(m.id); c.face = { m: m.id, k: m.people + m.face, r: m.role }; return m;
 }
 function knownFace(c, f) { // a man history knows has his own face, once he has grown into it
-  const yrs = c._age != null ? c._age : G.year - c.born, k = PORM.filter(m => m.name && (!m.ruler || m.ruler === f) && (m.name === c.n || m.name === AZ_OLD[c.n] || (m.also || []).includes(c.n))).sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0]; return k && yrs >= 16 && k.age - yrs < 15 ? k : null;
+  const yrs = c._age != null ? c._age : G.year - c.born, k = PORM.filter(m => m.name && ofYear(m) && (!m.ruler || m.ruler === f) && (m.name === c.n || m.name === AZ_OLD[c.n] || (m.also || []).includes(c.n))).sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0]; return k && yrs >= 16 && k.age - yrs < 15 ? k : null;
 }
 const BROTHERS = { p_ir_04: 'p_az_04', p_az_04: 'p_ir_04' }; // two white beards too alike to sit in one court
 const GANJA = new Set(['p_az_03', 'p_az_06', 'p_az_09', 'p_az_10', 'p_az_11', 'p_az_12', 'p_az_14', 'p_az_19', 'p_az_20', 'p_az_21', 'p_az_22', 'p_az_24', 'p_az_26', 'p_ir_01', 'p_ir_03', 'p_ir_04', 'p_ir_07', 'p_ir_08', 'p_ir_10', 'p_ir_13', 'p_ir_14', 'p_ir_15']); // Karabakh and Ganja are seen side by side: each has its own faces, these are Ganja's
 const PEN = ['p_az_17', 'p_az_04', 'p_az_27', 'p_ir_14', 'p_ir_16']; // a reed pen in the cap: only for a man who lives by writing, and not while he leads an army
-const ofYear = m => !m.years || G.year >= m.years[0] && G.year <= m.years[1]; // a portrait in the dress of certain years is shown only in them
+const ofYear = (m, y = G && G.year || 1748) => !m.years || y >= m.years[0] && y <= m.years[1]; // a portrait in the dress of certain years is shown only in them
 let dealing = false, greying = null, AGE = [0, 300, 900, 6000], TRADE = 1300, HAT4 = 1400; // what it costs to give a face 11 to 15, 16 to 20 or more years off; a face of another trade; a fourth hat of one kind
 
 const inTurn = (all, f) => { const place = new Map(all.map((o, i) => [o, o.role === 'ruler' ? -2 : G.fac[f].heir === o.id ? -1 : i])); return [...all].sort((a, b) => Math.min(place.get(a), 0) - Math.min(place.get(b), 0) || (innateRole(b) === 'scribe') - (innateRole(a) === 'scribe') || (b.cmd || 0) - (a.cmd || 0) || place.get(a) - place.get(b)); };
 // at sixty a man whose face is still young gets an old one, once: the older picture of the same face, or else an old man of his people and his trade. Khans, men history knows and masters keep theirs. It comes with the season after the one in which his years were first noticed, never while the book is open. face.o: it is done; face.y: the season in which it was noticed, or in which no old face was free
 const OLD = 60, youngLook = (m, y) => m.age <= 45 || y >= 70 && m.age < 60; // a face of fifty will do till seventy
 function growOld(f) {
-  const M = PORM.filter(ofYear), seen = o => M.filter(m => !m.ruler && m.people + m.face === o.face.k && m.role === o.face.r).sort((a, b) => b.age - a.age)[0];
+  const M = PORM.filter(m => ofYear(m)), seen = o => M.filter(m => !m.ruler && m.people + m.face === o.face.k && m.role === o.face.r).sort((a, b) => b.age - a.age)[0];
   const due = charsOf(f).filter(o => o.face && !o.face.m && !o.face.o && age(o) >= OLD && o.role !== 'ruler' && !o.craft && !knownFace(o, f)).filter(o => { const m = seen(o); if (!m || !youngLook(m, age(o))) return false; if (o.face.y == null) o.face.y = G.turn; return o.face.y < G.turn; }); if (!due.length) return;
   const now = G.turn || 1; let left = 2 - charsOf(f).filter(o => o.face && o.face.o === now).length; // no more than two in a season, or the court would seem to have been changed for another
   dealing = true; try { for (const o of inTurn(due, f)) { if (left <= 0) break; const was = o.face; greying = seen(o); delete o.face; const m = pickFace(o); if (m && !youngLook(m, age(o)) && o.face) { o.face.o = now; left--; } else { o.face = was; was.y = G.turn; } } } finally { dealing = false; greying = null; }
 }
 
 function pickFace(c) { // the entry of the manifest that suits him; later in life the same face, older
-  const M = PORM.filter(ofYear), f = c.f, cul = FACTIONS[f][3], yrs = c._age != null ? c._age : age(c), near = l => l.slice().sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0];
+  const M = PORM.filter(m => ofYear(m)), f = c.f, cul = FACTIONS[f][3], yrs = c._age != null ? c._age : age(c), near = l => l.slice().sort((a, b) => Math.abs(a.age - yrs) - Math.abs(b.age - yrs))[0];
   { const k = knownFace(c, f); if (k) return k; }
   if (c.role === 'ruler' || String(c.id).startsWith('menu_') || c.fam) { const l = M.filter(m => m.id === 'r_' + f && c.n === RULERS[f][0]); if (l.length) return near(l); }
   if (c.craft) { const m = pickMaster(c); if (m) return m; }
