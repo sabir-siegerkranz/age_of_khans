@@ -10,6 +10,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `novruz` səməni, painted eggs, candles
 - `hekim` mortar, herbs, phials
 - `ulduz` astrolabe, horoscope, hourglass
+- `aras` the Qajar host fords the Aras: Agha Mohammad Khan on horseback in gold brocade, a standard-bearer, zamburak camels, snow mountains beyond the river
 - `ashiq` two saz, qaval, a cup
 - `multan` indigo, spices, rupees
 - `kehriz` pick, rope, lamp, clay rings
@@ -47,7 +48,7 @@ Not painted yet; until then the carpet:
 |---|---|---|---|
 | ev | azad | Azad Khan the Afghan | carpet |
 | ev | chalabi | The Kings March on Şəki / We March on Şəki / Georgia Marches on Şəki | carpet |
-| ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | carpet |
+| ev | qajshusha | The Qacar before Şuşa / The Qacar Crosses the Araz | aras |
 | ev | khresili | The Ottomans Invade Imereti | carpet |
 | ev | fathali | Fətəli xan Əfşar Invades / Urmiya Invades Qarabağ | carpet |
 | ev | karim | Kərim xan, Vəkil of the People / The Zənds, Masters of Iran | carpet |
@@ -71,7 +72,7 @@ Not painted yet; until then the carpet:
 | ev | rtw2 | The Second War of Catherine and the Sultan | carpet |
 | ev | qajaraz | Ağa Məhəmməd in Azərbaycan / The Qacars in Azərbaycan | carpet |
 | ev | zandfall | The Last of the Zənds / Zənd against Qacar / The Master of Iran | carpet |
-| ev | agha | The Shah Crosses the Araz | carpet |
+| ev | agha | The Shah Crosses the Araz | aras |
 | ev | zubov | Zubov's Persian Expedition | carpet |
 | ev | paul | The Army Goes Home | carpet |
 | ev | shusha97 | Murder at Şuşa | carpet |
