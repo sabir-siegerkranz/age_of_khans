@@ -95,9 +95,13 @@ function treeGeos() {
   { const t = T(), cc = [0, .3, 0]; leafy(t, [0, .45, 0], [1, .85, 1], [.36, .45, .23], cc, 13, .75); leafy(t, [.8, .35, .4], [.7, .62, .7], [.42, .49, .26], cc, 9, .6); leafy(t, [-.55, .3, -.6], [.6, .5, .6], [.32, .42, .23], cc, 8, .55); G.bush.push(done(t)); }
   { const t = T(), cc = [0, .2, 0]; lump(t, [0, .35, 0], [1.15, .6, .95], [.42, .45, .26], cc, 7, 2); lump(t, [.7, .25, -.5], [.6, .45, .6], [.36, .42, .24], cc, 6, 2); for (let i = 0; i < 3; i++) limb(t, [[-.3 + i * .3, .2, .1, .04], [-.6 + i * .6, 1.15, .2 - i * .15, .015]], bark, 3); G.bush.push(done(t)); }
   { const t = T(), cc = [0, .3, 0]; lump(t, [0, .42, 0], [1, .8, 1], [.36, .43, .23], cc, 6, 2); lump(t, [.75, .32, .4], [.68, .58, .68], [.4, .46, .25], cc, 5, 2); LO.bush = done(t); }
+  // the scrub of the open ground (scrubGeos): a full round shrub, and a low one spreading over the grass; closed masses with sprays breaking their outline
+  const scrub = []; { const sh = L => { const t = T(), cc = [0, .15, 0]; for (const [c, r, col, n, z] of L) { lump(t, c, r.map(v => v * .84), shade(col, .8), cc, 7, 3, .5); for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 1.1, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4 + R(), o = [Math.cos(a) * q, y, Math.sin(a) * q]; card(t, c.map((v, d) => v + o[d] * r[d] * .9), o, z * (.85 + R() * .4), R() < .5 ? col : shade(col, 1.2), cc, 0); } } scrub.push(done(t)); };
+    sh([[[0, .5, 0], [.85, .72, .8], [.25, .35, .17], 15, .8], [[.72, .3, .35], [.55, .45, .55], [.29, .39, .19], 9, .6], [[-.55, .3, -.5], [.55, .48, .5], [.22, .32, .16], 8, .6]]);
+    sh([[[0, .22, 0], [.8, .42, .7], [.28, .36, .18], 12, .62], [[.95, .16, .3], [.6, .32, .5], [.25, .34, .18], 8, .5], [[-.75, .18, .5], [.6, .34, .55], [.31, .38, .2], 8, .5], [[.2, .14, -.85], [.5, .28, .45], [.24, .33, .17], 7, .45]]); }
   // from high above a tree is a few dots: one small mass each
   const FAR = {}; { let t = T(); lump(t, [0, 3, 0], [1.9, 1.9, 1.9], [.27, .46, .2], [0, 2.4, 0], 5, 2); FAR.broad = done(t); t = T(); lump(t, [0, 3.2, 0], [.75, 3.1, .75], [.28, .46, .2], [0, 3, 0], 5, 2, .25); FAR.poplar = done(t); t = T(); skirt(t, .5, 5.6, 1.8, [.14, .32, .2], 5, [0, 3, 0]); FAR.conifer = done(t); t = T(); lump(t, [0, .4, 0], [1.1, .8, 1.1], [.37, .44, .24], [0, .3, 0], 5, 1); FAR.bush = done(t); }
-  return { hi: G, lo: LO, far: FAR };
+  return { hi: G, lo: LO, far: FAR, scrub };
 }
 // the leaf mask: on the left a bunch of broad leaves on their twigs, on the right a fir bough; white is light, black in shade, clear is nothing
 function leafMask() {
@@ -143,7 +147,7 @@ const TREE_AGES = [[.6, .7], [.94, .96], [1.24, 1]]; // young, grown, old: heigh
 const TREE_CAP = 1700, TREE_PAD = 46, TREE_B = 64;
 // far shapes for the whole map and the pool of close-up ones; cells: 'kind|gx|gz' -> [x, y, z, scale, turn, tint, ...]
 function buildTrees(scene, cells) {
-  const geos = treeGeos(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+  const geos = treeGeos(); PR.bushGeo = geos.scrub; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
   const all = PR.treeAll = [], bk = PR.treeBk = new Map(); let total = 0; PR.treeHi = []; PR.treeLo = [];
   for (const t of TREE_KINDS) PR.mats[t] = treeMaterial(t, 0);
   for (const k in cells) {

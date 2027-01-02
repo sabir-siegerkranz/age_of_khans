@@ -73,6 +73,7 @@ exec(open(H0 + 'pole_sceny.py').read())
 exec(open(H0 + 'pole_sceny3.py').read())
 E_ = globals()[NAME]() or {}
 c = D.cameras.new('c'); c.lens = LN; o = D.objects.new('c', c); sc.collection.objects.link(o); o.location = CAM; o.rotation_euler = (Vector(TGT) - Vector(CAM)).to_track_quat('-Z', 'Y').to_euler(); sc.camera = o; c.dof.use_dof = True; c.dof.focus_distance = FOC; c.dof.aperture_fstop = E_.get('f', 6)
+if os.environ.get('OPORA'): exec(compile(open(H0 + 'opora.py').read(), 'opora', 'exec')); sys.exit()   # OPORA=1: проверить опоры числом, без рендера
 if os.environ.get('SUHO'): print('СОБРАНО', NAME, len(D.objects), 'вещей'); sys.exit()   # SUHO=1: только собрать сцену, без рендера
 if os.environ.get('KRUPNO'):   # KRUPNO=x0,x1,y0,y1 в долях кадра сверху слева: кусок чистовой картины в её настоящем размере -> kr_имя.png
     k = [float(v) for v in os.environ['KRUPNO'].split(',')]; r = sc.render; r.use_border = r.use_crop_to_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = k[0], k[1], 1 - k[3], 1 - k[2]; _q = _s[_s.index("sc.render.engine = 'CYCLES'"):_s.index('sc.cycles.seed = PR')]; exec(_q); sc.cycles.seed = PR[0] * 977; sc.view_settings.exposure = E_.get('exp', 0.); r.filepath = H0 + f'kr_{NAME}.png'; bpy.ops.render.render(write_still=True); print('КУСОК', NAME); sys.exit()
