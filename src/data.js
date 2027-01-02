@@ -55,6 +55,11 @@ const FACTIONS = {
 };
 const NONPLAY = { rus: 1, ott: 1, azd: 1, ind: 1 };
 const GREAT = { rus: 1, ott: 1 };
+// Two habits of the AI, to be undone here. RICH: gold above `keep` is not hoarded: the dear third level is built, and each season `share` of the rest goes on the court and on gifts (a neighbour thinks better of us by `rel`).
+const RICH = { keep: 2000, share: .5, rel: 4 };
+// EARLY: until the year `until` a realm of `provs` provinces or fewer is a less tempting prey (`less` off the score of a war), and with `kneel` an AI that takes the last town of an AI realm gets a vassal, not the town.
+// share: 0 turns RICH off; less: 0 and kneel: 0 turn EARLY off
+const EARLY = { until: 1758, provs: 2, less: .5, kneel: 1 };
 const REL_NAME = { sh: 'Shia', su: 'Sunni', ch: 'Orthodox', ar: 'Armenian', bu: 'Buddhist' };
 const TER_NAME = { p: 'Plains', h: 'Hills', m: 'Mountains', s: 'Steppe', f: 'Forest', d: 'Arid' };
 const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
@@ -467,6 +472,13 @@ const BUILD = {
   port: { n: ['Fishing Wharf', 'Harbour'], cost: [140, 400], time: [2, 4], t: [null, 'ship'], coast: 1, d: 'Coastal only. Sea trade, especially with Astrakhan. Room for more people.' },
   mission: { n: ['Foreign Quarter'], cost: [450], time: [4], t: ['embassy'], cap: 1, d: 'Capital only. Resident foreigners: +3 Knowledge a season and a permanent source for foreign technologies.' },
 };
+// The third level may be built one of two ways: the one named above, or this one, dearer. With this one the building counts as its second level for what it gave before, and brings something else.
+const THIRD = {
+  farm: { n: 'Granaries', cost: 2600, d: 'Taxes and bread as a Kahriz Network; the town holds out 2 seasons longer under siege.', short: 'holds out 2 seasons longer', siege: 2 },
+  barracks: { n: "Soldiers' Quarter", cost: 1600, d: 'Recruits as Barracks, and none come seasoned; the upkeep of the whole army is 5% less (four Quarters count at most).', short: 'army upkeep 5% less', upkeep: .05, max: 4 },
+  faith: { n: 'Charitable Foundation', cost: 3000, d: 'Order as the second level; the town grows faster and has room for more people.', short: 'faster growth, more room', growth: .25, room: .3 },
+  school: { n: "Poets' Academy", cost: 3200, d: 'Knowledge as a Madrasa; +4 prestige a year.', short: '+4 prestige a year', pres: 4 },
+};
 const FAITH_NAMES = { sh: ['Mosque', 'Friday Mosque', 'Shrine'], su: ['Mosque', 'Friday Mosque', 'Great Mosque'], ch: ['Church', 'Cathedral', 'Monastery'], bu: ['Khurul', 'Great Khurul', 'Monastery'] };
 const SCHOOL_NAMES = { sh: ['Maktab', 'Madrasa', 'Great Madrasa'], su: ['Maktab', 'Madrasa', 'Great Madrasa'], ch: ['Parish School', 'Seminary', 'Academy'], bu: ['Monks\' School', 'School of Tsanid', 'Great School'] };
 
@@ -680,10 +692,14 @@ const RELIEF = 1.2; // by how much the armies that go to relieve a town must out
 const BLIND_ODDS = .88; // the best the forecast promises for a town we do not see: of 4946 such marches that looked certain we won 88 in a hundred, the rest met an army we knew nothing of
 const FORE_WORD = [.97, .7, .3, .03]; // the share of such battles we win from which the forecast says "We cannot lose", "We should win", "It could go either way", "We should lose"; below the last, "We will be beaten back" ("We will be destroyed" when the losses are 80 % or more). "Cannot" is said only of what fails less than once in thirty
 const IDLE_MEN = 200; // an army smaller than this could not have saved a town, and the news of the loss does not speak of it: a town keeps a watch of 200 men and more
+// lean: the same for a vassal or a court of two provinces or fewer, which has little else to do (RUL-74); a war in which nothing happens is a silence too
 // Envoys in time of peace. gap: seasons between two of them, chance: that one comes in a season when somebody has a reason, quiet: seasons of silence after which a small scene comes
 // home: a court that has heard no scene written for it alone in so many seasons hears one of them first
 // Every answer has its price: [gold to us, relations with him who asks, relations with the one it touches]; the no costs relations with him who asks
-const EMB = { gap: 3, chance: .6, quiet: 3, again: 32, home: 8, pass: { yes: [60, 8, -15], no: -6, rel: -10, t: 8 }, marry: { yes: [-100, 20, -8], no: -8, rel: 10 }, ally: { yes: [0, 10, -12], no: -8, rel: 35 }, loan: { yes: [-300, 12, -8], no: -4, back: [50, 6] } }; // loan: what comes back a season and for how many seasons: as much as was given, no more
+const EMB = { gap: 2, chance: .75, quiet: 3, lean: 2, again: 32, home: 8, pass: { yes: [60, 8, -15], no: -6, rel: -10, t: 8 }, marry: { yes: [-100, 20, -8], no: -8, rel: 10 }, ally: { yes: [0, 10, -12], no: -8, rel: 35 }, loan: { yes: [-300, 12, -8], no: -4, back: [50, 6] } }; // loan: what comes back a season and for how many seasons: as much as was given, no more
+// Small dealings between neighbours, each with a price on both sides. rep: seasons before the same kind is asked again. grain: gold for the sale, relations, order while the bread is dear (for `t` seasons); gift: relations for giving it away.
+// men: gold for the volunteers, relations, theirs with the foe, share of the capital's people who go. builders: gold, relations, knowledge lost. fled: give: [relations, prestige]; keep: [gold, relations, prestige]
+Object.assign(EMB, { rep: 24, grain: { yes: [60, 8, 0], order: -5, t: 4, gift: 20, no: -6 }, men: { yes: [90, 10, -12], pop: .04, no: -6 }, builders: { yes: [70, 10, 0], know: 25, no: -4 }, fled: { give: [14, -6], keep: [-60, -14, 8] } });
 const LOAN = { purse: 120, ours: 500, rel: -10, gap: 32 }; // a realm at war asks us for gold when its own chest is under `purse`, ours holds `ours` (the loan of 300 leaves us 200), it likes us better than `rel`; one request in `gap` seasons, so a long game sees one or two. The price of the answers is in EMB.loan
 if (typeof module !== 'undefined') module.exports = {};
 // ===================== WHAT EACH REALM IS GOOD AND BAD AT =====================
