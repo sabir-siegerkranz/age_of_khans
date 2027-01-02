@@ -18,6 +18,8 @@
 
 ## Очередь
 
+Выпуск 22 (одна полная проверка, когда подойдут картины, около 13:30, чтобы не останавливать рендер): MAP-аул b8670a36, MAP-фигуры 277cfad1, MAP-порт work/map-port 2f1bea1d, MAP-сезоны work/map-sezony 1223f1c4, картины ev-ganja, ev-aras, купцы.
+
 Картины великих событий, по одной карточке, по порядку: ev-shusha97 (убийство в Шуше), ev-zubov (стены Дербента у моря), ev-baku1806, ev-manifest (geoannex, west1810), ev-aslanduz, ev-tabriz (землетрясение), ev-kalmyk (исход, кибитки), ev-mozdok (крепость), ev-mansur, ev-tehran, ev-imereti (khresili, rtw1–3), затем три договора.
 
 ### ART-32. Переделать купцов (ev-armenians)
