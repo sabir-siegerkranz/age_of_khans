@@ -11,6 +11,8 @@ function townFloor(old) { // with a texture given, the same one is painted anew:
   if (W.vill.length && W.vill[0].ext) { if (!TR.paths) { TR.paths = []; const pts = []; for (let ri = 0; ri < W.roads.length; ri++) { const L = roadLine(ri); for (let i = 0; i < L.length; i += 2) pts.push(L[i]); }
       for (const v of W.vill) { let b = null, bd = 32; for (const q of pts) { if (Math.abs(q[0] - v.x) > bd || Math.abs(q[1] - v.y) > bd) continue; const dd = Math.hypot(q[0] - v.x, q[1] - v.y); if (dd < bd) { bd = dd; b = q; } } if (!b || bd < 3) continue; const n = Math.ceil(bd / .8), L = []; let ok = true; for (let i = 0; i <= n && ok; i++) { const t = i / n, sw = Math.sin(t * 3.14) * bd * .09 * Math.sin(v.x * 7.1), x = v.x + (b[0] - v.x) * t - (b[1] - v.y) / bd * sw, y = v.y + (b[1] - v.y) * t + (b[0] - v.x) / bd * sw; if (riverD(x, y) < .5 || hAt(x, y) < .6) ok = false; else L.push([x, y]); } if (ok) TR.paths.push(L); } }
     W.vill.forEach((v, i) => spot(v.x, v.y, v.ext * .95 + .4, styleOf(W.P[v.p]) === 'yurt' ? .45 : .72, i * 1.3)); for (const L of TR.paths) for (const q of L) spot(q[0], q[1], 1.0, .62); }
+  // a: how near a road is, 1 upon it and nothing five steps away
+  for (let ri = 0; ri < W.roads.length; ri++) for (const q of roadLine(ri)) for (let y = Math.max(0, (q[1] | 0) - 5); y <= Math.min(h - 1, (q[1] | 0) + 5); y++) for (let x = Math.max(0, (q[0] | 0) - 5); x <= Math.min(w - 1, (q[0] | 0) + 5); x++) { const v = 255 * clamp(1 - Math.hypot(x + .5 - q[0], y + .5 - q[1]) / 5, 0, 1), o = (y * w + x) * 4 + 3; if (v > d[o]) d[o] = v; }
   if (old) { old.needsUpdate = true; return old; } const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t;
 }
 // heights of a coarse net that lies as close under the land as it can: it starts on the land, and wherever a piece of it would stand above, its three corners are let down by their share of the excess; the last round lets them down by the whole of it
@@ -22,6 +24,43 @@ function landUnder(H, hw, hh, st, sw, sh) {
     if (!any) break; for (let k = 0; k < L.length; k++) L[k] -= D[k]; }
   return L;
 }
+// What lies on the land is drawn once by the card itself and only looked up afterwards: reckoned anew for every dot of every frame it cost a third of the frames their time.
+// tSoil, the whole map: rgb, how the soil changes its colour (half of it, so that it may also lighten); a, where the grass stands in patches.
+// tDet, a square of land that joins on to itself: r, tufts as light and shade; g, grit; b and a, stones (their light, and how much of the ground they and their shadow hide)
+const DET = 41.6;
+function bakeGround(r) {
+  const u = TR.uni; if (GFX.q === 0) return; const size = Math.min(2048, r.capabilities.maxTextureSize), D = GFX.q === 2 ? size : Math.min(size, 1024);
+  const rt = (w, h, wrap) => { const t = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: wrap, wrapT: wrap }); return t; };
+  const A = rt(Math.min(size, MAP.W), Math.min(size, MAP.H), THREE.ClampToEdgeWrapping), B = rt(D, D, THREE.RepeatWrapping), az = typeof DAY_AZ === 'number' ? DAY_AZ : 2.5;
+  const mk = (body, head) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { tGrain: u.tGrain, uSize: u.uSize, uSun: { value: new THREE.Vector2(Math.cos(az), Math.sin(az)) } }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tGrain; uniform vec2 uSize, uSun; varying vec2 vU;\n' + (head || '') + 'void main() {' + body + '}' });
+  const soil = mk(`
+  vec2 p = vU * uSize, tp = mat2(0.79, 0.61, -0.61, 0.79) * p, tq = mat2(0.33, -0.94, 0.94, 0.33) * p; // nets turned against one another, so that nothing comes round again within a view
+  float gr1 = texture2D(tGrain, p * 0.07).r, gr2 = texture2D(tGrain, p * 0.015).g, gr3 = texture2D(tGrain, p * 0.0035).b, gr4 = texture2D(tGrain, tp * 0.0107).g, gr5 = texture2D(tGrain, tq * 0.0063 + 0.3).g, hue = texture2D(tGrain, tp * 0.017 + 0.6).g;
+  float q = gr4 * 0.5 + gr5 * 0.5, w = gr3 * 0.5 + gr5 * 0.5, cl = texture2D(tGrain, tq * 0.023).g * 0.7 + texture2D(tGrain, tp * 0.061).g * 0.3, lush = smoothstep(0.5, 0.57, cl) * smoothstep(0.62, 0.5, gr5 * 0.5 + gr1 * 0.5); vec3 c = vec3(1.0);
+  c *= mix(vec3(1.0), vec3(1.06, 1.01, 1.0), smoothstep(0.54, 0.63, gr4 * 0.6 + gr1 * 0.15 + gr2 * 0.25)); c *= mix(vec3(1.0), vec3(0.85, 0.93, 0.84), smoothstep(0.47, 0.38, gr4 * 0.45 + gr1 * 0.25 + gr5 * 0.3)); // worn places and damp ones
+  c *= mix(vec3(1.0), vec3(1.07, 0.99, 0.92), smoothstep(0.51, 0.62, q)); c *= mix(vec3(1.0), vec3(0.9, 1.014, 0.86), smoothstep(0.49, 0.38, q)); c *= mix(vec3(1.0), vec3(1.03, 1.0, 1.08), smoothstep(0.53, 0.66, w)); // red earth, damp green, grey clay
+  c *= mix(vec3(1.0), hue < 0.5 ? mix(vec3(0.98, 1.0, 0.9), vec3(0.72, 0.91, 0.6), smoothstep(0.5, 0.43, hue)) : mix(vec3(0.98, 1.0, 0.9), vec3(1.26, 1.13, 0.84), smoothstep(0.5, 0.57, hue)), lush * 0.95); // this patch of grass green, that one gone to straw
+  gl_FragColor = vec4(c * 0.5, lush);`);
+  const det = mk(`
+  vec2 p = vU; float L = 1.0; vec2 S = vec2(0.0); vec2 sun = mat2(0.79, 0.61, -0.61, 0.79) * uSun;
+  speck(L, S, p, 32.0, 0.8, 0.1, 0.42, 0.0, sun); speck(L, S, p, 10.0, 0.45, 0.05, 0.23, 0.0, sun);
+  speck(L, S, p, 20.0, 0.6, 0.06, 0.19, 1.0, sun); speck(L, S, p, 6.0, 0.4, 0.05, 0.15, 1.0, sun); speck(L, S, p, 38.0, 0.6, 0.08, 0.2, 1.0, sun);
+  float gt = 1.0 + (texture2D(tGrain, p * 5.0).r - 0.5) * 0.6 + (texture2D(tGrain, p.yx * 2.0 + 0.3).r - 0.5) * 0.4;
+  gl_FragColor = vec4(L * 0.5, gt * 0.5, S.x, S.y);`, `
+// one thing to a cell of a net of n by n: k = 0 a tuft of grass, 1 a stone; r0..r1 its size in parts of the cell, small ones far more often than great. Each has its lit side, its dark side and its shadow
+void speck(inout float L, inout vec2 S, vec2 p, float n, float dens, float r0, float r1, float k, vec2 s) {
+  vec2 q = p * n + k * 0.37, id = mod(floor(q), n) + n * 3.0; vec3 h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9))) + k * 3.7) * 43758.5453); if (h.x > dens) return;
+  float z = fract(h.x * 917.3 + h.y * 7.1), r = mix(r0, r1, z * z); vec2 d = fract(q) - 0.5 - (h.yz - 0.5) * 2.0 * max(0.0, 0.5 - r * 1.75);
+  if (k < 0.5) { float t = h.y * 6.28, ct = cos(t), st = sin(t); vec2 w = vec2(d.x * ct + d.y * st, d.y * ct - d.x * st); w.y *= 1.25 + h.z; w.y += w.x * w.x * 2.0 * (h.x / dens - 0.5) / r; d = vec2(w.x * ct - w.y * st, w.x * st + w.y * ct); } // a tuft is a ragged drift longer than it is wide, each lying its own way: round ones looked like pits
+  float an = atan(d.y, d.x), l = length(d), R = r * (k > 0.5 ? 0.86 + 0.12 * sin(an * 2.0 + h.y * 6.3) + 0.08 * sin(an * 5.0 + h.z * 6.3) : 0.78 + 0.13 * sin(an * 5.0 + h.y * 6.3) + 0.12 * sin(an * 11.0 + h.z * 6.3)), e = r * 0.14;
+  float sh = smoothstep(r * 1.05 + e, r * 0.5, length(d + s * r * 0.62)), body = smoothstep(R + e, R - e, l), lit = 0.5 + 0.5 * clamp(dot(d, s) / r * 1.3, -1.0, 1.0);
+  if (k > 0.5) { float a = 0.5 * sh; S = S * (1.0 - a) + vec2(0.0, a); a = body * 0.95; S = S * (1.0 - a) + vec2(mix(0.45, 0.6, h.z) * (0.55 + 0.85 * lit), 1.0) * a; }
+  else { L *= 1.0 - 0.2 * sh; L = mix(L, L * mix(0.65, mix(1.16, 1.32, step(0.6, h.z)), lit), body * (0.5 + 0.4 * h.y)); } }
+`);
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); q.frustumCulled = false; sc.add(q);
+  drawnOnce(r, () => { for (const [m, t] of [[soil, A], [det, B]]) { q.material = m; r.setRenderTarget(t); r.render(sc, cam); } const w = Math.round(MAP.W / 3), h = Math.round(MAP.H / 3), c = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }), d = new Uint8Array(w * h * 4); q.material = soil; r.setRenderTarget(c); r.render(sc, cam); r.readRenderTargetPixels(c, 0, 0, w, h, d); c.dispose(); TR.soilCPU = { w, h, d }; /* the same map small, for what is planted by it (scrubTile) */ r.setRenderTarget(null); });
+  u.tSoil.value = A.texture; u.tDet.value = B.texture;
+}
 function buildTerrain(scene) {
   const hw = HT.hw, hh = HT.hh, H = HT.H, CH = 8;
   const gt = new THREE.CanvasTexture(groundCanvas()); gt.flipY = false; gt.colorSpace = THREE.SRGBColorSpace; gt.anisotropy = 8; gt.generateMipmaps = true; gt.minFilter = THREE.LinearMipmapLinearFilter;
@@ -30,7 +69,7 @@ function buildTerrain(scene) {
   const pol = TR.pol = new THREE.DataTexture(TR.polData, MAP.W, MAP.H, THREE.RGBAFormat); pol.colorSpace = THREE.SRGBColorSpace; pol.magFilter = pol.minFilter = THREE.LinearFilter; pol.needsUpdate = true;
   TR.reachData = new Uint8Array(MV.cw * MV.ch * 4);
   const rch = TR.reach = new THREE.DataTexture(TR.reachData, MV.cw, MV.ch, THREE.RGBAFormat); rch.magFilter = rch.minFilter = THREE.LinearFilter; rch.needsUpdate = true;
-  const uni = TR.uni = { tGround: { value: gt }, tGrain: { value: gr }, tPol: { value: pol }, uBord: { value: 1 }, tReach: { value: rch }, uSize: { value: new THREE.Vector2(MAP.W, MAP.H) }, uCell: { value: new THREE.Vector2(MV.cw * CS, MV.ch * CS) }, uSnow: { value: 0 }, uTint: { value: 0 }, uDry: { value: 0 }, uGT: { value: 0 }, tTown: { value: townFloor() }, uGM: { value: [0, 1, 2].map(() => new THREE.Vector3(.5, .5, .5)) } };
+  const uni = TR.uni = { tGround: { value: gt }, tGrain: { value: gr }, tPol: { value: pol }, uBord: { value: 1 }, tReach: { value: rch }, uSize: { value: new THREE.Vector2(MAP.W, MAP.H) }, uCell: { value: new THREE.Vector2(MV.cw * CS, MV.ch * CS) }, uSnow: { value: 0 }, uTint: { value: 0 }, uDry: { value: 0 }, uGT: { value: 0 }, tSoil: { value: null }, tDet: { value: null }, tTown: { value: townFloor() }, uGM: { value: [0, 1, 2].map(() => new THREE.Vector3(.5, .5, .5)) } };
   { const P = W.P.find(P => P.key === 'Shusha'); uni.uCrag = { value: P ? new THREE.Vector3(P.x, P.y, townReach(P) + 9) : new THREE.Vector3(-999, -999, 0) }; } // the scarp under Shusha is bare rock even where it is not steep
   // photographed ground (CC0, Poly Haven): meadow, steppe, bare earth, rock, sand, crag — they give the map's own colours a real surface
   { const names = ['meadow', 'steppe', 'dirt', 'rock', 'sand', 'crag'], blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true; let left = 0; for (const nm of names) { uni['tG_' + nm] = { value: blank }; const src = typeof TEXS !== 'undefined' && GFX.q > 0 && TEXS['g_' + nm]; if (!src) continue; left++; const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; uni['tG_' + nm].value = t; { const mi = ['meadow', 'steppe', 'dirt'].indexOf(nm); if (mi >= 0) { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0; for (let k = 0; k < 256; k += 4) { r += Math.pow(d[k] / 255, 2.2); g += Math.pow(d[k + 1] / 255, 2.2); b += Math.pow(d[k + 2] / 255, 2.2); } uni.uGM.value[mi].set(r / 64 + .004, g / 64 + .004, b / 64 + .004); } } if (--left === 0) { uni.uGT.value = 1; if (typeof reqDraw === 'function') reqDraw(); } }; im.src = src; } }
@@ -40,7 +79,7 @@ function buildTerrain(scene) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWp; varying vec3 vWn;
-uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uCrag; uniform vec3 uGM[3];
+uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uCrag; uniform sampler2D tSoil, tDet; uniform vec3 uGM[3];
 // a photographed surface at two sizes (fine near the eye, broad far off), as light and shade about its own mean colour
 vec3 gWash(vec3 a, vec3 b, float k) { return pow(mix(pow(max(a, vec3(0.0)), vec3(0.4545)), pow(b, vec3(0.4545)), k), vec3(2.2)); } // a wash of so many parts in a hundred as the eye sees it: laid on in the light's own numbers a pale colour over dark grass comes out half as strong again
 vec3 gSurf(sampler2D t, vec2 p, vec2 dx, vec2 dy, float far, vec3 mean) { vec3 a = vec3(0.0), b = vec3(0.0); if (far < 0.995) a = textureGrad(t, p * 0.19, dx * 0.19, dy * 0.19).rgb; if (far > 0.005) b = textureGrad(t, p * 0.043 + 0.37, dx * 0.043, dy * 0.043).rgb; return mix(a, b, far) / mean; }
@@ -49,8 +88,9 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   vec4 gdx = vec4(dFdx(guv), dFdy(guv)); // taken before the turn, or the edge would show as a seam
   if (beyond > 0.0) { // there the ground is that of the map seen as in a mirror, bent and softened the farther it goes: the last points of the map, drawn out, made stripes to the horizon
     vec2 wp = (vec2(textureLod(tGrain, vWp.xz * 0.0021, 0.0).g, textureLod(tGrain, vWp.zx * 0.0021 + 0.41, 0.0).g) - 0.5) * min(beyond * 1.1, 130.0); guv = abs(mod(guv + wp / uSize + 1.0, 2.0) - 1.0); gdx *= 1.0 + min(beyond * 0.12, 24.0); }
-  vec3 g = textureGrad(tGround, guv, gdx.xy, gdx.zw).rgb, g0 = g; float cdist = distance(cameraPosition, vWp), far = smoothstep(50.0, 240.0, cdist);
+  vec3 g = textureGrad(tGround, guv, gdx.xy, gdx.zw).rgb, g0 = g; float cdist = distance(cameraPosition, vWp), far = smoothstep(40.0, 110.0, cdist); // past that one size of the surface is read, not two: the grit comes from tDet
   float gr1 = texture2D(tGrain, vWp.xz * 0.07).r, gr2 = texture2D(tGrain, vWp.xz * 0.015).g, gr3 = texture2D(tGrain, vWp.xz * 0.0035).b;
+  vec4 twn = beyond > 0.0 ? vec4(0.0) : texture2D(tTown, guv); vec4 soil = textureGrad(tSoil, guv, gdx.xy, gdx.zw);
   vec3 wn = normalize(vWn); float slope = 1.0 - wn.y; vec3 wdx = dFdx(vWp), wdy = dFdy(vWp);
   float crg = 1.0 - smoothstep(uCrag.z, uCrag.z + 8.0, distance(vWp.xz, uCrag.xy)), rockW = smoothstep(mix(0.17, 0.05, crg), mix(0.42, 0.17, crg), slope + (gr2 - 0.5) * 0.08), sandW = smoothstep(1.5, 0.45, vWp.y) * 0.85;
   if (uGT > 0.5) { // the land's own colour, carried by a real surface chosen by what the map says grows there; each surface is read only where it shows
@@ -60,9 +100,13 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
       if (green < 0.995) { det = gSurf(tG_steppe, vWp.xz, wdx.xz, wdy.xz, far, uGM[1]); if (arid > 0.005) det = mix(det, gSurf(tG_dirt, vWp.xz, wdx.xz, wdy.xz, far, uGM[2]), arid); }
       if (green > 0.005) { vec3 md = gSurf(tG_meadow, vWp.xz, wdx.xz, wdy.xz, far, uGM[0]); det = mix(det, md, green); }
       g = g0 * (0.9 + 0.2 * gr2) * (0.88 + 0.24 * gr3) * mix(vec3(1.0), det, 0.82 - 0.25 * far);
-      if (green > 0.005 && far < 0.995) g = mix(g, textureGrad(tG_meadow, vWp.xz * 0.19, wdx.xz * 0.19, wdy.xz * 0.19).rgb * 1.2, green * 0.16 * (1.0 - far));
+      if (green > 0.005 && far < 0.7) g = mix(g, textureGrad(tG_meadow, vWp.xz * 0.19, wdx.xz * 0.19, wdy.xz * 0.19).rgb * 1.2, green * 0.16 * (1.0 - far / 0.7));
       g = mix(vec3(dot(g, vec3(0.3, 0.59, 0.11))), g, mix(0.8, 0.94, green)) * 1.03;
       { float dry = (1.0 - green) * (1.0 - arid * 0.55), lay = gr2 * 0.62 + gr3 * 0.38 + (gr1 - 0.5) * 0.22; g = mix(g, g * vec3(0.7, 0.86, 0.62), smoothstep(0.5, 0.58, lay) * 0.8 * dry); g = mix(g, g * vec3(1.12, 1.13, 1.2), smoothstep(0.48, 0.4, lay) * 0.8 * dry); } /* the steppe is not one yellow sheet: wormwood and damp hollows, and between them pale feather grass */ g *= mix(vec3(1.0), vec3(1.08, 0.9, 0.98), green); /* meadow, not lime */ { float dl = dot(g, vec3(0.3, 0.59, 0.11)); g = mix(g, mix(g * vec3(1.12, 0.96, 0.84), vec3(dl) * vec3(1.24, 1.0, 0.7), 0.3 + 0.5 * smoothstep(0.35, 0.65, gr2)), min(1.0, uDry * 1.4)); }
+      // a hillside is greener than the plain at its foot, and stone comes through the turf where it is steep
+      { float hill = smoothstep(0.015, 0.09, slope) * (1.0 - green) * (1.0 - min(1.0, uDry * 1.4)); g *= mix(vec3(1.0), vec3(0.97, 1.05, 0.95), (0.35 + 0.65 * hill) * (1.0 - green));
+        float stn = smoothstep(0.03, 0.12, slope) * smoothstep(0.53, 0.62, gr1 * 0.55 + gr2 * 0.45) * 0.7 * (1.0 - smoothstep(110.0, 150.0, cdist)); if (stn > 0.004) { vec3 cs = textureGrad(tG_crag, vWp.xz * 0.11, wdx.xz * 0.11, wdy.xz * 0.11).rgb; g = mix(g, mix(vec3(dot(cs, vec3(0.3, 0.59, 0.11))), cs, 0.5) * 1.15, stn); } }
+      g *= soil.rgb * vec3(2.5, 2.42, 2.54); // the changes of soil, drawn once (bakeGround); the patches and tufts take light away, and it is given back here
       float crW = smoothstep(0.06, 0.16, slope + (gr2 - 0.5) * 0.05) * (1.0 - smoothstep(0.2, 0.34, slope)) * 0.75 * smoothstep(6.0, 16.0, vWp.y);
       if (crW > 0.004) { vec3 cr = textureGrad(tG_crag, vWp.xz * 0.06, wdx.xz * 0.06, wdy.xz * 0.06).rgb * 1.25; g = mix(g, mix(cr, g * 0.9, 0.45), crW); }
     }
@@ -84,7 +128,12 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
     vec3 rock = mix(vec3(0.115, 0.1, 0.085), vec3(0.26, 0.235, 0.2), gr2) * (0.65 + 0.7 * gr1); g = mix(g, rock, rockW * 0.85);
     g = mix(g, vec3(0.36, 0.3, 0.19) * (0.7 + 0.6 * gr1), sandW);
   }
-  vec2 tw = beyond > 0.0 ? vec2(0.0) : texture2D(tTown, guv).rg;
+  // grit, tufts and stones from the picture drawn once (bakeGround): grass where the soil map has a patch of it, stones in companies at the foot of a slope and where they were thrown from a road
+  if (uGT > 0.5 && cdist < 300.0) { float open = (1.0 - rockW) * (1.0 - sandW) * (1.0 - smoothstep(0.1, 0.4, twn.r)) * (1.0 - smoothstep(210.0, 300.0, cdist));
+    if (open > 0.01) { const mat2 T = mat2(0.79, 0.61, -0.61, 0.79) * (1.0 / 41.6); vec4 dt = textureGrad(tDet, T * vWp.xz, T * wdx.xz, T * wdy.xz);
+      float side = smoothstep(0.15, 0.4, twn.a) * (1.0 - smoothstep(0.75, 0.9, twn.a)), sto = smoothstep(0.515, 0.57, gr2 * 0.7 + gr1 * 0.3) * min(1.0, smoothstep(0.025, 0.09, slope) + side) * open;
+      g *= mix(1.0, dt.g * 2.0, open * (1.0 - 0.7 * smoothstep(60.0, 130.0, cdist))) * mix(1.0, dt.r * 2.0, open * min(1.0, 0.04 + soil.a)); g = g * (1.0 - dt.a * sto) + vec3(0.62, 0.545, 0.425) * dt.b * sto; } }
+  vec2 tw = twn.rg;
   if (tw.r > 0.004) { // within a town no grass outlives the feet: beaten earth up to the walls, and river cobbles round the middle
     float wr = smoothstep(0.25, 0.7, tw.r + (gr1 - 0.5) * 0.3 + (gr2 - 0.5) * 0.3); vec3 e = vec3(0.4, 0.295, 0.165) * (0.84 + 0.32 * gr2) * (0.86 + 0.28 * gr1); if (uGT > 0.5) e *= mix(vec3(1.0), gSurf(tG_dirt, vWp.xz, wdx.xz, wdy.xz, far, uGM[2]), 0.7);
     g = mix(g, e, wr * 0.92);
@@ -101,12 +150,14 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   g = mix(g, vec3(0.6, 0.63, 0.69) * (0.86 + 0.28 * gr1) * (0.94 + 0.12 * gr3), sn * 0.96);
   // frontiers as on a painted map: a thin line of ink, the realm's colour drawn along it, and a wash of the same colour dying away inland; the hand trembles a little
   vec2 pw = vWp.xz + (vec2(texture2D(tGrain, vWp.xz * 0.021).g, texture2D(tGrain, vWp.xz * 0.021 + 0.5).g) - 0.5) * 6.0; vec4 pol = texture2D(tPol, pw / uSize); float polOut = 1.0 - smoothstep(0.0, 60.0, beyond + gr2 * 14.0 * min(beyond, 1.0)); // the frontier and the realm's colour die away past the edge
+  if (pol.a > 0.21) { // the middle of a realm has no line and no wash: nothing to reckon there
   float bk = clamp(cdist / 330.0, 0.8, 3.4), bd = (1.0 - clamp((pol.a - 0.204) / 0.796, 0.0, 1.0)) * 16.0, inz = step(0.21, pol.a), lg = dot(g, vec3(0.3, 0.59, 0.11));
   float wash = pow(1.0 - bd / 16.0, 1.7) * inz * (0.6 + 0.5 * gr1), edgeL = smoothstep(2.3 * bk, 0.3 * bk, bd) * inz, ink = smoothstep(0.7 * bk, 0.1 * bk, bd) * inz;
   g = mix(g, pol.rgb * (0.25 + lg * 2.4), min(1.0, wash) * 0.35 * (0.35 + 0.65 * uBord) * polOut); g = mix(g, pol.rgb * 0.85, edgeL * 0.35 * uBord * polOut); g = mix(g, pol.rgb * 0.1, ink * 0.35 * uBord * polOut); // no layer of a border covers more than 35 parts in a hundred of the land: soft, and yet it is seen whose land it is
+  }
   g = mix(g, pol.rgb, uTint * step(0.08, pol.a) * polOut);
-  vec4 rc = texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y)) * step(beyond, 0.5);
-  float wh = smoothstep(0.35, 0.75, dot(g, vec3(0.333))); g *= 1.0 - (0.23 + 0.22 * sn) * smoothstep(0.08, 0.92, texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y)).a); g = gWash(g, vec3(1.0, 0.694, 0.262), 0.14 * (1.0 - sn) * smoothstep(0.08, 0.92, rc.r) * (1.0 - rc.b)); g = gWash(g, vec3(0.527, 0.04, 0.024), (0.12 + 0.1 * wh) * smoothstep(0.0, 1.0, rc.b)); // how far the army may go: a warm light on the grass there, clean snow left as it is, and all the land beyond dimmed by an eighth as the eye sees it (the numbers are larger, for light is reckoned here before the curve of the picture); where an enemy army holds the ground: a red light, thicker on snow or white would swallow it. Neither has a line round it
+  vec4 rc = texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y)); float rcA = rc.a; rc *= step(beyond, 0.5);
+  float wh = smoothstep(0.35, 0.75, dot(g, vec3(0.333))), kWarm = 0.14 * (1.0 - sn) * smoothstep(0.08, 0.92, rc.r) * (1.0 - rc.b), kFoe = (0.12 + 0.1 * wh) * smoothstep(0.0, 1.0, rc.b); g *= 1.0 - (0.23 + 0.22 * sn) * smoothstep(0.08, 0.92, rcA); if (kWarm > 0.0005) g = gWash(g, vec3(1.0, 0.694, 0.262), kWarm); if (kFoe > 0.0005) g = gWash(g, vec3(0.527, 0.04, 0.024), kFoe); // how far the army may go: a warm light on the grass there, clean snow left as it is, and all the land beyond dimmed by an eighth as the eye sees it (the numbers are larger, for light is reckoned here before the curve of the picture); where an enemy army holds the ground: a red light, thicker on snow or white would swallow it. Neither has a line round it
   float se = smoothstep(0.38, 0.5, rc.g) * (1.0 - smoothstep(0.5, 0.62, rc.g)); g = mix(g, vec3(0.479, 0.191, 0.069), se * se * 0.6); // the chosen province: a thin soft line of copper
   diffuseColor.rgb = g;`);
   };

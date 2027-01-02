@@ -183,6 +183,13 @@ function drawOverlay() {
     // it stands in its own land or close beside it, where neither another name, nor an army with its banner, nor the interface is in the way; if there is no such place it waits until he comes nearer
     const over = (b, c) => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1], put = d => [b[0] + d[0], b[1] + d[1], b[2] + d[0], b[3] + d[1]], free = d => { const r = put(d); return !laid.some(c => over(r, c)) && !men.some(c => over(r, c)) && !covered(r, w, h, nu) && (!d[0] && !d[1] || home(r)); }, home = r => { const g = pickPlane((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0), p = g ? provAt(g[0], g[1]) : -1; return p < 0 || G.prov[p].o === L.f || G.prov[p].o === 'ind'; }, c = men.find(c => over(b, c)) || laid.find(c => over(b, c));
     const at = [[0, 0]].concat(c ? [[0, c[3] - b[1] + 2], [c[2] - b[0] + 4, 0], [c[0] - b[2] - 4, 0], [0, c[1] - b[3] - 2], [c[2] - b[0] + 4, px], [c[0] - b[2] - 4, px]] : []).map(d => Math.abs(d[0]) <= w2 + 70 * nu && Math.abs(d[1]) <= px + 60 * nu ? d : null), last = at[spot[L.f]]; let n = last && free(last) ? spot[L.f] : at.findIndex(d => d && free(d)); // where it stood a moment ago it stays, or it would hop about while the map moves
+    if (n < 0 && L.f === G.player) { // our own name is not lost when the armies of a long game crowd the middle of the realm: it moves farther off, but only onto our own land
+      const ours = d => { const r = put(d), g = pickPlane((r[0] + r[2]) / 2, (r[1] + r[3]) / 2, 0), p = g ? provAt(g[0], g[1]) : -1; return p >= 0 && G.prov[p].o === L.f; }, far = [];
+      for (let i = -4; i <= 4; i++) for (let j = -6; j <= 6; j++) far.push([i * w2 * .75, j * px]);
+      far.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
+      const old = spot.own, d = old && free(old) && ours(old) ? old : far.find(d => free(d) && ours(d));
+      if (d) { spot.own = d; n = at.push(d) - 1; }
+    }
     if (n < 0) continue; spot[L.f] = n; q[0] += at[n][0]; q[1] += at[n][1]; laid.push(put(at[n])); named[L.f] = nm;
     const step = Math.ceil(Math.log(px / 14) / Math.log(1.15) - 1e-6), big = 14 * Math.pow(1.15, Math.max(0, step)), N = nameImg(nm, big, TITLE_F, '#f4e3c0'), k1 = px / (Math.round(big * 2) / 2); // painted in a few sizes only and drawn a little smaller, or every turn of the wheel would paint all of them again
     if (N) cx.drawImage(N.c, q[0] - N.w * k1 / 2, q[1] - N.h * k1 / 2, N.w * k1, N.h * k1); else { cx.font = `400 ${px}px ${TITLE_F}`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = px * .15; cx.strokeStyle = 'rgba(11,6,3,.45)'; cx.strokeText(nm, q[0], q[1]); cx.fillStyle = '#f4e3c0'; cx.fillText(nm, q[0], q[1]); reqDraw(); }
@@ -227,7 +234,7 @@ function drawOverlay() {
   for (const id in AR.pos) {
     const a = G.armies[id]; if (!a) continue; const [x, gy, y] = AR.pos[id], q = proj(x, gy + 7 * k, y); if (!q || q[0] < -60 || q[0] > w + 60 || q[1] < -80 || q[1] > h + 60) continue;
     if (V.dist < 40 && Math.hypot(x - V.tx, y - V.tz) > 40 + V.dist * 3) continue; /* nor the cloths of far armies */
-    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const g = AR.g[id]; if (g) CLV.set(5.5, 3.5, 0).applyMatrix4(g.userData.pivot.matrixWorld); const b = g ? proj(CLV.x, CLV.y, CLV.z) : proj(x, gy + 22 * k, y); if (b && b[1] > 46 * u) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner and goes where the banner goes; under the strip at the top there is none
+    V.hitA.push([q[0], q[1], Math.max(15, 6.2 * k * pxPerUnit(x, gy, y)), id]); const g = AR.g[id]; if (g) CLV.set(5.5, 3.5, 0).applyMatrix4(g.userData.pivot.matrixWorld); const b = g ? proj(CLV.x, CLV.y, CLV.z) : proj(x, gy + 22 * k, y); if (b && b[1] > 46 * u && b[1] < h && b[0] > 0 && b[0] < w) list.push([id, a, b[0], b[1]]); // the cloth lies on the upper edge of the banner and goes where the banner goes; under the strip at the top there is none, and where the banner has left the screen its cloth leaves with it
   }
   drawCloths(list, far, u);
   // the names of villages come last and give way: to the armies with their banners, to the walls and flags of towns, to other names and to the interface
@@ -251,8 +258,8 @@ function drawCloths(list, far, u) {
     if (c.key !== key) { c.key = key; c.e.className = `k-cloth ${f}${on ? ' on' : ''}${a.f === me && a.mp < 6 ? ' spent' : ''}${far ? ' far' + far : ''}`; c.e.innerHTML = far > 1 ? '' : `${name ? `<div class="t">${esc(name)}</div>` : ''}${know ? bigNum(men) : '~' + bigNum(Math.max(50, Math.round(men / 50) * 50))}`; [c.w, c.h] = clothBox(name, far > 1 ? '' : (know ? '' : '~') + bigNum(know ? men : Math.max(50, Math.round(men / 50) * 50)), far, u); }
     seen[id] = 1; if (c.off) { c.off = 0; c.e.style.display = ''; }
   }
-  for (const [id, , x, y0] of list) {
-    const c = CL.by[id]; let y = Math.max(y0, 50 * u + c.h); for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
+  for (const [id, , x0, y0] of list) {
+    const c = CL.by[id]; let y = Math.max(y0, 50 * u + c.h); const low = y + 6 * u > innerHeight - 146 * u, x = clamp(x0, c.w / 2 + (y - c.h < 82 * u ? 70 : low ? 146 : 4) * u, innerWidth - c.w / 2 - (y - c.h < 330 * u ? 60 : low ? 130 : 4) * u); /* at the side of the screen it keeps whole and stands beside the flag, the signs, the small map and the seal, not under them: a number cut in two is a wrong number */ for (let n = 0; n < 6; n++) { const o = laid.find(r => Math.abs(r[0] - x) < (r[2] + c.w) / 2 + 2 && y - c.h < r[1] + 6 * u && y > r[1] - r[3] - 6 * u); if (!o) break; y = o[1] + c.h + 8 * u; } // the lower of two gives way downwards
     laid.push([x, y, c.w, c.h]); V.plA.push([[x - c.w / 2, y - c.h, x + c.w / 2, y + 6 * u], id]); const at = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; if (c.at !== at) { c.at = at; c.e.style.transform = at; }
   }
   for (const id in CL.by) if (!seen[id]) { const c = CL.by[id]; if (!G.armies[id]) { c.e.remove(); delete CL.by[id]; } else if (!c.off) { c.off = 1; c.e.style.display = 'none'; } }

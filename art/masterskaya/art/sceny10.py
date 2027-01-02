@@ -16,41 +16,33 @@ def zorxana():   # пехлеван: на утоптанном полу зорх
     for p, d, m in (((-.90, .60, .122), (1, -.10, -.055), der), ((-.92, -.02, .122), (1, .22, -.055), der2)):
         lezhit(lathe(M_, 0, 0, 0, m, 1, 56), p, d); D_ = Vector(d).normalized()
         for t, r in ((.09, .1205), (.12, .1215), (.40, .1185), (.43, .1165)): k = Vector(p) + D_ * t; ring(k.x, k.y, k.z, r, .0042, bra, (0, math.acos(D_.z), math.atan2(D_.y, D_.x)))
-    lea = mat('kozhr', (70, 30, 20), .5, 0, .5, 60, .3); st = mat('zhel', (120, 114, 106), .36, 1, .45, 40, .3); X, Y = .50, .78   # кабада: железный лук, вместо тетивы цепь с кольцами
-    B = [(X + .56 * math.sin(t), Y + .30 * math.cos(t) - .02, .030) for t in [-1.32 + 2.64 * i / 24 for i in range(25)]]; curve(B, .0165, st); curve([(X - .07, Y + .275, .030), (X, Y + .282, .030), (X + .07, Y + .275, .030)], .026, lea); a, b = B[0], B[-1]; [ring(p[0], p[1] - .02, .026, .026, .007, st) for p in (a, b)]
-    n = 22; C = [(a[0] + (b[0] - a[0]) * i / n, a[1] - .03 - .20 * math.sin(math.pi * i / n) + .012 * math.sin(i * 2.1), .022) for i in range(n + 1)]
-    for i in range(n): u, v = C[i], C[i + 1]; ring((u[0] + v[0]) / 2, (u[1] + v[1]) / 2, .020, .026, .0062, st, (0 if i % 2 else 1.1, 0, math.atan2(v[1] - u[1], v[0] - u[0])), 1.3)
-    [ring((C[i][0] + C[i + 1][0]) / 2, C[i][1] - .035, .016, .036, .005, bra, (.25, 0, i * 1.1)) for i in range(3, n - 2, 4)]
-    kz = mat('shtany', (120, 52, 28), .5, 0, .6, 26, .35); nit = [mat('nit%d' % i, c, .55, .2, .3, 90, .2) for i, c in enumerate(((222, 178, 78), (40, 128, 132), (214, 200, 166)))]   # кожаные штаны борца
-    sx, sy, sa = .14, -.50, .16; c, q = 1.32 * math.cos(sa), 1.32 * math.sin(sa); G = lambda u, v, h=0: (sx + u * c - v * q, sy + u * q + v * c, .010 + h)
-    kr = [(0, 0), (.62, .02), (.60, .23), (.26, .27), (.60, .33), (.62, .54), (0, .56)]; hh = lambda u, v: (.052 * (max(0, math.sin(math.pi * max(0, min(1, (v - (.02 if v < .28 else .29)) / .25)))) ** .5 if u > .24 else math.sin(math.pi * max(0, min(1, v / .56))) ** .4)) * min(1, .35 + u * 6, (.66 - u) * 12) + .006 * math.sin(u * 31 + 5 * math.sin(v * 9)) + .008
-    for v0, v1 in ((.0, .275), (.285, .56)):   # две штанины, у пояса сходятся
-        k, l = 40, 18; V = []
-        for i in range(k + 1):
-            u = .62 * i / k; e = .020 * sm_(u); a0, a1 = (v0 + (.02 * i / k), v1 - e * 1.6) if v0 == 0 else (v0 + e * 1.6, v1 - .02 * i / k)
-            V += [G(u, a0 + (a1 - a0) * j / l, max(0, hh(u, a0 + (a1 - a0) * j / l)) * (0 if j in (0, l) else 1)) for j in range(l + 1)]
-        ob('shtan', V, [(i * (l + 1) + j, (i + 1) * (l + 1) + j, (i + 1) * (l + 1) + j + 1, i * (l + 1) + j + 1) for i in range(k) for j in range(l)], kz, None, True)
-    S_ = lambda P, m, r=.0042: curve([G(u, v, max(0, hh(u, v)) + .003) for u, v in P], r, m)
-    [S_([(u, .03 + .50 * i / 20) for i in range(21)], nit[k]) for u, k in ((.030, 0), (.075, 1))]; [S_([(.052 + .012 * math.sin(i * 1.57), .03 + .50 * i / 40) for i in range(41)], nit[2], .003)]
-    for v in (.135, .425):   # бута на колене, кайма внизу
-        [S_([(.37 + s * (.075 * math.cos(t) * (1 - .25 * math.sin(t))), v + s * (.050 * math.sin(t) + .018 * math.cos(t) ** 2)) for t in [6.2832 * i / 30 for i in range(31)]], nit[k]) for s, k in ((1, 0), (.66, 1), (.34, 2))]; [S_([(u, v - .085 + .17 * i / 10) for i in range(11)], nit[k]) for u, k in ((.555, 0), (.580, 1))]
-    curve([G(.012, .02, .05), G(-.06, .16, .02), G(-.05, .32, .012), G(-.13, .40, .012), G(-.10, .55, .010)], .009, rope); lamp(-.06, 1.06, .004)
-def sm_(u): t = max(0, min(1, (u - .16) / .14)); return t * t * (3 - 2 * t)
+    lea = mat('kozhr', (70, 30, 20), .5, 0, .5, 60, .3); st = mat('zhel', (120, 114, 106), .36, 1, .45, 40, .3); X, Y, k_ = .46, .74, .74   # кабада: железный лук, вместо тетивы цепь с кольцами
+    B = [(X + .56 * k_ * math.sin(t), Y + .34 * k_ * math.cos(t), .030) for t in [-1.40 + 2.80 * i / 30 for i in range(31)]]; curve(B, .0160, st, taper=lambda t: .72 + .45 * math.sin(math.pi * t)); curve(B[13:18], .025, lea); a, b = B[0], B[-1]
+    for p in (a, b): sph(*p, .024, st, .9); ring(p[0], p[1] - .026, .026, .0185, .0062, st, (.35, 0, 0))   # проушины на концах: в них продеты крайние звенья
+    n = 17; C = [(a[0] + (b[0] - a[0]) * i / n, a[1] - .030 - .165 * math.sin(math.pi * i / n) ** .8 + .008 * math.sin(i * 2.1) * math.sin(math.pi * i / n), .018) for i in range(n + 1)]
+    [zveno(C[i], C[i + 1], st, .0058, 0 if i % 2 else 1.2) for i in range(n)]; [ring((C[i][0] + C[i + 1][0]) / 2, (C[i][1] + C[i + 1][1]) / 2 - .030, .012, .030, .0045, bra, (.22, 0, i * 1.1)) for i in range(2, n - 1, 3)]
+    nit = [mat('nit%d' % i, c, .8, 0, .3, 90, .2) for i, c in enumerate(((222, 178, 78), (36, 92, 112), (214, 200, 166)))]; shtany(-.40, -.405, .004, .60, -.04, mat('shtany', (126, 38, 30), .95, 0, .5, 110, .22), mat('poyas', (36, 66, 84), .9, 0, .5, 120, .25), nit, rope); lamp(-.06, 1.06, .004)   # толстые штаны борца до колен лежат целиком: пояс, обе штанины
+def sm10_(u): t = max(0, min(1, (u - .16) / .14)); return t * t * (3 - 2 * t)
 def kolokol(x, y, z, d, m, s=1.):   # небольшой колокол стоит, видны плечо и ушко
     P = [(0, .300), (.040, .298), (.085, .280), (.104, .240), (.112, .17), (.126, .10), (.150, .045), (.176, .012), (.178, 0), (.166, 0), (.140, .040), (.112, .10), (.098, .17), (.090, .23), (.070, .262), (0, .272)]; o = lezhit(lathe(P, 0, 0, 0, m, s, 72), (x, y, z), d); D_ = Vector(d).normalized(); O = Vector((x, y, z))
     for t, r in ((.030, .166), (.072, .140), (.205, .1115), (.222, .1090)): k = O + D_ * t * s; ring(k.x, k.y, k.z, r * s, .0036 * s, m, (0, math.acos(D_.z), math.atan2(D_.y, D_.x)))
     k = O + D_ * .325 * s; ring(k.x, k.y, k.z, .034 * s, .011 * s, m, (math.pi / 2, 0, math.atan2(D_.y, D_.x))); g = O + D_ * .26 * s; e = O - D_ * .010 * s + Vector((0, 0, .060 * s)); rod(g, e, .009 * s, iron, .012 * s); sph(e.x, e.y, e.z, .030 * s, iron)
 def armenians():   # прошение купцов: тюк шёлка с пломбой, письмо и небольшой колокол
-    stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.5, .2, 1.5, .7, .5, velb); holst = mat('holst', (182, 150, 104), .95, 0, .9, 46, .3); svin = mat('svinec', (128, 128, 132), .42, 1, .4, 30, .25); bz = mat('bronza', (176, 118, 52), .30, 1, .5, 30, .35)
+    stol('baku/carpet1.png', 'baku/carpet2.png'); pillow(-1.0, 2.5, .2, 1.5, .7, .5, velb); holst = holst_mat('holst', (184, 152, 108), 150, 210); svin = mat('svinec', (128, 128, 132), .42, 1, .4, 30, .25); bz = mat('bronza', (176, 118, 52), .30, 1, .5, 30, .35)
     global CAM, TGT; CAM, TGT = (.42, -1.92, 1.24), (.32, .12, .08); a = .16; c, q = math.cos(a), math.sin(a); bx, by = -.50, .56; W = lambda u, v, h: (bx + u * c - v * q, by + u * q + v * c, h)
     def T(u, t):   # мягкий тюк: осел на пол, бока провисли, верёвки врезались
-        e = max(0, 1 - abs(u / .45) ** 5) ** .42; pin = 1 - .13 * math.exp(-((u + .20) / .035) ** 2) - .13 * math.exp(-((u - .20) / .035) ** 2); w = abs(math.sin(t)) ** .62 * (1 if math.sin(t) > 0 else -1); v = abs(math.cos(t)) ** .62 * (1 if math.cos(t) > 0 else -1)
-        h = .165 + .165 * w; bel = 1 + .20 * math.exp(-((h - .09) / .09) ** 2); sag = .045 * math.cos(u * 14.5) ** 2 * max(0, w); wr = .006 * math.sin(u * 47 + 3 * math.sin(t * 2)) * (.4 + abs(v)) + .008 * math.sin(t * 5 + u * 9)
+        e = max(0, 1 - abs(u / .45) ** 5) ** .42; pin = 1 - .13 * math.exp(-((u + .20) / .034) ** 2) - .13 * math.exp(-((u - .20) / .034) ** 2); w = abs(math.sin(t)) ** .42 * (1 if math.sin(t) > 0 else -1); v = abs(math.cos(t)) ** .42 * (1 if math.cos(t) > 0 else -1)
+        h = .165 + .165 * w; bel = 1 + .20 * math.exp(-((h - .09) / .09) ** 2); sag = .012 * math.cos(u * 14.5) ** 2 * max(0, w); wr = sum(.019 * math.exp(-abs(u - g) / .060) * (.45 - abs(math.sin(t * 5.5 + 9 * abs(u - g) + 1.3 * math.sin(2 * t + 9 * g) + 3 * g)) ** .6) for g in (-.20, .20)) + .007 * math.exp(-((t - 2.72) / .035) ** 2) + .010 * max(0, abs(u) - .30) / .15 * math.sin(t * 11)
         return W(u, (.235 * bel * v * e + wr) * pin, max(.004, (h - .165) * e * pin + .165 * (.55 + .45 * e) + .012 * math.sin(u * 5 + 1) * max(0, w) - sag + wr))
-    m_, k = 60, 72; ob('tyuk', [T(-.45 + .90 * i / m_, 6.2832 * j / k) for i in range(m_ + 1) for j in range(k)], [(i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(m_) for j in range(k)], holst, None, True)
+    m_, k = 120, 144; D_ = [(Vector(T(0, 6.2832 * (j + 1) / k)) - Vector(T(0, 6.2832 * j / k))).length for j in range(k)]; Lk = [sum(D_[:j]) / sum(D_) for j in range(k)]; ob('tyuk', [T(-.45 + .90 * i / m_, 6.2832 * j / k) for i in range(m_ + 1) for j in range(k)], [(i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k) for i in range(m_) for j in range(k)], holst, [(i / m_, 1 - abs(2 * Lk[j] - 1)) for i in range(m_ + 1) for j in range(k)], True)
+    nit = mat('suro', (120, 88, 52), .95, 0, .5, 90, .3); [curve([tuple(Vector(T(u + e * .006, 2.72 + e * .085)) + Vector((-q * -.004, -.004, .004))) for e in (-1, -.3, .3, 1)], .0026, nit) for u in [-.40 + .029 * i for i in range(28)] if min(abs(u - .2), abs(u + .2)) > .03]   # шов через край грубой ниткой
     ko = lambda P, h=.007: [(x + (x - bx) * .012, y + (y - by) * .035, z + h) for x, y, z in P]
-    for u in (-.20, .20): curve(ko([T(u, -.75 + (4.65) * i / 30) for i in range(31)]), .0125, rope)
-    curve(ko([T(-.445 + .89 * i / 40, 1.72) for i in range(41)], .008), .0115, rope); sph(*(Vector(T(.20, 1.72)) + Vector((0, 0, .012))), .028, rope, .8)
-    curve([W(.20, -.03, .325), W(.24, -.13, .318), W(.27, -.225, .27), W(.275, -.285, .19)], .006, rope); o = lathe([(0, -.008), (.040, -.008), (.046, 0), (.040, .008), (.030, .006), (.028, .010), (0, .010)], 0, 0, 0, svin, 1.05, 40); lezhit(o, W(.257, -.292, .205), (q * .9, -c * .9, .25))   # свинцовая пломба на шнуре
-    for i, (x, y, k, z) in enumerate(((-.74, .02, .25, .004), (-.50, -.10, .10, .004), (-.64, -.04, .60, .078))): skein(x, y, z, k, silk_((0, 3, 5)[i]), 1.15)
-    sheet(.06, -.30, .006, -.10, .66, .46, 'tx_proshenie.png', .035); surguc(.25, -.44, .026, .036); kolokol(.66, .22, .012, (-.10, .06, 1), bz, 1.25); lamp(.10, .98, .004)
+    for u in (-.20, .20): kanat(ko([T(u, -.75 + (4.65) * i / 60) for i in range(61)], .006), .0125, rope)
+    kanat(ko([T(-.445 + .89 * i / 80, 1.72) for i in range(81)], .009), .0115, rope); sph(*(Vector(T(.20, 1.72)) + Vector((0, 0, .012))), .028, rope, .8)
+    def na(u, t, e=0.): p = Vector(T(u, t)); n_ = (Vector(T(u + .004, t)) - p).cross(Vector(T(u, t + .01)) - p).normalized(); n_ = n_ if n_.dot(p - Vector(W(u, 0, .165))) > 0 else -n_; return p + n_ * e, n_   # точка на тюке и наружу
+    for e in (-1, 1): curve([tuple(na(.20 + .004 * e + (.085 + .006 * e) * f, 1.78 + 1.13 * f, .007 + .004 * math.sin(3.1 * f))[0]) for f in [i / 14 for i in range(15)]], .0042, rope)   # шнур от узла по мешковине, в две нитки
+    p, n_ = na(.285, 3.02, .009); o = lathe([(0, -.007), (.040, -.007), (.045, -.004), (.045, .003), (.041, .006), (.034, .006), (.032, .003), (0, .003)], 0, 0, 0, svin, .95, 56); lezhit(o, p, n_)   # плоская свинцовая пломба лежит на боку тюка: ободок и оттиск
+    X = n_.cross(Vector((0, 0, 1))).normalized(); Y = X.cross(n_).normalized(); Y = Y if Y.z > 0 else -Y; Z_ = lambda a, b: tuple(p + X * a + Y * b + n_ * .0035); curve([Z_(.021 * math.cos(t), .021 * math.sin(t)) for t in [2 * math.pi * i / 24 for i in range(25)]], .0016, svin); [curve([Z_(*a), Z_(*b)], .0022, svin) for a, b in (((-.011, -.010), (.011, .010)), ((-.011, .010), (.011, -.010)), ((0, -.014), (0, .014)))]
+    for e in (-1, 1): curve([tuple(p - Y * .038 + X * .006 * e), tuple(p - Y * .052 + X * .010 * e + n_ * .002), tuple(p - Y * .068 + X * .020 * e - n_ * .002)], .0040, rope)
+    for i, (x, y, k, z) in enumerate(((-.74, .02, .25, .004), (-.50, -.10, .10, .004), (-.64, -.04, .60, .078))): pasma(x, y, z, k, silk_((0, 1, 2)[i]), i)
+    sheet(.06, -.30, .006, -.10, .66, .46, 'tx_proshenie.png', .035); surguc(.25, -.44, .026, .036); kolokol(.28, .08, .012, (-.10, .06, 1), bz, .80); lamp(.10, .98, .004)

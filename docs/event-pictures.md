@@ -26,6 +26,12 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `duz` blocks of rock salt, pick
 - `neft` leather bucket at an oil well, a torch
 - `pohod` an army on the march
+- `meliks` a castle beyond the window, a letter of five names, five seal rings
+- `armenians` the yard of a caravanserai, a camel, bales of silk, a church bell
+- `qarabagat` a herd on the steppe, a saddle and a bridle on a rail
+- `zorxana` clubs, an iron bow, leather breeches in the light of the dome
+- `qacaq` a mountain path at dusk, abandoned bales, a felt cloak, a flintlock
+- `qurban` a ram with a red ribbon, a tray, a sheathed knife
 - `hall` no painting: the hall of our own court, for what is asked of the ruler to his face (the field `hall` of the event)
 
 Not painted yet; until then the carpet:
@@ -110,10 +116,10 @@ Not painted yet; until then the carpet:
 | fl | hakim | The Physician | hekim |
 | fl | kahriz | The Kəhriz-diggers | kehriz |
 | fl | coin | Clipped Coins | monety |
-| fl | armenians | The Petition of the Armenian Merchants | carpet |
+| fl | armenians | The Petition of the Armenian Merchants | armenians |
 | fl | students | The Tələbə Riot | carpet |
 | fl | vaqif | Molla Pənah Vaqif | xettat |
-| fl | qarabagat | The Horses of Qarabağ | carpet |
+| fl | qarabagat | The Horses of Qarabağ | qarabagat |
 | fl | sheki_pal | The Masters of Şəbəkə | sebeke |
 | fl | sheki_silk | The Silk of Şəki | ipek |
 | fl | ateshgah | The Fire-Worshippers of Suraxanı | carpet |
@@ -150,6 +156,27 @@ Not painted yet; until then the carpet:
 | fl | shr_hill | The Court in Summer | hall |
 | fl | shr_rites | Beside Whom the Khan Stands | hall |
 | fl | shr_wall | Goats among the Cannon | hall |
+| fl | kar_wells | Everything but Water | hall |
+| fl | kar_door | Masters with a Door | hall |
+| fl | kar_robe | One Robe Too Few | hall |
+| fl | kar_supper | Supper at the Khan's | hall |
+| fl | gan_name | A Name for the Coin | hall |
+| fl | gan_abbasi | An Abbasi Is an Abbasi | hall |
+| fl | gan_dye | Red on the Scales | hall |
+| fl | gan_ditch | The Master of the Ditch | hall |
+| fl | shk_water | The Noise of the Water | hall |
+| fl | shk_naibs | Five Accounts and a Basket | hall |
+| fl | shk_goats | Silver under the Goats | hall |
+| fl | shk_pane | The Window of Many Colours | hall |
+| fl | shk_gun | A Gun in Rhyme | hall |
+| fl | aul_pillar | The Pillar | hall |
+| fl | aul_sack | A Large Sack | hall |
+| fl | aul_tolls | One Flock, Two Tolls | hall |
+| fl | aul_powder | Eleven Weddings | hall |
+| fl | wat_guest | A Guest Who Stays | hall |
+| fl | wat_gate | One Gate | hall |
+| fl | wat_sabre | One Sabre Too Many | hall |
+| fl | wat_bow | The Bow and the Gun | hall |
 | fl | geo_sayat | Sayat-Nova | mugham |
 | fl | dag_alim | The Alim from the Mountains | carpet |
 | fl | dag_feud | Blood between the Clans | carpet |
@@ -158,7 +185,7 @@ Not painted yet; until then the carpet:
 | fl | caspian_ship | A Ship from Həştərxan | gemi |
 | fl | vidadi_geo | Molla Vəli Vidadi | carpet |
 | fl | vidadi_vaqif | A Letter in Verse | xettat |
-| fl | meliks | The Five Meliks | carpet |
+| fl | meliks | The Five Meliks | meliks |
 | fl | mirza_camal | Mirzə Camal Cavanşir | xettat |
 | fl | zakir | The Satires of Zakir | xettat |
 | fl | vazeh | The Calligraphy Teacher of Gəncə | xettat |
@@ -201,9 +228,9 @@ Not painted yet; until then the carpet:
 | fl | tab_walls | After the Earthquake | carpet |
 | fl | pasture_kal | Ploughs on the Pasture | carpet |
 | fl | mehk_khel | The Council of the Land | carpet |
-| fl | qurban | Qurban Bayramı | carpet |
-| fl | zorxana | The Pəhləvan | carpet |
-| fl | qacaq | Qaçaqs on the Pass | carpet |
+| fl | qurban | Qurban Bayramı | qurban |
+| fl | zorxana | The Pəhləvan | zorxana |
+| fl | qacaq | Qaçaqs on the Pass | qacaq |
 | fl | rainprayer | The Prayer for Rain | carpet |
 | fl | inoculation | The Çiçək Woman | hekim |
 | fl | comet | The Star with a Tail | ulduz |
@@ -237,7 +264,7 @@ Not painted yet; until then the carpet:
 | news | The Guilds Down Tools | The Guilds Down Tools | carpet |
 | news | The Horsemen Stay at Home | The Horsemen Stay at Home | carpet |
 | news | Petitions Go Abroad | Petitions Go Abroad | carpet |
-| news | A Caravan Plundered | A Caravan Plundered | carpet |
+| news | A Caravan Plundered | A Caravan Plundered | qacaq |
 | news | The Caravan Returns | The Caravan Returns | multan |
 | news | Death of the Vazir-Muxtar | Death of the Vazir-Muxtar | carpet |
 | news | A Coronation | A Coronation | carpet |

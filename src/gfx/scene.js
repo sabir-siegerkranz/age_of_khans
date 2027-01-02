@@ -53,7 +53,7 @@ function gfxInit(canvas) {
   if (Q.shadow) { sun.castShadow = true; sun.shadow.mapSize.set(Q.shadow, Q.shadow); sun.shadow.bias = -.0006; sun.shadow.normalBias = .6; }
   GFX.pmat = townMaterial(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   shadowPass(r); postInit(); GFX.cast = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.FrontSide, visible: false }); /* by default the far faces throw the shadow: a gatehouse then left the wall beside it lit and ribbed */ GFX.fmat = rigMaterial(); GFX.fdepth = rigDepthMaterial(); if (GFX.q > 0) rigTextures(); dustInit();
-  buildTerrain(scene); buildProps(scene); townFloor(TR.uni.tTown.value); initCities(scene); initArmies(scene);
+  buildTerrain(scene); bakeGround(GFX.r); buildProps(scene); townFloor(TR.uni.tTown.value); initCities(scene); initArmies(scene);
   GFX.on = true; gfxSeason(0); gfxAnim();
 }
 // things that are there only to throw a shadow (GFX.cast, the coarse land) are kept out of the picture itself, where they were drawn in full to no effect; and the near trees outside the view are counted in only while the shadows are drawn. What throws its shadow wholly outside the picture is left out too
