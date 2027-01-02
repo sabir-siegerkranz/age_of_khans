@@ -2,11 +2,13 @@
 
 ## В работе
 
-### UI-69. Свести ветку выпуска 6 с dev и дописать «Two towns»
-Кто: dev-ui. Папка: ../khanates-ui, ветка work/kod-ui.
-Влить: origin/dev, локальную ветку work/vypusk6b-bez43 (в ней коммит, которого нет на origin), origin/work/ui69 (три wip). Столкновение в src/ui/orders.js: сохранить обе правки.
+### Выпуск: пачка 1 (merger)
+UI-60, 62, 63, 65, 68, 69, RUL-62..65, MAP-55, UI-41: work/kod-ui ff7308a и work/kod-rules 42b82fa.
 
-### UI-41. Первые три сезона глазами новичка (Карабах и Баку)
+### UI-43. Окна открываются сразу, игра грузится не дольше 3,6 с
+Кто: dev-ui. Папка: ../khanates-ui, ветка work/kod-ui.
+
+### RUL-66. Мирное время: дела с выбором
 Кто: dev-rules. Папка: ../khanates-rules, ветка work/kod-rules.
 
 ## Очередь
