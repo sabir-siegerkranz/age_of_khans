@@ -11,6 +11,7 @@ A picture is of what the text speaks of. Where none fits, the window has the car
 - `hekim` mortar, herbs, phials
 - `ulduz` astrolabe, horoscope, hourglass
 - `aras` the Qajar host fords the Aras: Agha Mohammad Khan on horseback in gold brocade, a standard-bearer, zamburak camels, snow mountains beyond the river
+- `zubov` the Russian army before Derbent, 1796: a young general on horseback in a green coat and cocked hat, a gunner with a rammer by a bronze field gun, a grenadier, infantry companies and tents; the stone walls run from the Naryn-kala citadel on the hill down into the Caspian, ships on the sea
 - `ashiq` two saz, qaval, a cup
 - `multan` indigo, spices, rupees
 - `kehriz` pick, rope, lamp, clay rings
@@ -72,7 +73,7 @@ Not painted yet; until then the carpet:
 | ev | qajaraz | Ağa Məhəmməd in Azərbaycan / The Qacars in Azərbaycan | carpet |
 | ev | zandfall | The Last of the Zənds / Zənd against Qacar / The Master of Iran | carpet |
 | ev | agha | The Shah Crosses the Araz | aras |
-| ev | zubov | Zubov's Persian Expedition | carpet |
+| ev | zubov | Zubov's Persian Expedition | zubov |
 | ev | paul | The Army Goes Home | carpet |
 | ev | shusha97 | Murder at Şuşa | carpet |
 | ev | geoannex | The Manifesto: Georgia Annexed | carpet |
