@@ -1,6 +1,6 @@
 'use strict';
 // ===================== TERRAIN, WATER, GROUND SHADER =====================
-const TR = { uni: null, chunks: [] };
+const TR = { uni: null, chunks: [], seas: { value: 0 } }; // seas: 0 spring .. 3 winter, set by gfxSeason
 // what of that picture never changes, painted once: the roads, and the villages as soon as their size is known
 function townPaths(w, h) {
   const ext = !!(W.vill.length && W.vill[0].ext); if (TR.still && TR.stillV === ext) return; const first = !TR.still, d = TR.still || (TR.still = new Uint8Array(w * h * 4)); TR.stillV = ext;
@@ -80,11 +80,11 @@ function buildTerrain(scene) {
   { const names = ['meadow', 'steppe', 'dirt', 'rock', 'sand', 'crag'], blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true; let left = 0; for (const nm of names) { uni['tG_' + nm] = { value: blank }; const src = typeof TEXS !== 'undefined' && GFX.q > 0 && TEXS['g_' + nm]; if (!src) continue; left++; const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; uni['tG_' + nm].value = t; { const mi = ['meadow', 'steppe', 'dirt'].indexOf(nm); if (mi >= 0) { const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data; let r = 0, g = 0, b = 0; for (let k = 0; k < 256; k += 4) { r += Math.pow(d[k] / 255, 2.2); g += Math.pow(d[k + 1] / 255, 2.2); b += Math.pow(d[k + 2] / 255, 2.2); } uni.uGM.value[mi].set(r / 64 + .004, g / 64 + .004, b / 64 + .004); } } if (--left === 0) { uni.uGT.value = 1; if (typeof reqDraw === 'function') reqDraw(); } }; im.src = src; } }
   const mat = TR.mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, uni);
+    Object.assign(sh.uniforms, uni, { uSeas: TR.seas });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vWn = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWp; varying vec3 vWn;
-uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT; uniform vec3 uCrag; uniform sampler2D tSoil, tDet; uniform vec3 uGM[3];
+uniform sampler2D tTown, tGround, tGrain, tPol, tReach, tG_meadow, tG_steppe, tG_dirt, tG_rock, tG_sand, tG_crag; uniform vec2 uSize, uCell; uniform float uSnow, uTint, uDry, uBord, uGT, uSeas; uniform vec3 uCrag; uniform sampler2D tSoil, tDet; uniform vec3 uGM[3];
 // a photographed surface at two sizes (fine near the eye, broad far off), as light and shade about its own mean colour
 vec3 gWash(vec3 a, vec3 b, float k) { return pow(mix(pow(max(a, vec3(0.0)), vec3(0.4545)), pow(b, vec3(0.4545)), k), vec3(2.2)); } // a wash of so many parts in a hundred as the eye sees it: laid on in the light's own numbers a pale colour over dark grass comes out half as strong again
 vec3 gSurf(sampler2D t, vec2 p, vec2 dx, vec2 dy, float far, vec3 mean) { vec3 a = vec3(0.0), b = vec3(0.0); if (far < 0.995) a = textureGrad(t, p * 0.19, dx * 0.19, dy * 0.19).rgb; if (far > 0.005) b = textureGrad(t, p * 0.043 + 0.37, dx * 0.043, dy * 0.043).rgb; return mix(a, b, far) / mean; }
@@ -138,6 +138,15 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
     if (open > 0.01) { const mat2 T = mat2(0.79, 0.61, -0.61, 0.79) * (1.0 / 41.6); vec4 dt = textureGrad(tDet, T * vWp.xz, T * wdx.xz, T * wdy.xz);
       float side = smoothstep(0.15, 0.4, twn.a) * (1.0 - smoothstep(0.75, 0.9, twn.a)), sto = smoothstep(0.515, 0.57, gr2 * 0.7 + gr1 * 0.3) * min(1.0, smoothstep(0.025, 0.09, slope) + side) * open;
       g *= mix(1.0, dt.g * 2.0, open * (1.0 - 0.7 * smoothstep(60.0, 130.0, cdist))) * mix(1.0, dt.r * 2.0, open * min(1.0, 0.04 + soil.a)); g = g * (1.0 - dt.a * sto) + vec3(0.62, 0.545, 0.425) * dt.b * sto; } }
+  // the year on the land: fresh green and flowers in spring, burnt gold on the plain in summer, brown stubble and rust in autumn; winter has its snow below
+  if (uSeas < 2.5) { float veg = (1.0 - rockW) * (1.0 - sandW) * step(0.5, vWp.y), wood = clamp((g0.g - max(g0.r, g0.b)) * 11.0 - 0.1, 0.0, 1.0), up = smoothstep(7.0, 24.0, vWp.y + (gr2 - 0.5) * 12.0), pt = smoothstep(0.42, 0.6, gr2 * 0.55 + gr1 * 0.45), l = dot(g, vec3(0.3, 0.59, 0.11));
+    if (uSeas < 0.5) { g = mix(g, l * mix(vec3(0.66, 1.3, 0.34), vec3(0.94, 1.28, 0.3), pt) * 1.02, veg * 0.86);
+      float bed = smoothstep(0.5, 0.6, texture2D(tGrain, vWp.xz * 0.031 + 0.3).g * 0.75 + gr1 * 0.25) * veg * (1.0 - wood * 0.6); if (bed > 0.01) { vec2 q = vWp.xz * 1.3, iq = floor(q); vec3 h = fract(sin(vec3(dot(iq, vec2(127.1, 311.7)), dot(iq, vec2(269.5, 183.3)), dot(iq, vec2(419.2, 371.9)))) * 43758.5453); float tuft = (1.0 - smoothstep(0.12, 0.34, length(fract(q) - 0.3 - h.xy * 0.4))) * step(0.5, h.z), kind = fract(sin(dot(floor(vWp.xz / 11.0 + (gr1 - 0.5) * 1.6), vec2(41.3, 289.1))) * 43758.5453); // small muted flowers in tufts: near the eye each one a speck, far off only a faint bloom where the tuft is
+        vec2 p = vWp.xz * 9.0, ip = floor(p); vec3 k = fract(sin(vec3(dot(ip, vec2(113.5, 271.9)), dot(ip, vec2(246.1, 124.6)), dot(ip, vec2(271.9, 183.3)))) * 43758.5453); float sp = (1.0 - smoothstep(0.12, 0.3, length(fract(p) - 0.3 - k.xy * 0.4))) * step(0.55, k.z), blur = smoothstep(0.35, 1.1, (length(wdx.xz) + length(wdy.xz)) * 5.0);
+        vec3 fl = kind < 0.45 ? vec3(0.46, 0.1, 0.05) : kind < 0.72 ? vec3(0.62, 0.5, 0.1) : vec3(0.66, 0.64, 0.54); g = mix(g, fl, tuft * mix(sp * 0.65, 0.3, blur) * bed * (1.0 - 0.5 * smoothstep(220.0, 360.0, cdist))); } }
+    else if (uSeas < 1.5) { vec3 gold = l * mix(vec3(1.52, 1.04, 0.36), vec3(1.36, 1.0, 0.46), pt) * 1.08, deep = l * vec3(0.66, 1.18, 0.5) * 0.78; g = mix(g, mix(gold, deep, max(wood, up * 0.8)), veg * 0.82); }
+    else { vec3 stub = l * mix(vec3(1.5, 0.9, 0.48), vec3(1.22, 1.0, 0.54), pt) * 0.84, rust = l * mix(vec3(1.68, 0.8, 0.34), vec3(1.55, 1.0, 0.28), pt) * 0.88; g = mix(g, mix(stub, rust, max(wood * 0.6, up * 0.75)), veg * 0.84); }
+  }
   vec2 tw = twn.rg;
   if (tw.r > 0.004) { // within a town no grass outlives the feet: beaten earth up to the walls, and river cobbles round the middle
     float wr = smoothstep(0.25, 0.7, tw.r + (gr1 - 0.5) * 0.3 + (gr2 - 0.5) * 0.3); vec3 e = vec3(0.4, 0.295, 0.165) * (0.84 + 0.32 * gr2) * (0.86 + 0.28 * gr1); if (uGT > 0.5) e *= mix(vec3(1.0), gSurf(tG_dirt, vWp.xz, wdx.xz, wdy.xz, far, uGM[2]), 0.7);

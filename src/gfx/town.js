@@ -73,8 +73,23 @@ function villShrine(mb, P, st, r) {
     mb.box(1.95, -.5, 1.2, .5, 1.05, .14, K_.stoneD); mb.box(-1.8, -.5, 1.6, .45, .95, .14, K_.stone); return 'round'; }
   mosque(mb, 0, 0, 0, 1, st);
 }
+// the mosque of a mountain village: a long flat-roofed house of stone behind a porch of carved posts, and at its corner a square minaret with a wooden gallery. No dome
+function auMosque(mb, x, y, z, lvl) {
+  const s = 1 + (lvl - 1) * .16, c = shade(K_.stone, 1.08), c2 = shade(c, .84), lt = shade(c, 1.16), rf = shade(K_.earth, 1.12), tr = K_.wood, tl = K_.woodL;
+  mb.sub(x, y, z, 0, s, () => { mb.box(0, -.9, .2, 5.0, 1.1, 4.4, K_.stoneD, c);
+    mb.box(0, .2, -.4, 4.4, 2.5, 2.7, c, c2); mb.box(0, 2.7, -.4, 4.9, .1, 3.2, tr); mb.box(0, 2.8, -.4, 4.75, .16, 3.05, rf, shade(rf, 1.08)); for (let i = -4; i <= 4; i++) mb.box(i * .52, 2.58, 1.06, .11, .11, .3, tr);
+    mb.box(0, .2, 1.4, 4.6, .12, 1.15, K_.stone, lt); for (let i = -2; i <= 2; i++) { const u = i * 1.08; mb.box(u, .32, 1.85, .17, 1.75, .17, tl); mb.box(u, 1.92, 1.85, .5, .11, .22, tr); mb.box(u, 1.82, 1.85, .32, .1, .2, tr); } mb.box(0, 2.03, 1.45, 4.75, .11, 1.2, tr); mb.box(0, 2.14, 1.45, 4.65, .1, 1.1, rf);
+    sArch(mb, 0, .32, .97, .9, 1.4, lt, K_.dark, tr); for (const u of [-1.55, 1.55]) { mb.box(u, .82, .96, .58, .84, .06, lt); mb.box(u, .88, .985, .44, .72, .06, K_.dark); mb.box(u, .88, 1.0, .04, .72, .06, tl); }
+    for (const q of [-1, 1]) for (const v of [-1.1, .1]) mb.box(q * 2.2, 1.1, v, .07, .8, .42, K_.dark);
+    // the minaret: square, drawing in as it rises
+    const mh = 5.8 + lvl * .8, W = t => 1.3 * (1 - .28 * t), n = 4; mb.sub(2.55, 0, -1.25, .7854, 1, () => { for (let k = 0; k < n; k++) mb.cyl(0, mh * k / n, 0, W(k / n) * .7071, mh / n, 4, k % 2 ? shade(c, .94) : c, W((k + 1) / n) * .7071); });
+    mb.sub(2.55, 0, -1.25, 0, 1, () => { for (const t of [.38, .7]) mb.box(0, mh * t, 0, W(t) + .07, .1, W(t) + .07, lt); for (const t of [.2, .54]) mb.box(0, mh * t, W(t) / 2 + .01, .14, .42, .07, K_.dark);
+      mb.box(0, mh, 0, 1.5, .14, 1.5, tr, tl); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { if (!a && !b) continue; mb.box(a * .66, mh + .14, b * .66, .07, a && b ? 1.15 : .42, .07, tl); } for (const q of [-1, 1]) { mb.box(0, mh + .52, q * .66, 1.38, .06, .08, tr); mb.box(q * .66, mh + .52, 0, .08, .06, 1.38, tr); }
+      mb.box(0, mh + .14, 0, .62, 1.15, .62, c, c2); mb.box(0, mh + .14, .32, .26, .66, .04, K_.dark); mb.box(0, mh + 1.29, 0, 1.55, .09, 1.55, tr); mb.pyr(0, mh + 1.38, 0, 1.6, 1.6, 1.05, shade(tr, 1.1)); mb.cone(0, mh + 2.4, 0, .07, .55, 5, K_.gold); mb.ball(0, mh + 2.75, 0, .11, .11, .11, K_.gold, 6); }); });
+}
 function mosque(mb, x, y, z, lvl, st) {
-  const ott = st === 'ott' || st === 'aul', wall = ott ? K_.stone : lvl >= 3 ? K_.brick : K_.mud3, w2 = shade(wall, .88), dome = st === 'aul' ? shade(K_.stone, .9) : ott ? K_.lead : lvl >= 2 ? K_.teal : K_.mud3, tile = [.16, .32, .62], s = 1 + (lvl - 1) * .28, W2 = 2.2 * s;
+  if (st === 'aul') return auMosque(mb, x, y, z, lvl);
+  const ott = st === 'ott', wall = ott ? K_.stone : lvl >= 3 ? K_.brick : K_.mud3, w2 = shade(wall, .88), dome = ott ? K_.lead : lvl >= 2 ? K_.teal : K_.mud3, tile = [.16, .32, .62], s = 1 + (lvl - 1) * .28, W2 = 2.2 * s;
   mb.box(x, y, z, 4.4 * s, 2.7 * s, 4.4 * s, wall, w2); mb.box(x, y + 2.7 * s, z, 4.6 * s, .16, 4.6 * s, w2);
   // blind arches along the walls
   for (let f = 0; f < 3; f++) mb.sub(x, y, z, (f - 1) * 1.5708 + 3.1416, 1, () => { for (let i = -1; i <= 1; i++) { const u = i * 1.3 * s; mb.lancet(u, .3, W2 + .012, .84 * s, 1.72 * s, shade(wall, 1.08)); mb.lancet(u, .3, W2 + .024, .66 * s, 1.56 * s, shade(wall, .72)); mb.box(u, .3 + .5 * s, W2 + .02, .3 * s, .56 * s, .05, K_.dark); for (const q of [-.07, .07]) mb.box(u + q * s, .3 + .5 * s, W2 + .035, .03, .56 * s, .04, K_.woodL); } });
@@ -90,7 +105,7 @@ function mosque(mb, x, y, z, lvl, st) {
     mb.lancet(x, y, zf + .012, aw * 1.14, ah * 1.063, rich ? K_.teal : shade(wall, 1.12)); mb.lancet(x, y, zf + .024, aw, ah, shade(wall, .55)); mb.lancet(x, y, zf + .036, aw * .88, ah * .946, shade(wall, .36)); mb.doorway(x, y, zf + .048, aw, ah, rich ? [.2, .42, .6] : 0);
     for (const q of [-1, 1]) mb.box(x + q * (pw / 2 - .12), y, pz + .32, .16, ph, .05, rich ? K_.teal : w2); }
   const mh = (5.5 + lvl * 1.3) * (ott ? 1.25 : 1), mp = [[2.5, 2.5], [-2.5, 2.5], [2.5, -2.5], [-2.5, -2.5]], n = lvl === 1 ? 1 : lvl === 2 ? 2 : 4;
-  for (let i = 0; i < n; i++) minaret(mb, x + mp[i][0] * s, y, z + mp[i][1] * s, st === 'aul' ? mh * .82 : mh, ott ? K_.stone : lvl >= 2 ? K_.brick : K_.mud3, st === 'aul' ? 'stone' : ott ? 'pencil' : 'dome');
+  for (let i = 0; i < n; i++) minaret(mb, x + mp[i][0] * s, y, z + mp[i][1] * s, mh, ott ? K_.stone : lvl >= 2 ? K_.brick : K_.mud3, ott ? 'pencil' : 'dome');
   if (lvl >= 3) { mb.box(x - 5.2 * s, y, z, 3.4, 2, 3.8, wall, w2); mb.dome(x - 5.2 * s, y + 2, z, 1.3, 12, dome, .9); for (let i = -1; i <= 1; i++) mb.box(x - 5.2 * s + i * 1.0, y + .2, z + 1.92, .5, 1.2, .05, K_.dark); }
 }
 // walls with a batter, round towers crowned with merlons, and a gate between two of them
@@ -140,14 +155,17 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
     for (let i = 0; i < n; i++) { const A = P(i), B = P(i + 1), am = (i + .5) / n * 6.2832; if (open(am)) continue; const h = .92 + nhash(i, 77) * .22, c = Math.cos(am), s = Math.sin(am); for (let k = 0; k < 3; k++) { const t = k / 3; mb.bar([A[0] + (B[0] - A[0]) * t, oy - .1, A[1] + (B[1] - A[1]) * t], [A[0] + (B[0] - A[0]) * t, oy + h + (k % 2) * .13, A[1] + (B[1] - A[1]) * t], .085, k ? K_.woodL : K_.wood); }
       for (let k = 0; k < 6; k++) { const y = oy + .1 + k * h * .16, o = (k % 2 ? 1 : -1) * .045; mb.bar([A[0] + c * o, y, A[1] + s * o], [B[0] - c * o, y + (nhash(i, k) - .5) * .05, B[1] - s * o], .1, shade(K_.woodL, .78 + ((i + k) % 3) * .12)); } }
     for (const g of (gates || [1.5708])) for (const q of [-1, 1]) { const a = g + q * 2.0 / R, x = ox + Math.cos(a) * R, z = oz + Math.sin(a) * R; mb.cyl(x, oy - .1, z, .13, 2.5, 6, K_.wood, .1); mb.tri([x, oy + 2.35, z], [x, oy + 1.75, z], [x - Math.sin(g) * .9, oy + 2.0, z + Math.cos(g) * .9], q > 0 ? K_.cloth1 : K_.white); } return; }
-  if (st === 'aul') { const n = fort + 1; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .6, x = ox + Math.cos(a) * R * .9, z = oz + Math.sin(a) * R * .9; mb.sub(x, oy, z, 1.5708 - a, 1, () => auTower(mb, 1.0, 6.2 + fort)); } if (fort < 2) return; }
   const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
   const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.65, .637, .61] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
   for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)
     mb.at(ox + mx, oy, oz + mz, ang); const gs = []; for (const g of (gates || [1.5708])) { const dx = Math.cos(g), dz = Math.sin(g), ex = b[0] - a[0], ez = b[1] - a[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(a[0] * dz - a[1] * dx) / den; if (u < 0 || u >= 1 || (a[0] + ex * u) * dx + (a[1] + ez * u) * dz <= 0) continue; const room = Math.max(0, L / 2 - 3.4); gs.push(clamp((u - .5) * L, -room, room)); }
     if (rus) { // an earthen rampart with sloping faces and a palisade of sharpened stakes along its crest
-      const t0 = th * .85, t1 = th * .42; for (const q of [-1, 1]) mb.quad([-L / 2, 0, q * t0], [L / 2, 0, q * t0], [L / 2, h, q * t1], [-L / 2, h, q * t1], q > 0 ? col : cd); mb.box(0, h - .02, 0, L, .04, t1 * 2, shade(K_.earth, 1.12));
+      // the foot is faced with courses of dressed stone, the slope above it and the walk are sodded
+      const t0 = th * .85, t1 = th * .42, hs = h * .56, z = y => t0 - (t0 - t1) * y / h, sod = [[.33, .4, .17], [.4, .45, .19], [.29, .36, .16], [.46, .46, .22]], face = (x0, x1, y0, y1, q, c, o) => mb.quad([x0, y0, q * (z(y0) + o)], [x1, y0, q * (z(y0) + o)], [x1, y1, q * (z(y1) + o)], [x0, y1, q * (z(y1) + o)], c);
+      for (const q of [-1, 1]) { face(-L / 2, L / 2, 0, hs, q, [.34, .32, .28], 0); for (let j = 0; j < 3; j++) { const y0 = j * hs / 3 + .025, y1 = (j + 1) * hs / 3 - .02; for (let x = -L / 2, k = 0; x < L / 2 - .05; k++) { const w = k === 0 && j % 2 ? .45 : .8 + nhash(i * 9 + k, j * 5 + q) * .45, x1 = Math.min(L / 2, x + w); face(x + .03, x1 - .03, y0, y1, q, shade(K_.stone, .78 + nhash(k * 7 + i, j + q * 3) * .3), .025); x = x1; } }
+        const m = Math.max(2, Math.round(L / 1.2)); for (let k = 0; k < m; k++) face(-L / 2 + k * L / m, -L / 2 + (k + 1) * L / m, hs, h, q, sod[(k * 3 + i + (q > 0 ? 1 : 0)) % 4], 0);
+        mb.box(0, hs - .06, q * (z(hs) + .03), L, .13 + (i % 2) * .022 + (i % 3) * .009 + (q > 0 ? .038 : 0), .16, shade(K_.stone, 1.1)); } mb.box(0, h - .02, 0, L, .04, t1 * 2, sod[1]);
       const m = Math.max(3, Math.floor(L / .62)); for (let k = 0; k < m; k++) { const px = -L / 2 + (k + .5) * L / m; if (gs.some(g => Math.abs(g - px) < 1.9)) continue; mb.box(px, h, t1 * .55, .3, .8 + (k % 3) * .05, .24, k % 2 ? K_.woodL : K_.wood); mb.pyr(px, h + .8 + (k % 3) * .05, t1 * .55, .3, .24, .26, K_.woodL); } }
     else { // a curtain that leans back from a wider foot, with a walk and a parapet on top
       const t0 = th * .72, t1 = th * .5; for (const q of [-1, 1]) mb.quad([-L / 2, 0, q * t0], [L / 2, 0, q * t0], [L / 2, h, q * t1], [-L / 2, h, q * t1], q > 0 ? col : cd); mb.box(0, h - .02, 0, L, .04, t1 * 2, cd);
@@ -157,7 +175,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
       const zf = th / 2 + .51, aw = 1.7, ah = h * 1.15 + .5, N = 6; mb.box(0, 0, zf, aw, ah * .6, .04, K_.dark); for (let k = 0; k < N; k++) { const u0 = k / N, u1 = (k + 1) / N, w0 = aw / 2 * Math.cos(u0 * 1.5708), w1 = aw / 2 * Math.cos(u1 * 1.5708), y0 = ah * (.6 + .4 * Math.sin(u0 * 1.5708)), y1 = ah * (.6 + .4 * Math.sin(u1 * 1.5708)); mb.quad([-w0, y0, zf + .02], [w0, y0, zf + .02], [w1, y1, zf + .02], [-w1, y1, zf + .02], K_.dark); }
       for (const q of [-1, 1]) { mb.box(q * aw * .24, 0, zf + .03, aw * .44, ah * .58, .03, K_.wood); for (let k = 0; k < 3; k++) mb.box(q * aw * .24, .25 + k * ah * .18, zf + .05, aw * .4, .05, .02, K_.dark); mb.cyl(q * (gw / 2 + .2), 0, th / 2 + .2, .75, gh + .9, 10, gC, .62); mb.cyl(q * (gw / 2 + .2), gh + .9, th / 2 + .2, .78, .12, 10, gD, .78); for (let k = 0; k < 6; k++) mb.box(q * (gw / 2 + .2) + Math.cos(k * 1.047) * .62, gh + 1.02, th / 2 + .2 + Math.sin(k * 1.047) * .62, .26, .34, .26, gC); } }
     mb.at(0, 0, 0);
-    if (rus) { if (i % 2 === 0) mb.cyl(ox + a[0], oy, oz + a[1], 1.5, h + .5, 4, col, 1.1); }
+    if (rus) { if (i % 2 === 0) { mb.cyl(ox + a[0], oy, oz + a[1], 1.55, h * .58, 8, shade(K_.stone, .9), 1.35); mb.cyl(ox + a[0], oy + h * .58, oz + a[1], 1.42, .14, 8, shade(K_.stone, 1.1), 1.42); mb.cyl(ox + a[0], oy + h * .58 + .14, oz + a[1], 1.3, h * .42 + .36, 8, [.35, .42, .18], 1.05); } }
     else { const tr = .95 + fort * .22, tx = ox + a[0], tz = oz + a[1], th2 = h + 1.5;
       mb.cyl(tx, oy, tz, tr * 1.18, th2 * .3, 9, cd, tr); mb.cyl(tx, oy + th2 * .3, tz, tr, th2 * .7, 9, col, tr * .9); mb.cyl(tx, oy + th2, tz, tr * 1.04, .14, 9, cd, tr * 1.04);
       for (let k = 0; k < 3; k++) { const an = k * 2.09 + i; mb.box(tx + Math.cos(an) * tr * .95, oy + th2 * .55, tz + Math.sin(an) * tr * .95, .14, .42, .14, K_.dark); }
