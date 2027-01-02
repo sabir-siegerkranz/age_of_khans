@@ -1,0 +1,3 @@
+#!/bin/zsh
+# ткань людей каменного аула, по одному: sim_aul.sh имя имя ...
+cd ${0:a:h}; for n in $@; do ~/khanates-blender/bin/python -W ignore -B lyudi_aul.py sim $n 2>&1 | grep -E "SIM|Error|line|Err"; done
