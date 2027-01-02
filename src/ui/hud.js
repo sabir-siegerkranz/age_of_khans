@@ -17,7 +17,7 @@ function careOf(idle, empty) {
 const careSeen = k => { if (k === 'care') G.flags.care = { t: G.turn, i: careOf.n[0], e: careOf.n[1] }; };
 A.naibs = () => { // they spend every season: what they build, with what and what they leave is said before the word is given
   const keep = G.auto && G.auto.keep != null ? G.auto.keep : 500, g = Math.max(0, r0(F(G.player).gold)), go = plan => () => { A.auto1('plan', plan); toast('The naibs will build in every idle town.'); };
-  sheet('naibs', 'Let our naibs build?', `<p>The naibs are our deputies in the towns. At the end of every season they begin one building in each idle town: fields, bazaars, ${bName('faith', 1, FACTIONS[G.player][2]).toLowerCase().replace(/ch$/, 'che')}s, walls and the rest, whatever the town lacks most.</p><div class="k-row"><span>In the treasury</span><b>${bigNum(g)}</b></div><div class="k-row"><span>They always leave us</span><b>${bigNum(keep)}</b></div><div class="k-row"><span>They may spend now</span><b class="${g > keep ? '' : 'bad'}">${bigNum(Math.max(0, g - keep))}</b></div><p>Whatever comes in above ${bigNum(keep)} gold will go into building every season, until we stop them. The sum they leave, and what they build, can be changed in the book of provinces.</p>`, [['Let them build', go('bal')], ['Open the book', () => A.realm('prov')], ['Not now', null]]);
+  sheet('naibs', 'Let our naibs build?', `<p>The naibs are our deputies in the towns. At the end of every season they begin one building in each idle town: fields, bazaars, ${bName('faith', 1, FACTIONS[G.player][2]).toLowerCase().replace(/ch$/, 'che')}s, walls and the rest, whatever the town lacks most.</p><div class="k-row"><span>In the treasury</span><b>${bigNum(g)}</b></div><div class="k-row"><span>They always leave us</span><b>${bigNum(keep)}</b></div><div class="k-row"><span>They may spend now</span><b class="${g > keep ? '' : 'bad'}">${bigNum(Math.max(0, g - keep))}</b></div><p>Whatever comes in above ${bigNum(keep)} gold will go into building every season, until we stop them. The sum they leave, and what they build, can be changed in the book of provinces.</p>`, [['Let them build', go('bal')], ['Open the book', () => A.realm('prov')], ['Not now', null]], { side: true });
 };
 // a letter: [key, war or good, its first line, how many, what the slip says or what reckons it, [word, deed]]; the same matters lie in one envelope
 function letterList() {
@@ -55,7 +55,7 @@ const NEWS = ['loss', 'good', 'note', 'road'], lettersOwn = () => { try { return
 let selfT = 0; const letterSoon = ms => { clearTimeout(selfT); if (started && G && firstYear() && lettersOwn()) selfT = setTimeout(letterSelf, ms || 350); };
 function letterSelf() {
   if (!started || !G || G.over) return; if (Math.max(turning, holdTill) > performance.now() || Object.keys(anims).length) { letterSoon(500); return; }
-  if (G.pend.length || G.reports.length || $('modal').style.display === 'flex' || $('curtain') || V.army || V.sel != null || V.vill != null || V.alist || GOAL || document.querySelector('.k-letter')) return; // refresh and pump call again
+  if (G.pend.length || G.reports.length || $('modal').style.display === 'flex' || $('curtain') || V.army || V.sel != null || V.vill != null || V.place || V.alist || GOAL || document.querySelector('.k-letter')) return; // refresh and pump call again
   const o = G.flags.own || (G.flags.own = { seen: {} }), L = letterList(), news = G.turn && o.news !== G.turn && L.find(x => NEWS.includes(x[0])); let x = news;
   if (news) o.news = G.turn;
   else {

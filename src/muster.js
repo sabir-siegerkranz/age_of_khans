@@ -18,11 +18,36 @@ function musterRoom(a) { let n = a.units.length; for (const b of recruitsFor(a))
 function supplyRoom(a) { let n = unitsIn(a.p, a.f); for (const b of recruitsFor(a)) if (b.p !== a.p) n += b.units.length; return Math.max(0, supplyOf(a.p, a.f) - n); }
 function musterOne(a, t, towns) { // the nearest town first, the cheaper of two equally near
   const f = a.f; if (besiegedInside(a) || musterRoom(a) <= 0) return false; const c = (towns || musterTowns(a)).filter(x => !canRecruit(x.p, t)); if (!c.length) return false;
-  c.sort((x, y) => x.t - y.t || unitCost(f, t, x.p) - unitCost(f, t, y.p) || x.d - y.d); const x = c[0], s = G.prov[x.p], u = { t, men: 100, xp: (s.b.barracks || 0) >= 3 ? 1 : 0 };
+  c.sort((x, y) => x.t - y.t || unitCost(f, t, x.p) - unitCost(f, t, y.p) || x.d - y.d); const x = c[0], s = G.prov[x.p], u = { t, men: 100, xp: lvOf(s, 'barracks') >= 3 ? 1 : 0 };
   F(f).gold -= unitCost(f, t, x.p); s.rec++; s.pop -= .1; if (x.t === 0) { a.units.push(u); return true; }
   let b = armiesAt(x.p).find(q => q.f === f && q.join === a.id); if (!b) { b = mkArmy(f, x.p, []); b.join = a.id; b.dest = { army: a.id }; } b.units.push(u); b.mp = armyMP(b); return true;
 }
 function musterMany(a, t, n) { const tw = musterTowns(a); let k = 0; while (k < n && musterOne(a, t, tw)) k++; return k; }
+// hillmen hired on the spot, in a land that is not ours: they stand in the ranks at once, cost more, and go home the first season the treasury cannot pay them
+const HIRE_ABROAD = { t: 'lezgi', price: 1.5, max: 2 }; // price against a man raised at home; so many units a season for the whole realm
+const hireCost = f => Math.round(unitCost(f, HIRE_ABROAD.t) * HIRE_ABROAD.price);
+const hiredLeft = f => HIRE_ABROAD.max - (F(f).hireT === G.turn ? F(f).hireN : 0);
+const hiredPay = f => armiesOf(f).reduce((s, a) => s + a.units.reduce((n, u) => n + (u.hired ? UNITS[u.t].up : 0), 0), 0);
+const hireAbroad = a => ROSTER[FACTIONS[a.f][3]].includes(HIRE_ABROAD.t) && G.prov[a.p].o !== a.f; // is there anything to speak of here
+function hireWhy(a) {
+  if (!hireAbroad(a)) return 'Only in a land that is not ours';
+  if (!hasTech(a.f, 'merc') && !nearDagestan(a.p)) return 'No hillmen within reach: Highland Contracts, or a border with Dagestan';
+  if (besiegedInside(a)) return 'No one can come through the ring of the siege';
+  if (a.units.length >= armyMax(a.f) || musterRoom(a) <= 0) return 'The army is full';
+  if (hiredLeft(a.f) <= 0) return 'No more will come this season';
+  if (F(a.f).gold < hireCost(a.f)) return 'Not enough gold';
+  return null;
+}
+function hire(a) {
+  if (hireWhy(a)) return false; const fs = F(a.f), n = HIRE_ABROAD.max - hiredLeft(a.f); fs.gold -= hireCost(a.f); fs.hireT = G.turn; fs.hireN = n + 1;
+  a.units.push({ t: HIRE_ABROAD.t, men: 100, xp: 0, hired: 1 }); return true;
+}
+function hiredLeave(f) { // at the reckoning of the season, after the income
+  const pay = hiredPay(f); if (!pay || F(f).gold >= pay) return 0; let n = 0;
+  for (const a of armiesOf(f)) { const left = a.units.filter(u => !u.hired); if (left.length === a.units.length) continue; n += a.units.length - left.length; if (left.length) a.units = left; else destroyArmy(a); }
+  if (f === G.player) plog(`${n} unit${n > 1 ? 's' : ''} of hired hillmen ha${n > 1 ? 've' : 's'} gone home unpaid: the treasury held less than their ${pay} gold of pay for a season.`, 'bad');
+  return n;
+}
 // ready-made hosts: shares of foot, horse and guns
 const HOSTS = { raid: ['Raiders', { cav: 1 }, 'All on horseback: half again as fast on the march.'], siege: ['Siege train', { inf: .55, art: .3, cav: .15 }, 'Guns to break the walls, foot to climb them.'], guard: ['Defenders', { inf: .75, art: .15, cav: .1 }, 'Musketeers and a few guns to hold a town or a pass.'] };
 function hostPlan(a, k) { // what is missing for a host of this kind, up to what the land can feed: { units: [[type, n]], cost }
