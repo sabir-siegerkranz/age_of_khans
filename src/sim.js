@@ -477,7 +477,7 @@ function resolveProvince(a, now) {
 function siegeNeed(p) { // how many seasons hunger needs to open the gates; of a town nobody besieges, by its walls and bastions alone
   const s = G.prov[p], f = s.siege && s.siege.f; let n = 2 + (s.b.fort || 0) * 2, art = 0, g = null;
   if (f) for (const a of armiesAt(p)) if (a.f === f) { for (const u of a.units) if (UNITS[u.t].sg >= 4) art++; const c = a.gen && G.chars[a.gen]; if (c && ctr(c, 'siege')) g = c; }
-  n -= Math.min(2, Math.floor(art / 2)); if (f && hasTech(f, 'mining')) n -= 2; if (g) n -= 2; if (hasTech(s.o, 'bastion')) n += 1;
+  n -= Math.min(2, Math.floor(art / 2)); if (f && hasTech(f, 'mining')) n -= 2; if (g) n -= 2; if (hasTech(s.o, 'bastion')) n += 1; if (third(s, 'farm')) n += THIRD.farm.siege;
   return Math.max(2, n);
 }
 const fightStr = (p, f) => [armiesAt(p).filter(a => a.f === f || friendly(a.f, f) && G.prov[p].o !== a.f && atWar(a.f, G.prov[p].o)).reduce((t, a) => t + aStr(a), 0), defStr(p, f)];
@@ -616,7 +616,11 @@ const many = f => /(Lands|Communities|Afghans)$/.test(fname(f)); // a realm whos
 const have = f => many(f) ? 'have' : 'has';
 const fatherName = n => { const l = n.split(',')[0].replace(/^King /, '').split(' '), i = l.indexOf('of'); return l.slice(0, i > 0 ? Math.min(i, 2) : 2).join(' '); }; // "Akhmad of Tarki" is the father of "Ali, son of Akhmad"
 const comma = n => /, son of /.test(n) ? n + ',' : n; // "Revaz, son of Giorgi, is the new king"
-const builtName = (b, lvl, p) => ((b === 'faith' ? FAITH_NAMES : b === 'school' ? SCHOOL_NAMES : {})[W.P[p].rel === 'ar' ? 'ch' : W.P[p].rel] || BUILD[b].n)[lvl - 1];
+const third = (s, b) => s.v3 && s.v3[b] && s.b[b] >= 3 ? THIRD[b] : null; // which third level stands here, if the second kind
+const lvOf = (s, b) => third(s, b) ? 2 : s.b[b] || 0; // the level for what the ordinary building gives
+const thirds = (f, b) => { let n = 0; for (const s of G.prov) if (s.o === f && third(s, b)) n++; return n; };
+function choose3(p, b, k) { const s = G.prov[p]; if (k) (s.v3 || (s.v3 = {}))[b] = 1; else if (s.v3) delete s.v3[b]; }
+const builtName = (b, lvl, p) => lvl === 3 && G.prov[p].v3 && G.prov[p].v3[b] ? THIRD[b].n : ((b === 'faith' ? FAITH_NAMES : b === 'school' ? SCHOOL_NAMES : {})[W.P[p].rel === 'ar' ? 'ch' : W.P[p].rel] || BUILD[b].n)[lvl - 1];
 let peaceSaid = null; // [realm, its truce] of every peace of ours signed at one stroke: they are told together
 function peaceTold(does, why) { // does everything that ends wars and then tells of it in one line for one truce
   if (peaceSaid) return does(); const l = peaceSaid = []; try { does(); } finally { peaceSaid = null; }
@@ -676,7 +680,7 @@ function razedShare(p) { const vs = W.P[p].vill; if (!vs.length) return 0; let n
 function provIncome(p, np, why) { // why: if given, { tax: [], trade: [] } collects every share added to the two, as [label, share]
   const s = G.prov[p], P = W.P[p], f = s.o; if (f === 'ind') return { tax: 0, res: 0, trade: 0 };
   const fs = F(f), T = fs.tech, ord = (s.order < 30 ? .5 : s.order < 50 ? .8 : 1) * (s.siege ? .3 : 1) * (1 - .2 * razedShare(p)), g = govOf(p), r = ruler(f), capCourt = fs.cap >= 0 ? (G.prov[fs.cap].b.court || 0) : 0;
-  let tax = s.pop * 1.1 * taxAt(TAX_M, fs.tax) * (1 + .08 * (s.b.farm || 0)) * ord;
+  let tax = s.pop * 1.1 * taxAt(TAX_M, fs.tax) * (1 + .08 * lvOf(s, 'farm')) * ord;
   let m = 1; const add = (list, v, n) => { m += v; if (list && v) list.push([n(), v]); }, addMods = (list, k) => { m += modSum(f, k); if (list) for (const x of modList(f, k)) list.push([x.n, x.v]); }, addNat = (list, k) => { m += natV(f, k); if (list) list.push(...natParts(f, k)); };
   const wt = why && why.tax, wm = why && why.trade;
   add(wt, T.survey ? .12 : 0, () => TECH.survey.n); add(wt, T.taxcode ? .08 : 0, () => TECH.taxcode.n); add(wt, advLvl(f, 'a_land') * .03, () => 'Husbandry (level ' + advLvl(f, 'a_land') + ')'); addMods(wt, 'tax'); add(wt, compactBonus(f) * .02, () => 'A realm the divan can truly govern');
@@ -697,7 +701,7 @@ function incomeParts(p) { // the income of a province in gold a season: { total,
   const s = G.prov[p], P = W.P[p], f = s.o, parts = []; if (f === 'ind') return { total: 0, tax: 0, res: 0, trade: 0, parts };
   const fs = F(f), T = fs.tech, np = partners(f), why = { tax: [], trade: [] }, inc = provIncome(p, np, why), put = (n, v, k) => { if (Math.abs(v) > 1e-9) parts.push([n, v, k]); };
   // taxes: the people at the customary rate, then what each thing adds to it
-  const people = s.pop * 1.1, rate = taxAt(TAX_M, fs.tax), farm = .08 * (s.b.farm || 0), base = people * rate * (1 + farm);
+  const people = s.pop * 1.1, rate = taxAt(TAX_M, fs.tax), farm = .08 * lvOf(s, 'farm'), base = people * rate * (1 + farm);
   put(s.pop.toFixed(1) + 'k people at the customary tax', people, 'tax'); put(taxName(fs.tax) + ' taxes (' + Math.round(fs.tax) + '%)', people * (rate - 1), 'tax'); if (farm) put(BUILD.farm.n[s.b.farm - 1], people * rate * farm, 'tax'); let tax = base; for (const x of why.tax) { put(x[0], base * x[1], 'tax'); tax += base * x[1]; }
   // produce of the villages
   let bare = 0, art = 0, shop = 0, craft = 0, n = 0; for (const vi of P.vill) { const out = villOut(vi), noShop = out / (1 + .3 * (s.b.works || 0)), plain = RES[W.vill[vi].res][1] * .36 * VILL_OUT[G.vill[vi].l]; if (!out) continue; n++; bare += plain; art += noShop - plain; shop += out - noShop; craft += out * estCraft(f, W.vill[vi].res); }
@@ -743,7 +747,7 @@ function relWhy(o) { // what the realm o thinks of the player: { total, parts: [
 function presYear(f, why) { // the prestige a new year brings for the size of the realm and the splendour of the court; the renown of its people comes besides
   const fs = F(f), court = fs.cap >= 0 ? G.prov[fs.cap].b.court || 0 : 0, put = (n, v) => { if (why && v) why.push([n, v]); return v; }, c = cultPres(f);
   if (why && c) { const m = proSum(f, 'pres') * .6; put('A brilliant court', c - m); put('Masters we keep', m); }
-  return put(nProv(f) + ' provinces', nProv(f) / 6) + put(TECH.poets.n, fs.tech.poets ? 2 : 0) + put(court ? BUILD.court.n[court - 1] + ' in the capital' : '', court) + c + put('Works that remain', workSum(f, 'pres')) + (why ? natParts(f, 'pres').reduce((t, x) => t + put(x[0], x[1]), 0) : natV(f, 'pres'));
+  return put(nProv(f) + ' provinces', nProv(f) / 6) + put(TECH.poets.n, fs.tech.poets ? 2 : 0) + put(court ? BUILD.court.n[court - 1] + ' in the capital' : '', court) + c + put(THIRD.school.n, thirds(f, 'school') * THIRD.school.pres) + put('Works that remain', workSum(f, 'pres')) + (why ? natParts(f, 'pres').reduce((t, x) => t + put(x[0], x[1]), 0) : natV(f, 'pres'));
 }
 const presMan = c => ctr(c, 'pres') / 2; // and for each man of renown
 function presWhy(f) { // the prestige the next new year will bring: { total, parts: [[label, prestige]] }. Victories, conquests, buildings and deeds add to it as they happen
@@ -752,12 +756,13 @@ function presWhy(f) { // the prestige the next new year will bring: { total, par
 function knowWhy(f) { // Knowledge a season: { total, parts: [[label, amount]] }
   const parts = knowParts(f).filter(x => x[1]).map(x => [x[0], x[1]]), total = knowRate(f); let s = 0; for (const x of parts) s += x[1]; if (f !== G.player && s) parts.push(['Learning travels slowly in other lands', -.4 * s]); return { total, parts };
 }
+const quarterCut = f => Math.min(thirds(f, 'barracks'), THIRD.barracks.max) * THIRD.barracks.upkeep;
 function upkeepWhy(f) { // the upkeep of the army in gold a season: { total, parts: [[label, gold]] }; what makes it cheaper is below zero
   const parts = [], n = {}, put = (l, v) => { if (Math.abs(v) > 1e-9) parts.push([l, v]); }; let full = 0, men = 0, log = 0;
   for (const a of armiesOf(f)) { const g = a.gen && G.chars[a.gen], m = g && ctr(g, 'logis') ? .15 : 0; for (const u of a.units) { const w = UNITS[u.t].up, h = w * (.5 + .5 * u.men / 100); n[u.t] = (n[u.t] || 0) + 1; full += w; men += h; log += h * m; } }
   for (const t of Object.keys(n).sort((a, b) => n[b] * UNITS[b].up - n[a] * UNITS[a].up)) put(UNITS[t].n + ' × ' + n[t], n[t] * UNITS[t].up);
   put('Thinned ranks', men - full); put('Generals who know supply', -log); let up = men - log; if (hasTech(f, 'guard')) { put(TECH.guard.n, -.1 * up); up *= .9; }
-  for (const x of natParts(f, 'upkeep')) put(x[0], up * x[1]); const e = estUpkeep(f); put(e < 0 ? 'The nobles serve gladly' : 'The nobles serve unwillingly', up * e); return { total: unitUpkeep(f), parts };
+  for (const x of natParts(f, 'upkeep')) put(x[0], up * x[1]); const e = estUpkeep(f); put(e < 0 ? 'The nobles serve gladly' : 'The nobles serve unwillingly', up * e); const q = quarterCut(f); if (q) put(THIRD.barracks.n, -q * (up * (1 + natV(f, 'upkeep') + e))); return { total: unitUpkeep(f), parts };
 }
 function roundParts(parts, total, d) { // the same rows rounded to d digits so that what is printed adds up to the printed figure
   const k = Math.pow(10, d || 0), want = Math.round(total * k), out = parts.map(x => { const y = x.slice(); y[1] = Math.floor(x[1] * k + 1e-9); return y; }); let miss = want; for (const y of out) miss -= y[1];
@@ -780,7 +785,7 @@ function whyFaults() { // for the tests: every province, realm, servant, estate 
 function unitUpkeep(f) {
   let up = 0; const g10 = hasTech(f, 'guard') ? .9 : 1;
   for (const a of armiesOf(f)) { const g = a.gen && G.chars[a.gen], m = g && ctr(g, 'logis') ? .85 : 1; for (const u of a.units) up += UNITS[u.t].up * m * (.5 + .5 * u.men / 100); }
-  return up * g10 * (1 + natV(f, 'upkeep') + estUpkeep(f));
+  return up * g10 * (1 + natV(f, 'upkeep') + estUpkeep(f)) * (1 - quarterCut(f));
 }
 function income(f) { return countOnce(() => incomeNow(f)); }
 function incomeNow(f) {
@@ -800,7 +805,7 @@ function incomeNow(f) {
 function vassalDue(v, gross) { if (gross == null) { const fs = F(v), np = partners(v); let t = 0; for (const p of provsOf(v)) { const i = provIncome(p, np); t += i.tax + i.res + i.trade; } gross = t; } return gross * .15; }
 function knowParts(f) { // where Knowledge comes from, as [label, amount]
   const fs = F(f), r = ruler(f), out = [['Scribes and ulema', 2]]; if (r) out.push([r.n + "'s Cunning", cst(r, 'cun') / 4]);
-  let sch = 0, court = 0, mis = 0; for (const p of provsOf(f)) { const b = G.prov[p].b; if (b.school) sch += [0, 1.2, 2.6, 4.5][b.school]; if (fs.cap === p) { court = (b.court || 0) * .8; mis = b.mission ? 3 : 0; } }
+  let sch = 0, court = 0, mis = 0; for (const p of provsOf(f)) { const b = G.prov[p].b; if (b.school) sch += [0, 1.2, 2.6, 4.5][lvOf(G.prov[p], 'school')]; if (fs.cap === p) { court = (b.court || 0) * .8; mis = b.mission ? 3 : 0; } }
   if (sch) out.push(['Schools', sch]); { const es = estSchool(f); if (sch && es) out.push([es > 0 ? 'Ulema teaching in the schools' : 'The ulema neglect the schools', sch * es]); const ek = cultKnow(f); if (ek) out.push(['Learned men we keep', ek]); const wk = workSum(f, 'know'); if (wk) out.push(['Books that remain', wk]); } if (court) out.push(['The court', court]); if (mis) out.push(['Foreign Quarter', mis]);
   let n = 0; const mine = Object.keys(fs.tech).length; for (const kx in G.trade) { const [a, b] = kx.split('|'); const o = a === f ? b : b === f ? a : null; if (o && alive(o) && Object.keys(F(o).tech).length > mine) n++; }
   if (n) out.push([`Trade with ${n} more learned realm${n > 1 ? 's' : ''}`, n * .5]);
@@ -840,7 +845,7 @@ function checkTech(f, t) {
 }
 function orderParts(p) { // everything that pushes public order up or down, as [label, amount]
   const s = G.prov[p], P = W.P[p], f = s.o, out = [['Custom and habit', 60]]; if (f === 'ind') return out; const fs = F(f), T = fs.tech, bb = inBey(p), g = govOf(p), r = ruler(f);
-  if (s.b.faith) out.push([builtName('faith', s.b.faith, p), s.b.faith * 7]);
+  if (s.b.faith) out.push([builtName('faith', s.b.faith, p), lvOf(s, 'faith') * 7]);
   { const to = Math.round(taxAt(TAX_O, fs.tax)); if (to) out.push([taxName(fs.tax) + ' taxes (' + Math.round(fs.tax) + '%)', to]); }
   if (T.tribal) out.push(['Tribal Diplomacy', 5]); if (T.courts) out.push(['Courts of Law', 5]); if (T.taxcode) out.push(['Codified Taxation', 5]);
   if (fs.cap === p) out.push(['Seat of the court', 8 + (s.b.court || 0) * 3]);
@@ -864,14 +869,14 @@ function addMod(f, k, v, seasons, n) { if (!G.mods) G.mods = []; G.mods.push({ f
 function modList(f, k) { const out = []; if (G.mods) for (const m of G.mods) if (m.f === f && m.k === k && m.until > G.turn) out.push(m); return out; }
 function modSum(f, k) { let v = 0; for (const m of modList(f, k)) v += m.v; return v; }
 function growthParts(p) { // seasonal growth in percent of the population, as [label, percent]; the last entries are multipliers
-  const s = G.prov[p], fs = F(s.o), out = [['Natural increase', .4]]; if (s.b.farm) out.push(['Irrigation', .15 * s.b.farm]); { const tg = taxAt(TAX_G, fs.tax) * .2; if (Math.abs(tg) > .004) out.push([taxName(fs.tax) + ' taxes', tg]); }
+  const s = G.prov[p], fs = F(s.o), out = [['Natural increase', .4]]; if (s.b.farm) out.push(['Irrigation', .15 * lvOf(s, 'farm')]); if (third(s, 'faith')) out.push([THIRD.faith.n, THIRD.faith.growth]); { const tg = taxAt(TAX_G, fs.tax) * .2; if (Math.abs(tg) > .004) out.push([taxName(fs.tax) + ' taxes', tg]); }
   let base = 0; for (const x of out) base += x[1]; const mul = [];
   if (fs.tech.kahriz) mul.push(['Kahriz engineering', .15]); if (fs.tech.medic) mul.push(['Quarantine & Medicine', .1]); for (const m of modList(s.o, 'growth')) mul.push([m.n, m.v]); for (const x of NATION[s.o] || []) if (x[2].growth) mul.push([x[0], x[2].growth]);
   let k = 1; for (const x of mul) k += x[1]; return { add: out, mul, rate: Math.max(0, base * k / 100) };
 }
 function popCapParts(p) { // what the land around a town can carry, as multiples of its starting population
   const s = G.prov[p], P = W.P[p], f = s.o, fs = f !== 'ind' ? F(f) : null, out = [['The land itself', 1.6]];
-  if (s.b.farm) out.push(['Irrigation', .4 * s.b.farm]); if (s.b.market) out.push(['Bazaar: settlers and craftsmen', .15 * s.b.market]); if (s.b.port) out.push(['Harbour', .15 * s.b.port]); if (s.b.works) out.push(['Workshops', .1 * s.b.works]);
+  if (s.b.farm) out.push(['Irrigation', .4 * lvOf(s, 'farm')]); if (third(s, 'faith')) out.push([THIRD.faith.n, THIRD.faith.room]); if (s.b.market) out.push(['Bazaar: settlers and craftsmen', .15 * s.b.market]); if (s.b.port) out.push(['Harbour', .15 * s.b.port]); if (s.b.works) out.push(['Workshops', .1 * s.b.works]);
   let vl = 0; for (const i of P.vill) if (!G.vill[i].d) vl += G.vill[i].l - 1; if (vl) out.push(['Improved villages', .08 * vl]);
   if (fs) { if (fs.cap === p) out.push(['Seat of the court', .5]); if (fs.tech.medic) out.push(['Quarantine & Medicine', .2]); if (fs.tech.kahriz) out.push(['Kahriz engineering', .1]); const h = advLvl(f, 'a_land'); if (h) out.push(['Husbandry (level ' + h + ')', .08 * h]); }
   return out;
@@ -883,7 +888,7 @@ function growthInfo(p) { // population: seasonal growth, ceiling, and what holds
   if (s.siege) { why = 'hunger and flight under siege'; rate = siegeLoss(s.pop) / s.pop - 1; } else if (s.order <= 35) why = 'no growth while order is 35 or lower'; else if (s.pop >= cap) why = 'at its ceiling'; else rate = growthParts(p).rate;
   return { cap, rate, why, next: (Math.floor(s.pop / 7) + 1) * 7 };
 }
-function buildCost(f, b, lvl, p) { let c = BUILD[b].cost[lvl - 1]; if (hasTech(f, 'bank')) c *= .9; const g = p != null && govOf(p); if (g && ctr(g, 'build')) c *= .8; const r = ruler(f); if (r && ctr(r, 'build')) c *= .9; c *= 1 + natV(f, 'build') + (b === 'fort' ? natV(f, 'fort') : 0); return Math.round(c); }
+function buildCost(f, b, lvl, p) { let c = lvl === 3 && p != null && G.prov[p].v3 && G.prov[p].v3[b] ? THIRD[b].cost : BUILD[b].cost[lvl - 1]; if (hasTech(f, 'bank')) c *= .9; const g = p != null && govOf(p); if (g && ctr(g, 'build')) c *= .8; const r = ruler(f); if (r && ctr(r, 'build')) c *= .9; c *= 1 + natV(f, 'build') + (b === 'fort' ? natV(f, 'fort') : 0); return Math.round(c); }
 function canBuild(p, b) { // returns null if ok else reason
   const s = G.prov[p], f = s.o, B = BUILD[b], lvl = (s.b[b] || 0) + 1;
   if (lvl > B.n.length) return 'Fully developed'; if (s.q) return 'Already building';
@@ -895,9 +900,9 @@ function canBuild(p, b) { // returns null if ok else reason
   return null;
 }
 function startBuild(p, b) { if (canBuild(p, b)) return false; const s = G.prov[p], lvl = (s.b[b] || 0) + 1; F(s.o).gold -= buildCost(s.o, b, lvl, p); s.q = { b, t: BUILD[b].time[lvl - 1] }; return true; }
-function supplyOf(p, f) { const s = G.prov[p], P = W.P[p]; return Math.floor((6 + s.pop / 2 + (s.b.farm || 0) * 2) * (s.o === f ? 1.6 : .8) * (G.season === 3 && P.ter === 'm' && s.o !== f ? .5 : 1)); }
+function supplyOf(p, f) { const s = G.prov[p], P = W.P[p]; return Math.floor((6 + s.pop / 2 + lvOf(s, 'farm') * 2) * (s.o === f ? 1.6 : .8) * (G.season === 3 && P.ter === 'm' && s.o !== f ? .5 : 1)); }
 function unitsIn(p, f) { let n = 0; for (const id in G.armies) { const b = G.armies[id]; if (b.f === f && b.p === p) n += b.units.length; } return n; }
-function demolishRefund(p, b) { const lvl = G.prov[p].b[b] || 0; let c = 0; for (let l = 1; l <= lvl; l++) c += BUILD[b].cost[l - 1]; return Math.round(c * .2); }
+function demolishRefund(p, b) { const lvl = G.prov[p].b[b] || 0; let c = 0; for (let l = 1; l <= lvl; l++) c += l === 3 && third(G.prov[p], b) ? THIRD[b].cost : BUILD[b].cost[l - 1]; return Math.round(c * .2); }
 function demolish(p, b) { const s = G.prov[p]; if (!s.b[b] || (s.q && s.q.b === b) || s.siege) return false; F(s.o).gold += demolishRefund(p, b); delete s.b[b]; UI.hook('map'); return true; }
 function unitCost(f, t, p) { const T = UNITS[t]; let c = T.cost; if (hasTech(f, 'levies')) c *= .9; if (T.merc && hasTech(f, 'merc')) c *= .7; if (T.c === 'cav' && p != null && (G.prov[p].b.stable || W.P[p].res === 'horses')) c *= .85; c *= 1 + natV(f, T.c) + (T.c === 'cav' ? estHorse(f) : 0) + (T.merc ? natV(f, 'merc') : 0); return Math.round(c); }
 function canRecruit(p, t) {
@@ -913,10 +918,10 @@ function canRecruit(p, t) {
   return null;
 }
 function nearDagestan(p) { const dg = q => FACTIONS[W.P[q].o0][3] === 'dg'; if (dg(p)) return true; for (const q of W.P[p].adj) { if (dg(q)) return true; } return false; }
-function recMax(p) { const s = G.prov[p], f = s.o; return 1 + (s.b.barracks || 0) + (f !== 'ind' && F(f).cap === p ? natV(f, 'rec') : 0); } // how many units a town can raise in a season
+function recMax(p) { const s = G.prov[p], f = s.o; return 1 + lvOf(s, 'barracks') + (f !== 'ind' && F(f).cap === p ? natV(f, 'rec') : 0); } // how many units a town can raise in a season
 function recruit(p, t) {
   if (canRecruit(p, t)) return false; const s = G.prov[p], f = s.o; F(f).gold -= unitCost(f, t, p); s.rec++; s.pop -= .1;
   let a = armiesAt(p).find(x => x.f === f && x.units.length < armyMax(f) && !x.tag && !x.join); if (!a) { a = mkArmy(f, p, []); a.mp = 0; }
-  a.units.push({ t, men: 100, xp: (s.b.barracks || 0) >= 3 ? 1 : 0 }); return true;
+  a.units.push({ t, men: 100, xp: lvOf(s, 'barracks') >= 3 ? 1 : 0 }); return true;
 }
 if (typeof module !== 'undefined') module.exports = {};

@@ -75,7 +75,7 @@ function aiBuild(f) {
       const v = w * (s.pop / 8 + .5) / Math.sqrt(c / 100) * (.8 + rnd() * .4); if (v > bs) { bs = v; best = [p, b]; }
     }
   }
-  if (best) startBuild(best[0], best[1]);
+  if (best) { const [p, b] = best; if (THIRD[b] && G.prov[p].b[b] === 2) choose3(p, b, fs.gold > THIRD[b].cost + 600 && (p + G.turn) % 2 === 0); startBuild(p, b); }
   if (fs.gold > 320 && rnd() < .35) { const p = pick(ps), vs = W.P[p].vill.filter(i => !G.vill[i].d && G.vill[i].l < 3); if (vs.length) improveVillage(pick(vs)); }
 }
 function aiRecruit(f, inc, atw) {
@@ -261,7 +261,7 @@ function endTurn() {
       let bi = -1, bd = a.city != null ? 1e9 : 400; for (const vi of P.vill) { if (G.vill[vi].d) continue; const v = W.vill[vi], d = (v.x - a.x) * (v.x - a.x) + (v.y - a.y) * (v.y - a.y); if (d < bd) { bd = d; bi = vi; } }
       if (bi >= 0) { const loot = sackVillage(bi, a.f); if (g && ctr(g, 'loot')) F(a.f).gold += loot; } s.rd = G.turn;
     }
-    if (s.o === a.f && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + Math.ceil((a.city != null ? 10 + (s.b.barracks || 0) * 5 : 5) * (ownPeople(a.f, a.p) ? 1 : .5))); // among a foreign people the gaps close slowly
+    if (s.o === a.f && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + Math.ceil((a.city != null ? 10 + lvOf(s, 'barracks') * 5 : 5) * (ownPeople(a.f, a.p) ? 1 : .5))); // among a foreign people the gaps close slowly
     else if (friendly(s.o, a.f) && !s.siege) for (const u of a.units) u.men = Math.min(100, u.men + 4);
     { const left = a.units; a.units = left.filter(u => u.men >= 12); if (!a.units.length) { a.units = left; destroyArmy(a); continue; } }
   }

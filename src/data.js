@@ -467,6 +467,13 @@ const BUILD = {
   port: { n: ['Fishing Wharf', 'Harbour'], cost: [140, 400], time: [2, 4], t: [null, 'ship'], coast: 1, d: 'Coastal only. Sea trade, especially with Astrakhan. Room for more people.' },
   mission: { n: ['Foreign Quarter'], cost: [450], time: [4], t: ['embassy'], cap: 1, d: 'Capital only. Resident foreigners: +3 Knowledge a season and a permanent source for foreign technologies.' },
 };
+// The third level may be built one of two ways: the one named above, or this one, dearer. With this one the building counts as its second level for what it gave before, and brings something else.
+const THIRD = {
+  farm: { n: 'Granaries', cost: 2600, d: 'Taxes and bread as a Kahriz Network; the town holds out 2 seasons longer under siege.', short: 'holds out 2 seasons longer', siege: 2 },
+  barracks: { n: "Soldiers' Quarter", cost: 1600, d: 'Recruits as Barracks, and none come seasoned; the upkeep of the whole army is 5% less (four Quarters count at most).', short: 'army upkeep 5% less', upkeep: .05, max: 4 },
+  faith: { n: 'Charitable Foundation', cost: 3000, d: 'Order as the second level; the town grows faster and has room for more people.', short: 'faster growth, more room', growth: .25, room: .3 },
+  school: { n: "Poets' Academy", cost: 3200, d: 'Knowledge as a Madrasa; +4 prestige a year.', short: '+4 prestige a year', pres: 4 },
+};
 const FAITH_NAMES = { sh: ['Mosque', 'Friday Mosque', 'Shrine'], su: ['Mosque', 'Friday Mosque', 'Great Mosque'], ch: ['Church', 'Cathedral', 'Monastery'], bu: ['Khurul', 'Great Khurul', 'Monastery'] };
 const SCHOOL_NAMES = { sh: ['Maktab', 'Madrasa', 'Great Madrasa'], su: ['Maktab', 'Madrasa', 'Great Madrasa'], ch: ['Parish School', 'Seminary', 'Academy'], bu: ['Monks\' School', 'School of Tsanid', 'Great School'] };
 

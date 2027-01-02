@@ -18,7 +18,7 @@ function musterRoom(a) { let n = a.units.length; for (const b of recruitsFor(a))
 function supplyRoom(a) { let n = unitsIn(a.p, a.f); for (const b of recruitsFor(a)) if (b.p !== a.p) n += b.units.length; return Math.max(0, supplyOf(a.p, a.f) - n); }
 function musterOne(a, t, towns) { // the nearest town first, the cheaper of two equally near
   const f = a.f; if (besiegedInside(a) || musterRoom(a) <= 0) return false; const c = (towns || musterTowns(a)).filter(x => !canRecruit(x.p, t)); if (!c.length) return false;
-  c.sort((x, y) => x.t - y.t || unitCost(f, t, x.p) - unitCost(f, t, y.p) || x.d - y.d); const x = c[0], s = G.prov[x.p], u = { t, men: 100, xp: (s.b.barracks || 0) >= 3 ? 1 : 0 };
+  c.sort((x, y) => x.t - y.t || unitCost(f, t, x.p) - unitCost(f, t, y.p) || x.d - y.d); const x = c[0], s = G.prov[x.p], u = { t, men: 100, xp: lvOf(s, 'barracks') >= 3 ? 1 : 0 };
   F(f).gold -= unitCost(f, t, x.p); s.rec++; s.pop -= .1; if (x.t === 0) { a.units.push(u); return true; }
   let b = armiesAt(x.p).find(q => q.f === f && q.join === a.id); if (!b) { b = mkArmy(f, x.p, []); b.join = a.id; b.dest = { army: a.id }; } b.units.push(u); b.mp = armyMP(b); return true;
 }
