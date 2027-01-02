@@ -87,6 +87,7 @@ function rankOf(f) { const fs = G.fac[f]; return fs && fs.rank != null ? fs.rank
 function rankName(f) { return rankNames(f)[rankOf(f)][0]; }
 function rusChief(g = G) { const y = g && g.year || 1748, l = RUS_CHIEF.filter(x => x[0] <= y && (!/Georgia/.test(x[2]) || g.prov[pid('Tiflis')].o === 'rus')); return l[l.length - 1]; } // g: the game, or a save that is being opened
 Object.defineProperty(RULERS.rus, 0, { get: () => rusChief()[2], enumerable: true, configurable: true }); // he has no name of his own, only his post, and his portrait is found by it
+const noName = c => !!c && c.f === 'rus' && c.role === 'ruler' && RUS_CHIEF.some(x => x[2] === c.n); // known by his post alone: several men held it in turn, so he has no age, and his title is his name
 function rusNamed(g = G) { const r = g.fac.rus && g.chars[g.fac.rus.ruler], n = rusChief(g)[2]; if (r && r.n !== n && RUS_CHIEF.some(x => x[2] === r.n || AZ_OLD[x[2]] === r.n)) r.n = n; } // the post is renamed in its year, when a save is opened and when Tiflis changes hands: his name, his title and his portrait are always of one post
 function titleOf(f) { const fs = G && G.fac[f]; if (f === 'rus' && G) return rusChief()[1]; return fs && fs.crowned ? rankNames(f)[fs.rank][1] : FACTIONS[f][5]; }
 function rankedName(f, r) { // the name of the realm with the word of its new rank

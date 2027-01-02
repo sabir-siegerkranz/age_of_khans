@@ -41,10 +41,14 @@ const landsBack = o => { const k = Object.assign({ marks: RV.marks, many: RV.man
 A.many = on => { RV.many = on; if (!on) RV.marks = {}; A.realm(); };
 const manyOn = () => RV.many || marked().length > 0;
 const marked = () => Object.keys(RV.marks).map(Number);
-function bulkBuild(ps) { const me = G.player; return ps.filter(p => { const w = canBuild(p, RV.wb); return !w || w === 'Not enough gold' && !G.prov[p].siege; }).map(p => [p, buildCost(me, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]).sort((a, b) => a[1] - b[1]); }
+// a town already at work takes the order behind the work in hand, as on its own page; its price is paid when its turn comes. Where this very building is under way or waits its turn, nothing more is ordered
+const atWork = p => !!G.prov[p].q || queued(p).length > 0;
+const bulkWhy = (p, b) => { const s = G.prov[p]; return !atWork(p) ? refuses(p, b) : s.siege ? 'Under siege' : s.q && s.q.b === b ? 'Already building' : queued(p).includes(b) ? 'Already in the queue' : refuses(p, b, 1); };
+const bulkQueue = ps => ps.filter(p => atWork(p) && !bulkWhy(p, RV.wb)).map(p => [p, buildCost(G.player, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]);
+function bulkBuild(ps) { const me = G.player; return ps.filter(p => { if (atWork(p)) return false; const w = canBuild(p, RV.wb); return !w || w === 'Not enough gold' && !G.prov[p].siege; }).map(p => [p, buildCost(me, RV.wb, (G.prov[p].b[RV.wb] || 0) + 1, p)]).sort((a, b) => a[1] - b[1]); }
 A.bulk = k => {
   const me = G.player, ps = marked(); let n = 0;
-  if (k === 'build') { for (const x of bulkBuild(ps)) if (startBuild(x[0], RV.wb)) n++; toast(`Work begun in ${n} town${n === 1 ? '' : 's'}.`); }
+  if (k === 'build') { const now = bulkBuild(ps), then = bulkQueue(ps); let w = 0; for (const x of now) if (startBuild(x[0], RV.wb)) n++; for (const x of then) if (enqueue(x[0], RV.wb)) w++; const t = k => `${k} town${k === 1 ? '' : 's'}`; toast(n ? `Work begun in ${t(n)}${w ? `, queued in ${w}` : ''}.` : `Queued in ${t(w)}.`); }
   else if (k === 'vill') { for (const x of villPlan(ps, Math.min(RV.vb, Math.max(0, F(me).gold)))) if (improveVillage(x[0])) n++; toast(`${n} village${n === 1 ? '' : 's'} improved.`); }
   else { const b = burntIn(ps.length ? ps : provsOf(me)).sort((x, y) => RES[W.vill[y].res][1] * G.vill[y].l - RES[W.vill[x].res][1] * G.vill[x].l); for (const i of b) if (repairVillage(i)) n++; toast(n === b.length ? `${n} village${n === 1 ? '' : 's'} rebuilt.` : `${n} of ${b.length} rebuilt — the treasury is empty.`); }
   mapDirty = true; rr();
