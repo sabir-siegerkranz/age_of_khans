@@ -9,7 +9,7 @@ A.hireGov = p => { const fs = F(G.player); if (fs.gold < 150) return; if (charsO
 A.rank = () => { const me = G.player, r = rankOf(me) + 1, n = rankNeeds(me); if (!n) return;
   sheet('rank', `The rank of ${rankNames(me)[r][0]}`, `<p>A new rank is not given, it is taken. ${ruler(me) ? esc(ruler(me).n) : 'The ruler'} would be called <b>${rankNames(me)[r][1]}</b>, and the realm the <b>${esc(rankedName(me, r))}</b>.</p>${n.map(x => `<div class="k-row ${x[3] ? 'good' : 'bad'}"><span>${x[3] ? '✓ ' : ''}${x[0]}</span><b>${x[1]}${x[2] !== '' ? ' of ' + x[2] : ''}</b></div>`).join('')}
   <p>It gives: the divan can govern ${[0, 1, 4][r]} more province${r === 1 ? '' : 's'}, ${r} more place${r > 1 ? 's' : ''} at court, prestige +${[0, 10, 25][r]}${r === 2 ? ', and the right to appoint beylerbeys' : ''}.</p><p class="dim">It costs: neighbours grow wary${r === 2 ? ', other shahs see a rival' : ''}, vassals expect gifts. If the realm shrinks below ${RANK_MIN[r]} provinces for three years, the rank is lost with a blow to prestige.</p>`,
-    (canRaise(me) ? [['Hold the coronation, ' + RANK_GOLD[r] + ' gold', () => { raiseRank(me); mapDirty = true; }]] : []).concat([['Back', () => A.realm('off')]])); };
+    (canRaise(me) ? [['Hold the coronation, ' + RANK_GOLD[r] + ' gold', () => { raiseRank(me); mapDirty = true; }]] : []).concat([['Back', () => A.realm('off')]]), { side: true }); };
 
 // ---------- finances ----------
 A.taxSet = t => { F(G.player).tax = t; if ($('ledger')) $('ledger').innerHTML = ledger(); taxShow(t); mapDirty = true; refresh(); };
