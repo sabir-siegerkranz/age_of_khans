@@ -153,12 +153,14 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   float sn = smoothstep(line, line + 8.0, vWp.y) * (1.0 - smoothstep(0.32, 0.55, slope) * 0.8) * step(0.5, vWp.y);
   g = mix(g, vec3(dot(g, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 1.0, 0.86), uSnow * 0.6 * step(0.5, vWp.y));
   g = mix(g, vec3(0.6, 0.63, 0.69) * (0.86 + 0.28 * gr1) * (0.94 + 0.12 * gr3), sn * 0.96);
-  // frontiers as on a painted map: a thin line of ink, the realm's colour drawn along it, and a wash of the same colour dying away inland; the hand trembles a little
-  vec2 pw = vWp.xz + (vec2(texture2D(tGrain, vWp.xz * 0.021).g, texture2D(tGrain, vWp.xz * 0.021 + 0.5).g) - 0.5) * 6.0; vec4 pol = texture2D(tPol, pw / uSize); float polOut = 1.0 - smoothstep(0.0, 60.0, beyond + gr2 * 14.0 * min(beyond, 1.0)); // the frontier and the realm's colour die away past the edge
+  // frontiers as on a painted map: a dark thread, the realm's colour in a hem along each side of it, a faint wash inland. The hem is reckoned in pixels of the screen, so that it is as narrow on a steep slope as on the plain
+  vec2 pw = vWp.xz + (vec2(texture2D(tGrain, vWp.xz * 0.021).g, texture2D(tGrain, vWp.xz * 0.021 + 0.5).g) - 0.5) * 1.6; vec4 pol = texture2D(tPol, pw / uSize); float polOut = 1.0 - smoothstep(0.0, 60.0, beyond + gr2 * 14.0 * min(beyond, 1.0)); // the frontier and the realm's colour die away past the edge
+  vec2 qx = dFdx(vWp.xz), qy = dFdy(vWp.xz); float px = clamp(sqrt(abs(qx.x * qy.y - qx.y * qy.x)), 0.02, 3.0); // map units to a pixel
   if (pol.a > 0.21) { // the middle of a realm has no line and no wash: nothing to reckon there
-  float bk = clamp(cdist / 330.0, 0.8, 3.4), bd = (1.0 - clamp((pol.a - 0.204) / 0.796, 0.0, 1.0)) * 16.0, inz = step(0.21, pol.a), lg = dot(g, vec3(0.3, 0.59, 0.11));
-  float wash = pow(1.0 - bd / 16.0, 1.7) * inz * (0.6 + 0.5 * gr1), edgeL = smoothstep(2.3 * bk, 0.3 * bk, bd) * inz, ink = smoothstep(0.7 * bk, 0.1 * bk, bd) * inz;
-  g = mix(g, pol.rgb * (0.25 + lg * 2.4), min(1.0, wash) * 0.35 * (0.35 + 0.65 * uBord) * polOut); g = mix(g, pol.rgb * 0.85, edgeL * 0.35 * uBord * polOut); g = mix(g, pol.rgb * 0.1, ink * 0.35 * uBord * polOut); // no layer of a border covers more than 35 parts in a hundred of the land: soft, and yet it is seen whose land it is
+  float bd = (1.0 - clamp((pol.a - 0.204) / 0.796, 0.0, 1.0)) * 16.0, inz = step(0.21, pol.a), lg = dot(g, vec3(0.3, 0.59, 0.11));
+  if (bd < 12.0) { vec2 o = 1.0 / uSize, uv = pw / uSize; vec4 n = vec4(texture2D(tPol, uv + o).a, texture2D(tPol, uv - o).a, texture2D(tPol, uv + vec2(o.x, -o.y)).a, texture2D(tPol, uv + vec2(-o.x, o.y)).a); n = (1.0 - clamp((n - 0.204) / 0.796, 0.0, 1.0)) * 16.0; bd = max(0.0, (bd * 2.0 + n.x + n.y + n.z + n.w) / 6.0 - 0.38); } // the points of the frontier stand in steps on their grid: rounded off
+  float wd = clamp(px * 5.0, 0.4, 9.0), wash = pow(1.0 - bd / 16.0, 2.0) * inz * (0.6 + 0.5 * gr1), hem = (1.0 - smoothstep(wd - px, wd + px, bd)) * inz, ink = (1.0 - smoothstep(max(0.12, px - 0.3), max(0.45, px * 2.0 - 0.3), bd)) * inz;
+  g = mix(g, pol.rgb * (0.25 + lg * 2.4), min(1.0, wash) * 0.16 * (0.35 + 0.65 * uBord) * polOut); g = mix(g, pol.rgb, hem * 0.72 * uBord * polOut); g = mix(g, pol.rgb * 0.08, ink * mix(0.45, 0.72, smoothstep(0.05, 0.2, px)) * uBord * polOut);
   }
   g = mix(g, pol.rgb, uTint * step(0.08, pol.a) * polOut);
   vec4 rc = texture2D(tReach, vec2(vWp.x / uCell.x, vWp.z / uCell.y)); float rcA = rc.a; rc *= step(beyond, 0.5);
@@ -242,7 +244,7 @@ function paintPolitics(colors) {
   const beside = (i, s) => s === 0 ? (i % Wd === Wd - 1 ? -1 : i + 1) : s === 1 ? (i % Wd ? i - 1 : -1) : s === 2 ? i + Wd : i - Wd; // the last point of a row has no neighbour in the next: the west edge once bordered on the east one, and a false frontier showed there
   const Q = TR.polQ || (TR.polQ = new Int32Array(n)), D = TR.polD || (TR.polD = new Uint8Array(n)); let qh = 0, qt = 0; D.fill(255);
   for (let p = 0; p < NP; p++) { const bl = W.border[p], o = ow[p].o; for (let q = 0; q < bl.length; q++) { const i = bl[q]; for (let s = 0; s < 4; s++) { const nb = beside(i, s); if (nb < 0 || nb >= n) continue; const id = g[nb]; if (id !== p && id < 0xFFF0 && ow[id].o !== o) { if (D[i]) { D[i] = 0; Q[qt++] = i; } break; } } } }
-  while (qh < qt) { const i = Q[qh++], dd = D[i]; d[i * 4 + 3] = Math.round(255 - dd * 203 / POL_R); if (dd >= POL_R) continue; const o = ow[g[i]].o; for (let s = 0; s < 4; s++) { const nb = beside(i, s); if (nb < 0 || nb >= n || D[nb] !== 255) continue; const id = g[nb]; if (id >= 0xFFF0 || ow[id].o !== o) continue; D[nb] = dd + 1; Q[qt++] = nb; } }
+  while (qh < qt) { const i = Q[qh++], dd = D[i]; d[i * 4 + 3] = Math.round(255 - dd * 203 / POL_R); if (dd >= POL_R) continue; const o = ow[g[i]].o, ns = dd & 1 ? 8 : 4; for (let s = 0; s < ns; s++) { let nb = beside(i, s < 4 ? s : (s - 4) >> 1); if (s > 3 && nb >= 0 && nb < n) nb = beside(nb, 2 + (s & 1)); if (nb < 0 || nb >= n || D[nb] !== 255) continue; /* every other step goes cornerwise too, so that the hem is as wide aslant as it is straight */ const id = g[nb]; if (id >= 0xFFF0 || ow[id].o !== o) continue; D[nb] = dd + 1; Q[qt++] = nb; } }
   TR.pol.needsUpdate = true;
 }
 // movement range (R), selected district outline (G) and the ground held by the enemy armies in sight (B), per pathfinding cell
