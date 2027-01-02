@@ -22,6 +22,7 @@ const EVPIC = { qurban: 'qurban', qacaq: 'qacaq', zorxana: 'zorxana', qarabagat:
 const EVMORE = { pohod: [
   'pohod',
   'pohod2',
+  'pohod3',
 ] };
 const evOne = (k, o) => { const l = (EVMORE[k] || []).filter(evPic); if (!l.length) return k; let n = G.turn | 0; for (const c of o.id || o.title || '') n += c.charCodeAt(0); return l[n % l.length]; };
 const evPic = k => typeof PICS !== 'undefined' && PICS['ev-' + k] || '', talePic = o => { const k = EVPIC[o.id] || EVPIC[(o.title || '').split(':')[0]]; return !(k === 'acar' && o.by && o.by !== 'rus') && evPic(evOne(k, o)) || (o.hall ? 'hall' : evPic('kover')); }; // only paintings of our own workshop; where an event has none, the dark carpet with a candle
