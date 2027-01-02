@@ -8,11 +8,11 @@ from mh import lin, mesh
 from hats import tube, ball
 
 
-def kolca(M, name, P, N, T, mt, r=.045, w=.0095, tilt=28):
+def kolca(M, name, P, N, T, mt, r=.045, w=.0095, tilt=28, zhiv=1.):
     """Кольца одной сеткой: P середины, N наружу, T вдоль ряда; соседние ряды наклонены навстречу, как в плетении."""
     a = np.linspace(0, 2 * np.pi, 11)[:-1]; b = np.linspace(0, 2 * np.pi, 5)[:-1]; A, B_ = np.meshgrid(a, b, indexing='ij'); R = r + w * np.cos(B_)
     L = np.stack([R * np.cos(A), R * np.sin(A), w * np.sin(B_)], -1).reshape(-1, 3); na, nb = len(a), len(b)
-    T = T - (T * N).sum(1, keepdims=True) * N; T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9; U = np.cross(N, T); g_ = np.random.default_rng(len(P)); tl = np.radians(tilt + g_.normal(0, 13, (len(P), 1))); s = np.sin(tl); c = np.cos(tl); P = P + T * g_.normal(0, r * .13, (len(P), 1)) + U * g_.normal(0, r * .10, (len(P), 1))   # кольца живые: ряд не сливается в валик
+    T = T - (T * N).sum(1, keepdims=True) * N; T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9; U = np.cross(N, T); g_ = np.random.default_rng(len(P)); tl = np.radians(tilt + g_.normal(0, 13 * zhiv, (len(P), 1))); s = np.sin(tl); c = np.cos(tl); P = P + T * g_.normal(0, r * .13 * zhiv, (len(P), 1)) + U * g_.normal(0, r * .10 * zhiv, (len(P), 1))   # кольца живые: ряд не сливается в валик
     N2 = N * c + U * s; U2 = U * c - N * s   # кольцо наклонено вокруг своего ряда
     V = (P[:, None] + L[None, :, :1] * T[:, None] + L[None, :, 1:2] * U2[:, None] + L[None, :, 2:] * N2[:, None]).reshape(-1, 3); k = na * nb
     q = np.array([[i * nb + j, ((i + 1) % na) * nb + j, ((i + 1) % na) * nb + (j + 1) % nb, i * nb + (j + 1) % nb] for i in range(na) for j in range(nb)]); F = (q[None] + np.arange(len(P))[:, None, None] * k).reshape(-1, 4)
@@ -33,7 +33,7 @@ def shlem(M):
         y = np.where(zs > zr, y0 + (yr - y0) * (z0 - zs) / max(1e-6, z0 - zr), yr + (ye - yr) * (zr - zs) / (zr - zt)); g = max(yy - nos(z) + .045 for z, yy in zip(zs, y) if z < zr - .1)
         if g < 1e-3: break
         ye -= g
-    u = (z0 - zs) / (z0 - zt); wd = np.interp(u, [0, .70, .80, .86, 1.], [.046, .040, .066, .070, .004])   # плоская пластина, на конце узкий лист с остриём: не ложка
+    u = (z0 - zs) / (z0 - zt); wd = np.interp(u, [0, .70, .80, .86, 1.], [.060, .054, .078, .082, .004])   # плоская пластина, на конце узкий лист с остриём: не ложка
     V = []; F = []
     for (z, yy, w) in zip(zs, y, wd): V += [(nx - w, yy, z), (nx - w * .12, yy - .011, z), (nx + w * .12, yy - .011, z), (nx + w, yy, z)]
     for j in range(len(zs) - 1):
@@ -70,8 +70,12 @@ def shlem(M):
     W = M.pose(G.reshape(-1, 3), True).reshape(rows, n, 3); Tt = np.gradient(W, axis=1); Td = np.gradient(W, axis=0); N = np.cross(Td, Tt); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-9
     c0 = M.pose(cen[None] + [0, 0, 7.5], True)[0]; out = (W - c0); out[..., 2] *= .2; N *= np.where((N * out).sum(2, keepdims=True) < 0, -1, 1)
     X = W.copy(); X[1::2, :-1] = (W[1::2, :-1] + W[1::2, 1:]) / 2   # ряды вразбежку
+    jj, ii = np.mgrid[0:rows, 0:n]; tesno = np.linalg.norm(Tt, axis=2) < .080   # на щеке столбцы тесные: кольцо через одно, вразбежку и почти плашмя, иначе ряд сливается в валик
+    X = np.where(tesno[..., None], W, X)
     for s in (0, 1):
-        e = n - s; kolca(M, 'barmica', X[s::2, :e].reshape(-1, 3), N[s::2, :e].reshape(-1, 3), Tt[s::2, :e].reshape(-1, 3), zh, tilt=30 if s else -30)
+        for g, tl in ((tesno & ((ii + jj) % 2 == 0), 13), (~tesno & ((s == 0) | (ii < n - 1)), 30)):
+            k = g & (jj % 2 == s)
+            if k.any(): kolca(M, 'barmica', X[k], N[k], Tt[k], zh, r=.047 if tl == 13 else .045, w=.0100 if tl == 13 else .0095, tilt=tl if s else -tl, zhiv=.45 if tl == 13 else 1.)
     kolca(M, 'kaima', W[-1], N[-1], Tt[-1], latun, r=.050, w=.012, tilt=12); kolca(M, 'kaima2', np.concatenate([W[::1, 0], W[::1, -1]]), np.concatenate([N[:, 0], N[:, -1]]), np.concatenate([Td[:, 0], Td[:, -1]]), latun, r=.045, w=.011, tilt=12)
     Wi = W - N * .030; f = [[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i] for j in range(rows - 1) for i in range(n - 1)]; o, _ = mesh('podbarm', Wi.reshape(-1, 3), f); o.data.materials.append(dark)
     # ---- кольчуга на плечах: те же кольца вместо крапчатой ткани
@@ -85,4 +89,4 @@ def shlem(M):
         P = np.array(P); Nn = np.array(Nn); par = np.array(par); P = P + Nn * .012
         vy = np.array([[1., 0, 0]])
         for s in (0, 1): m = par == s; kolca(M, 'kolchuga', P[m], Nn[m], np.repeat(vy, m.sum(), 0), zh, tilt=30 if s else -30)
-    z_ = W[..., 2]; print('шлем: столбцов %d, рядов %d, низ бармицы %.2f..%.2f, край у рта x %.2f / %.2f, наносник %.2f..%.2f, нос %.2f, глаза %.2f' % (n, rows, z_[-1].min(), z_[-1].max(), G[np.abs(G[:, 0, 2] - M.mz).argmin(), 0, 0], G[np.abs(G[:, -1, 2] - M.mz).argmin(), -1, 0], zt, z0, M.nz, M.ez), flush=True)
+    z_ = W[..., 2]; print('нос-рот %.3f' % (M.nz - M.mz)); print('шлем: столбцов %d, рядов %d, низ бармицы %.2f..%.2f, край у рта x %.2f / %.2f, наносник %.2f..%.2f, нос %.2f, глаза %.2f' % (n, rows, z_[-1].min(), z_[-1].max(), G[np.abs(G[:, 0, 2] - M.mz).argmin(), 0, 0], G[np.abs(G[:, -1, 2] - M.mz).argmin(), -1, 0], zt, z0, M.nz, M.ez), flush=True)

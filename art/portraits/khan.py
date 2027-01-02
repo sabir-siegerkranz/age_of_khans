@@ -225,7 +225,8 @@ class Man:
 
     def moustache(self, H, hm):
         """Усы: каждый волос растёт к своему кончику, поэтому прядь сужается сама. tip = (вбок, вверх от линии рта), mo = сила уса"""
-        rng = self.rng; nz, mz = self.nz, self.mz; mw = H.get('mow', .3); tx, tz = H.get('tip', (.46, -.06)); thick = H.get('mothick', 1.); bor = H.get('len', 0) > .15 and H.get('kind', 'full') == 'full'
+        rng = self.rng; nz, mz = self.nz, self.mz; nz = max(nz, mz + H.get('guba', 0)); mw = H.get('mow', .3); tx, tz = H.get('tip', (.46, -.06)); thick = H.get('mothick', 1.); bor = H.get('len', 0) > .15 and H.get('kind', 'full') == 'full'
+        # guba: наименьшая высота верхней губы; у крючковатого носа кончик низко, и без неё полоса усов пустая
         if bor: tx, tz = max(.36, min(tx, .46)), min(tz, -.24)   # при бороде концы усов уходят в неё
 
         def st_(q, _):

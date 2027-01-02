@@ -7,8 +7,8 @@ from people import ALIAS
 # ART-56, p_az_23, p_ir_10, p_az_08: тот же портрет, возраст и шапка прежние, заново только исполнение
 # новый id: (чей портрет, лет, шапка и борода для раздачи, борода, сукно)
 S = {
- 'p_az_23': ('p_az_23', 70, 'helmet moustache', dict(len=0, side=0, c='2c1e15', b='2c1e15', mow=.36, tip=(.50, -.20), moup=0, mothick=1.1, stubble=.4, grey=.95, curl=.008), suk('7a2028', '8a6a30', 'd8ccb2', k='mail', obtach=0)),
- 'p_ir_10': ('p_ir_10', 70, 'helmet grey', dict(grey=.95, thin=.6, c='2c1e15', b='2c1e15', len=.30, moup=0, mow=.34, tip=(.46, -.18), mothick=2.1), suk('5a5a54', 'd8cdb5', 'e0d8c4', k='mail', obtach=0)),
+ 'p_az_23': ('p_az_23', 70, 'helmet moustache', dict(len=0, side=0, c='2c1e15', b='2c1e15', mow=.34, tip=(.42, -.27), moup=0, mothick=1.5, stubble=.4, grey=.95, curl=.008), suk('7a2028', '8a6a30', 'd8ccb2', k='mail', obtach=0)),
+ 'p_ir_10': ('p_ir_10', 70, 'helmet grey', dict(grey=.95, thin=.6, c='2c1e15', b='2c1e15', len=.30, moup=0, mow=.34, tip=(.46, -.18), mothick=2.1, guba=.27), suk('5a5a54', 'd8cdb5', 'e0d8c4', k='mail', obtach=0)),
  'p_az_08': ('p_az_08', 35, 'low brown', dict(len=.16, side=.10, thin=.75, dens=.85, cheek=.02, mow=.27, tip=(.42, -.12), mothick=.85, curl=.016), suk('3c2c4c', '3c6a3a', 'e4dcc8', buttons='8a6a3a')),
  'p_az_31': ('p_az_08', 64, 'low grey', dict(len=.24, grey=.80, thin=.6), suk('33283e', '35522f', 'd8ccb2')),
  'p_ir_17': ('p_ir_12', 64, 'kulah grey', dict(len=.30, grey=.85, thin=.6), suk('22333f', '5e1e26', 'd8ccb2', fur='4a3222', furlen=(.12, .25), stoyka=0, obtach=0)),
@@ -26,7 +26,7 @@ def ishod(src):
 
 def tot_zhe(C, hr, dr):
     Q = C['P']; y = C['years']; Q[ALIAS['hold']] = 0; face = dict(Q); utochnit(C); C['P'] = {k: v * (.4 if k.startswith(('asym/asym-mouth', 'asym/asym-eye', 'asym/asym-jaw')) else 1) for k, v in face.items()}
-    C.update(naso=0, nosok=.6 if y > 50 else 0, flush=.45, pory=1., wr=1.1 if y > 50 else .95, texage=.95 if y > 50 else .46); C['hair'].update(hr); C['hair']['browgrey'] = .8 if y > 50 else 0
+    C.update(naso=0, nosok=.6 if y > 50 else 0, flush=.45 if y > 50 else .85, pory=1. if y > 50 else 1.5, wr=1.1 if y > 50 else 1.2, texage=.95 if y > 50 else .62); C['hair'].update(hr); C['hair']['browgrey'] = .8 if y > 50 else 0
     if y < 50: Q = C['P']; Q[ALIAS['ebag']] = max(Q.get(ALIAS['ebag'], 0), .18)
     if C['hat']['k'] == 'helmet': C['hat']['v4'] = 1
     C['dress'] = {k: v for k, v in dr.items() if k != '_replace'}; return C
