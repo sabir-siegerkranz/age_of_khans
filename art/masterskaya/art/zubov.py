@@ -73,6 +73,14 @@ def _stroy(PR, k, x, y, z, a, t, **kw):   # строй: первые двена�
     for c, c2 in mp.items():
         if c is not E: c2.parent = mp[c.parent]; c2.matrix_parent_inverse = c.matrix_parent_inverse.copy()
     E2.location, E2.rotation_euler = (x, y, z), (0, 0, a)
+def _shtany(n, r, m):   # ноги в штанах: от бедра к колену и в голенище, чтобы сапог не висел под подолом
+    b, M, o = TELO[n]; bpy.context.view_layer.update(); W = lambda nm: r.matrix_world @ Vector([float(c) for c in b.pt(M, nm)])
+    for L_ in 'LR': a, k, f = W('upperleg01.' + L_), W('lowerleg01.' + L_), W('foot.' + L_); rod(tuple(a), tuple(k), .088, m, .064); sph(*k, .064, m); rod(tuple(k), tuple(k + (f - k) * .75), .064, m, .048)
+def _sustav(px, py):   # закрыть щель на суставе коня: луч из камеры в точку кадра, туда — шар той же масти
+    bpy.context.view_layer.update(); c = Vector(CAM); f = (Vector(TGT) - c).normalized(); rt = f.cross(Vector((0, 0, 1))).normalized(); up = rt.cross(f); dg = bpy.context.view_layer.depsgraph; H_ = []
+    for dy in (-14, 14):
+        d = (f + rt * ((px / 1600 - .5) * 2 * 18 / LN) + up * ((.5 - (py + dy) / 900) * 2 * 18 / LN * 9 / 16)).normalized(); h = sc.ray_cast(dg, c, d); print('СУСТАВ', h[0], h[1], h[4].name if h[4] else None); H_.append((h, d))
+    if all(h[0] and h[4].name.startswith('kon') for h, d in H_): p = (H_[0][0][1] + H_[1][0][1]) / 2 + H_[0][1] * .035; o = sph(*p, .030, D.materials.get('sustav') or mat('sustav', (40, 24, 16), .9, 0, .3, 40, .3), 1.2); print('СУСТАВ закрыт', p)
 def zubov():
     global MEH, CAM, TGT, LN, FOC; CAM, TGT, LN, FOC = (0, -3.6, 1.30), (0, 1.35, 1.40), 34, 4.6; q = random.Random(8); w = sys.argv[:]; sys.argv = ['x']; sys.path.insert(0, H0 + '../lyudi/dvor/'); import lyudi_zubov; sys.argv = w
     xs = lambda y: -2.6 - (y + 3.6) * (.25 - .04 * sm_(12, 40, y))   # берег: море слева, залив подходит ближе к середине
@@ -92,17 +100,19 @@ def zubov():
     # генерал
     uz_ = globals()['uzor']; globals()['uzor'] = lambda *a, **k: None
     hx, hy, ha = -.52, 1.42, -.66; r, b, M, W_, HM, seat = _verhom('zubov', hx, hy, ha, h_(hx, hy) - .02, 'tund', imat('chepr_z', 'zubov/chepr.png', .92, .35, 1.1), '', 1., 2, 40, lea, krn, ser, zol)
-    globals()['uzor'] = uz_; _dvuugolka(r, ha + math.radians(40), fetr, zol, per, q)
+    globals()['uzor'] = uz_; [_sustav(px_, py_) for px_, py_ in ((547, 667), (558, 672), (569, 677), (579, 681))]; _dvuugolka(r, ha + math.radians(40), fetr, zol, per, q)
     # пушка, пушкарь с банником, ядра, ведро
     px, py, pa = 2.05, 3.55, .30; do = set(D.objects); _pushka(br, dr, zh); vmeste(do, (px, py, h_(px, py) - .01), (0, 0, pa))
     gx, gy = .62, 3.05; r2 = chelovek('pushkar', gx, gy, h_(gx, gy), -.50, 0, 18); _kaska(r2, -.50 + math.radians(18), zol, mat('greben', (226, 188, 84), .95, 0, .6, 200, .3), lea)
     niz, d = _v_ruke('pushkar', r2, h_, 2.3); ov = mat('ovchina', (226, 214, 188), .95, 0, .8, 150, .3); rod(tuple(niz), tuple(niz + d * 2.25), .017, wood); rod(tuple(niz + d * 2.0), tuple(niz + d * 2.32), .058, ov); rod(tuple(niz), tuple(niz + d * .13), .046, wood)
+    sht = mat('shtany', (150, 30, 26), .9, 0, .4, 120, .2); _shtany('pushkar', r2, sht)
     ch = mat('chugun', (30, 30, 32), .5, 1, .3, 60, .3)
     for i, (a, b_, c) in enumerate(((0, 0, 0), (1, 0, 0), (2, 0, 0), (.5, .87, 0), (1.5, .87, 0), (1, 1.73, 0), (.5, .29, .82), (1.5, .29, .82), (1, 1.16, .82), (1, .58, 1.63))): x, y = 2.9 + a * .125, 2.35 + b_ * .125; sph(x, y, h_(x, y) + .06 + c * .125, .062, ch)
     lathe([(.0, 0), (.12, 0), (.15, .30), (.155, .31), (.14, .31), (.11, .02)], 1.15, 2.2, h_(1.15, 2.2), dr, 1, 24); [ring(1.15, 2.2, h_(1.15, 2.2) + z_, .128 + z_ * .1, .008, zh) for z_ in (.05, .24)]
     # гренадер с ружьём позади
     ex, ey = 1.25, 5.2; r3 = chelovek('grenader', ex, ey, h_(ex, ey), .30, 0, -14); _kaska(r3, .30 - math.radians(14), zol, mat('greben2', (236, 230, 214), .95, 0, .6, 200, .3), lea)
     niz, d = _v_ruke('grenader', r3, h_, 1.5); sd = Vector((d.y, -d.x, 0)).normalized() * .0; lz = mat('lozha', (70, 40, 20), .4, 0, .3, 30, .3); rod(tuple(niz), tuple(niz + d * .36), .040, lz, .026); rod(tuple(niz + d * .34), tuple(niz + d * 1.12), .024, lz, .016); rod(tuple(niz + d * .40 + Vector((0, -.02, 0))), tuple(niz + d * 1.46 + Vector((0, -.012, 0))), .0105, stal); rod(tuple(niz + d * 1.44 + Vector((.012, -.012, 0))), tuple(niz + d * 1.86 + Vector((.012, -.012, 0))), .006, stal, .002)
+    _shtany('grenader', r3, sht)
     for t in (.62, .88, 1.10): rod(tuple(niz + d * t), tuple(niz + d * (t + .03)), .027, zol)
     # пехота: роты идут к стенам, офицеры верхом
     SOL = lambda i, c='#1f4a2e': dict(face=i % 6, coatc=c, acc='#b0221c', hat='tricorn', hatc='#141210', gun=1, gaz=0, arms=0, beard=0, sash='#e6dfcc')
