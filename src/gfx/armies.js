@@ -161,6 +161,63 @@ function standGap(p, q, k) { const c = Math.cos(AR_FACE), s = Math.sin(AR_FACE),
 const standWall = (c, an) => townPlan(c) && CT.wp[c] ? Math.max(...[-.35, 0, .35].map(q => wallAt(CT.wp[c], 1.5708 - an - q))) * OS : wallMax(c);
 function standRoom(c, an, off, ring) { const P = W.P[c], r0 = standWall(c, an) + off; let q = 3; while (q < 32 + ring * 54) { const x = P.x + Math.sin(an) * (r0 + q + 1.5), y = P.y + Math.cos(an) * (r0 + q + 1.5); if (hAt(x, y) <= .6 || q >= 5.5 + ring * 13 && riverD(x, y) <= 1.5) break; q += .5; } return q; }
 function standAt(c, s, k) { const R = standWall(c, s[0]) + Math.min(2.2 + 5.8 * k + s[3] * 2 * ARMY_ROOM * .8 * k, Math.max(s[2], 4.3)) + s[1]; return [W.P[c].x + Math.sin(s[0]) * R, W.P[c].y + Math.cos(s[0]) * R, s[0]]; } /* a long narrow town is approached to its near wall, not kept off by its farthest corner */
+// ---------- a town under siege: a line of trench and gabions all round the walls, facing them, guns behind breastworks, ladders laid to the wall, the tents of the besiegers beyond with their fires, their men in the trench and smoke over the town. It takes the place of the siegeGeo of cities.js
+siegeGeo = function (p) {
+  const P = W.P[p], hc = hAt(P.x, P.y), r = srand(p * 7 + 3), mb = new MB(), w = CT.wp && CT.wp[p], f = G.prov[p].siege ? G.prov[p].siege.f : G.prov[p].o, col = new THREE.Color((FACTIONS[f] || [0, '#8a2a22'])[1]), realm = [col.r, col.g, col.b];
+  const fires = [], men = [], guns = [], done = [], base = .5 + r() * 2.2, S = .66, earth = [.42, .31, .19], wicker = [.66, .49, .27], canvas = [[.74, .66, .5], [.66, .57, .42], [.8, .73, .58]];
+  const Rw = a => w ? wallAt(w, a) * OS : wallMax(p), at = (a, d) => [P.x + Math.cos(a) * d, P.y + Math.sin(a) * d], Y = q => gAt(q[0], q[1]) - hc, facing = a => Math.atan2(-Math.cos(a), -Math.sin(a));
+  for (const k of [.33, .54]) for (let i = 1; i <= 2; i++) { armyStand(p, i, k); const q = standAt(p, AR.spot[p + '|' + i], k); done.push([q[0], q[1], 7.6 * k * .8 + .4]); } // room is left where the armies draw up
+  const free = (q, rad) => hAt(q[0], q[1]) > .6 && riverD(q[0], q[1]) > .9 && !occHit(q[0], q[1], rad, OK_.bld | OK_.wall | OK_.yard) && !treeHit(q[0], q[1], rad * .5) && !done.some(d => Math.hypot(d[0] - q[0], d[1] - q[1]) < d[2] + rad);
+  let laid = 0; const put = (q, turn, s) => mb.at(q[0] - P.x, Y(q) + (laid++ % 11) * .007, q[1] - P.y, turn, s); // each piece a hair higher or lower than its neighbour: where two overlap their faces must not lie in one plane
+  const gabion = (x, z) => { mb.cyl(x, -.15, z, .4, 1.15, 8, wicker, .45, shade(earth, 1.1)); mb.cyl(x, .3, z, .46, .09, 8, shade(wicker, .55), .46); mb.cyl(x, .7, z, .48, .09, 8, shade(wicker, .55), .48); };
+  // the batteries: two guns behind a breastwork of gabions, laid on the wall
+  for (const da of [-.72, .8, 3.0]) { let q = null, a = 0; for (let t = 0; t < 9 && !q; t++) { a = base + da + (t % 2 ? 1 : -1) * ((t + 1) >> 1) * .14; const c = at(a, Rw(a) + 3.1); if (free(c, 1.6)) q = c; } if (!q) continue; done.push([q[0], q[1], 1.9]); put(q, facing(a), S);
+    mb.box(0, -.25, 1.5, 6.6, .6, 1.0, earth, shade(earth, 1.2)); for (const x of [-2.9, -1.95, 0, 1.95, 2.9]) gabion(x, 1.6);
+    for (const x of [-1.0, 1.0]) { cannonModel(mb, x, x < 0 ? 0 : .03, x < 0 ? .2 : .31, .85); for (let k = 0; k < 3; k++) mb.ball(x + .55 + k * .22, .15, -1.5, .14, .14, .14, [.1, .1, .11], 5); const g = at(a, Rw(a) + 2.0); guns.push([g[0] + Math.sin(a) * x * .66, Y(g) + .55, g[1] - Math.cos(a) * x * .66]); }
+    mb.box(2.6, 0, -1.4, .7, .8, .7, K_.woodL, K_.wood); }
+  // the line: trench, bank and gabions all round, with a gate left in it here and there, the besiegers' pennants along it and their musketeers behind the bank
+  const R1 = wallMax(p) + 2.4, n = Math.max(20, Math.round(6.283 * R1 / 2.15));
+  for (let i = 0; i < n; i++) { if (i % 8 === 7) continue; const a = base + i / n * 6.2832, q = at(a, Rw(a) + 2.6); if (!free(q, .8)) continue; put(q, facing(a), S);
+    mb.box(0, -.3, .2, 3.35, .75, .85, earth, shade(earth, 1.25)); mb.box(0, -.3, -.6, 3.35, .4, .7, shade(earth, .6)); for (const x of [-.85, .35]) gabion(x, .75);
+    if (i % 4 === 1) { mb.box(1.7, 0, -.2, .12, 4.2, .12, K_.wood); mb.tri([1.76, 4.2, -.2], [3.2, 3.75, -.2], [1.76, 3.2, -.2], realm); }
+    if (i % 2 === 0 && men.length < 22) { const m = at(a + .04, Rw(a) + 3.5); if (hAt(m[0], m[1]) > .6) men.push([m[0], m[1], Math.atan2(P.x - m[0], P.y - m[1]), i % 5]); } }
+  // scaling ladders against the wall, where the attack will go in
+  if (w) { const H = (1.3 + (G.prov[p].b.fort || 1) * .75) * OS + .25; mb.at(0, 0, 0); for (const da of [-.34, -.22, .34, 1.7, -1.6]) { const a = base + da, R = Rw(a), foot = at(a, R + 1.25), top = at(a, R + .34), wx = -Math.sin(a) * .27, wz = Math.cos(a) * .27, y0 = Y(foot), y1 = Math.max(0, hAt(top[0], top[1]) - hc) + H, A = [foot[0] - P.x, y0, foot[1] - P.y], B = [top[0] - P.x, y1, top[1] - P.y], L = (u, sd) => [A[0] + (B[0] - A[0]) * u + wx * sd, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u + wz * sd];
+      for (const sd of [-1, 1]) mb.bar(L(0, sd), L(1.08, sd), .07, [.62, .45, .24]); for (let k = 1; k < 7; k++) mb.bar(L(k / 7, -1), L(k / 7, 1), .045, [.55, .4, .2]); const m = at(a + .05, R + 1.7); if (men.length < 28) men.push([m[0], m[1], Math.atan2(P.x - m[0], P.y - m[1]), 2]); } }
+  // two saps creeping in zigzag from the line toward the wall
+  for (const da of [-.1, 1.25]) { const a0 = base + da; for (let k = 0; k < 4; k++) { const a = a0 + (k % 2 ? .055 : -.055), a2 = a0 + (k % 2 ? -.055 : .055), A = at(a, Rw(a0) + 2.5 - k * .42), B = at(a2, Rw(a0) + 2.08 - k * .42), L = Math.hypot(B[0] - A[0], B[1] - A[1]) / S, M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; put(M, -Math.atan2(B[1] - A[1], B[0] - A[0]), S); mb.box(0, -.2, .35, L, .55, .45, earth, shade(earth, 1.25)); mb.box(0, -.2, -.15, L, .24, .5, shade(earth, .55)); } }
+  // the camp behind the line: peaked and ridged tents in a ring, their doors to the town
+  const R2 = wallMax(p) + 6.2; let big = 0;
+  for (let row = 0; row < 2; row++) { const R = R2 + row * 2.9, m = Math.round(6.283 * R / 3.1); for (let i = 0; i < m; i++) { const a = base + (i + row * .5) / m * 6.2832 + (r() - .5) * .08, q = at(a, Rw(a) + R - wallMax(p) + (r() - .5)); const keep = r(); if (keep < (row ? .45 : .18) || !free(q, 1.05)) continue; done.push([q[0], q[1], 1.05]);
+      const chief = !big && row && Math.abs(angTo(a, base + 2.4)) < 1.2, k = chief ? 1.65 : 1, c = canvas[(i + row) % 3]; if (chief) big = 1; put(q, facing(a) + (r() - .5) * .35, S * k);
+      if (chief || i % 3) { mb.cyl(0, -.1, 0, 1.25, .85, 8, c, 1.16); mb.cone(0, .75, 0, 1.52, 2.35, 8, shade(c, .92)); mb.cyl(0, .66, 0, 1.5, .24, 8, realm, 1.46); mb.box(0, 0, 1.2, .7, .95, .1, K_.dark); mb.box(0, 2.9, 0, .09, .9, .09, K_.wood); mb.ball(0, 3.85, 0, .17, .2, .17, K_.gold, 6); }
+      else { const W2 = 1.2, l = 1.5, h = 1.8; for (const sd of [-1, 1]) mb.quad([sd * W2, -.1, -l], [sd * W2, -.1, l], [0, h, l], [0, h, -l], sd > 0 ? c : shade(c, .86)); for (const z of [-l, l]) mb.tri([-W2, -.1, z], [W2, -.1, z], [0, h, z], shade(c, .78)); mb.tri([-.4, 0, l + .02], [.4, 0, l + .02], [0, 1.15, l + .02], K_.dark); mb.box(0, h - .05, 0, .12, .14, l * 2 + .4, realm); }
+      if (chief) { mb.box(2.2, 0, .4, .14, 5.4, .14, K_.wood); mb.tri([2.28, 5.3, .4], [4.4, 4.65, .4], [2.28, 3.7, .4], realm); } } }
+  // cooking fires between the line and the tents, muskets stacked beside them
+  for (let i = 0; i < 7; i++) { const a = base + i * .9 + .35, q = at(a, Rw(a) + 4.7); if (!free(q, .7)) continue; done.push([q[0], q[1], .8]); put(q, r() * 6.28, S); for (let k = 0; k < 3; k++) { const b = k * 2.09; mb.bar([Math.cos(b) * .7, 0, Math.sin(b) * .7], [0, 1.4, 0], .05, K_.wood); mb.bar([Math.cos(b) * .6, .1, Math.sin(b) * .6], [-Math.cos(b) * .3, .16, -Math.sin(b) * .3], .15, [.2, .13, .09]); } mb.ball(0, .75, 0, .34, .27, .34, [.1, .09, .09], 7); mb.ball(0, .26, 0, .4, .3, .4, [1, .45, .1], 6); mb.ball(0, .42, 0, .2, .4, .2, [1, .82, .25], 5); fires.push([q[0] - P.x, Y(q), q[1] - P.y]); }
+  mb.at(0, 0, 0); const g = mb.geo(), R = wallMax(p); Object.assign(g.userData, { fires, men, guns, f, burn: [base + .4, base + 2.5, base - 1.9].map((a, i) => { const q = at(a, R * (.28 + .18 * (i % 2))); return [q[0], hc + .9, q[1]]; }) }); return g;
+};
+// once a frame: the men in the trenches, the smoke over the town and the smoke of the guns; and in winter the smoke of the stoves over the towns and villages round about
+function siegeUpdate(now, k) {
+  if (!AR.smk) { const n = 57, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('pf', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); // pf: size, strength, dark or white. Strong at the heart: sunlit ground is far over 1 here, and a thin dark veil is not seen at all
+    const m = AR.smk = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 900 }, uDay: { value: 1 } }, vertexShader: 'attribute vec3 pf; uniform float uH; varying vec3 vF; void main() { vF = pf; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = min(pf.x * uH * projectionMatrix[1][1] * 0.5 / -mv.z, 400.0); }',
+      fragmentShader: 'uniform float uDay; varying vec3 vF; void main() { vec2 p = gl_PointCoord - 0.5; float a = atan(p.y, p.x), r = length(p) * 2.0 * (1.25 + 0.14 * sin(a * 5.0 + vF.x * 3.0) + 0.08 * sin(a * 9.0 - vF.x * 7.0)); float al = min(0.96, vF.y * 1.6) * (1.0 - smoothstep(0.35, 1.02, r)); if (al < 0.01) discard; gl_FragColor = vec4(mix(vec3(0.085, 0.07, 0.062), vec3(0.72, 0.68, 0.6), vF.z) * (1.0 + 1.8 * max(0.0, -p.y - p.x * 0.6)) * uDay, al); }' })); m.frustumCulled = false; m.renderOrder = 20; AR.scene.add(m); }
+  let near = null, nd = 1e9;
+  for (let p = 0; p < W.P.length; p++) { const sg = G.prov[p].siege, camp = CT.camp && CT.camp[p]; if (!sg || !camp || !camp.visible || !provSeen(p)) continue; const P = W.P[p], d = Math.hypot(P.x - V.tx, P.y - V.tz); if (V.dist > 260 || d > V.dist * 1.8 + 40) continue;
+    if (camp.geometry.userData.f !== sg.f) { camp.geometry.dispose(); camp.geometry = siegeGeo(p); } const u = camp.geometry.userData; if (d < nd) { nd = d; near = u; }
+    const s = clamp(k * .62, .13, .24), fl = 19 * HO.K * s * pxPerUnit(P.x, hAt(P.x, P.y), P.y) * 1.4 > 44 ? 1 : 2;
+    u.men.forEach((m, i) => hostFigure({}, fl, m[0], gAt(m[0], m[1]), m[1], m[2], s, { x: 0, z: 0, ph: i * .37 % 1, dress: hostDress(sg.f, 'man', m[3]), gun: 1, coat: 0 }, 0, 0, now)); }
+  const S = AR.smk, P3 = S.geometry.attributes.position, F = S.geometry.attributes.pf, cold = G.season === 3 && V.dist < 220;
+  if (cold && !(now - AR.hearthT < 900)) { AR.hearthT = now; const R = V.dist * 1.2 + 30, d = q => Math.hypot(q[0] - V.tx, q[1] - V.tz); AR.hearth = W.P.filter(P => provSeen(P.id) && !G.prov[P.id].siege).map(P => [P.x, P.y, (CT.R[P.id] || 4) * .5]).concat(W.vill.filter(v => !G.vill[W.vill.indexOf(v)].d && placeSeen(v.x, v.y)).map(v => [v.x, v.y, 1.2])).filter(q => d(q) < R).sort((a, b) => d(a) - d(b)).slice(0, 10); }
+  S.visible = !!near || cold; if (!S.visible) return;
+  for (let i = 0; i < 57; i++) { let x = 0, y = 0, z = 0, sc = 0, o = 0, white = 0;
+    if (i >= 27) { const j = i - 27, H = cold && AR.hearth[j / 3 | 0]; if (H) { const ph = (now / 6500 + (j % 3) / 3 + (j / 3 | 0) * .37) % 1, a = (j / 3 | 0) * 2.4; x = H[0] + Math.cos(a) * H[2] + ph * 1.8; y = hAt(H[0], H[1]) + 1.2 + ph * 5; z = H[1] + Math.sin(a) * H[2] - ph * .7; sc = .6 + ph * 2.1; o = Math.min(1, ph * 6) * (1 - ph) * .6; white = .55; } }
+    else if (!near) { }
+    else if (i < 21) { const B = near.burn[i / 7 | 0], ph = (now / 11000 + (i % 7) / 7 + (i / 7 | 0) * .05) % 1; x = B[0] + ph * ph * 6 + Math.sin(ph * 9 + i) * .3; y = B[1] + ph * 9; z = B[2] - ph * ph * 2.5; sc = 1.9 + ph * 4.6; o = Math.min(1, ph * 9) * (1 - ph) * .92; }
+    else if (near.guns.length) { const j = i - 21, B = near.guns[j % near.guns.length], ph = (now / 4200 + j * .39) % 1; white = 1; if (ph < .45) { x = B[0] + ph * 1.2; y = B[1] + ph * 2; z = B[2]; sc = .8 + ph * 5; o = (1 - ph / .45) * .9; } }
+    P3.setXYZ(i, x, y, z); F.setXYZ(i, sc, o, white); }
+  P3.needsUpdate = F.needsUpdate = true; S.material.uniforms.uH.value = GFX.r.getDrawingBufferSize(AR.sz || (AR.sz = new THREE.Vector2())).y; S.material.uniforms.uDay.value = 1 - .65 * DAY.night.value;
+}
 // where the i-th army at the town c draws up, seen at the size k: outside the walls, on dry and fairly level ground; [x, y, the side of the town it stands on]
 function armyStand(c, i, k) {
   const a0 = [.95, -1.05, 3.05][(i - 1) % 3]; let best = a0, bs = -1e9, ring = 0; for (let j = 1; j < i; j++) if (AR.spot[c + '|' + j] == null) armyStand(c, j, k);
@@ -194,5 +251,6 @@ function updateArmies(now) {
   for (const id in anims) if (!G.armies[id]) { const an = anims[id], g = AR.g[id], p = an.ghost && marchAt(id, null, g && g.userData, null, now); if (!p) { delete anims[id]; continue; } place(id, { f: an.ghost.f, units: an.ghost.units || [], gen: an.ghost.gen }, p[0], p[1], p[2], true, 0, p[4]); }
   for (const id in AR.march) if (AR.march[id].seen !== now) delete AR.march[id];
   for (const id in AR.g) if (!seen[id]) { AR.scene.remove(AR.g[id]); delete AR.g[id]; }
+  siegeUpdate(now, k);
   hostEnd(1);
 }

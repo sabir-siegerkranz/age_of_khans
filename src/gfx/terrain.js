@@ -161,7 +161,14 @@ vec3 gTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 n, float k) { vec3 w = pow
   float line = mix(52.0, -3.0, uSnow) /* in winter bare earth shows only here and there in the lowlands (a tenth of the land), not under the mountains */ + (gr2 - 0.5) * 16.0 + (gr3 - 0.5) * 12.0;
   float sn = smoothstep(line, line + 8.0, vWp.y) * (1.0 - smoothstep(0.32, 0.55, slope) * 0.8) * step(0.5, vWp.y);
   g = mix(g, vec3(dot(g, vec3(0.3, 0.59, 0.11))) * vec3(1.08, 1.0, 0.86), uSnow * 0.6 * step(0.5, vWp.y));
-  g = mix(g, vec3(0.6, 0.63, 0.69) * (0.86 + 0.28 * gr1) * (0.94 + 0.12 * gr3), sn * 0.96);
+  if (uSnow > 0.5 && sn > 0.0) { // not one white sheet: drifts and hollows that the low sun models, patches blown bare to the dry grass, stubble pricking through, and trodden brown about the towns
+    float d0 = texture2D(tGrain, vWp.xz * 0.045).g, d1 = texture2D(tGrain, vWp.xz * 0.045 + vec2(-0.815, 0.579) * 0.03).g, fine = texture2D(tGrain, vWp.xz * 0.23).r, bare = smoothstep(0.585, 0.665, texture2D(tGrain, vWp.xz * 0.028 + 0.37).g * 0.7 + fine * 0.3) * (1.0 - smoothstep(20.0, 45.0, vWp.y));
+    float tuft = smoothstep(0.6, 0.76, texture2D(tGrain, vWp.xz * 0.61).r) * (1.0 - far);
+    g = mix(g, g * vec3(0.9, 0.66, 0.42), bare * uSnow * step(0.5, vWp.y)); // the dry grass that shows is warm and dark
+    sn *= 1.0 - max(max(bare * 0.85, tuft * 0.4), smoothstep(0.1, 0.6, tw.r + (gr1 - 0.5) * 0.3) * 0.65);
+    vec3 snow = mix(vec3(0.5, 0.57, 0.74), vec3(0.7, 0.71, 0.74), smoothstep(0.38, 0.6, gr2 * 0.4 + d0 * 0.6)) * (0.82 + 0.36 * gr1) * (0.92 + 0.16 * gr3) * (0.9 + 0.2 * fine) * clamp(1.0 + (d0 - d1) * 2.6, 0.72, 1.22);
+    g = mix(g, snow, sn * 0.96);
+  } else g = mix(g, vec3(0.6, 0.63, 0.69) * (0.86 + 0.28 * gr1) * (0.94 + 0.12 * gr3), sn * 0.96);
   // frontiers as on a painted map: a dark thread, the realm's colour in a hem along each side of it, a faint wash inland. The hem is reckoned in pixels of the screen, so that it is as narrow on a steep slope as on the plain
   vec2 pw = vWp.xz + (vec2(texture2D(tGrain, vWp.xz * 0.021).g, texture2D(tGrain, vWp.xz * 0.021 + 0.5).g) - 0.5) * 1.6; vec4 pol = texture2D(tPol, pw / uSize); float polOut = 1.0 - smoothstep(0.0, 60.0, beyond + gr2 * 14.0 * min(beyond, 1.0)); // the frontier and the realm's colour die away past the edge
   vec2 qx = dFdx(vWp.xz), qy = dFdy(vWp.xz); float px = clamp(sqrt(abs(qx.x * qy.y - qx.y * qy.x)), 0.02, 3.0); // map units to a pixel
