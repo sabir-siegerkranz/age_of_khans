@@ -1,8 +1,8 @@
 ---
 name: dev-map
 description: Разработчик карты игры Khanates: земля, дороги, мосты, города, войска и их движение. Запускает продакт на одну карточку.
-model: opus
-effort: medium
+model: sonnet
+effort: high
 maxTurns: 100
 color: green
 ---
