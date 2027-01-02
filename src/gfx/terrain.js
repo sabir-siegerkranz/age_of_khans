@@ -39,7 +39,7 @@ function bakeGround(r) {
   float q = gr4 * 0.5 + gr5 * 0.5, w = gr3 * 0.5 + gr5 * 0.5, cl = texture2D(tGrain, tq * 0.023).g * 0.7 + texture2D(tGrain, tp * 0.061).g * 0.3, lush = smoothstep(0.5, 0.57, cl) * smoothstep(0.62, 0.5, gr5 * 0.5 + gr1 * 0.5); vec3 c = vec3(1.0);
   c *= mix(vec3(1.0), vec3(1.06, 1.01, 1.0), smoothstep(0.54, 0.63, gr4 * 0.6 + gr1 * 0.15 + gr2 * 0.25)); c *= mix(vec3(1.0), vec3(0.85, 0.93, 0.84), smoothstep(0.47, 0.38, gr4 * 0.45 + gr1 * 0.25 + gr5 * 0.3)); // worn places and damp ones
   c *= mix(vec3(1.0), vec3(1.07, 0.99, 0.92), smoothstep(0.51, 0.62, q)); c *= mix(vec3(1.0), vec3(0.9, 1.014, 0.86), smoothstep(0.49, 0.38, q)); c *= mix(vec3(1.0), vec3(1.03, 1.0, 1.08), smoothstep(0.53, 0.66, w)); // red earth, damp green, grey clay
-  c *= mix(vec3(1.0), hue < 0.5 ? mix(vec3(1.0, 1.0, 0.94), vec3(0.84, 1.0, 0.74), smoothstep(0.5, 0.42, hue)) : mix(vec3(1.0, 1.0, 0.94), vec3(1.16, 1.08, 0.86), smoothstep(0.5, 0.58, hue)), lush * 0.9); // this patch of grass green, that one gone to straw
+  c *= mix(vec3(1.0), hue < 0.5 ? mix(vec3(0.98, 1.0, 0.9), vec3(0.72, 0.91, 0.6), smoothstep(0.5, 0.43, hue)) : mix(vec3(0.98, 1.0, 0.9), vec3(1.26, 1.13, 0.84), smoothstep(0.5, 0.57, hue)), lush * 0.95); // this patch of grass green, that one gone to straw
   gl_FragColor = vec4(c * 0.5, lush);`);
   const det = mk(`
   vec2 p = vU; float L = 1.0; vec2 S = vec2(0.0); vec2 sun = mat2(0.79, 0.61, -0.61, 0.79) * uSun;
@@ -58,7 +58,7 @@ void speck(inout float L, inout vec2 S, vec2 p, float n, float dens, float r0, f
   else { L *= 1.0 - 0.2 * sh; L = mix(L, L * mix(0.65, mix(1.16, 1.32, step(0.6, h.z)), lit), body * (0.5 + 0.4 * h.y)); } }
 `);
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); q.frustumCulled = false; sc.add(q);
-  drawnOnce(r, () => { for (const [m, t] of [[soil, A], [det, B]]) { q.material = m; r.setRenderTarget(t); r.render(sc, cam); } r.setRenderTarget(null); });
+  drawnOnce(r, () => { for (const [m, t] of [[soil, A], [det, B]]) { q.material = m; r.setRenderTarget(t); r.render(sc, cam); } const w = Math.round(MAP.W / 3), h = Math.round(MAP.H / 3), c = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false }), d = new Uint8Array(w * h * 4); q.material = soil; r.setRenderTarget(c); r.render(sc, cam); r.readRenderTargetPixels(c, 0, 0, w, h, d); c.dispose(); TR.soilCPU = { w, h, d }; /* the same map small, for what is planted by it (scrubTile) */ r.setRenderTarget(null); });
   u.tSoil.value = A.texture; u.tDet.value = B.texture;
 }
 function buildTerrain(scene) {
