@@ -6,7 +6,8 @@
 Кто: dev-ui. Папка: ../khanates-ui, ветка work/kod-ui.
 
 ### Выпуск: пачка 2 (merger)
-UI-43 (fea8602), RUL-66, RUL-67 (work/kod-rules cf1eae5).
+UI-43 (fea8602), RUL-66, RUL-67 (work/kod-rules cf1eae5). Собрана и проверена: khanates-vypusk, 72614d7, не отправлена.
+НЕ ВЫПУЩЕНА: авторежим запретил команду выпуска. До слова Орхана не выпускать ни её, ни то, что поверх неё. Отчёт reviews/vypusk-2027-01-02-0358.md — пустая заготовка.
 
 ### RUL-68. Третий уровень построек и куда деть лишнее золото
 Кто: dev-rules. Папка: ../khanates-rules, ветка work/kod-rules.
