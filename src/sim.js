@@ -287,13 +287,13 @@ function fightRules(A, D, p, o, no) {
   const mA = sideMul(A, true), mD = sideMul(D, false);
   const terCav = { m: .6, h: .85, f: .7, s: 1.2, p: 1.05, d: 1 }[ter], terDef = no.ground ? 1 : { m: 1.25, h: 1.12, f: 1.1, s: 1, p: 1, d: 1 }[ter];
   const dmgOf = (S, att, r, roll) => {
-    const g = S.gen; let tot = 0; const fl = hasTech(S.f, 'flint') && !no.arts ? 1.1 : 1, dr = hasTech(S.f, 'drill') && !no.arts ? 1.15 : 1;
+    const g = S.gen; let tot = 0; const ga = no.arts ? 0 : artBonus(S.f, 'hartil', 'art'), fd = no.arts ? 0 : artBonus(S.f, 'nizam', 'inf'), fl = hasTech(S.f, 'flint') && !no.arts ? 1.1 : 1, dr = hasTech(S.f, 'drill') && !no.arts ? 1.15 : 1;
     for (const u of S.units) {
       if (u.men <= 0) continue; const c0 = UNITS[u.t].c, T = of(u), n = menIn(u) / 100, xm = 1 + .05 * (no.seasoned ? 0 : u.xp || 0);
       let fire = T.f * n * xm, mel = (T.m + (r === 0 ? T.ch : 0)) * n * xm;
       if (c0 === 'cav') { let c = (no.horse ? 1 : terCav * (o.assault ? (att ? .35 : .6) : 1)) * (1 + (g ? tal(g, 'cav') : 0)); fire *= c; mel *= c; }
-      else if (c0 === 'art') { fire *= (ter === 'm' && !no.arms ? .75 : 1) * (1 + (g ? tal(g, 'art') : 0)) * (o.assault && !att && !no.arms ? 1.2 : 1); mel *= no.arms ? 1 : .3; }
-      else { fire *= fl * dr * (1 + (g ? tal(g, 'fire') : 0)); }
+      else if (c0 === 'art') { fire *= (1 + ga) * (ter === 'm' && !no.arms ? .75 : 1) * (1 + (g ? tal(g, 'art') : 0)) * (o.assault && !att && !no.arms ? 1.2 : 1); mel *= no.arms ? 1 : .3; }
+      else { fire *= fl * dr * (1 + fd) * (1 + (g ? tal(g, 'fire') : 0)); mel *= 1 + fd; }
       tot += fire * (r === 0 ? 1.1 : .75) + mel * (r === 0 ? .6 : 1);
     }
     return tot * (att ? mA : mD) * roll * (r === 0 && g ? 1 + tal(g, 'night') : 1);
@@ -406,7 +406,7 @@ function forecast(a, tgt) {
 const oddsSay = x => x >= FORE_WORD[0] ? 'overwhelming' : x >= FORE_WORD[1] ? 'favourable' : x > FORE_WORD[2] ? 'even' : x > FORE_WORD[3] ? 'poor' : 'hopeless';
 function captureKnowhow(wf, lf) {
   const a = G.fac[wf], b = G.fac[lf]; if (!a || !b) return; const c = Object.keys(b.tech).filter(t => !a.tech[t] && TECH[t].br === 'mil' && reqOk(wf, t)); if (!c.length) return;
-  const t = pick(c); a.tp[t] = (a.tp[t] || 0) + TECH[t].cost * .12; if (wf === G.player) plog(`Captured arms and prisoners teach us something of ${TECH[t].n}.`, 'good'); checkTech(wf, t);
+  const t = pick(c); a.tp[t] = (a.tp[t] || 0) + TECH[t].cost * .12; if (wf === G.player) plog(`Captured arms and prisoners teach us something of ${TK(wf, t).n}.`, 'good'); checkTech(wf, t);
 }
 function levelUp(g) {
   while (g.xp >= g.lvl * 4 && g.lvl < 8) {
@@ -762,6 +762,7 @@ function upkeepWhy(f) { // the upkeep of the army in gold a season: { total, par
   for (const a of armiesOf(f)) { const g = a.gen && G.chars[a.gen], m = g && ctr(g, 'logis') ? .15 : 0; for (const u of a.units) { const w = UNITS[u.t].up, h = w * (.5 + .5 * u.men / 100); n[u.t] = (n[u.t] || 0) + 1; full += w; men += h; log += h * m; } }
   for (const t of Object.keys(n).sort((a, b) => n[b] * UNITS[b].up - n[a] * UNITS[a].up)) put(UNITS[t].n + ' × ' + n[t], n[t] * UNITS[t].up);
   put('Thinned ranks', men - full); put('Generals who know supply', -log); let up = men - log; if (hasTech(f, 'guard')) { put(TECH.guard.n, -.1 * up); up *= .9; }
+  const pk = artBonus(f, 'zamb', 'upkeep'); if (pk) { put(TK(f, 'zamb').n, -pk * up); up *= 1 - pk; }
   for (const x of natParts(f, 'upkeep')) put(x[0], up * x[1]); const e = estUpkeep(f); put(e < 0 ? 'The nobles serve gladly' : 'The nobles serve unwillingly', up * e); const q = quarterCut(f); if (q) put(THIRD.barracks.n, -q * (up * (1 + natV(f, 'upkeep') + e))); return { total: unitUpkeep(f), parts };
 }
 function roundParts(parts, total, d) { // the same rows rounded to d digits so that what is printed adds up to the printed figure
@@ -785,7 +786,7 @@ function whyFaults() { // for the tests: every province, realm, servant, estate 
 function unitUpkeep(f) {
   let up = 0; const g10 = hasTech(f, 'guard') ? .9 : 1;
   for (const a of armiesOf(f)) { const g = a.gen && G.chars[a.gen], m = g && ctr(g, 'logis') ? .85 : 1; for (const u of a.units) up += UNITS[u.t].up * m * (.5 + .5 * u.men / 100); }
-  return up * g10 * (1 + natV(f, 'upkeep') + estUpkeep(f)) * (1 - quarterCut(f));
+  return up * g10 * (1 - artBonus(f, 'zamb', 'upkeep')) * (1 + natV(f, 'upkeep') + estUpkeep(f)) * (1 - quarterCut(f));
 }
 function income(f) { return countOnce(() => incomeNow(f)); }
 function incomeNow(f) {
@@ -829,18 +830,24 @@ function advLvl(f, k) { const fs = G.fac[f]; return fs && fs.adv ? fs.adv[k] || 
 function advCost(f, k) { return Math.round(300 * Math.pow(1.3, advLvl(f, k))); }
 function techSpeed(f, t) { if (ADV[t]) return 1; const tier = TECH[t].tier; if (tier === 1 || GREAT[f]) return 1; return hasSource(f, t) ? 1 : tier === 2 ? .6 : .25; }
 function reqOk(f, t) { const r = TECH[t].req; if (!r) return true; for (const x of r) if (!hasTech(f, x)) return false; return true; }
-const TROOP_ARTS = ['zamb', 'hartil', 'nizam', 'merc']; // arts that give troops and nothing besides
-function techIdle(f, t) { // why the art t brings the realm f nothing at all, or '': its people do not fight in that way. The rule does not forbid the study
-  if (!TROOP_ARTS.includes(t)) return ''; const mine = u => t === 'merc' ? UNITS[u].merc : UNITS[u].t === t; if (ROSTER[FACTIONS[f][3]].some(mine)) return '';
-  if (t === 'merc') return 'No hired swords serve our house, so there is no one to hire more cheaply.'; return `Our people do not fight this way: we can never raise ${UNITS[Object.keys(UNITS).find(mine)].n}.`;
-}
+// Four arts give troops of a kind that many peoples never field. For those the same art is another thing with its own name and use
+const ART_ELSE = {
+  zamb: { upkeep: .08, n: 'Pack Trains', d: 'Beasts of burden and a master of the baggage for every army. The upkeep of our troops is 8% less.' },
+  hartil: { art: .15, n: 'Gun Drill', d: 'The pieces we have, better laid and faster served. Our guns fire 15% stronger in battle.' },
+  nizam: { inf: .08, n: 'Drilled Companies', d: 'Our own foot drilled the year round, in their own fashion. They fight 8% harder in battle.' },
+  merc: { rec: 1, n: 'War Contractors', d: 'Standing agreements with men who feed and clothe recruits for a fee. One more unit a season can be raised in our capital.' },
+};
+const artUnit = (f, t) => ROSTER[FACTIONS[f][3]].find(u => t === 'merc' ? UNITS[u].merc : UNITS[u].t === t); // the troops the art gives this people, if any
+const artElse = (f, t) => ART_ELSE[t] && f !== 'ind' && !artUnit(f, t) ? ART_ELSE[t] : null;
+const artBonus = (f, t, k) => { const a = hasTech(f, t) && artElse(f, t); return a ? a[k] : 0; };
+const TK = (f, t) => { const a = artElse(f, t); return a ? { ...TECH[t], n: a.n, d: a.d } : TECH[t]; }; // an art as this realm knows it
 function availTech(f) { const r = []; for (const t in TECH) if (!hasTech(f, t) && reqOk(f, t)) r.push(t); return r; }
 function checkTech(f, t) {
   const fs = F(f);
   if (ADV[t]) { let got = false; while ((fs.tp[t] || 0) >= advCost(f, t)) { fs.tp[t] -= advCost(f, t); if (!fs.adv) fs.adv = {}; fs.adv[t] = (fs.adv[t] || 0) + 1; got = true; if (f === G.player) plog(`Our ${ADV[t].n} is refined (level ${fs.adv[t]}).`, 'good'); } return got; }
   if (fs.tech[t] || (fs.tp[t] || 0) < TECH[t].cost) return false;
   fs.tech[t] = 1; delete fs.tp[t]; if (fs.res === t) fs.res = null; fs.pres += 2;
-  if (f === G.player) { plog(`We have mastered <b>${TECH[t].n}</b>.`, 'good'); G.pend.push({ k: 'news', t: 'New Knowledge: ' + TECH[t].n, x: TECH[t].d }); }
+  if (f === G.player) { plog(`We have mastered <b>${TK(f, t).n}</b>.`, 'good'); G.pend.push({ k: 'news', t: 'New Knowledge: ' + TK(f, t).n, x: TK(f, t).d }); }
   return true;
 }
 function orderParts(p) { // everything that pushes public order up or down, as [label, amount]
@@ -918,7 +925,7 @@ function canRecruit(p, t) {
   return null;
 }
 function nearDagestan(p) { const dg = q => FACTIONS[W.P[q].o0][3] === 'dg'; if (dg(p)) return true; for (const q of W.P[p].adj) { if (dg(q)) return true; } return false; }
-function recMax(p) { const s = G.prov[p], f = s.o; return 1 + lvOf(s, 'barracks') + (f !== 'ind' && F(f).cap === p ? natV(f, 'rec') : 0); } // how many units a town can raise in a season
+function recMax(p) { const s = G.prov[p], f = s.o; return 1 + lvOf(s, 'barracks') + (f !== 'ind' && F(f).cap === p ? natV(f, 'rec') + artBonus(f, 'merc', 'rec') : 0); } // how many units a town can raise in a season
 function recruit(p, t) {
   if (canRecruit(p, t)) return false; const s = G.prov[p], f = s.o; F(f).gold -= unitCost(f, t, p); s.rec++; s.pop -= .1;
   let a = armiesAt(p).find(x => x.f === f && x.units.length < armyMax(f) && !x.tag && !x.join); if (!a) { a = mkArmy(f, p, []); a.mp = 0; }

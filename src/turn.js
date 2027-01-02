@@ -436,7 +436,7 @@ function evChoose(id, i) { const e = EVENTS.find(x => x.id === id); const me = G
    const wn = warNews(was, wars); if (wn) G.pend.unshift({ k: 'news', t: 'War!', x: wn }); UI.hook('map'); }
 
 // ===================== QUESTS =====================
-function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL); }
+function questsFor(f) { return (QUESTS[f] || []).concat(QUESTS_ALL.filter(q => q[0] !== 'g_neworder' || !artElse(f, 'nizam'))); } // a people with no such regiments is not asked to raise them
 const WHOLE = { znd: 1, qaj: 1 }; // the houses that fight for all Iran: their capital alone does not break them
 function sub(me, f) { return alive(f) && F(f).over === me || (WHOLE[f] ? !alive(f) : owns(me, FACTIONS[f][4])); } // a khanate is broken when it is sworn to us or its capital is ours; if another has destroyed it, the capital is still to be taken
 function deedGone(f, c) { // the realm without which a deed can no longer be done, or null

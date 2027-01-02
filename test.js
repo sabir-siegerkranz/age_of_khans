@@ -230,7 +230,7 @@ const FOLLOWS={culture:1,guests:1,favour:1}; // small echoes of a building, show
 function idleProbe(alive0){ // for every realm of the menu: does the art change anything it could do with its own troops and buildings; alive0 are the arts that change a figure of the game for anyone
   const out=[];for(const f in FACTIONS){if(f==='ind'||f==='azd'||NONPLAY[f])continue;newGame(f,1,11);const p=F(f).cap,s=G.prov[p],c0=W.P[p].coast;W.P[p].coast=1;s.siege=null;s.q=null;s.rec=0;s.pop=30;F(f).gold=1e9;
     const can=()=>{const l=[];for(const b in BUILD)for(let i=0;i<BUILD[b].n.length;i++){s.b=i?{[b]:i}:{};l.push(canBuild(p,b));}s.b={barracks:3,stable:2};for(const u of ROSTER[FACTIONS[f][3]])l.push(u+canRecruit(p,u)+unitCost(f,u,p));return l.join();};
-    for(const t in TECH){F(f).tech={};const a=can();F(f).tech={[t]:1};const works=alive0.includes(t)||can()!==a,why=techIdle(f,t);if(works===!!why||/undefined/.test(why))out.push(f+' '+t+(works?' is useful, yet it is said: '+why:' brings nothing and nothing is said'));if(why)for(const x in TECH)if((TECH[x].req||[]).includes(t)&&!techIdle(f,x))out.push(f+' '+t+' is called idle and yet leads to '+x);if(why)out.n=(out.n||0)+1;}W.P[p].coast=c0;}
+    for(const t in TECH){F(f).tech={};const a=can();F(f).tech={[t]:1};const el=artElse(f,t),works=alive0.includes(t)||can()!==a;if(!works&&!el)out.push(f+' '+t+' brings nothing');if(el){out.n=(out.n||0)+1;const K=Object.keys(el).find(k=>k!=='n'&&k!=='d');if(artBonus(f,t,K)!==el[K])out.push(f+' '+t+' has no '+K);}}W.P[p].coast=c0;}
   return{bad:out,n:out.n||0};
 }
 function promisesFaults(x){
