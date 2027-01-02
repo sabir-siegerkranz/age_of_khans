@@ -156,7 +156,7 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
       for (let k = 0; k < 6; k++) { const y = oy + .1 + k * h * .16, o = (k % 2 ? 1 : -1) * .045; mb.bar([A[0] + c * o, y, A[1] + s * o], [B[0] - c * o, y + (nhash(i, k) - .5) * .05, B[1] - s * o], .1, shade(K_.woodL, .78 + ((i + k) % 3) * .12)); } }
     for (const g of (gates || [1.5708])) for (const q of [-1, 1]) { const a = g + q * 2.0 / R, x = ox + Math.cos(a) * R, z = oz + Math.sin(a) * R; mb.cyl(x, oy - .1, z, .13, 2.5, 6, K_.wood, .1); mb.tri([x, oy + 2.35, z], [x, oy + 1.75, z], [x - Math.sin(g) * .9, oy + 2.0, z + Math.cos(g) * .9], q > 0 ? K_.cloth1 : K_.white); } return; }
   const rus = st === 'rus', pts = wallPts(st, R, fort), n = pts.length, h0 = rus ? 1.5 : 1.3 + fort * .75, th = rus ? 2.2 : .8 + fort * .12;
-  const col = rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.65, .637, .61] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
+  const col = CT.wallCol ? CT.wallCol : rus ? K_.earth : st === 'pers' ? (CT.ashlar ? [.65, .637, .61] : fort >= 3 ? [.7, .52, .39] : K_.mud2) : st === 'aul' ? K_.stoneD : K_.stone, cd = shade(col, .85), cl = shade(col, 1.07);
   for (let i = 0; i < n; i++) {
     const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = -Math.atan2(b[1] - a[1], b[0] - a[0]); const h = h0 + (i % 3) * .016 + (i % 2) * .007; // no two neighbouring curtains end in one plane (they would flicker where they meet)
     mb.at(ox + mx, oy, oz + mz, ang); const gs = []; for (const g of (gates || [1.5708])) { const dx = Math.cos(g), dz = Math.sin(g), ex = b[0] - a[0], ez = b[1] - a[1], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue; const u = -(a[0] * dz - a[1] * dx) / den; if (u < 0 || u >= 1 || (a[0] + ex * u) * dx + (a[1] + ez * u) * dz <= 0) continue; const room = Math.max(0, L / 2 - 3.4); gs.push(clamp((u - .5) * L, -room, room)); }
@@ -176,6 +176,11 @@ function walls(mb, st, R, fort, r, ox, oz, oy, gates) {
       for (const q of [-1, 1]) { mb.box(q * aw * .24, 0, zf + .03, aw * .44, ah * .58, .03, K_.wood); for (let k = 0; k < 3; k++) mb.box(q * aw * .24, .25 + k * ah * .18, zf + .05, aw * .4, .05, .02, K_.dark); mb.cyl(q * (gw / 2 + .2), 0, th / 2 + .2, .75, gh + .9, 10, gC, .62); mb.cyl(q * (gw / 2 + .2), gh + .9, th / 2 + .2, .78, .12, 10, gD, .78); for (let k = 0; k < 6; k++) mb.box(q * (gw / 2 + .2) + Math.cos(k * 1.047) * .62, gh + 1.02, th / 2 + .2 + Math.sin(k * 1.047) * .62, .26, .34, .26, gC); } }
     mb.at(0, 0, 0);
     if (rus) { if (i % 2 === 0) { mb.cyl(ox + a[0], oy, oz + a[1], 1.55, h * .58, 8, shade(K_.stone, .9), 1.35); mb.cyl(ox + a[0], oy + h * .58, oz + a[1], 1.42, .14, 8, shade(K_.stone, 1.1), 1.42); mb.cyl(ox + a[0], oy + h * .58 + .14, oz + a[1], 1.3, h * .42 + .36, 8, [.35, .42, .18], 1.05); } }
+    else if (CT.drum) { // Gəncə: fat round towers of brick, belted with pale courses, each under a low brick cap
+      const tr = 1.35 + fort * .24, tx = ox + a[0], tz = oz + a[1], th2 = h + 2.0, pale = [.9, .8, .64];
+      mb.cyl(tx, oy, tz, tr * 1.14, th2 * .22, 12, cd, tr); mb.cyl(tx, oy + th2 * .22, tz, tr, th2 * .78, 12, col, tr * .94); for (const q of [.5, .74]) mb.cyl(tx, oy + th2 * q, tz, tr * 1.01, .16, 12, pale, tr * 1.0);
+      mb.cyl(tx, oy + th2, tz, tr * 1.12, .24, 12, pale, tr * 1.12); mb.dome(tx, oy + th2 + .24, tz, tr * .98, 12, shade(col, .92), .68, 3); mb.cone(tx, oy + th2 + .2 + tr * .64, tz, .08, .6, 5, K_.gold);
+      for (let k = 0; k < 4; k++) { const an = k * 1.57 + i; mb.box(tx + Math.cos(an) * tr * .93, oy + th2 * .58, tz + Math.sin(an) * tr * .93, .18, .5, .18, K_.dark); } }
     else { const tr = .95 + fort * .22, tx = ox + a[0], tz = oz + a[1], th2 = h + 1.5;
       mb.cyl(tx, oy, tz, tr * 1.18, th2 * .3, 9, cd, tr); mb.cyl(tx, oy + th2 * .3, tz, tr, th2 * .7, 9, col, tr * .9); mb.cyl(tx, oy + th2, tz, tr * 1.04, .14, 9, cd, tr * 1.04);
       for (let k = 0; k < 3; k++) { const an = k * 2.09 + i; mb.box(tx + Math.cos(an) * tr * .95, oy + th2 * .55, tz + Math.sin(an) * tr * .95, .14, .42, .14, K_.dark); }
