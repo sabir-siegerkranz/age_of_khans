@@ -3,7 +3,7 @@
 // One registry of everything that takes up ground: buildings, walls, yards, stalls, rivers, roads.
 // Whoever places a thing asks here first; the audit (audit.js) asks here afterwards.
 const OK_ = { bld: 1, wall: 2, yard: 4, still: 8, tree: 16, field: 32, town: 64 };
-const OCC = { cs: 4, map: new Map(), wet: null, road: null, n: 0 };
+const OCC = { cs: 4, map: new Map(), tags: new Map(), wet: null, road: null, n: 0 };
 // the river's drawn course: the same curve for the bed, the water and the registry
 function riverRaw(R) {
   const raw = []; R.forEach((p, i) => { const x = LX(p[0]), y = LY(p[1]); if (!i) raw.push([x, y]); else { const q = R[i - 1], ax = raw[raw.length - 1][0], ay = raw[raw.length - 1][1], cx = LX(q[0]), cy = LY(q[1]), ex = i === R.length - 1 ? x : (cx + x) / 2, ey = i === R.length - 1 ? y : (cy + y) / 2; for (let t = 1; t <= 8; t++) { const u = t / 8; raw.push([(1 - u) * (1 - u) * ax + 2 * u * (1 - u) * cx + u * u * ex, (1 - u) * (1 - u) * ay + 2 * u * (1 - u) * cy + u * u * ey]); } } });
@@ -68,11 +68,14 @@ function roadLine(i) { const c = OCC.rl || (OCC.rl = []); if (c[i]) return c[i];
 // distance from a point to the river bank / road edge (0 = on it; ~12 = far away)
 const fieldAt = (A, x, y, K) => { if (!A) return 12; const w = MAP.W, h = MAP.H, fx = clamp(x - .5, 0, w - 1.001), fy = clamp(y - .5, 0, h - 1.001), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, k = j * w + i; return (A[k] * (1 - u) * (1 - v) + A[k + 1] * u * (1 - v) + A[k + w] * (1 - u) * v + A[k + w + 1] * u * v) / (K || 20); };
 const riverD = (x, y) => fieldAt(OCC.wet, x, y, 10), roadD = (x, y) => fieldAt(OCC.road, x, y);
-function occAdd(x, y, r, k, tag) { const o = { x, y, r, k, tag }, c = OCC.cs; for (let j = Math.floor((y - r) / c); j <= Math.floor((y + r) / c); j++) for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) { const key = j * 4096 + i; let a = OCC.map.get(key); if (!a) OCC.map.set(key, a = []); a.push(o); } OCC.n++; return o; }
-function occDrop(tag) { for (const [key, a] of OCC.map) { let n = 0; for (let i = 0; i < a.length; i++) if (a[i].tag !== tag) a[n++] = a[i]; if (n !== a.length) { a.length = n; if (!n) OCC.map.delete(key); } } }
-function occRemove(o) { const c = OCC.cs; for (let j = Math.floor((o.y - o.r) / c); j <= Math.floor((o.y + o.r) / c); j++) for (let i = Math.floor((o.x - o.r) / c); i <= Math.floor((o.x + o.r) / c); i++) { const a = OCC.map.get(j * 4096 + i); if (a) { const k = a.indexOf(o); if (k >= 0) a.splice(k, 1); } } }
+function occAdd(x, y, r, k, tag) { const o = { x, y, r, k, tag }, c = OCC.cs; for (let j = Math.floor((y - r) / c); j <= Math.floor((y + r) / c); j++) for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) { const key = j * 4096 + i; let a = OCC.map.get(key); if (!a) OCC.map.set(key, a = []); a.push(o); } OCC.n++; const t = OCC.tags.get(tag); if (t) t.add(o); else OCC.tags.set(tag, new Set([o])); return o; }
+// all the things of one owner are let go; OCC.tags knows them, so that the whole registry is not gone through for every town
+function occDrop(tag) { const t = OCC.tags.get(tag); if (!t) return; OCC.tags.delete(tag); for (const o of t) occRemove(o); }
+function occRemove(o) { const c = OCC.cs, t = OCC.tags.get(o.tag); if (t) t.delete(o); for (let j = Math.floor((o.y - o.r) / c); j <= Math.floor((o.y + o.r) / c); j++) for (let i = Math.floor((o.x - o.r) / c); i <= Math.floor((o.x + o.r) / c); i++) { const key = j * 4096 + i, a = OCC.map.get(key); if (a) { const k = a.indexOf(o); if (k >= 0) { a.splice(k, 1); if (!a.length) OCC.map.delete(key); } } } }
+// the points of each ring in which shoreAt looks round: reckoned once, asked for thousands of places
+const RINGS_ = [], shoreRing = r => { const n = Math.ceil(r * 3) + 5, L = []; for (let k = 0; k < n; k++) { const a = k / n * 6.2832; L.push(Math.cos(a) * r, Math.sin(a) * r, a); } return L; };
 // the nearest water, sea or river: [how far, in what direction], or null when there is none within m
-function shoreAt(x, y, m) { let rd = riverD(x, y), b = rd < Math.min(m, 11) ? rd : m; for (let r = .5; r < b; r += .75) { const n = Math.ceil(r * 3) + 5; for (let k = 0; k < n; k++) { const a = k / n * 6.2832; if (hAt(x + Math.cos(a) * r, y + Math.sin(a) * r) < 0) return [r, a]; } } if (b >= m) return null; let ba = 0, bd = 1e9; for (let k = 0; k < 24; k++) { const a = k * .2618, d = riverD(x + Math.cos(a) * Math.min(b, 2), y + Math.sin(a) * Math.min(b, 2)); if (d < bd) { bd = d; ba = a; } } return [b, ba]; }
+function shoreAt(x, y, m) { let rd = riverD(x, y), b = rd < Math.min(m, 11) ? rd : m; for (let r = .5, j = 0; r < b; r += .75, j++) { const R = RINGS_[j] || (RINGS_[j] = shoreRing(r)); for (let k = 0; k < R.length; k += 3) if (hAt(x + R[k], y + R[k + 1]) < 0) return [r, R[k + 2]]; } if (b >= m) return null; let ba = 0, bd = 1e9; for (let k = 0; k < 24; k++) { const a = k * .2618, d = riverD(x + Math.cos(a) * Math.min(b, 2), y + Math.sin(a) * Math.min(b, 2)); if (d < bd) { bd = d; ba = a; } } return [b, ba]; }
 // what belongs beside the water is written down where it is set, for the audit: which thing, and the point of the map its middle came to
 function noteThing(mb, k, dx, dz) { (OCC.things || (OCC.things = [])).push({ k, x: mb.ox + (dx * mb.cs + dz * mb.sn) * mb.k, y: mb.oz + (-dx * mb.sn + dz * mb.cs) * mb.k }); }
 // the first registered thing of the given kinds that a circle touches (pad shrinks or widens the test)
