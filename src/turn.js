@@ -281,7 +281,7 @@ function endTurn() {
   if (G.year >= 1830 && !G.flags.ended) { G.flags.ended = 1; G.pend.push({ k: 'end' }); }
   for (const p of G.pend) if (p.oath) p.x = oathText(p.oath); // the season may have brought a peace since
   estSettle(); gatherNotes();
-  if (armyFell || held.some(p => G.prov[p].o !== G.player) || G.pend.some(isTrouble)) G.loss = G.turn; // a season of loss: see pendRank
+  if (armyFell || held.some(p => G.prov[p].o !== G.player) || G.pend.some(isTrouble)) { G.loss = G.turn; for (const x of G.notes.concat(G.log.filter(x => x.t === G.turn))) if (x.m.includes('A Bountiful Harvest')) x.m = harvestInLoss(x.m); } // a season of loss: see pendRank
 }
 // The town p has fallen: the strongest army of ours that stood still all the season without an order, though it could have come there in time and saved the town. { a: its id, who: with how many men and where } or null, for idleSay.
 // foe, hold: the strength that came against the town and what held it, taken before the fight (see capture); open: it has no walls. Not spoken of: an army on the march, at a siege, shut up in a town, of fewer than IDLE_MEN, one whose order ended this season
@@ -353,6 +353,7 @@ const SHORE = { // the sea feeds in more ways than one: what the place lives by,
   garden: 'Last autumn the figs and the grapes ripened in the sand gardens of $, and the cellars are not yet empty. The people are content.' };
 function shoreHarvest(P) { const l = [P.res === 'salt' || P.res === 'oil' ? P.res : null, P.o0 === 'bak' ? 'garden' : null, 'nets', 'ships'].filter(Boolean), had = G.shore || [], k = l.slice().sort((a, b) => had.lastIndexOf(a) - had.lastIndexOf(b))[0]; G.shore = had.concat(k).slice(-8); return SHORE[k]; } // the one told longest ago
 const HARVEST = { hill: 'Last autumn the barley on the terraces above $ was cut before the first snow, and the lofts have lasted the winter. The people are content.', steppe: 'The rains came in time last year to the steppe of $: the hay lasted the winter, no herd went hungry and the people are content.', garden: 'Last autumn the boughs in the gardens of $ had to be propped under the fruit, and the granaries are not yet empty. The people are content.' }; // told in spring, of the year that is over
+const harvestInLoss = s => s.replace(', no herd went hungry and the people are content.', ' and no herd went hungry. The people are content.').replace('The people are content.', 'It is good news, and it has come in a bad season.'); // nobody is content in the season when a town or an army is lost
 function randomEvent() {
   const me = G.player, fs = F(me), ps = provsOf(me), p = pick(ps), s = G.prov[p], P = W.P[p], r = rnd();
   if (r < .2) { const g = Math.round(40 + ps.length * 6); fs.gold += g; for (const q of ps) G.prov[q].order = Math.min(100, G.prov[q].order + 5); news('A Bountiful Harvest', `${(P.coast ? shoreHarvest(P) : HARVEST[/[mh]/.test(P.ter) ? 'hill' : /[sd]/.test(P.ter) ? 'steppe' : 'garden']).replace('$', P.name)} +${g} gold.`); }

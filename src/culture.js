@@ -11,7 +11,7 @@ const ROLES = {
 };
 const cultKey = f => f === 'kal' ? 'kal' : f === 'nog' ? 'nog' : { az: 'az', ir: 'ir', ku: 'ir', dg: 'dg', nc: 'dg', ge: 'ge', st: 'nog' }[FACTIONS[f][3]] || 'ir';
 const rolesOf = f => ROLES[cultKey(f)], roleOf = x => ROLES[x.ck][x.role];
-const TEMPER = { meek: ['Modest', 'Asks little, seldom quarrels.'], proud: ['Proud', 'Needs praise; may leave if neglected.'], free: ['Free-tongued', 'Says what he thinks, sometimes in rhyme.'], pious: ['Devout', 'Dislikes wine and music.'], gay: ['Merry', 'The soul of any gathering.'] };
+const TEMPER = { meek: ['Modest', 'Asks little, seldom quarrels.'], proud: ['Proud', 'Needs praise; may leave if neglected.'], free: ['Free-tongued', 'Says what he thinks, sometimes in rhyme.'], pious: ['Devout', 'Keeps the fasts and prayers, and will not touch wine.'], gay: ['Merry', 'The soul of any gathering.'] };
 const GATHER = { az: ['Məclis', 'the məclis'], ir: ['Majles', 'the majles'], dg: ['Gathering at the Godekan', 'the gathering'], ge: ['Supra', 'the supra'], kal: ['Feast', 'the feast'], nog: ['Feast', 'the feast'] };
 function cultOf(f) { if (!G.cult) G.cult = {}; const n = G.cult; if (!n[f]) n[f] = { v: 20, pro: [], works: [] }; return n[f]; }
 const cultLvl = f => f === 'ind' || GREAT[f] ? 40 : cultOf(f).v;
