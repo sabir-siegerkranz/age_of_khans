@@ -7,6 +7,7 @@ import ornament as O
 O.D = O.HERE + '/iran'; os.makedirs(O.D, exist_ok=True)
 src = open(O.HERE + '/tex_baku.py').read(); D = O.D + '/'; exec(src[src.index("c_ = lambda"):src.index("carpet('carpet1.png')")])
 carpet('carpet1.png', 250, 410, c_('8e1f1c'), c_('1c3058'), 5, 3, 1); carpet('carpet2.png', 190, 460, c_('9a2620'), c_('1e3a50'), 8, 3, 1)
+carpet('carpet1_znd.png', 250, 410, c_('a86a34'), c_('3a2c22'), 15, 3, 1); carpet('carpet2_znd.png', 190, 460, c_('7a5a3a'), c_('4a5a50'), 18, 3, 1); carpet('carpet1_qaj.png', 250, 410, c_('22385e'), c_('7a1e22'), 25, 3, 1); carpet('carpet2_qaj.png', 190, 460, c_('1e4a44'), c_('7a2420'), 28, 3, 1)
 GO, GL, GD = (206, 158, 66), (236, 202, 122), (146, 100, 34)
 def sostar(m, seed=1, k=.24):   # потёртость, пятна и слабый рельеф кисти: стена, а не печать
     W, H = m.size; r = np.random.RandomState(seed); a = np.asarray(m.filter(ImageFilter.GaussianBlur(1.1))).astype(float); big = np.asarray(Image.fromarray((r.rand(max(2, H // 90), max(2, W // 90)) * 255).astype('uint8')).resize((W, H), Image.BICUBIC)).astype(float) / 255; f = np.asarray(Image.fromarray((r.rand(H // 3, W // 3) * 255).astype('uint8')).resize((W, H), Image.BICUBIC)).astype(float) / 255
@@ -78,3 +79,15 @@ def bort(W=2000, H=220):   # борт помоста: лазурный изра�
     for y in (0, H - 14): d.rectangle((0, y, W, y + 14), fill=GO)
     sostar(m, 7).save(D + 'bort.png')
 bort()
+
+def cokol(W=1240, H=460):   # расписная панель цоколя: охра, ветвь гвоздик из вазы в обе стороны
+    random.seed(21); m = Image.new('RGB', (W, H), (196, 150, 84)); d = ImageDraw.Draw(m); RE, GR = (150, 44, 34), (52, 84, 62)
+    for f in (1, -1):
+        P = [(W / 2 + f * (20 + 540 * t), H * .62 - 110 * math.sin(t * 6.0) * (1 - .35 * t)) for t in np.linspace(0, 1, 60)]; d.line(P, fill=GR, width=9, joint='curve')
+        for i in range(5, 58, 6): x, y = P[i]; [list_(d, x, y, (0 if f > 0 else math.pi) + q * 1.0, 62, 14, GR) for q in (1, -1)]
+        for i, r in ((15, 46), (31, 50), (46, 44), (59, 38)):
+            x, y = P[i]; [list_(d, x, y + 12, -math.pi / 2 + k * .42, r * 1.25, r * .2, RE if k % 2 else (206, 92, 60)) for k in range(-2, 3)]; list_(d, x, y + 16, math.pi / 2, r * .5, r * .2, GR)
+    d.ellipse([W / 2 - 62, H * .50, W / 2 + 62, H * .86], fill=(34, 74, 110), outline=GD, width=6); d.rectangle((W / 2 - 26, H * .40, W / 2 + 26, H * .54), fill=(34, 74, 110), outline=GD, width=5); cvet(d, W / 2, H * .68, 36, 0); cvet(d, W / 2, H * .30, 54, 1, -math.pi / 2)
+    for w, c in ((16, (34, 74, 110)), (24, GD)): d.rectangle((w, w, W - w, H - w), outline=c, width=9)
+    sostar(m, 9, .3).save(D + 'cokol.png')
+cokol()

@@ -2,11 +2,15 @@
 python3 figury_iran.py            # рендер 2 фигур (через heavy.sh) и запись art/iran/fig1.png, fig2.png
 python3 figury_iran.py stena      # только запись по готовым рендерам, секунды"""
 import sys, os
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../art'))
 A = sys.argv[:]; HERE_ = os.path.dirname(os.path.abspath(__file__)) + '/'; OUT = HERE_ + '../../art/iran/'; WHO = (('general', 'fig1', .30), ('poet', 'fig2', -.30)); W, H = 560, 1120
 if 'stena' not in A:
     sys.argv = ['x']; os.environ.setdefault('DRAFT', '1')
     from lyudi_iran import *
     import lyudi_iran as LI
+    _sp = LI.spec; DR = {'general': dict(coat='3f6a5c', robe='b8863a', sash='8e2a26', hat=dict(k='turban', c='d8ccb0', top='9a1e22', t=8), uzor=('vetka', 1.3, ['d8ac50', '1c3a30'])), 'poet': dict(coat='8e3226', robe='d6c090', sash='2f4a78', uzor=('gvozdika', 1.3, ['e8c070', '4a1810', '2f4a3a', 'f0dca0', 'd8b45a'], .1, .6))}   # те же позы, другие люди и платье: на стене не двойники двора
+    def spec(n): c = _sp(n); c.update(DR.get(n, {})); c['hair'] = dict(c['hair'], len=.0 if n == 'poet' else .6, beard=0 if n == 'poet' else 1) if n == 'poet' else dict(c['hair'], len=.7); return c
+    LI.LB.spec = LI.court.spec = spec
     for n, f, yaw in WHO:
         bpy.ops.wm.read_factory_settings(use_empty=True); r, b, M, o = build(n); r.rotation_euler = (0, 0, yaw); bpy.context.view_layer.update(); sc = bpy.context.scene
         P = np.array([x.matrix_world @ Vector(v) for x in D.objects if x.type == 'MESH' for v in x.bound_box]); lo, hi = P.min(0), P.max(0); fz = r['floor']; top = hi[2]
@@ -36,6 +40,6 @@ def na_stenu(f, seed, sky, low):
         x, y = R.rand() * W, R.rand() * H; t = R.rand() * 6.28; P = [(x, y)]
         for _ in range(R.randint(4, 12)): t += R.normal(0, .6); x += 11 * np.cos(t); y += 11 * np.sin(t); P.append((x, y))
         dc.line(P, fill=int(R.randint(50, 120)), width=1)
-    c = np.asarray(cr).astype(float)[..., None] / 255; o = o * (1 - c) + np.array((54, 38, 26)) * c; s = np.asarray(Image.fromarray((R.rand(H // 26, W // 26) * 255).astype('uint8')).resize((W, H), Image.BICUBIC)).astype(float)[..., None]; k = np.clip((s - 212) / 14, 0, .75); o = o * (1 - k) + np.array((176, 150, 112)) * k
+    c = np.asarray(cr).astype(float)[..., None] / 255; o = o * (1 - c) + np.array((54, 38, 26)) * c; s = np.asarray(Image.fromarray((R.rand(H // 26, W // 26) * 255).astype('uint8')).resize((W, H), Image.BICUBIC)).astype(float)[..., None]; k = np.clip((s - 240) / 12, 0, .45); o = o * (1 - k) + np.array((120, 98, 66)) * k
     N['sostar'](Image.fromarray(np.clip(o, 0, 255).astype('uint8')), seed, .4).save(OUT + f + '.png')
 na_stenu('fig1', 11, (112, 96, 58), (62, 66, 40)); na_stenu('fig2', 12, (112, 96, 58), (62, 66, 40)); print('НИШИ')
