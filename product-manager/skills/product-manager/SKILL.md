@@ -28,7 +28,7 @@ description: Продакт игры Khanates, экономный режим. В
 
 ## Ветки
 
-У каждой роли одна постоянная ветка: designer — `work/art`, `work/2-art`, `work/3-art`, dev-map — `work/map`, dev-ui — `work/ui`, merger — `work/vypusk`. Под карточку новую не заводим: в карточке называй постоянную. После выпуска merger удаляет на GitHub временные ветки, целиком влитые в `dev` (`git merge-base --is-ancestor`); невлитые не трогает. Напиши это ему в карточке.
+У каждой роли одна постоянная ветка: designer — `work/art`, `work/2-art`, `work/3-art`, dev-map — `work/map`, dev-ui — `work/ui`, merger — `work/vypusk`. Под карточку новую не заводим: в карточке называй постоянную. После выпуска merger удаляет на GitHub временные ветки, целиком влитые в `dev` (`git merge-base --is-ancestor`); невлитые не трогает. Ветки команды кода (`team-kod`, `work/vypusk-kod`, `work/ui*`, кроме нашей `work/ui`, `work/rules*`, `work/vypusk6b*`), а также `kit/start` и `arhiv-vetok` не удалять никогда, даже влитые. Напиши это ему в карточке.
 
 ## Карточка
 
